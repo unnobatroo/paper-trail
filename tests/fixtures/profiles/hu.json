@@ -1,0 +1,350 @@
+{
+ "code": "hu",
+ "name": "Hungarian",
+ "stemmer": "hungarian",
+ "ts_config": "hungarian",
+ "currency_words": {
+  "Ft": "HUF",
+  "forint": "HUF",
+  "EUR": "EUR",
+  "euró": "EUR",
+  "euro": "EUR",
+  "€": "EUR"
+ },
+ "multiplier_words": {
+  "milliárd": 1000000000,
+  "mrd": 1000000000,
+  "millió": 1000000,
+  "ezer": 1000
+ },
+ "decimal_comma": true,
+ "budget_cues": {
+  "actual_expenditure": [
+   "zárszámadás",
+   "tényleges kiadás",
+   "teljesítési adat",
+   "pénzügyi teljesítés",
+   "kiadási teljesítés",
+   "teljesült kiadás"
+  ],
+  "contracted_price": [
+   "szerződéses ár",
+   "szerződéses összeg",
+   "szerződés értéke",
+   "szerződés összege",
+   "vállalási ár",
+   "ajánlati ár",
+   "nettó ellenszolgáltatás",
+   "ellenszolgáltatás összege",
+   "megkötött szerződés"
+  ],
+  "amended_appropriation": [
+   "módosított előirányzat",
+   "költségvetés módosítás",
+   "költségvetésének módosítás",
+   "előirányzat-módosítás",
+   "előirányzat módosítás",
+   "átcsoportosít"
+  ],
+  "initial_appropriation": [
+   "eredeti előirányzat",
+   "költségvetési rendelet",
+   "előirányzat",
+   "támogatást nyert",
+   "támogatást kap",
+   "elnyert",
+   "nyert összeg",
+   "költségkeret",
+   "keretösszeg",
+   "keretből",
+   "pályázati keret",
+   "támogatási szerződés",
+   "forint támogatás",
+   "forintra",
+   "igényelhető",
+   "megállapított",
+   "jóváhagyott",
+   "különített el",
+   "forintot különít"
+  ],
+  "reported_expenditure": [
+   "kifizetés",
+   "kifizetésre került",
+   "költöttek",
+   "elköltött",
+   "elszámolt",
+   "felmerült költség",
+   "került sor"
+  ],
+  "estimated_cost": [
+   "becsült",
+   "várható költség",
+   "tervezett költség"
+  ]
+ },
+ "completion_certificate_cues": [
+  "műszaki átadás-átvétel",
+  "műszaki átadás–átvétel",
+  "átadás-átvételi jegyzőkönyv",
+  "műszaki átadás átvétel",
+  "sikeres műszaki átadás"
+ ],
+ "termination_cues": [
+  "meghiúsult",
+  "eredménytelen",
+  "eredménytelennek nyilvánít",
+  "felmondta",
+  "felmondták",
+  "szerződés felmondás",
+  "elállt a szerződés",
+  "elállás",
+  "visszavont",
+  "visszavonták",
+  "megszüntették a szerződés",
+  "szerződés megszűn",
+  "nem valósul meg",
+  "nem valósult meg",
+  "leállították",
+  "törölték a projekt"
+ ],
+ "amendment_cues": [
+  "szerződésmódosítás",
+  "szerződés módosítás",
+  "módosították a szerződés",
+  "határidő-módosítás",
+  "határidő módosítás",
+  "határidőt módosít",
+  "műszaki tartalom módosítás",
+  "csökkentett műszaki tartalom",
+  "átütemez",
+  "elhalaszt",
+  "elhalasztották"
+ ],
+ "maintenance_cues": [
+  "hibaelhárítás",
+  "csőtörés",
+  "kátyú",
+  "kátyúzás",
+  "javítás",
+  "javították",
+  "karbantartás",
+  "állagmegóvás",
+  "szükségmegoldás",
+  "eseti javítás",
+  "hibajavítás",
+  "burkolatjavítás"
+ ],
+ "upgrade_cues": [
+  "rekonstrukció",
+  "energetikai korszerűsítés",
+  "korszerűsítés",
+  "felújítás",
+  "teljes körű felújítás",
+  "hőszigetelés",
+  "nyílászárócsere",
+  "napelem",
+  "zöldtető",
+  "esővízgyűjt",
+  "zöldfelület növel",
+  "fásítás",
+  "csapadékvíz-gazdálkodás",
+  "kapacitásbővítés",
+  "új vezeték",
+  "vezetékcsere",
+  "átépítés",
+  "mélyépítés"
+ ],
+ "jurisdiction_cues": {
+  "public_utility_water": [
+   "vízmű",
+   "vízvezeték",
+   "ivóvíz",
+   "csatorna",
+   "szennyvíz",
+   "csapadékcsatorna",
+   "vízhálózat",
+   "vízközmű"
+  ],
+  "public_utility_heating": [
+   "távhő",
+   "főtáv",
+   "távfűtés",
+   "hőközpont"
+  ],
+  "metropolitan_municipality": [
+   "főváros",
+   "fővárosi",
+   "budapest közút",
+   "bkk",
+   "bkv",
+   "villamos",
+   "főútvonal",
+   "fő útvonal",
+   "körút",
+   "rakpart",
+   "duna-part"
+  ],
+  "national_government": [
+   "kormány",
+   "minisztérium",
+   "állami",
+   "nemzeti",
+   "országos"
+  ]
+ },
+ "place_drop_suffixes": [
+  "ban",
+  "ba",
+  "ján",
+  "ja",
+  "én",
+  "re",
+  "n",
+  "t",
+  "i",
+  "e"
+ ],
+ "report_cues": [
+  ".pdf",
+  "beszámoló",
+  "secap",
+  "stratégia",
+  "akcióterv",
+  "tanulmány",
+  "intézkedési terv",
+  "koncepcio",
+  "koncepció",
+  "program 20",
+  "program-",
+  "melleklet",
+  "tervezet"
+ ],
+ "status_rules": [
+  [
+   "completed",
+   [
+    "elkészült",
+    "megvalósult",
+    "átadták",
+    "átadásra került",
+    "megújult",
+    "fejeződtek be",
+    "befejeződött",
+    "ültettek el",
+    "elültetésre került",
+    "elültették",
+    "ültetésre került",
+    "telepítettünk",
+    "létesült",
+    "megnyílt",
+    "jött létre",
+    "létrejött",
+    "megépült",
+    "készült el",
+    "megvalósítottuk",
+    "megnyitottuk",
+    "átadtuk",
+    "átadását"
+   ]
+  ],
+  [
+   "in_implementation",
+   [
+    "kivitelezés folyamatban",
+    "kivitelezése folyamatban",
+    "munkálatok",
+    "a munkák megkezdődtek",
+    "munka megkezdődött",
+    "felbontjuk",
+    "feltörjük",
+    "megújítása zajlik",
+    "felújítás zajlik",
+    "építkezés",
+    "kivitelezés zajlik",
+    "kivitelezését"
+   ]
+  ],
+  [
+   "in_preparation",
+   [
+    "tervezés folyamatban",
+    "előkészítés",
+    "tervezzük",
+    "véleményezhetik",
+    "koncepcióterv",
+    "lakossági fórum",
+    "kiviteli terv",
+    "engedélyeztetés",
+    "előkészítése folyamatban",
+    "közösségi tervezés",
+    "tervezik meg",
+    "egyeztetésre kerül",
+    "társadalmi egyeztetés"
+   ]
+  ],
+  [
+   "announced",
+   [
+    "bejelentette",
+    "bejelentés",
+    "kiírjuk",
+    "kiírásra kerül",
+    "meghirdette",
+    "meghirdetésre kerül",
+    "pályázatot indít",
+    "pályázatot hirdet",
+    "indul a pályázat",
+    "indul a program",
+    "pályázni lehet",
+    "nyílt pályázat"
+   ]
+  ],
+  [
+   "planned",
+   [
+    "tervezett",
+    "tervei szerint",
+    "nyertes ötlet",
+    "javaslat",
+    "tervezik",
+    "valósuljon meg",
+    "megvalósításra kerül",
+    "megvalósítását tervezi"
+   ]
+  ]
+ ],
+ "title_stopwords": [
+  "-",
+  "a",
+  "az",
+  "downloads",
+  "egy",
+  "es",
+  "hogy",
+  "letoltes",
+  "of",
+  "pdf",
+  "the",
+  "és",
+  "–"
+ ],
+ "currency": "HUF",
+ "min_amount": 10000,
+ "procurement_id_re": "\\bEKR\\d{9,12}\\b|\\b(?:VEKOP|KEHOP|GINOP|EFOP|TOP|TOP_PLUSZ|KEHOP_PLUSZ|VP)(?:-[\\dA-Z.]+){3,6}\\b",
+ "parcel_re": "(?:\\bhrsz\\.?\\s*:?\\s*(\\d{3,6}(?:/\\d{1,4}){0,2}))|(?:\\b(\\d{3,6}(?:/\\d{1,4}){0,2})\\s*(?:hrsz\\b|helyrajzi\\s+sz))",
+ "form_labels": ["időtáv", "idősáv", "határidő", "felelős", "célcsoport", "lehetséges forrás", "forrás", "finanszírozási igény", "finanszírozás", "státusz", "célkitűzés kódja", "kapcsolódás a", "az intézkedés becsült költsége", "mitigációs célkitűzés", "adaptációs célkitűzés", "alkalmazkodási célkitűzés", "szemléletformálási célkitűzés"],
+ "glossary": {
+  "M": "mitigation: cutting greenhouse gas emissions",
+  "A": "adaptation: coping with heat, drought and floods that are coming anyway",
+  "Sz": "szemléletformálás: awareness raising, changing how people think and act",
+  "Stratégiai cél": "strategic goal, the top level of the plan (e.g. M1)",
+  "Tematikus cél": "thematic goal, one theme inside a strategic goal (e.g. M1.2)",
+  "Intézkedés": "measure, a concrete action the district promises (e.g. M1.2.1)",
+  "Felelős": "who is responsible",
+  "Időtáv": "timeframe",
+  "Indikátor": "indicator, how progress is measured",
+  "hrsz": "helyrajzi szám, the land-registry parcel number of a plot",
+  "EKR": "the national e-procurement system, EKR numbers identify public tenders",
+  "Ft": "forint, the Hungarian currency (HUF)"
+ }
+}

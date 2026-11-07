@@ -1,0 +1,214 @@
+{
+ "code": "en",
+ "name": "English",
+ "stemmer": "english",
+ "ts_config": "english",
+ "currency_words": {
+  "GBP": "GBP",
+  "£": "GBP",
+  "pounds": "GBP",
+  "EUR": "EUR",
+  "€": "EUR",
+  "euros": "EUR",
+  "USD": "USD",
+  "$": "USD",
+  "dollars": "USD"
+ },
+ "multiplier_words": {
+  "billion": 1000000000,
+  "bn": 1000000000,
+  "million": 1000000,
+  "m": 1000000,
+  "thousand": 1000,
+  "k": 1000
+ },
+ "decimal_comma": false,
+ "budget_cues": {
+  "estimated_cost": [
+   "estimated cost",
+   "expected cost",
+   "planned cost",
+   "projected cost",
+   "budgeted"
+  ],
+  "actual_expenditure": [
+   "final accounts",
+   "outturn",
+   "actual expenditure",
+   "audited expenditure"
+  ],
+  "contracted_price": [
+   "contract value",
+   "contract price",
+   "contracted for",
+   "awarded contract"
+  ],
+  "amended_appropriation": [
+   "revised budget",
+   "amended budget",
+   "budget amendment",
+   "reallocated"
+  ],
+  "initial_appropriation": [
+   "approved funding",
+   "granted",
+   "grant of",
+   "allocated",
+   "funding approved",
+   "awarded",
+   "budget allocation",
+   "funding secured",
+   "earmarked",
+   "appropriation"
+  ],
+  "reported_expenditure": [
+   "spent",
+   "expenditure",
+   "paid out",
+   "disbursed",
+   "cost incurred",
+   "spent to date"
+  ]
+ },
+ "completion_certificate_cues": [
+  "completion certificate",
+  "handover certificate",
+  "practical completion"
+ ],
+ "termination_cues": [
+  "cancelled",
+  "canceled",
+  "terminated",
+  "withdrawn",
+  "abandoned",
+  "contract ended early"
+ ],
+ "amendment_cues": [
+  "contract amendment",
+  "amended contract",
+  "variation order",
+  "rescheduled",
+  "postponed",
+  "scope reduced"
+ ],
+ "maintenance_cues": [
+  "repair",
+  "pothole",
+  "maintenance",
+  "burst pipe",
+  "patching"
+ ],
+ "upgrade_cues": [
+  "retrofit",
+  "reconstruction",
+  "renovation",
+  "upgrade",
+  "insulation",
+  "solar",
+  "green roof",
+  "new pipe",
+  "replacement"
+ ],
+ "jurisdiction_cues": {},
+ "place_drop_suffixes": [],
+ "report_cues": [
+  ".pdf",
+  "report",
+  "strategy",
+  "action plan",
+  "study",
+  "annex",
+  "draft",
+  "plan 20",
+  "framework",
+  "white paper",
+  "consultation"
+ ],
+ "status_rules": [
+  [
+   "completed",
+   [
+    "completed",
+    "finished",
+    "opened",
+    "delivered",
+    "inaugurated",
+    "was built",
+    "has been built",
+    "installed",
+    "planted",
+    "implemented",
+    "unveiled"
+   ]
+  ],
+  [
+   "in_implementation",
+   [
+    "under construction",
+    "underway",
+    "works are ongoing",
+    "construction started",
+    "implementation in progress",
+    "being built",
+    "work has begun",
+    "in progress"
+   ]
+  ],
+  [
+   "in_preparation",
+   [
+    "in planning",
+    "design phase",
+    "under consultation",
+    "preparatory work",
+    "permitting",
+    "public consultation",
+    "being designed",
+    "in preparation"
+   ]
+  ],
+  [
+   "announced",
+   [
+    "announced",
+    "call for proposals",
+    "tender published",
+    "call for tenders",
+    "programme launched",
+    "program launched",
+    "applications open",
+    "open call"
+   ]
+  ],
+  [
+   "planned",
+   [
+    "planned",
+    "proposed",
+    "is envisaged",
+    "scheduled",
+    "will be implemented",
+    "earmarked for"
+   ]
+  ]
+ ],
+ "title_stopwords": [
+  "-",
+  "a",
+  "an",
+  "and",
+  "download",
+  "downloads",
+  "for",
+  "in",
+  "of",
+  "on",
+  "pdf",
+  "the",
+  "to",
+  "–"
+ ],
+ "currency": "GBP",
+ "min_amount": 100,
+ "procurement_id_re": "\\b(?:ocds-[a-z0-9]{6}-[\\w-]+|CF-\\d{4}-\\d{6,})\\b"
+}
