@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ...bootstrap import AppState
 from ...domain.enums import ReviewStatus
@@ -29,7 +29,8 @@ def candidates(status: ReviewStatus | None = None,
 
 
 @router.get("/{candidate_id}/highlight")
-def highlight(candidate_id: int, state: AppState = Depends(get_state)) -> PageHighlight:
+def highlight(candidate_id: int, response: Response,
+              state: AppState = Depends(get_state)) -> PageHighlight:
     """the quote's rectangles on its source page, read from the strategy's own pdf"""
     cand = state.policy.candidate(candidate_id)
     if cand is None:
@@ -43,6 +44,9 @@ def highlight(candidate_id: int, state: AppState = Depends(get_state)) -> PageHi
         raise HTTPException(404, str(exc)) from exc
     except pdf_page.PdfUnavailable as exc:
         raise HTTPException(502, f"could not read the source page: {exc}") from exc
+    # a mention's quote and page never change, so browsers keep the answer for an hour and a cdn
+    # for a day: only the first look at a mention pays for reading the pdf
+    response.headers["Cache-Control"] = "public, max-age=3600, s-maxage=86400"
     return PageHighlight(
         page=cand.source_page,
         found=view.found,

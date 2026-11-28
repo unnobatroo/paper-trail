@@ -292,6 +292,8 @@ def test_a_candidates_quote_is_marked_on_its_page(client, state, city_pdf):
     body = client.get(f"/api/candidates/{cand_id}/highlight").json()
     assert body["found"] and body["page"] == 1 and len(body["boxes"]) == 1
     assert body["image_url"] == f"/api/documents/{doc_id}/pages/1/image"
+    r = client.get(f"/api/candidates/{cand_id}/highlight")
+    assert "s-maxage=86400" in r.headers["cache-control"]  # cdns keep it; it never changes
 
 
 def test_a_quote_the_page_does_not_contain_is_reported_not_guessed(client, state, city_pdf):
