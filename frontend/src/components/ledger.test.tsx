@@ -82,6 +82,16 @@ describe("Ledger", () => {
     expect(cells.map((c) => c.textContent)).toContain("To confirm")
   })
 
+  it("says a row is being searched instead of offering to search it again", () => {
+    renderLedger({
+      rows: [row({ id: 7, stage: "search", group: [candidate({ id: 7, normalized_title: "Napelemek" })], commitments: [{ id: 70 } as never] })],
+      onSearch: vi.fn(),
+      searching: new Set([70]),
+    })
+    expect(screen.getByRole("status")).toHaveTextContent("Searching…")
+    expect(screen.queryByRole("button", { name: "Find evidence" })).not.toBeInTheDocument()
+  })
+
   it("says so when nothing matches", () => {
     renderLedger({ rows: [] })
     expect(screen.getByText("Nothing matches these filters.")).toBeInTheDocument()

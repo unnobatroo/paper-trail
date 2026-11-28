@@ -10,6 +10,8 @@ import { DetailPane } from "@/components/detail-pane"
 import { GlossaryDialog, IngestDialog, SettingsDialog, ShortcutsDialog } from "@/components/dialogs"
 import { KindFilter } from "@/components/kind-filter"
 import { Ledger } from "@/components/ledger"
+import { MatchCompare } from "@/components/match-compare"
+import { ReviewQueue, reviewItems } from "@/components/review-queue"
 import { Button } from "@/components/ui/button"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -18,8 +20,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useCanReview } from "@/lib/can-review"
 import { displayTitle, type Stage } from "@/lib/labels"
 import { firstPage, shown } from "@/lib/rows"
-
-const TYPING = /^(INPUT|TEXTAREA|SELECT)$/
+import { isShortcut } from "@/lib/shortcuts"
 
 /** The review workspace: stages along the top, the commitments in the middle, the detail beside them. */
 export function WorkspacePage() {
@@ -51,7 +52,9 @@ export function WorkspacePage() {
 
   // The server filters by stage and search; the kind filter is applied here, so the kind
   // counts stay whole while one kind is selected.
-  const ws = useWorkspace({ stage, type: "all", q })
+  // mentions that are only a heading wait out of sight unless asked for
+  const headings = params.get("headings") === "1"
+  const ws = useWorkspace({ stage, type: "all", q, headings })
   // In the order of the strategy: by the row's first page (the one its folio starts with), then as listed.
   const stageRows: WorkspaceRow[] = useMemo(
     () => [...(ws.data?.rows ?? [])].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id),
@@ -65,6 +68,11 @@ export function WorkspacePage() {
   const rows = useMemo(() => (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [stageRows, kind])
   const counts = ws.data?.stage_counts ?? {}
   const current = rows.find((r) => r.id === cursor) ?? null
+  // To review works match by match, not row by row
+  const reviewing = stage === "review"
+  const items = useMemo(() => (reviewing ? reviewItems(rows) : []), [reviewing, rows])
+  const matchCursor = params.get("match") ? Number(params.get("match")) : null
+  const currentItem = items.find((it) => it.match.link.id === matchCursor) ?? null
   // the next two mentions to confirm, so their marked pages are ready when the reviewer gets there
   const upcoming = useMemo(() => {
     const i = current ? rows.indexOf(current) : -1
@@ -76,6 +84,10 @@ export function WorkspacePage() {
   const ingestJobs = useActiveJobs("ingest").data ?? []
   const searchJobs = useActiveJobs("find_evidence").data ?? []
   const searching = searchJobs.length > 0
+  const searchingIds = useMemo(
+    () => new Set(searchJobs.map((j) => Number((j.payload as { commitment_id?: number }).commitment_id))),
+    [searchJobs],
+  )
 
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [dialog, setDialog] = useState<"settings" | "ingest" | "glossary" | "shortcuts" | null>(null)
@@ -94,6 +106,22 @@ export function WorkspacePage() {
     },
     [rows, open],
   )
+  const openMatch = useCallback((id: number | null) => setParam("match", id === null ? null : String(id)), [setParam])
+  const moveOnFromMatch = useCallback(
+    (id: number) => {
+      const i = items.findIndex((it) => it.match.link.id === id)
+      openMatch((items[i + 1] ?? items[i - 1])?.match.link.id ?? null)
+    },
+    [items, openMatch],
+  )
+  /** From a commitment elsewhere to its first match in the review queue. */
+  const reviewMatches = (row: WorkspaceRow) =>
+    setParams((p) => {
+      p.set("stage", "review")
+      p.set("match", String([...row.pending].sort((a, b) => b.link.score - a.link.score)[0].link.id))
+      p.delete("row")
+      return p
+    })
   const selectMany = (ids: number[], on: boolean) =>
     setSelected((s) => {
       const next = new Set(s)
@@ -129,27 +157,30 @@ export function WorkspacePage() {
 
   // A wide screen always has something in the detail pane: the first row, until one is picked.
   useEffect(() => {
-    if (!isMobile && ws.data && !current && rows.length) open(rows[0].id)
-  }, [isMobile, ws.data, current, rows, open])
+    if (isMobile || !ws.data) return
+    if (reviewing) {
+      if (!currentItem && items.length) openMatch(items[0].match.link.id!)
+    } else if (!current && rows.length) open(rows[0].id)
+  }, [isMobile, ws.data, reviewing, currentItem, items, openMatch, current, rows, open])
 
   // Keyboard shortcuts, off while typing or while a dialog is open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement
-      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || TYPING.test(el.tagName) || el.isContentEditable) return
-      // a select's popup uses letters for typeahead
-      if (el.closest("[role=listbox],[role=option],[role=combobox]")) return
-      if (document.querySelector("[role=dialog]")) return
-      const ids = rows.map((r) => r.id)
+      if (!isShortcut(e)) return
+      // in To review j and k walk the matches; the open match takes c, r and 1 to 5 itself
+      const ids = reviewing ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id)
+      const at = reviewing ? matchCursor : cursor
       if (e.key === "?") {
         setDialog("shortcuts")
       } else if ((e.key === "j" || e.key === "k") && ids.length) {
-        const i = cursor !== null ? ids.indexOf(cursor) : -1
-        open(ids[e.key === "j" ? Math.min(i + 1, ids.length - 1) : Math.max(i - 1, 0)])
+        const i = at !== null ? ids.indexOf(at) : -1
+        const next = ids[e.key === "j" ? Math.min(i + 1, ids.length - 1) : Math.max(i - 1, 0)]
+        if (reviewing) openMatch(next)
+        else open(next)
       } else if (e.key === "/") {
         e.preventDefault()
         searchRef.current?.focus()
-      } else if (current) {
+      } else if (current && !reviewing) {
         if (e.key === "x") selectMany([current.id], !selected.has(current.id))
         else if (e.key === "c") decideRow(current, "accept")
         else if (e.key === "r") decideRow(current, "reject")
@@ -212,6 +243,22 @@ export function WorkspacePage() {
             <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
           </div>
         )}
+        {selected.size === 0 && stage === "search" && rows.length > 0 && (
+          <Button size="sm" disabled={!canReview || searching} onClick={() => void startSearch(rows.flatMap((r) => r.commitments.map((m) => m.id!)))}>
+            <SearchIcon data-icon="inline-start" />
+            Find evidence for all {rows.length}
+          </Button>
+        )}
+        {(ws.data?.hidden_headings ?? 0) > 0 && (
+          <Button size="sm" variant="ghost" onClick={() => setParam("headings", "1")}>
+            Show {ws.data!.hidden_headings} headings
+          </Button>
+        )}
+        {headings && (
+          <Button size="sm" variant="ghost" onClick={() => setParam("headings", null)}>
+            Hide headings
+          </Button>
+        )}
       </KindFilter>
 
       {ws.isError ? (
@@ -224,6 +271,9 @@ export function WorkspacePage() {
           <p className="text-muted-foreground">Use Ingest at the top to read a strategy PDF.</p>
         </div>
       ) : (
+        reviewing ? (
+          <ReviewQueue items={items} cursor={matchCursor} onOpen={openMatch} />
+        ) : (
         <Ledger
           rows={rows}
           showStage={stage === "all" || stage === "rejected"}
@@ -233,12 +283,18 @@ export function WorkspacePage() {
           onSelectMany={selectMany}
           onSearch={(r) => void startSearch(r.commitments.map((m) => m.id!))}
           searchDisabled={!canReview || searching}
+          searching={searchingIds}
         />
+        )
       )}
     </div>
   )
 
-  const detail = current && ws.data && (
+  const detail = reviewing ? (
+    currentItem && (
+      <MatchCompare key={currentItem.match.link.id} item={currentItem} onDecided={() => moveOnFromMatch(currentItem.match.link.id!)} />
+    )
+  ) : current && ws.data && (
     <DetailPane
       key={current.id}
       row={current}
@@ -247,6 +303,7 @@ export function WorkspacePage() {
       searching={searching}
       onSearch={(ids) => void startSearch(ids)}
       onDecided={() => moveOnFrom(current.id)}
+      onReview={reviewMatches}
     />
   )
 
@@ -275,7 +332,7 @@ export function WorkspacePage() {
       {isMobile ? (
         <>
           <div id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none">{table}</div>
-          <Sheet open={!!detail} onOpenChange={(o) => !o && open(null)}>
+          <Sheet open={!!detail} onOpenChange={(o) => !o && (reviewing ? openMatch(null) : open(null))}>
             <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
               <SheetHeader>
                 <SheetTitle className="sr-only">{current ? displayTitle(current.title) : "Details"}</SheetTitle>

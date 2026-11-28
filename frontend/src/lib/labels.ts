@@ -137,8 +137,11 @@ export const JURISDICTION_LABEL: Record<string, string> = {
 /** Strip the Markdown characters and edge punctuation a model leaves in titles. */
 export function displayTitle(title: string | null | undefined): string {
   const text = (title ?? "").replace(/[*_#`>]+/g, "").replace(/\s+/g, " ").trim()
-  return text.replace(/^[.:–—\-\s]+|[.:–—\-\s]+$/g, "")
+  return text.replace(/^[.:–—\-\s]+|[.:–—\-\s]+$/g, "").replace(PLAN_CODE, "")
 }
+
+/** A plan code in front of a title: letters before a number ("M1.1.1", "Sz1.3") or numbers with dots ("2.2.1"); a bare number is part of the title. */
+const PLAN_CODE = /^(?:\p{L}{1,3}\d+(?:\.\d+)*|\d+(?:\.\d+)+)\.?\s+/u
 
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
 export function goal(c: {

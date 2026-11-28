@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { displayTitle, evidenceKind, goal, huf, pageLink } from "@/lib/labels"
-import { parseCode, rowTitle, shown } from "@/lib/rows"
+import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
 describe("displayTitle", () => {
@@ -55,10 +55,4 @@ describe("rows", () => {
     expect(rowTitle(r, false)).toBe("Fák ültetése")
   })
 
-  it("reads a printed code into its letters and depth", () => {
-    expect(parseCode("M1.2.1")).toEqual({ letters: "M", depth: 3 })
-    expect(parseCode("Sz1")).toEqual({ letters: "Sz", depth: 1 })
-    expect(parseCode("1.01")).toBeNull()
-    expect(parseCode(null)).toBeNull()
-  })
 })

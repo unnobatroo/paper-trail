@@ -22,8 +22,10 @@ export function rowTitle(row: WorkspaceRow, english: boolean): string {
   return english && en ? `${en} · ${title}` : title
 }
 
-/** Split "M1.2" into its letters and its depth, for the glossary hint; null when it isn't a code. */
-export function parseCode(code: string | null | undefined): { letters: string; depth: number } | null {
-  const m = /^([A-Za-z]+)(\d+(?:\.\d+)*)/.exec(code ?? "")
-  return m ? { letters: m[1], depth: m[2].split(".").length } : null
+/** Letters and digits only, so wording that differs only in spacing, case or punctuation compares equal. */
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
+
+/** Whether a quote says nothing but the title again (plan code and punctuation aside). */
+export function repeatsTitle(quote: string, title: string): boolean {
+  return plain(displayTitle(quote)) === plain(displayTitle(title))
 }

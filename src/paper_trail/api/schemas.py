@@ -112,6 +112,7 @@ class MetaOut(DomainModel):
 class JobOut(DomainModel):
     id: str
     kind: str
+    payload: dict = Field(default_factory=dict)  # what the job works on, e.g. the commitment_id
     status: str
     progress: str
     result: object | None = None
@@ -132,6 +133,7 @@ class WorkspaceRow(DomainModel):
     pending: list[LinkView]
     evidence: int
     searchable: bool
+    heading: bool  # only a heading, waiting to be confirmed
 
 
 class WorkspaceOut(DomainModel):
@@ -139,5 +141,6 @@ class WorkspaceOut(DomainModel):
 
     rows: list[WorkspaceRow]
     stage_counts: dict[str, int]
+    hidden_headings: int = 0  # headings that matched the filters but were left out
     commitments: list[Commitment]
     documents: dict[int, str]
