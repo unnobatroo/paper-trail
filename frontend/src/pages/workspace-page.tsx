@@ -4,7 +4,7 @@ import { useSearchParams } from "react-router"
 import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
-import { useActiveJobs, useReviewActions, useWorkspace } from "@/api/hooks"
+import { useActiveJobs, usePrefetchSourcePages, useReviewActions, useWorkspace } from "@/api/hooks"
 import { AppHeader } from "@/components/app-header"
 import { DetailPane } from "@/components/detail-pane"
 import { GlossaryDialog, IngestDialog, SettingsDialog, ShortcutsDialog } from "@/components/dialogs"
@@ -65,6 +65,11 @@ export function WorkspacePage() {
   const rows = useMemo(() => (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [stageRows, kind])
   const counts = ws.data?.stage_counts ?? {}
   const current = rows.find((r) => r.id === cursor) ?? null
+  // the next two mentions to confirm, so their marked pages are ready when the reviewer gets there
+  const upcoming = useMemo(() => {
+    const i = current ? rows.indexOf(current) : -1
+    return rows.slice(i + 1, i + 3).filter((r) => r.stage === "confirm").map((r) => shown(r).id!)
+  }, [rows, current])
 
   const { bulkCandidates, bulkLinks, findEvidence } = useReviewActions()
   const { decide } = useMentionDecision()
@@ -76,6 +81,8 @@ export function WorkspacePage() {
   const [dialog, setDialog] = useState<"settings" | "ingest" | "glossary" | "shortcuts" | null>(null)
   const searchRef = useRef<HTMLInputElement>(null)
   const isMobile = useIsMobile()
+  // a phone pays for its data: it only fetches what is opened
+  usePrefetchSourcePages(isMobile ? [] : upcoming)
   const canReview = useCanReview()
 
   const open = useCallback((id: number | null) => setParam("row", id === null ? null : String(id)), [setParam])

@@ -1,4 +1,5 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect } from "react"
 
 import { api, unwrap, type Schemas } from "./client"
 
@@ -23,14 +24,34 @@ export const useWorkspace = (f: Filters) =>
   })
 
 /** Where a candidate's quote sits on its source page. The page never changes, so it is fetched once. */
-export const useCandidateHighlight = (candidateId: number) =>
-  useQuery({
+export const highlightQuery = (candidateId: number) =>
+  queryOptions({
     queryKey: ["highlight", candidateId],
     queryFn: async () =>
       unwrap(await api.GET("/api/candidates/{candidate_id}/highlight", { params: { path: { candidate_id: candidateId } } })),
     staleTime: Infinity,
     retry: false,
   })
+
+export const useCandidateHighlight = (candidateId: number) => useQuery(highlightQuery(candidateId))
+
+/**
+ * Fetch the next rows' marked pages while the reviewer reads this one: the highlight into the
+ * query cache, the page image into the browser's cache, so moving on shows them at once.
+ */
+export function usePrefetchSourcePages(candidateIds: number[]) {
+  const queryClient = useQueryClient()
+  const key = candidateIds.join(",")
+  useEffect(() => {
+    for (const id of key ? key.split(",").map(Number) : [])
+      queryClient
+        .fetchQuery(highlightQuery(id))
+        .then((h) => {
+          new Image().src = h.image_url
+        })
+        .catch(() => {}) // a page that can't be drawn falls back when it is opened
+  }, [key, queryClient])
+}
 
 export const useLinkDetail = (linkId: number) =>
   useQuery({
