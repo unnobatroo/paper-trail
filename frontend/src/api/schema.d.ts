@@ -419,8 +419,8 @@ export interface paths {
          * @description Return the commitments that match the stage, type and search filters.
          *
          *     Mentions that are only a heading are left out unless `headings` is set; `hidden_headings`
-         *     says how many matched the filters. `stage_counts` covers every commitment shown either way,
-         *     so the stage buttons keep their numbers while you filter.
+         *     says how many of each kind matched the filters. `stage_counts` covers every commitment
+         *     shown either way, so the stage buttons keep their numbers while you filter.
          */
         get: operations["workspace_api_workspace_get"];
         put?: never;
@@ -947,11 +947,10 @@ export interface components {
             stage_counts: {
                 [key: string]: number;
             };
-            /**
-             * Hidden Headings
-             * @default 0
-             */
-            hidden_headings: number;
+            /** Hidden Headings */
+            hidden_headings: {
+                [key: string]: number;
+            };
             /** Commitments */
             commitments: components["schemas"]["Commitment"][];
             /** Documents */

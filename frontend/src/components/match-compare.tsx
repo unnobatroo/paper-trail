@@ -5,7 +5,6 @@ import type { Schemas } from "@/api/client"
 import { useLinkDetail } from "@/api/hooks"
 import { NoteCard } from "@/components/bilingual"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
-import { folio } from "@/components/ledger"
 import { Receipt } from "@/components/receipt"
 import type { ReviewItem } from "@/components/review-queue"
 import { Button } from "@/components/ui/button"
@@ -13,8 +12,8 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
-import { FLAG_HELP, FLAG_LABEL, REL_HELP, REL_LABEL, STATUS_SENTENCE, displayTitle, evidenceKind } from "@/lib/labels"
-import { repeatsTitle, shown } from "@/lib/rows"
+import { FLAG_HELP, FLAG_LABEL, REL_HELP, REL_LABEL, STATUS_SENTENCE, evidenceKind } from "@/lib/labels"
+import { cleanTitle, repeatsTitle, shown } from "@/lib/rows"
 import { isShortcut } from "@/lib/shortcuts"
 
 type Relationship = Schemas["RelationshipType"]
@@ -39,7 +38,9 @@ export function MatchCompare({ item, onDecided }: Props) {
   const { decide, pending } = useMatchDecision()
   const [relationship, setRelationship] = useState<Relationship>(link.suggested_relationship)
   const [why, setWhy] = useState(false)
-  const quote = shown(item.row)
+  // a row can hold several mentions; this match was found for one commitment, made from one of them
+  const commitment = item.row.commitments.find((m) => m.id === link.commitment_id)
+  const mention = item.row.group.find((c) => c.id === commitment?.candidate_id) ?? shown(item.row)
 
   const judge = (decision: "accept" | "reject") => canReview && decide(link.id!, decision, relationship, onDecided)
 
@@ -59,9 +60,9 @@ export function MatchCompare({ item, onDecided }: Props) {
     <div className="flex min-h-full flex-col gap-5 p-5">
       <div className="grid gap-5 2xl:grid-cols-2">
         <section aria-labelledby="promised" className="flex flex-col gap-2">
-          <h2 id="promised" className="type-label">The strategy promised · {folio(item.row)}</h2>
-          <p className="type-title">{displayTitle(item.row.title)}</p>
-          {quote.source_excerpt && !repeatsTitle(quote.source_excerpt, item.row.title) && <Receipt>{quote.source_excerpt}</Receipt>}
+          <h2 id="promised" className="type-label">The strategy promised · p. {mention.source_page}</h2>
+          <p className="type-title">{cleanTitle(item.row.title, mention.code)}</p>
+          {mention.source_excerpt && !repeatsTitle(mention.source_excerpt, item.row.title) && <Receipt>{mention.source_excerpt}</Receipt>}
         </section>
 
         <section aria-labelledby="source" className="flex flex-col gap-2">

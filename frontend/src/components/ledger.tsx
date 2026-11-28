@@ -132,6 +132,12 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                   {rowTitle(r, lang === "en")}
                 </button>
                 <p className="type-label type-num sm:hidden">{folio(r)}</p>
+                {r.commitments.some((m) => searching?.has(m.id!)) && (
+                  <p className="type-label inline-flex items-center gap-1.5 lg:hidden">
+                    <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                    Searching…
+                  </p>
+                )}
                 {c.source_excerpt && !repeatsTitle(c.source_excerpt, r.title) && (
                   <p className="type-secondary line-clamp-2">{c.source_excerpt.replace(/\s+/g, " ")}</p>
                 )}

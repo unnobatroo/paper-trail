@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections import Counter
+
 from fastapi import APIRouter, Depends, Query
 
 from ...bootstrap import AppState
@@ -20,8 +22,8 @@ def workspace(stage: str = "all", kind: str = Query("all", alias="type"), q: str
     """Return the commitments that match the stage, type and search filters.
 
     Mentions that are only a heading are left out unless `headings` is set; `hidden_headings`
-    says how many matched the filters. `stage_counts` covers every commitment shown either way,
-    so the stage buttons keep their numbers while you filter.
+    says how many of each kind matched the filters. `stage_counts` covers every commitment
+    shown either way, so the stage buttons keep their numbers while you filter.
     """
     coms = commitments.commitments(state)
     rows = build_rows(candidates.candidates(None, state), coms,
@@ -31,7 +33,7 @@ def workspace(stage: str = "all", kind: str = Query("all", alias="type"), q: str
     return WorkspaceOut(
         rows=[WorkspaceRow(**vars(r)) for r in shown],
         stage_counts=stage_counts(listed),
-        hidden_headings=0 if headings else sum(
-            r.heading and matches_filter(r, stage, kind, q, True) for r in rows),
+        hidden_headings={} if headings else dict(Counter(
+            r.kind for r in rows if r.heading and matches_filter(r, stage, kind, q, True))),
         commitments=coms,
         documents={d.id: d.url for d in documents.documents(state) if d.url})

@@ -141,6 +141,7 @@ class WorkspaceOut(DomainModel):
 
     rows: list[WorkspaceRow]
     stage_counts: dict[str, int]
-    hidden_headings: int = 0  # headings that matched the filters but were left out
+    # headings that matched the filters but were left out, per kind
+    hidden_headings: dict[str, int] = Field(default_factory=dict)
     commitments: list[Commitment]
     documents: dict[int, str]

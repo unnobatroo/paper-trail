@@ -25,8 +25,8 @@ def display_title(title: str | None) -> str:
 # a plan code in front of a title: "M1.1.1", "A1.2.2.", "Sz1.3"
 _PLAN_CODE = re.compile(r"^\s*(?:[^\W\d_]{1,3}\d+(?:\.\d+)*|\d+(?:\.\d+)+)\.?\s+")
 _WORD = re.compile(r"[^\W\d_]{2,}")
-# a heading's quote is its title plus at most a label ("Stratégiai cél:", "Tematikus cél:")
-_HEADING_EXTRA_WORDS = 3
+# a heading's quote is its title with at most a short label in front ("Stratégiai cél:")
+_HEADING_LABEL_WORDS = 3
 
 
 def strip_plan_code(title: str) -> str:
@@ -35,13 +35,18 @@ def strip_plan_code(title: str) -> str:
 
 
 def is_heading(cand: PolicyCandidate) -> bool:
-    """Tell whether a mention is only a heading: its quote is the title it was named after, maybe
-    with a plan code and a label, and says nothing about what will be done."""
+    """Tell whether a mention is only a heading: its quote is the title it was named after, with
+    at most a plan code and a short label in front ("Stratégiai cél: Klímabarát város") and
+    nothing after it. Anything after the title (a number, a sentence) makes it a commitment."""
     title = strip_plan_code(cand.normalized_title)
     quote = _PLAN_CODE.sub("", " ".join((cand.source_excerpt or "").split()))
-    if title:
-        quote = re.sub(re.escape(title), " ", quote, flags=re.IGNORECASE)
-    return len(_WORD.findall(quote)) <= _HEADING_EXTRA_WORDS
+    at = quote.lower().find(title.lower()) if title else -1
+    if at < 0:
+        return False
+    before, after = quote[:at], quote[at + len(title):]
+    if _WORD.search(after) or any(ch.isdigit() for ch in after + before):
+        return False
+    return len(_WORD.findall(before)) <= _HEADING_LABEL_WORDS
 
 
 @dataclass
@@ -104,7 +109,9 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
                   evidence=sum(len(t.evidence) for t in trails),
                   searchable=group[0].suggested_type in SEARCHABLE)
         row.stage = _stage(row)
-        row.heading = row.stage == "confirm" and all(is_heading(c) for c in group)
+        # a row that already holds a commitment is never only a heading
+        row.heading = (row.stage == "confirm" and not coms
+                       and all(is_heading(c) for c in group))
         rows.append(row)
     return sorted(rows, key=lambda r: (KIND_ORDER.index(r.kind), r.group[0].source_page))
 

@@ -18,8 +18,8 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useCanReview } from "@/lib/can-review"
-import { displayTitle, type Stage } from "@/lib/labels"
-import { firstPage, shown } from "@/lib/rows"
+import { type Stage } from "@/lib/labels"
+import { firstPage, rowCleanTitle, shown } from "@/lib/rows"
 import { isShortcut } from "@/lib/shortcuts"
 
 /** The review workspace: stages along the top, the commitments in the middle, the detail beside them. */
@@ -67,6 +67,8 @@ export function WorkspacePage() {
   }, [stageRows])
   const rows = useMemo(() => (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [stageRows, kind])
   const counts = ws.data?.stage_counts ?? {}
+  const hiddenByKind = ws.data?.hidden_headings ?? {}
+  const hiddenHeadings = kind === "all" ? Object.values(hiddenByKind).reduce((n, c) => n + c, 0) : (hiddenByKind[kind] ?? 0)
   const current = rows.find((r) => r.id === cursor) ?? null
   // To review works match by match, not row by row
   const reviewing = stage === "review"
@@ -249,9 +251,9 @@ export function WorkspacePage() {
             Find evidence for all {rows.length}
           </Button>
         )}
-        {(ws.data?.hidden_headings ?? 0) > 0 && (
+        {hiddenHeadings > 0 && (
           <Button size="sm" variant="ghost" onClick={() => setParam("headings", "1")}>
-            Show {ws.data!.hidden_headings} headings
+            Show {hiddenHeadings} {hiddenHeadings === 1 ? "heading" : "headings"}
           </Button>
         )}
         {headings && (
@@ -335,7 +337,7 @@ export function WorkspacePage() {
           <Sheet open={!!detail} onOpenChange={(o) => !o && (reviewing ? openMatch(null) : open(null))}>
             <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
               <SheetHeader>
-                <SheetTitle className="sr-only">{current ? displayTitle(current.title) : "Details"}</SheetTitle>
+                <SheetTitle className="sr-only">{current ? rowCleanTitle(current) : "Details"}</SheetTitle>
                 <SheetDescription className="sr-only">Details of the selected commitment</SheetDescription>
               </SheetHeader>
               {detail}

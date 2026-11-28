@@ -7,9 +7,9 @@ import { CandidateDetail } from "@/components/candidate-detail"
 import { SimpleSelect } from "@/components/simple-select"
 import { TrailDetail } from "@/components/trail-detail"
 import { Button } from "@/components/ui/button"
-import { KIND_LABEL, displayTitle, pageLink } from "@/lib/labels"
+import { KIND_LABEL, pageLink } from "@/lib/labels"
 import { useCanReview } from "@/lib/can-review"
-import { shown } from "@/lib/rows"
+import { cleanTitle, shown } from "@/lib/rows"
 
 type Props = {
   row: WorkspaceRow
@@ -48,7 +48,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
       </p>
 
       <h2 className="type-title">
-        <Bilingual text={displayTitle(row.title)} en={c.note?.title_en} />
+        <Bilingual text={cleanTitle(row.title, c.code)} en={c.note?.title_en} />
       </h2>
 
       {!canReview && (

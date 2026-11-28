@@ -15,9 +15,25 @@ export function firstPage(row: WorkspaceRow): number {
   return Math.min(...row.group.map((m) => m.source_page))
 }
 
+/**
+ * A title as it reads: markup cleaned, and without the plan code in front ("M1.1.1 Fák" -> "Fák")
+ * when the mention recorded that code. Only a recorded code comes off, so "CO2 kibocsátás" or
+ * "500 méteres" keep their first word.
+ */
+export function cleanTitle(title: string, code?: string | null): string {
+  const text = displayTitle(title)
+  if (!code || !text.toLowerCase().startsWith(code.toLowerCase())) return text
+  return text.slice(code.length).replace(/^[.:\s]+/, "") || text
+}
+
+/** A row's title, cleaned, with the code its shown mention recorded taken off. */
+export function rowCleanTitle(row: WorkspaceRow): string {
+  return cleanTitle(row.title, shown(row).code)
+}
+
 /** The title a row shows in the table: the English reading aid first when the reader wants English. */
 export function rowTitle(row: WorkspaceRow, english: boolean): string {
-  const title = displayTitle(row.title)
+  const title = rowCleanTitle(row)
   const en = shown(row).note?.title_en
   return english && en ? `${en} · ${title}` : title
 }

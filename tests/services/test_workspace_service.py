@@ -83,6 +83,11 @@ def test_a_mention_that_is_only_its_heading_is_told_apart_from_a_real_commitment
     assert is_heading(_mention(3, "Sz1.3 Tematikus cél: Fiatalok", "Sz1.3 Tematikus cél: Fiatalok"))
     assert not is_heading(_mention(4, "Gyors eredmények", "A megvalósítás kis kihívást jelent, "
                                    "viszonylag kevés forrással megoldható."))
+    # short, but it says what will be done: words or a number after the title make a commitment
+    assert not is_heading(_mention(5, "Fák ültetése", "Fák ültetése: 500 fát ültetünk."))
+    assert not is_heading(_mention(6, "CO2 kibocsátás", "CO2 kibocsátás csökken 40%-kal"))
+    # and a quote that doesn't contain the title is not taken for its heading
+    assert not is_heading(_mention(7, "Zöld város", "Stratégiai cél: Kék város"))
 
 
 def test_headings_wait_out_of_sight_until_asked_for_and_only_while_unconfirmed():
@@ -96,6 +101,13 @@ def test_headings_wait_out_of_sight_until_asked_for_and_only_while_unconfirmed()
     decided = build_rows([_mention(1, "Zöld város", "Stratégiai cél: Zöld város",
                                    ReviewStatus.REJECTED)], [], [], [])
     assert decided[0].heading is False
+    # one heading mention confirmed, another still open: the row holds a commitment, it stays
+    confirmed = Commitment(id=9, kind=CandidateType.OBJECTIVE, title="Zöld város", candidate_id=1)
+    mixed = build_rows([_mention(1, "Zöld város", "Stratégiai cél: Zöld város",
+                                 ReviewStatus.ACCEPTED),
+                        _mention(2, "Zöld város", "Stratégiai cél: Zöld város")],
+                       [confirmed], [], [])
+    assert mixed[0].stage == "confirm" and mixed[0].heading is False
 
 
 def test_the_plan_code_comes_off_a_title():
@@ -104,4 +116,4 @@ def test_the_plan_code_comes_off_a_title():
     assert strip_plan_code("Klímabarát város") == "Klímabarát város"
     assert strip_plan_code("2.2.1 Zöld udvarok") == "Zöld udvarok"
     # a bare number is part of the title, not a code
-    assert strip_plan_code("500 méteres zöldterület minden ponton") == "500 méteres zöldterület minden ponton"
+    assert strip_plan_code("500 méteres zöldterület") == "500 méteres zöldterület"

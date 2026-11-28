@@ -217,10 +217,10 @@ def test_workspace_lists_rows_with_stage_counts_and_filters(client, state):
     assert body["stage_counts"]["rejected"] == 1
     assert body["documents"] == {str(doc): "https://x/s.pdf"}
     # the heading waits out of sight, counted, and not in the stage counts either
-    assert body["hidden_headings"] == 1 and body["stage_counts"]["confirm"] == 1
+    assert body["hidden_headings"] == {"objective": 1} and body["stage_counts"]["confirm"] == 1
     shown = client.get("/api/workspace", params={"headings": True}).json()
     assert sorted(r["title"] for r in shown["rows"]) == ["Fák ültetése", "Zöld város"]
-    assert shown["hidden_headings"] == 0 and shown["stage_counts"]["confirm"] == 2
+    assert shown["hidden_headings"] == {} and shown["stage_counts"]["confirm"] == 2
 
     rejected = client.get("/api/workspace", params={"stage": "rejected"}).json()
     assert [r["title"] for r in rejected["rows"]] == ["Napelemek"]

@@ -36,7 +36,7 @@ function stubApi(meta: object = META) {
       const shownRows = rows.filter((r) => stage === "all" || r.stage === stage)
       // two headings wait out of sight until asked for
       const asked = url.searchParams.get("headings") === "true"
-      return json({ ...workspace(rows), rows: shownRows, hidden_headings: asked ? 0 : 2 })
+      return json({ ...workspace(rows), rows: shownRows, hidden_headings: asked ? {} : { objective: 2 } })
     }
     if (url.pathname.endsWith("/accept")) return json({ commitment_id: 10 })
     return json({ detail: "not stubbed" }, 404)

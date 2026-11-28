@@ -3,7 +3,8 @@ import { useEffect } from "react"
 import type { LinkView, WorkspaceRow } from "@/api/client"
 import { HEAD, folio } from "@/components/ledger"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { REL_LABEL, displayTitle } from "@/lib/labels"
+import { REL_LABEL } from "@/lib/labels"
+import { rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 /** One match to judge, with the commitment it was found for. */
@@ -49,7 +50,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
             first && (
               <TableRow key={`c${row.id}`} className="hover:bg-transparent">
                 <TableCell colSpan={3} className="type-label border-b bg-surface pt-3 pl-5 whitespace-normal">
-                  {displayTitle(row.title)} · {folio(row)}
+                  {rowCleanTitle(row)} · {folio(row)}
                 </TableCell>
               </TableRow>
             ),

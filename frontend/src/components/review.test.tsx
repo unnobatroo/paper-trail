@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { LinkView } from "@/api/client"
 import { MatchCompare } from "@/components/match-compare"
 import { ReviewQueue, reviewItems } from "@/components/review-queue"
-import { displayTitle } from "@/lib/labels"
+import { cleanTitle } from "@/lib/rows"
 import { PrefsProvider } from "@/lib/prefs"
 import { candidate, row } from "@/test/fixtures"
 
@@ -31,7 +31,7 @@ const trees = row({
   id: 1,
   stage: "review",
   title: "M1.1.1 Plant trees",
-  group: [candidate({ id: 1, normalized_title: "M1.1.1 Plant trees", source_excerpt: "We will plant 500 trees." })],
+  group: [candidate({ id: 1, normalized_title: "M1.1.1 Plant trees", code: "M1.1.1", source_excerpt: "We will plant 500 trees." })],
   pending: [match(11, 0.4, "Weaker source"), match(12, 0.9, "Stronger source")],
 })
 
@@ -76,13 +76,33 @@ describe("match comparison", () => {
 })
 
 describe("titles", () => {
-  it("lose the plan code in front", () => {
-    expect(displayTitle("M1.1.1 Épületenergia programok")).toBe("Épületenergia programok")
-    expect(displayTitle("A1.2.2. Minden fa érték!")).toBe("Minden fa érték!")
-    expect(displayTitle("Sz1.3 Fiatalok")).toBe("Fiatalok")
-    expect(displayTitle("2.2.1 Zöld udvarok")).toBe("Zöld udvarok")
-    // a bare number is part of the title, not a code
-    expect(displayTitle("2030-ig 500 fa")).toBe("2030-ig 500 fa")
-    expect(displayTitle("500 méteres zöldterület")).toBe("500 méteres zöldterület")
+  it("lose the plan code their mention recorded, and nothing else", () => {
+    expect(cleanTitle("M1.1.1 Épületenergia programok", "M1.1.1")).toBe("Épületenergia programok")
+    expect(cleanTitle("A1.2.2. Minden fa érték!", "A1.2.2")).toBe("Minden fa érték!")
+    expect(cleanTitle("2.2.1 Zöld udvarok", "2.2.1")).toBe("Zöld udvarok")
+    // without a recorded code, a first word that looks like one stays
+    expect(cleanTitle("CO2 kibocsátás csökkentése", null)).toBe("CO2 kibocsátás csökkentése")
+    expect(cleanTitle("500 méteres zöldterület", null)).toBe("500 méteres zöldterület")
+  })
+})
+
+describe("match comparison of a row with several mentions", () => {
+  it("shows the mention the match was found for, not the row's first one", () => {
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: "x" }), { status: 404 }))
+    const two = row({
+      id: 1,
+      stage: "review",
+      title: "Plant trees",
+      group: [
+        candidate({ id: 1, review_status: "rejected", source_page: 4, source_excerpt: "Rejected wording." }),
+        candidate({ id: 2, review_status: "accepted", source_page: 9, source_excerpt: "Accepted wording." }),
+      ],
+      commitments: [{ id: 1, candidate_id: 2 } as never],
+      pending: [match(12, 0.9, "Source")],
+    })
+    render(wrap(<MatchCompare item={reviewItems([two])[0]} />))
+    expect(screen.getByText("Accepted wording.", { exact: false })).toBeInTheDocument()
+    expect(screen.queryByText("Rejected wording.", { exact: false })).not.toBeInTheDocument()
+    expect(screen.getByText(/p\. 9/)).toBeInTheDocument()
   })
 })
