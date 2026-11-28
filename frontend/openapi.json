@@ -946,7 +946,7 @@
           "workspace"
         ],
         "summary": "Workspace",
-        "description": "Return the commitments that match the stage, type and search filters.\n\n`stage_counts` covers every commitment, so the stage buttons keep their numbers while\nyou filter.",
+        "description": "Return the commitments that match the stage, type and search filters.\n\nMentions that are only a heading are left out unless `headings` is set; `hidden_headings`\nsays how many of each kind matched the filters. `stage_counts` covers every commitment\nshown either way, so the stage buttons keep their numbers while you filter.",
         "operationId": "workspace_api_workspace_get",
         "parameters": [
           {
@@ -977,6 +977,16 @@
               "type": "string",
               "default": "",
               "title": "Q"
+            }
+          },
+          {
+            "name": "headings",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Headings"
             }
           }
         ],
@@ -1835,6 +1845,11 @@
             "type": "string",
             "title": "Kind"
           },
+          "payload": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload"
+          },
           "status": {
             "type": "string",
             "title": "Status"
@@ -1872,6 +1887,7 @@
         "required": [
           "id",
           "kind",
+          "payload",
           "status",
           "progress",
           "result",
@@ -2396,6 +2412,13 @@
             "type": "object",
             "title": "Stage Counts"
           },
+          "hidden_headings": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Hidden Headings"
+          },
           "commitments": {
             "items": {
               "$ref": "#/components/schemas/Commitment"
@@ -2415,6 +2438,7 @@
         "required": [
           "rows",
           "stage_counts",
+          "hidden_headings",
           "commitments",
           "documents"
         ],
@@ -2481,6 +2505,10 @@
           "searchable": {
             "type": "boolean",
             "title": "Searchable"
+          },
+          "heading": {
+            "type": "boolean",
+            "title": "Heading"
           }
         },
         "type": "object",
@@ -2494,7 +2522,8 @@
           "trail",
           "pending",
           "evidence",
-          "searchable"
+          "searchable",
+          "heading"
         ],
         "title": "WorkspaceRow",
         "description": "One commitment across the pipeline, as the review workspace shows it."

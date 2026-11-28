@@ -34,7 +34,9 @@ function stubApi(meta: object = META) {
     if (url.pathname === "/api/workspace") {
       const stage = url.searchParams.get("stage") ?? "all"
       const shownRows = rows.filter((r) => stage === "all" || r.stage === stage)
-      return json({ ...workspace(rows), rows: shownRows })
+      // two headings wait out of sight until asked for
+      const asked = url.searchParams.get("headings") === "true"
+      return json({ ...workspace(rows), rows: shownRows, hidden_headings: asked ? {} : { objective: 2 } })
     }
     if (url.pathname.endsWith("/accept")) return json({ commitment_id: 10 })
     return json({ detail: "not stubbed" }, 404)
@@ -120,6 +122,14 @@ describe("WorkspacePage", () => {
     await screen.findByRole("button", { name: "Fák ültetése" })
     await userEvent.keyboard("?")
     expect(await screen.findByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument()
+  })
+
+  it("keeps headings out of sight, and shows them when asked", async () => {
+    const calls = stubApi()
+    renderPage()
+    await userEvent.click(await screen.findByRole("button", { name: "Show 2 headings" }))
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/workspace" && c.query.includes("headings=true"))).toBe(true))
+    expect(await screen.findByRole("button", { name: "Hide headings" })).toBeInTheDocument()
   })
 
   it("ignores shortcuts while typing in the search box", async () => {

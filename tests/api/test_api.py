@@ -203,14 +203,24 @@ def test_workspace_lists_rows_with_stage_counts_and_filters(client, state):
                           ("Napelemek", ReviewStatus.REJECTED)):
         cid = state.policy.add_candidate(PolicyCandidate(
             document_id=doc, suggested_type=CandidateType.MEASURE, text=title,
-            normalized_title=title, source_page=3, source_excerpt=title))
+            normalized_title=title, source_page=3,
+            source_excerpt=f"{title}: 2030-ig a kerület minden utcájában megvalósul."))
         state.policy.set_candidate_status(cid, status)
+    # and one that is only a heading: its quote is its title and a label
+    state.policy.add_candidate(PolicyCandidate(
+        document_id=doc, suggested_type=CandidateType.OBJECTIVE, text="Zöld város",
+        normalized_title="Zöld város", source_page=2, source_excerpt="Stratégiai cél: Zöld város"))
 
     body = client.get("/api/workspace").json()
     assert [r["title"] for r in body["rows"]] == ["Fák ültetése"]
     assert body["rows"][0]["stage"] == "confirm"
     assert body["stage_counts"]["rejected"] == 1
     assert body["documents"] == {str(doc): "https://x/s.pdf"}
+    # the heading waits out of sight, counted, and not in the stage counts either
+    assert body["hidden_headings"] == {"objective": 1} and body["stage_counts"]["confirm"] == 1
+    shown = client.get("/api/workspace", params={"headings": True}).json()
+    assert sorted(r["title"] for r in shown["rows"]) == ["Fák ültetése", "Zöld város"]
+    assert shown["hidden_headings"] == {} and shown["stage_counts"]["confirm"] == 2
 
     rejected = client.get("/api/workspace", params={"stage": "rejected"}).json()
     assert [r["title"] for r in rejected["rows"]] == ["Napelemek"]

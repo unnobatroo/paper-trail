@@ -15,15 +15,33 @@ export function firstPage(row: WorkspaceRow): number {
   return Math.min(...row.group.map((m) => m.source_page))
 }
 
+/**
+ * A title as it reads: markup cleaned, and without the plan code in front ("M1.1.1 Fák" -> "Fák")
+ * when the mention recorded that code. Only a recorded code comes off, so "CO2 kibocsátás" or
+ * "500 méteres" keep their first word.
+ */
+export function cleanTitle(title: string, code?: string | null): string {
+  const text = displayTitle(title)
+  if (!code || !text.toLowerCase().startsWith(code.toLowerCase())) return text
+  return text.slice(code.length).replace(/^[.:\s]+/, "") || text
+}
+
+/** A row's title, cleaned, with the code its shown mention recorded taken off. */
+export function rowCleanTitle(row: WorkspaceRow): string {
+  return cleanTitle(row.title, shown(row).code)
+}
+
 /** The title a row shows in the table: the English reading aid first when the reader wants English. */
 export function rowTitle(row: WorkspaceRow, english: boolean): string {
-  const title = displayTitle(row.title)
+  const title = rowCleanTitle(row)
   const en = shown(row).note?.title_en
   return english && en ? `${en} · ${title}` : title
 }
 
-/** Split "M1.2" into its letters and its depth, for the glossary hint; null when it isn't a code. */
-export function parseCode(code: string | null | undefined): { letters: string; depth: number } | null {
-  const m = /^([A-Za-z]+)(\d+(?:\.\d+)*)/.exec(code ?? "")
-  return m ? { letters: m[1], depth: m[2].split(".").length } : null
+/** Letters and digits only, so wording that differs only in spacing, case or punctuation compares equal. */
+const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
+
+/** Whether a quote says nothing but the title again (plan code and punctuation aside). */
+export function repeatsTitle(quote: string, title: string): boolean {
+  return plain(displayTitle(quote)) === plain(displayTitle(title))
 }

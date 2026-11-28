@@ -6,7 +6,10 @@ import { api, unwrap, type Schemas } from "./client"
 /** The mutation key of confirming or rejecting a single source mention, wherever it is started. */
 export const MENTION_DECISION = ["mention-decision"] as const
 
-export type Filters = { stage: string; type: string; q: string }
+/** The mutation key of judging a single match, wherever it is started. */
+export const MATCH_DECISION = ["match-decision"] as const
+
+export type Filters = { stage: string; type: string; q: string; headings: boolean }
 
 export const useMeta = () =>
   useQuery({
@@ -19,7 +22,7 @@ export const useWorkspace = (f: Filters) =>
   useQuery({
     queryKey: ["workspace", f],
     queryFn: async () =>
-      unwrap(await api.GET("/api/workspace", { params: { query: { stage: f.stage, type: f.type, q: f.q } } })),
+      unwrap(await api.GET("/api/workspace", { params: { query: { stage: f.stage, type: f.type, q: f.q, headings: f.headings } } })),
     placeholderData: keepPreviousData,
   })
 
@@ -111,6 +114,7 @@ export function useReviewActions() {
             body: { decision: v.decision, relationship: v.relationship ?? null },
           }),
         ),
+      MATCH_DECISION,
     ),
     bulkLinks: useAction(async (v: { accept: number[]; reject: number[] }) =>
       unwrap(await api.POST("/api/links/bulk", { body: { ...v, relationships: {} } })),

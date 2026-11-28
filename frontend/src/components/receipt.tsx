@@ -1,12 +1,23 @@
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
+import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
-/** A verbatim quote from a source, set on its own inset surface. */
+const LONG = 420 // characters; about six lines in a pane
+
+/** A verbatim quote from a source, set on its own inset surface. A long one is cut to a few lines until asked for. */
 export function Receipt({ children, className }: { children: ReactNode; className?: string }) {
+  const text = typeof children === "string" ? children.replace(/\s+/g, " ").trim() : null
+  const long = text !== null && text.length > LONG
+  const [all, setAll] = useState(false)
   return (
-    <blockquote className={cn("layer-surface type-body px-4 py-3", className)}>
-      “{typeof children === "string" ? children.replace(/\s+/g, " ").trim() : children}”
-    </blockquote>
+    <figure className={cn("layer-surface flex flex-col items-start gap-1 px-4 py-3", className)}>
+      <blockquote className={cn("type-body", long && !all && "line-clamp-6")}>“{text ?? children}”</blockquote>
+      {long && (
+        <Button variant="link" size="sm" className="h-auto p-0" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+          {all ? "Show less" : "Show all"}
+        </Button>
+      )}
+    </figure>
   )
 }

@@ -37,6 +37,7 @@ export function row(over: Partial<WorkspaceRow> = {}): WorkspaceRow {
     pending: [],
     evidence: 0,
     searchable: true,
+    heading: false,
     ...over,
   } as WorkspaceRow
 }
@@ -44,5 +45,5 @@ export function row(over: Partial<WorkspaceRow> = {}): WorkspaceRow {
 export function workspace(rows: WorkspaceRow[]): WorkspaceOut {
   const counts = { confirm: 0, search: 0, review: 0, done: 0, rejected: 0 }
   rows.forEach((r) => (counts[r.stage] += 1))
-  return { rows, stage_counts: counts, commitments: [], documents: { "1": "https://example.org/strategy.pdf" } }
+  return { rows, stage_counts: counts, hidden_headings: {}, commitments: [], documents: { "1": "https://example.org/strategy.pdf" } }
 }

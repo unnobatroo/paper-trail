@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { InboxIcon, SearchIcon } from "lucide-react"
+import { InboxIcon, Loader2Icon, SearchIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
 import { Button } from "@/components/ui/button"
@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { STAGE_INFO } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
-import { rowTitle, shown } from "@/lib/rows"
+import { repeatsTitle, rowTitle, shown } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -21,13 +21,13 @@ type Props = {
   /** Start the evidence search for one row, from the list itself. */
   onSearch?: (row: WorkspaceRow) => void
   searchDisabled?: boolean
+  /** Commitments an evidence search is running for right now. */
+  searching?: Set<number>
 }
 
-/** Letters and digits only, so a quote that merely repeats the title can be told apart. */
-const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
 
 // One header for the whole list, kept on screen while the rows scroll under it.
-const HEAD = "sticky top-0 z-10 h-9 border-b bg-(--panel) type-label backdrop-blur-md"
+export const HEAD = "sticky top-0 z-10 h-9 border-b bg-(--panel) type-label backdrop-blur-md"
 
 /** The strategy's page numbers of a row, as it would be cited: "p. 6", or "p. 6, 138" for a repeated passage. */
 export function folio(row: WorkspaceRow): string {
@@ -47,7 +47,7 @@ function pending(row: WorkspaceRow): string {
  * quote that makes it a commitment, so most can be judged without opening anything. A thin
  * trail runs down the page column, one node per commitment.
  */
-export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany, onSearch, searchDisabled }: Props) {
+export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany, onSearch, searchDisabled, searching }: Props) {
   const { lang } = usePrefs()
   // moving with the keyboard must never leave the row out of sight
   useEffect(() => {
@@ -132,13 +132,24 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                   {rowTitle(r, lang === "en")}
                 </button>
                 <p className="type-label type-num sm:hidden">{folio(r)}</p>
-                {c.source_excerpt && plain(c.source_excerpt) !== plain(r.title) && (
+                {r.commitments.some((m) => searching?.has(m.id!)) && (
+                  <p className="type-label inline-flex items-center gap-1.5 lg:hidden">
+                    <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                    Searching…
+                  </p>
+                )}
+                {c.source_excerpt && !repeatsTitle(c.source_excerpt, r.title) && (
                   <p className="type-secondary line-clamp-2">{c.source_excerpt.replace(/\s+/g, " ")}</p>
                 )}
               </TableCell>
               {trailing && (
                 <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
-                  {onSearch && r.stage === "search" && !showStage ? (
+                  {r.commitments.some((m) => searching?.has(m.id!)) ? (
+                    <span role="status" className="inline-flex items-center gap-1.5">
+                      <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                      Searching…
+                    </span>
+                  ) : onSearch && r.stage === "search" && !showStage ? (
                     <Button
                       size="sm"
                       variant="outline"

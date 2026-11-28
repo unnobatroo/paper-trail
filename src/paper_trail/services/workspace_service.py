@@ -22,6 +22,33 @@ def display_title(title: str | None) -> str:
     return re.sub(r"^[.:–—\-\s]+|[.:–—\-\s]+$", "", text)
 
 
+# a plan code in front of a title: "M1.1.1", "A1.2.2.", "Sz1.3"
+_PLAN_CODE = re.compile(r"^\s*(?:[^\W\d_]{1,3}\d+(?:\.\d+)*|\d+(?:\.\d+)+)\.?\s+")
+_WORD = re.compile(r"[^\W\d_]{2,}")
+# a heading's quote is its title with at most a short label in front ("Stratégiai cél:")
+_HEADING_LABEL_WORDS = 3
+
+
+def strip_plan_code(title: str) -> str:
+    """Return a title without the plan code in front of it ("M1.1.1 Fák" -> "Fák")."""
+    return _PLAN_CODE.sub("", display_title(title))
+
+
+def is_heading(cand: PolicyCandidate) -> bool:
+    """Tell whether a mention is only a heading: its quote is the title it was named after, with
+    at most a plan code and a short label in front ("Stratégiai cél: Klímabarát város") and
+    nothing after it. Anything after the title (a number, a sentence) makes it a commitment."""
+    title = strip_plan_code(cand.normalized_title)
+    quote = _PLAN_CODE.sub("", " ".join((cand.source_excerpt or "").split()))
+    at = quote.lower().find(title.lower()) if title else -1
+    if at < 0:
+        return False
+    before, after = quote[:at], quote[at + len(title):]
+    if _WORD.search(after) or any(ch.isdigit() for ch in after + before):
+        return False
+    return len(_WORD.findall(before)) <= _HEADING_LABEL_WORDS
+
+
 @dataclass
 class Row:
     """One commitment across the pipeline: its source mentions, review and evidence."""
@@ -36,6 +63,8 @@ class Row:
     evidence: int = 0
     searchable: bool = False
     stage: str = "confirm"
+    # only a heading, still waiting to be confirmed; a heading someone confirmed is a commitment
+    heading: bool = False
 
 
 def _stage(r: Row) -> str:
@@ -80,6 +109,9 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
                   evidence=sum(len(t.evidence) for t in trails),
                   searchable=group[0].suggested_type in SEARCHABLE)
         row.stage = _stage(row)
+        # a row that already holds a commitment is never only a heading
+        row.heading = (row.stage == "confirm" and not coms
+                       and all(is_heading(c) for c in group))
         rows.append(row)
     return sorted(rows, key=lambda r: (KIND_ORDER.index(r.kind), r.group[0].source_page))
 
@@ -89,8 +121,11 @@ def stage_counts(rows: list[Row]) -> dict[str, int]:
     return {s: sum(r.stage == s for r in rows) for s in STAGES}
 
 
-def matches_filter(row: Row, stage: str, kind: str, q: str) -> bool:
-    """Tell whether a row passes the stage, type and search filters. "all" hides rejected rows."""
+def matches_filter(row: Row, stage: str, kind: str, q: str, headings: bool = False) -> bool:
+    """Tell whether a row passes the stage, type and search filters. "all" hides rejected rows,
+    and headings are left out unless asked for."""
+    if row.heading and not headings:
+        return False
     if (stage == "all" and row.stage == "rejected") or stage not in ("all", row.stage):
         return False
     if kind != "all" and row.kind != kind:
