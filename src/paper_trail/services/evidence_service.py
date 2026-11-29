@@ -53,6 +53,9 @@ class _Run:
     explicitly, the service is shared by parallel jobs"""
     say: Callable[[str], None] = lambda _msg: None
     warnings: list[str] = field(default_factory=list)
+    # whether any source answered: a search engine, or a page that could be read. a run where
+    # none did found nothing because it couldn't look, which isn't "nothing found"
+    answered: bool = False
 
 
 def _address(url: str) -> str:
@@ -128,7 +131,14 @@ class EvidenceService:
         """run the search for one commitment. progress(msg) fires per stage so a cold run
         doesn't look frozen, warnings collect what the reviewer should know"""
         run = _Run(progress or (lambda _msg: None), [] if warnings is None else warnings)
-        return self._discover(commitment, run)
+        links = self._discover(commitment, run)
+        if run.answered:
+            # searched, even when nothing relevant turned up: that is an answer too
+            self._repo.mark_searched(commitment.id)
+        else:
+            run.warnings.append("No search engine or source could be reached, so this "
+                                "commitment stays in To search to be tried again.")
+        return links
 
     def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
         run.say("Finding official sources…")
@@ -144,7 +154,7 @@ class EvidenceService:
                 registry, domains, routed, owner_term = self._sources(commitment)
             except Exception as exc:
                 run.warnings.append(f"Source discovery failed ({type(exc).__name__})")
-        urls = self._collect_urls(commitment, registry, domains, routed, owner_term)
+        urls = self._collect_urls(commitment, registry, domains, routed, owner_term, run)
         run.say(f"Found {len(urls)} official pages to check — reading them…")
         # fetching is pure io, go parallel so one slow server doesn't stall everything
         with ThreadPoolExecutor(max_workers=self._fetch_workers) as pool:
@@ -153,6 +163,7 @@ class EvidenceService:
                     lambda u: self._fetch_page(u, registry, domains),
                     urls) if p
             ]
+        run.answered = run.answered or bool(pages)
         run.say(f"Read {len(pages)} pages — indexing their text…")
         if not pages:
             return []
@@ -285,7 +296,8 @@ class EvidenceService:
     def _collect_urls(self, commitment: Commitment,
                       registry: list[OfficialSource],
                       domains: set[str], routed: set[str] = frozenset(),
-                      owner_term: str = "") -> list[str]:
+                      owner_term: str = "", run: _Run | None = None) -> list[str]:
+        run = run or _Run()
         urls: list[str] = []
         query = _key(commitment)
         for domain in sorted(domains):
@@ -293,6 +305,7 @@ class EvidenceService:
             q = f"{query} {owner_term}".strip() if domain in routed else query
             try:
                 hits = self._search.search(f"site:{domain} {q}", max_results=TOP_K)
+                run.answered = True
             except Exception:
                 hits = []
             urls.extend(h.url for h in hits)

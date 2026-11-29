@@ -275,6 +275,10 @@ class PolicyRepository(Repo):
 class EvidenceRepository(Repo):
     """sources, evidence, links, budgets, artifacts, gazetteer"""
 
+    def mark_searched(self, commitment_id: int) -> None:
+        """the evidence search finished for this commitment, whatever it found"""
+        self._exec("UPDATE commitments SET searched_at = now() WHERE id = :id", id=commitment_id)
+
     def strategy_urls(self) -> list[str]:
         """where the strategies under audit were read from: never evidence of themselves"""
         return [r["url"] for r in self._all("SELECT url FROM documents WHERE url <> ''")]

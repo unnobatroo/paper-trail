@@ -85,3 +85,17 @@ def test_worker_reads_the_source_registry(worker_dsn, evidence):
         url="https://jozsefvaros.hu", publisher="Józsefváros", title="Józsefváros"))
     assert [s.url for s in EvidenceRepository(worker_dsn).official_sources()] == [
         "https://jozsefvaros.hu"]
+
+
+def test_worker_notes_a_search_but_nothing_else_of_a_commitment(worker_dsn, policy):
+    import psycopg
+    import pytest
+
+    from paper_trail.domain.enums import CandidateType
+    from paper_trail.domain.models import Commitment
+
+    cid = policy.add_commitment(Commitment(kind=CandidateType.MEASURE, title="Fák"))
+    EvidenceRepository(worker_dsn).mark_searched(cid)
+    assert policy.commitment(cid).searched_at is not None
+    with psycopg.connect(worker_dsn) as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
+        conn.execute("UPDATE commitments SET title = 'x' WHERE id = %s", (cid,))

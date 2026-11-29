@@ -589,6 +589,8 @@ export interface components {
             source_page: number | null;
             /** @default district_municipality */
             asset_owner_jurisdiction: components["schemas"]["Jurisdiction"];
+            /** Searched At */
+            searched_at: string | null;
         };
         /**
          * EvidenceFlag

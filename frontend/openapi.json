@@ -1504,6 +1504,18 @@
           "asset_owner_jurisdiction": {
             "$ref": "#/components/schemas/Jurisdiction",
             "default": "district_municipality"
+          },
+          "searched_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Searched At"
           }
         },
         "type": "object",
@@ -1521,7 +1533,8 @@
           "unit",
           "target_value",
           "source_page",
-          "asset_owner_jurisdiction"
+          "asset_owner_jurisdiction",
+          "searched_at"
         ],
         "title": "Commitment",
         "description": "accepted objective/measure/target, parent_id is the whole hierarchy"

@@ -4,7 +4,7 @@ commitments only exist once a person accepts one
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -107,6 +107,8 @@ class Commitment(DomainModel):
     source_page: int | None = None
     # guessed from the wording on accept, reviewer can change it
     asset_owner_jurisdiction: Jurisdiction = Jurisdiction.DISTRICT_MUNICIPALITY
+    # when the evidence search last finished for it; None = never searched
+    searched_at: datetime | None = None
 
 
 class EvidenceItem(DomainModel):
