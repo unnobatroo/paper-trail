@@ -38,7 +38,6 @@ export function TrailDetail({ t }: { t: TrailRow }) {
   const canReview = useCanReview()
   const com = t.commitment
   const meta = [
-    com.kind.toUpperCase(),
     com.deadline_year ? `Deadline ${com.deadline_year}` : "",
     com.target_value != null && com.unit ? `Target ${com.target_value} ${com.unit}` : "",
     com.responsible_org ? `who: ${com.responsible_org}` : "",
@@ -68,7 +67,7 @@ export function TrailDetail({ t }: { t: TrailRow }) {
           options={Object.entries(JURISDICTION_LABEL).map(([value, label]) => ({ value, label }))}
         />
       </div>
-      <p className="type-label">Goal: {goal(com)}</p>
+      {goal(com) !== "–" && <p className="type-label">Goal: {goal(com)}</p>}
 
       {t.financial_states.length > 0 && (
         <p className="type-body">

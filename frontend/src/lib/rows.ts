@@ -23,14 +23,18 @@ export function firstPage(row: WorkspaceRow): number {
 
 /**
  * A title as it reads: markup cleaned, and without the plan code in front ("M1.1.1 Fák" -> "Fák")
- * when the mention recorded that code. Only a recorded code comes off, so "CO2 kibocsátás" or
- * "500 méteres" keep their first word.
+ * when the mention recorded that code, or a dotted section number ("2.1."). Nothing else comes
+ * off, so "CO2 kibocsátás" or "500 méteres" keep their first word.
  */
 export function cleanTitle(title: string, code?: string | null): string {
   const text = displayTitle(title)
-  if (!code || !text.toLowerCase().startsWith(code.toLowerCase())) return text
-  return text.slice(code.length).replace(/^[.:\s]+/, "") || text
+  if (code && text.toLowerCase().startsWith(code.toLowerCase()))
+    return text.slice(code.length).replace(/^[.:\s]+/, "") || text
+  return text.replace(SECTION_NUMBER, "") || text
 }
+
+/** A dotted section number in front of a title ("2.1.", "3.2.4"): unlike "CO2" or "500", never part of what it says. */
+const SECTION_NUMBER = /^\d+(?:\.\d+)+\.?\s+/
 
 /** A row's title, cleaned, with the code its shown mention recorded taken off. */
 export function rowCleanTitle(row: WorkspaceRow): string {

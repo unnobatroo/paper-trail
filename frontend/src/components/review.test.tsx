@@ -90,6 +90,9 @@ describe("titles", () => {
     // without a recorded code, a first word that looks like one stays
     expect(cleanTitle("CO2 kibocsátás csökkentése", null)).toBe("CO2 kibocsátás csökkentése")
     expect(cleanTitle("500 méteres zöldterület", null)).toBe("500 méteres zöldterület")
+    // a dotted section number comes off even when no code was recorded
+    expect(cleanTitle("2.1. Kerületi klímavédelmi jövőkép", null)).toBe("Kerületi klímavédelmi jövőkép")
+    expect(cleanTitle("2030. évi cél", null)).toBe("2030. évi cél")
   })
 })
 

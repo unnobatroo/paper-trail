@@ -5,7 +5,7 @@ import type { WorkspaceRow } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { STAGE_INFO, readableQuote } from "@/lib/labels"
+import { STAGE_INFO, STATUS_LABEL, readableQuote } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { quoteOf, repeatsTitle, rowTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
@@ -38,7 +38,10 @@ export function folio(row: WorkspaceRow): string {
 /** What is left to do on this row, in words. */
 function pending(row: WorkspaceRow): string {
   if (row.stage === "review") return `${row.pending.length} to review`
-  if (row.stage === "done") return `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}`
+  if (row.stage === "done") {
+    const status = row.trail.find((t) => t.status !== "unknown")?.status
+    return status ? `Says: ${STATUS_LABEL[status]}` : `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}`
+  }
   return ""
 }
 
