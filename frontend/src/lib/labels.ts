@@ -57,11 +57,12 @@ export const STATUS_SENTENCE: Record<string, string> = {
 
 export const STATUS_TONE: Record<string, Tone> = {
   announced: "grey",
-  planned: "amber",
-  in_preparation: "amber",
+  planned: "blue",
+  in_preparation: "blue",
   in_implementation: "blue",
   completed: "green",
-  budget_evidence: "purple",
+  budget_evidence: "blue",
+  background_only: "grey",
 }
 
 export const REL_LABEL: Record<string, string> = {
@@ -70,6 +71,14 @@ export const REL_LABEL: Record<string, string> = {
   budget: "budget information",
   related_but_indirect: "related, but indirect",
   probably_unrelated: "probably unrelated",
+}
+
+export const REL_TONE: Record<string, Tone> = {
+  direct_implementation: "green",
+  supporting: "blue",
+  budget: "blue",
+  related_but_indirect: "amber",
+  probably_unrelated: "grey",
 }
 
 export const REL_HELP: Record<string, string> = {
@@ -95,7 +104,7 @@ export const BUCKET_ORDER = ["Implementation", "Supporting", "Budget", "Probably
 export const BUCKET_TONE: Record<string, Tone> = {
   Implementation: "green",
   Supporting: "blue",
-  Budget: "purple",
+  Budget: "blue",
   "Probably unrelated": "grey",
 }
 

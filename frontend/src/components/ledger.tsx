@@ -5,7 +5,8 @@ import type { WorkspaceRow } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { STAGE_INFO, STATUS_LABEL, readableQuote } from "@/lib/labels"
+import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, readableQuote, type Tone } from "@/lib/labels"
+import { TONE_INK } from "@/components/tone-badge"
 import { usePrefs } from "@/lib/prefs"
 import { quoteOf, repeatsTitle, rowTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
@@ -35,11 +36,20 @@ export function folio(row: WorkspaceRow): string {
   return `p. ${pages.join(", ")}`
 }
 
+/** What a done row's sources report, if any of them says. */
+const doneStatus = (row: WorkspaceRow) => row.trail.find((t) => t.status !== "unknown")?.status
+
+/** The colour of what the last column says: the stage, or for a done row what its sources report. */
+function statusTone(row: WorkspaceRow, showStage: boolean): Tone {
+  if (!showStage && row.stage === "done") return STATUS_TONE[doneStatus(row) ?? ""] ?? "grey"
+  return STAGE_INFO[row.stage].tone
+}
+
 /** What is left to do on this row, in words. */
 function pending(row: WorkspaceRow): string {
   if (row.stage === "review") return `${row.pending.length} to review`
   if (row.stage === "done") {
-    const status = row.trail.find((t) => t.status !== "unknown")?.status
+    const status = doneStatus(row)
     return status ? `Says: ${STATUS_LABEL[status]}` : `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}`
   }
   return ""
@@ -136,7 +146,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                 </button>
                 <p className="type-label type-num sm:hidden">{folio(r)}</p>
                 {r.commitments.some((m) => searching?.has(m.id!)) && (
-                  <p className="type-label inline-flex items-center gap-1.5 lg:hidden">
+                  <p className="type-label inline-flex items-center gap-1.5 text-info-ink lg:hidden">
                     <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
                     Searching…
                   </p>
@@ -148,7 +158,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
               {trailing && (
                 <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
                   {r.commitments.some((m) => searching?.has(m.id!)) ? (
-                    <span role="status" className="inline-flex items-center gap-1.5">
+                    <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
                       <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
                       Searching…
                     </span>
@@ -166,7 +176,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                       Find evidence
                     </Button>
                   ) : (
-                    left
+                    <span className={TONE_INK[statusTone(r, showStage)]}>{left}</span>
                   )}
                 </TableCell>
               )}

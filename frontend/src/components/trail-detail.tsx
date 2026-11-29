@@ -16,15 +16,18 @@ import {
   STATUS_LABEL,
   STATUS_TONE,
   goal,
+  type Tone,
 } from "@/lib/labels"
+import { TONE_DOT } from "@/components/tone-badge"
+import { cn } from "@/lib/utils"
 
 /** One step of the trail: a node on the line, what it is, and what backs it. */
-function Group({ title, tone, children }: { title: string; tone: string; children: React.ReactNode }) {
+function Group({ title, tone, children }: { title: string; tone: Tone; children: React.ReactNode }) {
   return (
     <li className="relative flex flex-col gap-2 border-l pb-5 pl-5 last:border-l-transparent last:pb-0">
       <span
         aria-hidden="true"
-        className={`absolute top-1 -left-[5px] size-2.5 rounded-full bg-background ring-2 ${tone === "red" ? "ring-destructive" : "ring-brand-line"}`}
+        className={cn("absolute top-1 -left-[5px] size-2.5 rounded-full", TONE_DOT[tone])}
       />
       <h4 className="type-body font-medium">{title}</h4>
       {children}
