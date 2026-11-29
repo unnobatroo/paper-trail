@@ -43,8 +43,9 @@ def run(out: Path, n: int, seed: int) -> None:
     state = build_state()
     dsn = os.environ["DATABASE_URL"]
     with engine(dsn).connect() as conn:
+        # searched by the old discovery, whatever it found: nothing relevant is an outcome too
         searched = [r[0] for r in conn.execute(text(
-            "SELECT DISTINCT commitment_id FROM links ORDER BY 1"))]
+            "SELECT id FROM commitments WHERE searched_at IS NOT NULL ORDER BY 1"))]
     done = {json.loads(line)["commitment_id"] for line in out.read_text().splitlines()
             if line.strip()} if out.exists() else set()
     # one fixed order per seed: a smaller run is the start of a larger one, so it resumes
