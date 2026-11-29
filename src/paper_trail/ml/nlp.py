@@ -11,21 +11,37 @@ class Analysis:
     dates: list[str] = field(default_factory=list)
 
 
+# huspacy's lemmatizers read the tagger and morphologizer, never these
+_NOT_FOR_LEMMAS = ["parser", "ner"]
+
+
+def _lemmas(doc) -> list[str]:
+    return [t.lemma_.lower() for t in doc if not t.is_space and not t.is_punct]
+
+
 class HuSpacyAnalyzer:
     def __init__(self, model: str = "hu_core_news_lg"):
         self._model = model
         self._nlp = None
         self._lock = Lock()
 
-    def analyze(self, passage: str) -> Analysis:
+    def _loaded(self):
         if self._nlp is None:
             with self._lock:
                 if self._nlp is None:
                     import spacy
                     self._nlp = spacy.load(self._model)
-        doc = self._nlp(passage)
+        return self._nlp
+
+    def lemmatize(self, passages: list[str]) -> list[list[str]]:
+        """lemmas only, for indexing: batched, without the parser and the entity tagger, which
+        lemmas don't use (same lemmas, about half the time on a page's chunks)"""
+        return [_lemmas(doc) for doc in self._loaded().pipe(passages, disable=_NOT_FOR_LEMMAS)]
+
+    def analyze(self, passage: str) -> Analysis:
+        doc = self._loaded()(passage)
         return Analysis(
-            lemmas=[t.lemma_.lower() for t in doc if not t.is_space and not t.is_punct],
+            lemmas=_lemmas(doc),
             organisations=list(dict.fromkeys(e.text for e in doc.ents if e.label_ == "ORG")),
             locations=list(dict.fromkeys(e.text for e in doc.ents if e.label_ in {"LOC", "GPE"})),
             dates=list(dict.fromkeys(e.text for e in doc.ents if e.label_ == "DATE")),
