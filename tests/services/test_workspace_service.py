@@ -50,6 +50,14 @@ def test_stage_follows_the_pipeline():
         "f": "done"}
 
 
+def test_a_search_that_found_nothing_relevant_is_done_not_waiting_to_search():
+    from datetime import datetime
+    searched = Commitment(id=13, candidate_id=3, kind=CandidateType.MEASURE, title="x",
+                          searched_at=datetime(2026, 11, 29))
+    rows = build_rows([cand(3, "c", status=ReviewStatus.ACCEPTED)], [searched], [], [])
+    assert rows[0].stage == "done" and rows[0].evidence == 0
+
+
 def test_filters_hide_rejected_by_default_and_search_text_and_codes():
     rows = build_rows([cand(1, "Fák"), cand(2, "Napelem", status=ReviewStatus.REJECTED),
                        cand(3, "Esővíz", code="M1.2")], [], [], [])

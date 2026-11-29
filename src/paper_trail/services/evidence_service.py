@@ -128,7 +128,10 @@ class EvidenceService:
         """run the search for one commitment. progress(msg) fires per stage so a cold run
         doesn't look frozen, warnings collect what the reviewer should know"""
         run = _Run(progress or (lambda _msg: None), [] if warnings is None else warnings)
-        return self._discover(commitment, run)
+        links = self._discover(commitment, run)
+        # searched, even when nothing relevant turned up: that is an answer too
+        self._repo.mark_searched(commitment.id)
+        return links
 
     def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
         run.say("Finding official sources…")
