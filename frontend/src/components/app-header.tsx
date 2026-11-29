@@ -1,9 +1,14 @@
 import type { Ref } from "react"
 import {
+  BanIcon,
   BookOpenIcon,
+  CircleCheckIcon,
+  InboxIcon,
   KeyboardIcon,
   ListIcon,
   Loader2Icon,
+  ScaleIcon,
+  ScanSearchIcon,
   SearchIcon,
   Settings2Icon,
   UploadIcon,
@@ -11,12 +16,13 @@ import {
 } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
-import { ToneDot } from "@/components/tone-badge"
+import { TONE_INK } from "@/components/tone-badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCanReview } from "@/lib/can-review"
-import { STAGE_INFO, STAGES } from "@/lib/labels"
+import { STAGE_INFO, STAGES, type Stage } from "@/lib/labels"
+import { cn } from "@/lib/utils"
 
 type Props = {
   stage: string
@@ -32,6 +38,16 @@ type Props = {
   onGlossary: () => void
   onShortcuts: () => void
   onSettings: () => void
+}
+
+/** Each stage's icon, in the stage's colour: waiting in the inbox, being searched, being judged, done, turned down. */
+const STAGE_ICON: Record<Stage | "all", LucideIcon> = {
+  all: ListIcon,
+  confirm: InboxIcon,
+  search: ScanSearchIcon,
+  review: ScaleIcon,
+  done: CircleCheckIcon,
+  rejected: BanIcon,
 }
 
 /** A header action: icon and word where there is room, the icon alone (with the word as its name) where there is not. */
@@ -62,23 +78,9 @@ export function AppHeader({
         {meta.data?.deployment && <span className="type-label">{meta.data.deployment}</span>}
       </div>
 
-      <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="max-md:w-full">
-        <TabsList aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
-          {(["all", ...STAGES] as const).map((s) => {
-            return (
-              <TabsTrigger key={s} value={s} title={s === "all" ? "Everything except rejected" : STAGE_INFO[s].hint}>
-                {s === "all" ? <ListIcon aria-hidden="true" className="size-3.5" /> : <ToneDot tone={STAGE_INFO[s].tone} />}
-                {s === "all" ? "All" : STAGE_INFO[s].label}{" "}
-                <span className="type-num text-muted-foreground in-data-active:text-brand-ink">{s === "all" ? all : (counts[s] ?? 0)}</span>
-              </TabsTrigger>
-            )
-          })}
-        </TabsList>
-      </Tabs>
-
-      <div className="flex items-center gap-1 max-md:w-full md:ml-auto">
+      <div className="flex items-center gap-1 max-md:w-full max-md:flex-wrap md:ml-auto">
         {progress && (
-          <p role="status" className="type-label mr-2 flex items-center gap-1.5">
+          <p role="status" className="type-label mr-2 flex items-center gap-1.5 max-md:order-last max-md:basis-full">
             <Loader2Icon className="size-3.5 animate-spin text-brand-ink" aria-hidden="true" />
             {progress}
           </p>
@@ -100,6 +102,22 @@ export function AppHeader({
         <Action icon={KeyboardIcon} label="Shortcuts" onClick={onShortcuts} className="max-md:hidden" />
         <Action icon={Settings2Icon} label="Settings" onClick={onSettings} />
       </div>
+
+      {/* the stages get a row of their own at every width, so the bar never wraps unpredictably */}
+      <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="w-full">
+        <TabsList aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
+          {(["all", ...STAGES] as const).map((s) => {
+            const Icon = STAGE_ICON[s]
+            return (
+              <TabsTrigger key={s} value={s} title={s === "all" ? "Everything except rejected" : STAGE_INFO[s].hint}>
+                <Icon aria-hidden="true" className={cn(s !== "all" && TONE_INK[STAGE_INFO[s].tone])} />
+                {s === "all" ? "All" : STAGE_INFO[s].label}{" "}
+                <span className="type-num text-muted-foreground in-data-active:text-brand-ink">{s === "all" ? all : (counts[s] ?? 0)}</span>
+              </TabsTrigger>
+            )
+          })}
+        </TabsList>
+      </Tabs>
     </header>
   )
 }

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react"
-import { CheckIcon, ExternalLinkIcon, XIcon } from "lucide-react"
+import { useEffect, useId, useState } from "react"
+import { CheckIcon, ExternalLinkIcon, FileTextIcon, GlobeIcon, InfoIcon, XIcon } from "lucide-react"
 
 import type { Schemas } from "@/api/client"
 import { useLinkDetail } from "@/api/hooks"
@@ -8,7 +8,8 @@ import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Receipt } from "@/components/receipt"
 import type { ReviewItem } from "@/components/review-queue"
 import { Button } from "@/components/ui/button"
-import { Label } from "@/components/ui/label"
+import { Badge } from "@/components/ui/badge"
+import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
@@ -39,6 +40,7 @@ export function MatchCompare({ item, onDecided }: Props) {
   const { decide, pending } = useMatchDecision()
   const [relationship, setRelationship] = useState<Relationship>(link.suggested_relationship)
   const [why, setWhy] = useState(false)
+  const helpId = useId()
   // a row can hold several mentions; this match was found for one commitment, made from one of them
   const commitment = item.row.commitments.find((m) => m.id === link.commitment_id)
   const mention = item.row.group.find((c) => c.id === commitment?.candidate_id) ?? shown(item.row)
@@ -58,17 +60,22 @@ export function MatchCompare({ item, onDecided }: Props) {
   })
 
   return (
-    <div className="flex min-h-full flex-col gap-5 p-5">
-      <div className="grid gap-5 2xl:grid-cols-2">
-        <section aria-labelledby="promised" className="flex flex-col gap-2">
-          <h2 id="promised" className="type-label">The strategy promised · p. {mention.source_page}</h2>
+    // sized by its own pane (a container query), not by the window: the pane is resizable
+    <div className="@container flex min-h-full flex-col gap-5 p-5 pb-0">
+      <div className="grid items-start gap-3 @3xl:grid-cols-2">
+        <section aria-labelledby="promised" className="layer-surface flex flex-col gap-2 p-4">
+          <h2 id="promised" className="type-label flex items-center gap-1.5">
+            <FileTextIcon className="size-3.5" aria-hidden="true" />
+            The strategy promised · p. {mention.source_page}
+          </h2>
           <p className="type-title">{cleanTitle(item.row.title, mention.code)}</p>
           {mention.source_excerpt && !repeatsTitle(mention.source_excerpt, item.row.title) && <Receipt>{mention.source_excerpt}</Receipt>}
         </section>
 
-        <section aria-labelledby="source" className="flex flex-col gap-2">
-          <h2 id="source" className="type-label">
-            The source says · {[ev?.publisher, ev?.published_on, ev && evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")}
+        <section aria-labelledby="source" className="layer-surface flex flex-col gap-2 p-4">
+          <h2 id="source" className="type-label flex items-center gap-1.5">
+            <GlobeIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>The source says · {[ev?.publisher, ev?.published_on, ev && evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")}</span>
           </h2>
           {ev && (
             <a href={ev.url} target="_blank" rel="noreferrer" className="type-title inline-flex items-start gap-1.5 underline-offset-4 hover:underline">
@@ -83,46 +90,31 @@ export function MatchCompare({ item, onDecided }: Props) {
         </section>
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="type-label mb-1">
-          How does it relate? <span className="font-normal">Match {Math.round(link.score * 100)}%</span>
-        </legend>
-        <RadioGroup
-          value={relationship}
-          onValueChange={(v) => setRelationship(v as Relationship)}
-          className="grid gap-2 sm:grid-cols-2 2xl:grid-cols-3"
-        >
+      <FieldSet>
+        <FieldLegend variant="label" className="flex w-full items-baseline justify-between gap-2">
+          How does it relate?
+          <span className="type-label">Match {Math.round(link.score * 100)}%</span>
+        </FieldLegend>
+        {/* five exclusive choices, all visible, one per line so they scan top to bottom */}
+        <RadioGroup value={relationship} onValueChange={(v) => setRelationship(v as Relationship)} className="gap-1.5">
           {RELATIONSHIPS.map((value, i) => (
-            <Label
-              key={value}
-              className="layer-surface type-body flex cursor-pointer items-center gap-2.5 px-3 py-2 font-normal ring-1 ring-transparent transition-colors hover:bg-accent has-data-checked:bg-raised has-data-checked:ring-brand-line/40"
-            >
-              <RadioGroupItem value={value} />
-              <ToneDot tone={REL_TONE[value] ?? "grey"} />
-              <span>
-                {REL_LABEL[value]}
-                {value === link.suggested_relationship && <span className="type-label ml-1.5">suggested</span>}
-              </span>
-              <kbd aria-hidden="true" className="type-label ml-auto">{i + 1}</kbd>
-            </Label>
+            <FieldLabel key={value} className="cursor-pointer">
+              <Field orientation="horizontal">
+                <RadioGroupItem value={value} aria-describedby={`${helpId}-${value}`} />
+                <FieldContent>
+                  <FieldTitle>
+                    <ToneDot tone={REL_TONE[value] ?? "grey"} />
+                    {REL_LABEL[value]}
+                    {value === link.suggested_relationship && <Badge variant="secondary">Suggested</Badge>}
+                  </FieldTitle>
+                  <FieldDescription id={`${helpId}-${value}`}>{REL_HELP[value]}</FieldDescription>
+                </FieldContent>
+                <kbd aria-hidden="true" className="type-label rounded border px-1.5">{i + 1}</kbd>
+              </Field>
+            </FieldLabel>
           ))}
         </RadioGroup>
-        <p className="type-label">{REL_HELP[relationship]}</p>
-      </fieldset>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending} onClick={() => judge("accept")}>
-          <CheckIcon data-icon="inline-start" />
-          Confirm match
-        </Button>
-        <Button variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={() => judge("reject")}>
-          <XIcon data-icon="inline-start" />
-          Reject
-        </Button>
-        <Button variant="ghost" className="ml-auto" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
-          Why matched
-        </Button>
-      </div>
+      </FieldSet>
 
       {why && (
         <div className="layer-surface flex flex-col gap-2 p-3">
@@ -144,6 +136,22 @@ export function MatchCompare({ item, onDecided }: Props) {
       )}
 
       <NoteCard note={lv.note} />
+
+      {/* the decision stays in reach however long the quotes are */}
+      <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-background/85 px-5 py-3 backdrop-blur">
+        <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending} onClick={() => judge("accept")}>
+          <CheckIcon data-icon="inline-start" />
+          Confirm match
+        </Button>
+        <Button variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={() => judge("reject")}>
+          <XIcon data-icon="inline-start" />
+          Reject
+        </Button>
+        <Button variant="ghost" className="ml-auto" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
+          <InfoIcon data-icon="inline-start" />
+          Why matched
+        </Button>
+      </div>
     </div>
   )
 }

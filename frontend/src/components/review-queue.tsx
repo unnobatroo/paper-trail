@@ -33,7 +33,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
   if (!items.length) return <p className="type-secondary p-6">No matches are waiting for review.</p>
 
   return (
-    <Table containerClassName="overflow-visible" className="table-fixed border-separate border-spacing-0">
+    <Table containerClassName="overflow-visible" className="border-separate border-spacing-0">
       <TableHeader>
         <TableRow className="border-0 hover:bg-transparent">
           <TableHead scope="col" className={cn(HEAD, "pl-5")}>Source</TableHead>
@@ -64,7 +64,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
                 isCursor ? "layer-raised hover:bg-raised" : "hover:bg-accent",
               )}
             >
-              <TableCell className="pl-5 whitespace-normal">
+              <TableCell className="pl-5 whitespace-normal wrap-anywhere">
                 <button
                   type="button"
                   className="type-body text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
