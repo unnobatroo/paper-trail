@@ -1,0 +1,81 @@
+"""one commitment per row: confirming repeats of a passage, and merging the copies made before"""
+
+from paper_trail.domain.enums import CandidateType, RelationshipType, ReviewStatus
+from paper_trail.domain.models import (
+    Commitment,
+    EvidenceItem,
+    EvidenceLink,
+    PolicyCandidate,
+    SourceDocument,
+)
+from paper_trail.maintenance import merge_duplicates
+from paper_trail.services.review_service import ReviewService
+
+TITLE = "M1.3. Klímabarát városvezetés"
+ACCEPTED, REJECTED = ReviewStatus.ACCEPTED, ReviewStatus.REJECTED
+
+
+def _mention(policy, doc, page):
+    return policy.add_candidate(PolicyCandidate(
+        document_id=doc, text=TITLE, normalized_title=TITLE, source_page=page,
+        suggested_type=CandidateType.OBJECTIVE, source_excerpt=TITLE, excerpt_on_page=True))
+
+
+def test_confirming_a_repeated_passage_makes_one_commitment(policy, evidence):
+    doc = policy.add_document(SourceDocument(title="Klímastratégia", publisher="JVÖ"))
+    review = ReviewService(policy, evidence)
+    first = review.accept_candidate(_mention(policy, doc, 35))
+    again = _mention(policy, doc, 47)
+    assert review.accept_candidate(again) == first
+    assert len(policy.commitments()) == 1
+    assert policy.candidate(again).review_status == ACCEPTED
+
+
+def _commitment(policy, title=TITLE):
+    return policy.add_commitment(Commitment(kind=CandidateType.OBJECTIVE, title=title))
+
+
+def _match(evidence, cid, url, status=None, relationship=None):
+    ev = evidence.add_evidence(EvidenceItem(commitment_id=cid, url=url, title=url))
+    link = evidence.add_link(EvidenceLink(commitment_id=cid, evidence_id=ev, score=0.5))
+    if status is not None:
+        evidence.decide_link(link, status, relationship)
+    return link
+
+
+def _decisions(evidence, cid):
+    return {evidence.evidence(link.evidence_id).url: (link.review_status, link.relationship)
+            for link in evidence.links_for(cid)}
+
+
+def test_merging_keeps_every_decision_and_one_match_per_source(policy, evidence):
+    direct = RelationshipType.DIRECT_IMPLEMENTATION
+    copy = _commitment(policy)
+    # the copy with the most decisions is the one kept, whatever its id
+    keeper = _commitment(policy, "m1.3.  klímabarát   VÁROSVEZETÉS")
+    other = _commitment(policy, "Something else")
+    _match(evidence, copy, "https://x.hu/a", ACCEPTED, direct)  # decided only on the copy
+    _match(evidence, keeper, "https://x.hu/a")
+    _match(evidence, copy, "https://x.hu/b")                   # only the copy found it
+    _match(evidence, keeper, "https://x.hu/c", REJECTED)
+    _match(evidence, keeper, "https://x.hu/d", ACCEPTED, direct)
+    _match(evidence, copy, "https://x.hu/d", REJECTED)          # the two disagree
+    _match(evidence, keeper, "https://x.hu/e", REJECTED)        # 3 decisions against 2
+
+    dry = merge_duplicates(evidence.dsn, yes=False)
+    assert dry["commitments merged"] == 1
+    assert len(policy.commitments()) == 3  # a dry run changes nothing
+
+    assert merge_duplicates(evidence.dsn, yes=True) == {
+        "commitments merged": 1, "matches moved": 1, "repeated matches dropped": 2,
+        "decisions carried over": 1, "conflicting decisions (kept the more cautious)": 1}
+    assert {c.id for c in policy.commitments()} == {keeper, other}
+    assert _decisions(evidence, keeper) == {
+        "https://x.hu/a": (ACCEPTED, direct),
+        "https://x.hu/b": (ReviewStatus.UNREVIEWED, None),
+        "https://x.hu/c": (REJECTED, None),
+        "https://x.hu/d": (REJECTED, None),  # judged twice: the rejection stands
+        "https://x.hu/e": (REJECTED, None),
+    }
+    # run again: nothing left to merge
+    assert merge_duplicates(evidence.dsn, yes=True)["commitments merged"] == 0
