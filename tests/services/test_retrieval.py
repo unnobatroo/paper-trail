@@ -277,3 +277,17 @@ def test_a_search_that_looked_and_found_nothing_is_marked_searched(policy, evide
     svc._search = _Empty()
     assert svc.find_evidence(com) == []
     assert policy.commitment(com.id).searched_at is not None
+
+
+def test_registry_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, tmp_path):
+    class _Down:
+        def search(self, query, max_results=5):
+            raise ConnectionError("no network")
+
+    evidence.upsert_official_source(OfficialSource(url="https://rev8.hu/unreadable.pdf", title="t"))
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Down()  # the fetcher reads nothing either
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert policy.commitment(com.id).searched_at is None
+    assert any("stays in To search" in w for w in warnings)

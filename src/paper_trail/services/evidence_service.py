@@ -53,7 +53,7 @@ class _Run:
     explicitly, the service is shared by parallel jobs"""
     say: Callable[[str], None] = lambda _msg: None
     warnings: list[str] = field(default_factory=list)
-    # whether any source answered: a search engine, or a registry page to read. a run where
+    # whether any source answered: a search engine, or a page that could be read. a run where
     # none did found nothing because it couldn't look, which isn't "nothing found"
     answered: bool = False
 
@@ -163,6 +163,7 @@ class EvidenceService:
                     lambda u: self._fetch_page(u, registry, domains),
                     urls) if p
             ]
+        run.answered = run.answered or bool(pages)
         run.say(f"Read {len(pages)} pages — indexing their text…")
         if not pages:
             return []
@@ -309,7 +310,6 @@ class EvidenceService:
                 hits = []
             urls.extend(h.url for h in hits)
         urls.extend(d.url for d in registry)
-        run.answered = run.answered or bool(registry)
         # dedupe, keep order, allowlist only. a site's front page is never evidence of anything,
         # and a strategy under audit is never evidence of itself
         strategies = {_address(u) for u in self._repo.strategy_urls()}

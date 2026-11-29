@@ -40,7 +40,9 @@ def test_stage_follows_the_pipeline():
     cands = [cand(1, "a"), cand(2, "b", status=rej), cand(3, "c", status=acc),
              cand(4, "d", status=acc), cand(5, "e", status=acc),
              cand(6, "f", kind=CandidateType.INDICATOR, status=acc)]
-    coms = [Commitment(id=10 + i, candidate_id=i, kind=CandidateType.MEASURE, title="x")
+    from datetime import datetime
+    coms = [Commitment(id=10 + i, candidate_id=i, kind=CandidateType.MEASURE, title="x",
+                       searched_at=datetime(2026, 11, 29) if i == 4 else None)
             for i in (3, 4, 5, 6)]
     rows = build_rows(cands, coms, [link(13), link(14, ReviewStatus.ACCEPTED)],
                       [trail_row(14, 2)])
@@ -61,6 +63,11 @@ def test_a_search_that_found_nothing_relevant_is_done_not_waiting_to_search():
     rows = build_rows([cand(3, "c", status=ReviewStatus.ACCEPTED),
                        cand(4, "c", status=ReviewStatus.ACCEPTED)], [searched, unsearched], [], [])
     assert rows[0].stage == "search"
+    # also when the searched sibling found evidence
+    rows = build_rows([cand(3, "c", status=ReviewStatus.ACCEPTED),
+                       cand(4, "c", status=ReviewStatus.ACCEPTED)], [searched, unsearched], [],
+                      [trail_row(13, 2)])
+    assert rows[0].evidence == 2 and rows[0].stage == "search"
 
 
 def test_filters_hide_rejected_by_default_and_search_text_and_codes():
