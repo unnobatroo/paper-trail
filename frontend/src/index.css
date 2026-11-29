@@ -166,12 +166,18 @@
     }
   body {
     @apply bg-background text-foreground;
+    /* quotes from the web carry long unbroken strings (urls, file names): break them rather
+       than let them push past their box. anywhere only where such strings are the content */
+    overflow-wrap: break-word;
     /* soft colour behind the translucent panels, so the frosted glass has something to frost */
     background-image:
       radial-gradient(60rem 40rem at 5% -10%, oklch(0.9 0.03 250 / 0.7), transparent),
       radial-gradient(55rem 40rem at 100% 0%, oklch(0.92 0.02 280 / 0.6), transparent),
       radial-gradient(55rem 45rem at 55% 115%, oklch(0.92 0.025 220 / 0.6), transparent);
     }
+  :where(a, code, kbd) {
+    overflow-wrap: anywhere;
+  }
   .dark body {
     background-image:
       radial-gradient(60rem 40rem at 5% -10%, oklch(0.3 0.05 255 / 0.55), transparent),

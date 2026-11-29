@@ -38,6 +38,10 @@ from ..sources.web_search import SearchProvider, allowed
 from .gazetteer import PlaceResolver
 
 TOP_K = 5
+# the reranker's relevance (0-1) below which a passage isn't worth a reviewer's time. on the
+# first jozsefvaros run, every match under 0.05 and nearly every one under 0.3 was unrelated
+# (staff pages, sign-up forms, bylaws), and they were 2 of every 3 matches
+MIN_RELEVANCE = 0.3
 _CHUNK = 2400  # bigger chunks won the evals
 _CHUNK_STRIDE = _CHUNK - 400  # overlap so edge evidence doesn't get cut
 # panic bound for corrupt input only, truncates + warns, real docs go in full
@@ -49,6 +53,18 @@ class _Run:
     explicitly, the service is shared by parallel jobs"""
     say: Callable[[str], None] = lambda _msg: None
     warnings: list[str] = field(default_factory=list)
+
+
+def _address(url: str) -> str:
+    """host and path: the same file whatever its ?ver= cache buster"""
+    parts = urlsplit(url)
+    return f"{(parts.hostname or '').lower()}{parts.path.rstrip('/')}"
+
+
+def _front_page(url: str) -> bool:
+    """a site's home page: news teasers and menus, which match every commitment a little"""
+    parts = urlsplit(url)
+    return not parts.path.strip("/") and not parts.query
 
 
 def _key(commitment: Commitment) -> str:
@@ -140,15 +156,18 @@ class EvidenceService:
 
         self._places.refresh()
         links: list[EvidenceLink] = []
-        for page, snippet, sim in self._rank(commitment, pages, run)[:TOP_K]:
+        for page, snippet, sim, relevance in self._rank(commitment, pages, run)[:TOP_K]:
+            # best first: once one is irrelevant, the rest are too
+            if relevance is not None and relevance < MIN_RELEVANCE:
+                break
             # a reviewer already decided on this source, hands off
             if self._repo.reviewed_evidence_id(commitment.id, page.url) is not None:
                 continue
-            links.append(self._record(commitment, page, snippet, sim, registry))
+            links.append(self._record(commitment, page, snippet, sim, registry, relevance))
         return links
 
     def _record(self, commitment: Commitment, page: FetchedPage, snippet: str, sim: float,
-                registry: list[OfficialSource]) -> EvidenceLink:
+                registry: list[OfficialSource], relevance: float | None = None) -> EvidenceLink:
         """one matched passage -> evidence row, money, artifacts, suggested link
 
         all of it reads the matched excerpt, a 100-page report has every cue somewhere
@@ -175,6 +194,8 @@ class EvidenceService:
         has_budget = bool(self._repo.budgets_for_evidence(ev.id))
         rel, reasons = matching.suggest_relationship(features, has_budget)
         rel, reasons = self._audited_hint(ev, artifacts, rel, reasons)
+        if relevance is not None:
+            reasons.append(f"relevance {relevance:.2f} by the reranker")
         if stale:
             reasons.append(
                 f"published {page.published_on.year} — predates the "
@@ -266,8 +287,11 @@ class EvidenceService:
                 hits = []
             urls.extend(h.url for h in hits)
         urls.extend(d.url for d in registry)
-        # dedupe, keep order, allowlist only
-        return [u for u in dict.fromkeys(u.split("#")[0] for u in urls) if allowed(u, domains)]
+        # dedupe, keep order, allowlist only. a site's front page is never evidence of anything,
+        # and a strategy under audit is never evidence of itself
+        strategies = {_address(u) for u in self._repo.strategy_urls()}
+        return [u for u in dict.fromkeys(u.split("#")[0] for u in urls)
+                if allowed(u, domains) and not _front_page(u) and _address(u) not in strategies]
 
     def _fetch_page(self, url: str, registry: list[OfficialSource],
                     domains: set[str]) -> FetchedPage | None:
@@ -338,8 +362,9 @@ class EvidenceService:
             self._index.put(page, model, _CHUNK, list(zip(chunks, vectors, strict=True)))
 
     def _rank(self, commitment: Commitment, pages: list[FetchedPage],
-              run: _Run) -> list[tuple[FetchedPage, str, float]]:
-        """all chunks -> hybrid top-k -> rerank -> best per doc"""
+              run: _Run) -> list[tuple[FetchedPage, str, float, float | None]]:
+        """all chunks -> hybrid top-k -> rerank -> best per doc. each row: the page, the
+        passage, its retrieval similarity and the reranker's relevance (None without one)"""
         query_text = " ".join(
             [commitment.title, commitment.summary, commitment.code or ""]
         )
@@ -353,6 +378,7 @@ class EvidenceService:
             self._candidates)
 
         run.say("Ranking the best candidates…")
+        ranked = [(*c, None) for c in top]
         if self._reranker is None:
             run.warnings.append("Ranked by text similarity only — no reranker is loaded.")
         elif top:
@@ -363,8 +389,8 @@ class EvidenceService:
                 run.warnings.append(f"Reranker failed ({type(exc).__name__}), "
                                     "ranked by text similarity only.")
             else:
-                top = [c for _, c in sorted(zip(ce, top, strict=True), key=lambda r: r[0],
-                                            reverse=True)]
+                ranked = sorted(((*c, float(s)) for s, c in zip(ce, top, strict=True)),
+                                key=lambda r: r[3], reverse=True)
 
         # best chunk per doc, drop near-dupes so broad reports don't crowd out
         # the specific ones
@@ -372,7 +398,7 @@ class EvidenceService:
         seen_texts: set[str] = set()
         kept_titles: list[set[str]] = []
         stop = self._profile.title_stopwords
-        for row in top:
+        for row in ranked:
             page = row[0]
             if page.url in seen:
                 continue

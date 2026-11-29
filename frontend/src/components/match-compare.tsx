@@ -65,7 +65,7 @@ export function MatchCompare({ item, onDecided }: Props) {
     // sized by its own pane (a container query), not by the window: the pane is resizable
     <div className="@container flex min-h-full flex-col gap-5 p-5 pb-0">
       <div className="grid items-start gap-3 @3xl:grid-cols-2">
-        <section aria-labelledby="promised" className="layer-surface flex flex-col gap-2 p-4">
+        <section aria-labelledby="promised" className="layer-surface flex min-w-0 flex-col gap-2 p-4">
           <h2 id="promised" className="type-label flex items-center gap-1.5">
             <FileTextIcon className="size-3.5" aria-hidden="true" />
             The strategy promised · p. {mention.source_page}
@@ -74,7 +74,7 @@ export function MatchCompare({ item, onDecided }: Props) {
           {quoted && <Receipt>{quoted}</Receipt>}
         </section>
 
-        <section aria-labelledby="source" className="layer-surface flex flex-col gap-2 p-4">
+        <section aria-labelledby="source" className="layer-surface flex min-w-0 flex-col gap-2 p-4">
           <h2 id="source" className="type-label flex items-center gap-1.5">
             <GlobeIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <span>The source says · {[ev?.publisher, ev?.published_on, ev && evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")}</span>

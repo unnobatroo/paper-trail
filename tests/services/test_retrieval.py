@@ -202,3 +202,35 @@ def test_no_baseline_keeps_hint(policy, evidence, tmp_path):
     assert links
     ev = evidence.evidence(links[0].evidence_id)
     assert ev.status_hint == Status.COMPLETED
+
+
+def test_a_passage_the_reranker_finds_irrelevant_is_not_a_match(policy, evidence, tmp_path):
+    class _Low:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [0.05] * len(passages)
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, reranker=_Low())
+    assert svc.find_evidence(com) == []
+
+
+def test_a_relevant_passage_says_how_relevant(policy, evidence, tmp_path):
+    class _High:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [0.9] * len(passages)
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, reranker=_High())
+    links = svc.find_evidence(com)
+    assert links and "relevance 0.90 by the reranker" in links[0].reasons
+
+
+def test_the_strategy_under_audit_is_never_its_own_evidence(policy, evidence, tmp_path):
+    from paper_trail.domain.models import SourceDocument
+    policy.add_document(SourceDocument(title="Klímastratégia", publisher="JVÖ",
+                                       url="https://rev8.hu/utcafasitas/?ver=2"))
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    registry = svc._repo.official_sources()
+    assert URL not in svc._collect_urls(com, registry, svc._allowed(registry))
