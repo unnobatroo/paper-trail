@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { Children, type ReactNode } from "react"
 
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { KIND_ORDER, KIND_SECTION } from "@/lib/labels"
@@ -21,7 +21,9 @@ export function KindFilter({ counts, kind, onKind, children }: Props) {
 
   // "All" plus a single kind is no choice at all; but a kind that is already chosen can always be undone
   const choosable = facets.length > 2 || kind !== "all"
-  if (!choosable && !children) return null
+  // children come as `cond && <X />`: false ones are nothing, not a toolbar
+  const actions = Children.toArray(children).length > 0
+  if (!choosable && !actions) return null
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-3 pb-2">

@@ -96,8 +96,15 @@ describe("Ledger", () => {
     const done = (status: string) =>
       row({ id: 9, stage: "done", evidence: 1, group: [candidate({ id: 9, normalized_title: status })], trail: [{ status } as never] })
     renderLedger({ rows: [done("completed"), { ...done("background_only"), id: 10 }] })
-    expect(screen.getByText("Says: completed")).toHaveClass("text-success-ink")
-    expect(screen.getByText("Says: background only")).toHaveClass("text-muted-foreground")
+    // once in the last column (desktop) and once under the title (narrower screens), same colour
+    for (const el of screen.getAllByText("Says: completed")) expect(el).toHaveClass("text-success-ink")
+    for (const el of screen.getAllByText("Says: background only")) expect(el).toHaveClass("text-muted-foreground")
+    expect(screen.getAllByText("Says: completed")).toHaveLength(2)
+  })
+
+  it("says a done row's search found nothing, rather than counting zero sources", () => {
+    renderLedger({ rows: [row({ id: 9, stage: "done", evidence: 0, trail: [] })] })
+    expect(screen.getAllByText("Nothing found").length).toBeGreaterThan(0)
   })
 
   it("says so when nothing matches", () => {

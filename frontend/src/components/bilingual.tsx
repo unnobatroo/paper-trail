@@ -5,15 +5,8 @@ import { usePrefs } from "@/lib/prefs"
 /** The original text and its plain-English reading aid, the English always labelled as AI-written. */
 export function Bilingual({ text, en, className }: { text: string; en?: string | null; className?: string }) {
   const { lang } = usePrefs()
-  if (lang === "orig") return <span className={className}>{text}</span>
-  if (!en) {
-    return (
-      <span className="flex flex-col">
-        <span className={className}>{text}</span>
-        <span className="type-label font-normal">not translated yet</span>
-      </span>
-    )
-  }
+  // no English yet: the original on its own, without a note under every title saying so
+  if (lang === "orig" || !en) return <span className={className}>{text}</span>
   return (
     <span className="flex flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-1.5">

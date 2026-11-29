@@ -5,10 +5,10 @@ import type { WorkspaceRow } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, readableQuote, type Tone } from "@/lib/labels"
+import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, type Tone } from "@/lib/labels"
 import { TONE_INK } from "@/components/tone-badge"
 import { usePrefs } from "@/lib/prefs"
-import { quoteOf, repeatsTitle, rowTitle } from "@/lib/rows"
+import { pagesOf, quoteOf, rowQuote, rowTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -27,13 +27,30 @@ type Props = {
 }
 
 
-// One header for the whole list, kept on screen while the rows scroll under it.
-export const HEAD = "sticky top-0 z-10 h-9 border-b bg-(--panel) type-label backdrop-blur-md"
+// One header for the whole list, kept on screen while the rows scroll under it. Opaque: rows
+// must not show through it (a translucent sticky header reads as overlapping text)
+export const HEAD = "sticky top-0 z-10 h-9 border-b bg-background type-label"
 
-/** The strategy's page numbers of a row, as it would be cited: "p. 6", or "p. 6, 138" for a repeated passage. */
+/**
+ * The strategy's page numbers of a row, as it would be cited: "p. 6", "p. 6, 138" for a repeated
+ * passage, and for a passage repeated all over the strategy the first two and how many more.
+ */
 export function folio(row: WorkspaceRow): string {
-  const pages = [...new Set(row.group.map((m) => m.source_page))].sort((a, b) => a - b)
-  return `p. ${pages.join(", ")}`
+  const pages = pagesOf(row)
+  return pages.length <= 3 ? `p. ${pages.join(", ")}` : `p. ${pages.slice(0, 2).join(", ")} +${pages.length - 2}`
+}
+
+/** The page numbers as cited, with every page in the tooltip and for screen readers. */
+function Folio({ row, className }: { row: WorkspaceRow; className?: string }) {
+  const all = `p. ${pagesOf(row).join(", ")}`
+  const short = folio(row)
+  if (short === all) return <span className={className}>{short}</span>
+  return (
+    <span className={className} title={all}>
+      <span aria-hidden="true">{short}</span>
+      <span className="sr-only">{all}</span>
+    </span>
+  )
 }
 
 /** What a done row's sources report, if any of them says. */
@@ -50,7 +67,8 @@ function pending(row: WorkspaceRow): string {
   if (row.stage === "review") return `${row.pending.length} to review`
   if (row.stage === "done") {
     const status = doneStatus(row)
-    return status ? `Says: ${STATUS_LABEL[status]}` : `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}`
+    if (status) return `Says: ${STATUS_LABEL[status]}`
+    return row.evidence ? `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}` : "Nothing found"
   }
   return ""
 }
@@ -105,9 +123,10 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
       </TableHeader>
       <TableBody>
         {rows.map((r) => {
-          const quote = quoteOf(r)
+          const said = rowQuote(r, quoteOf(r))
           const isCursor = cursor === r.id
           const left = showStage ? STAGE_INFO[r.stage].label : pending(r)
+          const busy = r.commitments.some((m) => searching?.has(m.id!))
           return (
             <TableRow
               key={r.id}
@@ -135,29 +154,32 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                   onCheckedChange={(on) => onSelectMany([r.id], on)}
                 />
               </TableCell>
-              <TableCell className="type-label type-num hidden whitespace-normal sm:table-cell">{folio(r)}</TableCell>
+              <TableCell className="type-label type-num hidden whitespace-normal sm:table-cell">
+                <Folio row={r} />
+              </TableCell>
               <TableCell className="whitespace-normal">
                 <button
                   type="button"
-                  className="type-body text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="type-body line-clamp-2 text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   aria-current={isCursor ? "true" : undefined}
                 >
                   {rowTitle(r, lang === "en")}
                 </button>
-                <p className="type-label type-num sm:hidden">{folio(r)}</p>
-                {r.commitments.some((m) => searching?.has(m.id!)) && (
+                <Folio row={r} className="type-label type-num block sm:hidden" />
+                {/* below desktop width the last column is gone: its word goes under the title */}
+                {busy ? (
                   <p className="type-label inline-flex items-center gap-1.5 text-info-ink lg:hidden">
                     <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
                     Searching…
                   </p>
+                ) : (
+                  left && <p className={cn("type-label lg:hidden", TONE_INK[statusTone(r, showStage)])}>{left}</p>
                 )}
-                {quote.source_excerpt && !repeatsTitle(quote.source_excerpt, r.title) && (
-                  <p className="type-secondary line-clamp-2">{readableQuote(quote.source_excerpt)}</p>
-                )}
+                {said && <p className="type-secondary line-clamp-2">{said}</p>}
               </TableCell>
               {trailing && (
                 <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
-                  {r.commitments.some((m) => searching?.has(m.id!)) ? (
+                  {busy ? (
                     <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
                       <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
                       Searching…

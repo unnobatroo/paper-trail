@@ -15,7 +15,7 @@ import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
 import { FLAG_HELP, FLAG_LABEL, REL_HELP, REL_LABEL, REL_TONE, STATUS_SENTENCE, evidenceKind } from "@/lib/labels"
 import { ToneDot } from "@/components/tone-badge"
-import { cleanTitle, repeatsTitle, shown } from "@/lib/rows"
+import { rowCleanTitle, rowQuote, shown } from "@/lib/rows"
 import { isShortcut } from "@/lib/shortcuts"
 
 type Relationship = Schemas["RelationshipType"]
@@ -44,6 +44,8 @@ export function MatchCompare({ item, onDecided }: Props) {
   // a row can hold several mentions; this match was found for one commitment, made from one of them
   const commitment = item.row.commitments.find((m) => m.id === link.commitment_id)
   const mention = item.row.group.find((c) => c.id === commitment?.candidate_id) ?? shown(item.row)
+  const promised = rowCleanTitle(item.row, mention)
+  const quoted = rowQuote(item.row, mention)
 
   const judge = (decision: "accept" | "reject") => canReview && decide(link.id!, decision, relationship, onDecided)
 
@@ -68,8 +70,8 @@ export function MatchCompare({ item, onDecided }: Props) {
             <FileTextIcon className="size-3.5" aria-hidden="true" />
             The strategy promised · p. {mention.source_page}
           </h2>
-          <p className="type-title">{cleanTitle(item.row.title, mention.code)}</p>
-          {mention.source_excerpt && !repeatsTitle(mention.source_excerpt, item.row.title) && <Receipt>{mention.source_excerpt}</Receipt>}
+          <p className="type-title">{promised}</p>
+          {quoted && <Receipt>{quoted}</Receipt>}
         </section>
 
         <section aria-labelledby="source" className="layer-surface flex flex-col gap-2 p-4">

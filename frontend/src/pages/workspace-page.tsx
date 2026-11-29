@@ -333,7 +333,7 @@ export function WorkspacePage() {
       />
       {isMobile ? (
         <>
-          <div id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none">{table}</div>
+          <div id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</div>
           <Sheet open={!!detail} onOpenChange={(o) => !o && (reviewing ? openMatch(null) : open(null))}>
             <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
               <SheetHeader>
@@ -348,7 +348,7 @@ export function WorkspacePage() {
         <>
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
             <ResizablePanel defaultSize="55%" minSize="30%">
-              <div id="main" tabIndex={-1} className="layer-panel h-full overflow-y-auto outline-none">{table}</div>
+              <div id="main" tabIndex={-1} className="layer-panel h-full scroll-pt-9 overflow-y-auto outline-none">{table}</div>
             </ResizablePanel>
             <ResizableHandle className="mx-1 w-2 rounded-full bg-transparent transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10" />
             <ResizablePanel defaultSize="45%" minSize="28%">

@@ -1,5 +1,5 @@
 import type { Candidate, WorkspaceRow } from "@/api/client"
-import { displayTitle } from "@/lib/labels"
+import { displayTitle, readableQuote } from "@/lib/labels"
 
 /** The source mention the panel shows: the one picked, else the first still open, else the first. */
 export function shown(row: WorkspaceRow, picked?: number): Candidate {
@@ -36,9 +36,41 @@ export function cleanTitle(title: string, code?: string | null): string {
 /** A dotted section number in front of a title ("2.1.", "3.2.4"): unlike "CO2" or "500", never part of what it says. */
 const SECTION_NUMBER = /^\d+(?:\.\d+)+\.?\s+/
 
-/** A row's title, cleaned, with the code its shown mention recorded taken off. */
-export function rowCleanTitle(row: WorkspaceRow): string {
-  return cleanTitle(row.title, shown(row).code)
+/** A title that is nothing but a plan code ("M1.2.2"): it names a section without saying anything. */
+const ONLY_CODE = /^\p{L}{0,3}\d+(?:\.\d+)*\.?$/u
+
+/** The first sentence of a quote, as a name for something that has no title of its own. */
+function firstSentence(quote: string): string {
+  const text = readableQuote(quote)
+  return text.match(/^.+?[.!?](?=\s|$)/u)?.[0] ?? text
+}
+
+/** Whether a title is only a plan code, so the quote has to name the row. */
+const namedByQuote = (row: WorkspaceRow, mention: Candidate) =>
+  ONLY_CODE.test(cleanTitle(row.title, mention.code).trim()) && !!mention.source_excerpt
+
+/**
+ * A row's title as it reads, for the mention shown (or the one given): the plan code taken off,
+ * and when the title is only a code, the first sentence of its quote, in the strategy's words.
+ */
+export function rowCleanTitle(row: WorkspaceRow, mention: Candidate = shown(row)): string {
+  return namedByQuote(row, mention) ? firstSentence(mention.source_excerpt) : cleanTitle(row.title, mention.code)
+}
+
+/**
+ * The quote to show under a row's title, or nothing when it would only say the title again. When
+ * the quote's first sentence is the title, the rest of the quote.
+ */
+export function rowQuote(row: WorkspaceRow, mention: Candidate): string | null {
+  if (!mention.source_excerpt) return null
+  const quote = readableQuote(mention.source_excerpt)
+  if (namedByQuote(row, mention)) return quote.slice(firstSentence(mention.source_excerpt).length).trim() || null
+  return repeatsTitle(quote, rowCleanTitle(row, mention)) ? null : quote
+}
+
+/** The pages of a row in order, each once. */
+export function pagesOf(row: WorkspaceRow): number[] {
+  return [...new Set(row.group.map((m) => m.source_page))].sort((a, b) => a - b)
 }
 
 /** The title a row shows in the table: the English reading aid first when the reader wants English. */
@@ -48,8 +80,9 @@ export function rowTitle(row: WorkspaceRow, english: boolean): string {
   return english && en ? `${en} · ${title}` : title
 }
 
-/** Letters and digits only, so wording that differs only in spacing, case or punctuation compares equal. */
-const plain = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
+/** Letters and digits only, so wording that differs only in spacing, case, punctuation or how an
+ * accent is encoded (PDFs often store "ö" as "o" plus a combining mark) compares equal. */
+const plain = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
 
 /** Whether a quote says nothing but the title again (plan code and punctuation aside). */
 export function repeatsTitle(quote: string, title: string): boolean {
