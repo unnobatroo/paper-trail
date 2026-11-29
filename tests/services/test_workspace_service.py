@@ -117,3 +117,23 @@ def test_the_plan_code_comes_off_a_title():
     assert strip_plan_code("2.2.1 Zöld udvarok") == "Zöld udvarok"
     # a bare number is part of the title, not a code
     assert strip_plan_code("500 méteres zöldterület") == "500 méteres zöldterület"
+
+
+def test_a_row_shows_its_real_wording_before_its_heading_but_keeps_its_id():
+    rows = build_rows([_mention(1, "Zöld város", "Stratégiai cél: Zöld város"),
+                       _mention(2, "Zöld város", "Zöld város: 2030-ig minden utcán fasor lesz.")],
+                      [], [], [])
+    assert rows[0].id == 1 and not rows[0].heading
+    assert [c.id for c in rows[0].group] == [2, 1]
+
+
+def test_rows_keep_their_place_by_their_earliest_page():
+    def at(i, title, quote, page):
+        return PolicyCandidate(id=i, document_id=1, suggested_type=CandidateType.OBJECTIVE,
+                               text=title, normalized_title=title, source_page=page,
+                               source_excerpt=quote)
+    rows = build_rows([at(1, "Zöld város", "Stratégiai cél: Zöld város", 1),
+                       at(2, "Zöld város", "Zöld város: 2030-ig fasor lesz.", 10),
+                       at(3, "Fák", "Fák: 500 fát ültetünk.", 5)], [], [], [])
+    # the heading on page 1 still places its row first, though its page 10 wording is shown first
+    assert [r.title for r in rows] == ["Zöld város", "Fák"]
