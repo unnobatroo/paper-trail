@@ -74,8 +74,9 @@ def _stage(r: Row) -> str:
         return "rejected"
     if r.pending:
         return "review"
-    # searched with nothing left to review is done, found or not ("Nothing found")
-    if r.evidence > 0 or not r.searchable or any(c.searched_at for c in r.commitments):
+    # searched with nothing left to review is done, found or not ("Nothing found"); every
+    # commitment of the row has to be, so one whose search failed still waits in To search
+    if r.evidence > 0 or not r.searchable or all(c.searched_at for c in r.commitments):
         return "done"
     return "search"
 

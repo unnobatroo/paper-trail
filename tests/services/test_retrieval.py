@@ -253,3 +253,27 @@ def test_a_strategy_is_known_by_its_file_not_by_every_page_of_its_site():
     from paper_trail.services.evidence_service import _address
     assert _address("https://x.hu/s.pdf?ver=1") == _address("https://X.hu/s.pdf?ver=2")
     assert _address("https://rev8.hu/?p=10") != _address("https://rev8.hu/?p=20")
+
+
+def test_a_search_that_could_not_look_anywhere_is_not_marked_searched(policy, evidence, tmp_path):
+    class _Down:
+        def search(self, query, max_results=5):
+            raise ConnectionError("no network")
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Down()
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings) == []
+    assert policy.commitment(com.id).searched_at is None
+    assert any("stays in To search" in w for w in warnings)
+
+
+def test_a_search_that_looked_and_found_nothing_is_marked_searched(policy, evidence, tmp_path):
+    class _Empty:
+        def search(self, query, max_results=5):
+            return []
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Empty()
+    assert svc.find_evidence(com) == []
+    assert policy.commitment(com.id).searched_at is not None

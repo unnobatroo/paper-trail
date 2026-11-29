@@ -56,6 +56,11 @@ def test_a_search_that_found_nothing_relevant_is_done_not_waiting_to_search():
                           searched_at=datetime(2026, 11, 29))
     rows = build_rows([cand(3, "c", status=ReviewStatus.ACCEPTED)], [searched], [], [])
     assert rows[0].stage == "done" and rows[0].evidence == 0
+    # a sibling whose search failed keeps the row waiting
+    unsearched = Commitment(id=14, candidate_id=4, kind=CandidateType.MEASURE, title="x")
+    rows = build_rows([cand(3, "c", status=ReviewStatus.ACCEPTED),
+                       cand(4, "c", status=ReviewStatus.ACCEPTED)], [searched, unsearched], [], [])
+    assert rows[0].stage == "search"
 
 
 def test_filters_hide_rejected_by_default_and_search_text_and_codes():
