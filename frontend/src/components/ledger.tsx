@@ -150,7 +150,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                 }}
               >
                 <Checkbox
-                  aria-label={`Select ${rowTitle(r, false)}`}
+                  aria-label={`Select ${rowTitle(r, false, quote)}`}
                   className={cn("transition-opacity", !selected.has(r.id) && !isCursor && "opacity-30 group-hover/row:opacity-100")}
                   checked={selected.has(r.id)}
                   onCheckedChange={(on) => onSelectMany([r.id], on)}
