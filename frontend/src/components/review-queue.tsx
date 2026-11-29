@@ -50,7 +50,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
           return [
             first && (
               <TableRow key={`c${row.id}`} className="hover:bg-transparent">
-                <TableCell colSpan={3} className="type-label border-b bg-surface pt-3 pl-5 whitespace-normal">
+                <TableCell colSpan={3} className="type-label border-b bg-surface pt-3 pl-5 whitespace-normal wrap-anywhere">
                   {rowCleanTitle(row)} · {folio(row)}
                 </TableCell>
               </TableRow>
