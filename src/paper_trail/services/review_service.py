@@ -7,10 +7,17 @@ from ..domain.models import Commitment, PolicyCandidate
 from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
 from ..repositories.store import EvidenceRepository, PolicyRepository
+from .workspace_service import display_title
 
 # what a commitment inherits from its candidate as is
 _CARRIED = {"code", "responsible_org", "timeframe", "deadline_year", "unit", "target_value",
             "source_page"}
+
+
+def _same_commitment(title: str, kind: CandidateType) -> tuple[str, str]:
+    """what makes two commitments one: the title as shown (any case, any spacing) and the kind,
+    the same key the workspace groups mentions into rows by"""
+    return " ".join(display_title(title).lower().split()), kind.value
 
 
 class ReviewService:
@@ -30,11 +37,20 @@ class ReviewService:
 
     def accept_candidate(self, candidate_id: int, kind: CandidateType | None = None,
                          title: str | None = None, parent_id: int | None = None) -> int:
+        """the commitment this mention confirms. a passage the strategy repeats is one commitment:
+        a mention with the title and kind of one already confirmed becomes another source of it"""
         cand = self._receipted(candidate_id)
         title = title or cand.normalized_title
+        kind = kind or cand.suggested_type
+        same = _same_commitment(title, kind)
+        existing = next((c for c in self._policy.commitments(kind)
+                         if _same_commitment(c.title, c.kind) == same), None)
+        if existing is not None:
+            self._policy.set_candidate_status(candidate_id, ReviewStatus.ACCEPTED)
+            return existing.id
         cid = self._policy.add_commitment(Commitment(
             **cand.model_dump(include=_CARRIED), candidate_id=cand.id, parent_id=parent_id,
-            kind=kind or cand.suggested_type, title=title, summary=cand.text,
+            kind=kind, title=title, summary=cand.text,
             # owner guessed from the wording, the reviewer can change it
             asset_owner_jurisdiction=self._auditor.jurisdiction(f"{title} {cand.text}")))
         self._policy.set_candidate_status(candidate_id, ReviewStatus.ACCEPTED)

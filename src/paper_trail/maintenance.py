@@ -19,6 +19,7 @@ from .domain.models import OfficialSource
 from .jobs.postgres import PostgresJobRunner
 from .repositories.db import connect
 from .repositories.store import EvidenceRepository, PolicyRepository
+from .services.workspace_service import display_title
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 source_app = typer.Typer(help="the official_sources registry: domains + asset-owner routing")
@@ -109,6 +110,108 @@ def reset(url: str, *, cache: bool, everything: bool, yes: bool) -> dict[str, in
         else:
             conn.rollback()
     return counts
+
+
+def merge_duplicates(url: str, *, yes: bool) -> dict[str, int]:
+    """one commitment per row: confirming every mention of a passage repeated across a strategy
+    made one commitment per mention, each searched on its own. per title and kind, keep the copy
+    with the most review decisions; move the others' matches onto it, and where both have the
+    same source keep one match, with a reviewer's decision if either had one"""
+    counts = {"commitments merged": 0, "matches moved": 0, "repeated matches dropped": 0,
+              "decisions carried over": 0, "conflicting decisions (kept the more cautious)": 0}
+    with connect(url) as conn:
+        rows = conn.execute(
+            "SELECT c.id, c.title, c.kind, (SELECT count(*) FROM links l"
+            " WHERE l.commitment_id = c.id AND l.review_status <> 'unreviewed') AS decided"
+            " FROM commitments c ORDER BY c.id").fetchall()
+        groups: dict[tuple, list[dict]] = {}
+        for r in rows:
+            groups.setdefault((" ".join(display_title(r["title"]).lower().split()), r["kind"]),
+                              []).append(r)
+        for group in groups.values():
+            if len(group) < 2:
+                continue
+            keeper = min(group, key=lambda r: (-r["decided"], r["id"]))["id"]
+            for copy in (r["id"] for r in group if r["id"] != keeper):
+                _merge_into(conn, keeper, copy, counts)
+                counts["commitments merged"] += 1
+        if yes:
+            conn.commit()
+        else:
+            conn.rollback()
+    return counts
+
+
+# how little a decision claims: a rejection claims nothing, then the weakest relationship
+_CLAIM = ["direct_implementation", "budget", "supporting", "related_but_indirect",
+          "probably_unrelated"]
+
+
+def _caution(decision: dict) -> int:
+    if decision["review_status"] == "rejected":
+        return len(_CLAIM)
+    return _CLAIM.index(decision["relationship"]) if decision["relationship"] in _CLAIM else 0
+
+
+def _merge_into(conn, keeper: int, copy: int, counts: dict[str, int]) -> None:
+    """a copy's matches onto the kept commitment, then the copy goes"""
+    for ev in conn.execute(
+            "SELECT e.id, e.url, l.id AS link, l.review_status, l.relationship FROM evidence e"
+            " LEFT JOIN links l ON l.evidence_id = e.id AND l.commitment_id = e.commitment_id"
+            " WHERE e.commitment_id = %s", (copy,)).fetchall():
+        kept = conn.execute(
+            "SELECT e.id, l.id AS link, l.review_status, l.relationship FROM evidence e"
+            " LEFT JOIN links l ON l.evidence_id = e.id AND l.commitment_id = e.commitment_id"
+            " WHERE e.commitment_id = %s AND e.url = %s", (keeper, ev["url"])).fetchone()
+        if kept is None:
+            conn.execute("UPDATE evidence SET commitment_id = %s WHERE id = %s", (keeper, ev["id"]))
+            conn.execute("UPDATE links SET commitment_id = %s WHERE evidence_id = %s",
+                         (keeper, ev["id"]))
+            counts["matches moved"] += 1
+            continue
+        decided = ev["review_status"] not in (None, "unreviewed")
+        if decided and kept["link"] is not None:
+            carry = kept["review_status"] == "unreviewed"
+            if carry:
+                counts["decisions carried over"] += 1
+            elif (kept["review_status"], kept["relationship"]) != (ev["review_status"],
+                                                                    ev["relationship"]):
+                # the same source judged twice, differently: the claim that asserts less stands
+                carry = _caution(ev) > _caution(kept)
+                counts["conflicting decisions (kept the more cautious)"] += 1
+            if carry:
+                conn.execute("UPDATE links SET review_status = %s, relationship = %s WHERE id = %s",
+                             (ev["review_status"], ev["relationship"], kept["link"]))
+        # what hangs off the repeated source moves to the kept one or goes with it
+        conn.execute("UPDATE implementation_artifacts SET status_evidence_id = %s"
+                     " WHERE status_evidence_id = %s", (kept["id"], ev["id"]))
+        conn.execute("UPDATE artifact_evidence ae SET evidence_id = %s WHERE evidence_id = %s"
+                     " AND NOT EXISTS (SELECT 1 FROM artifact_evidence k WHERE"
+                     " k.artifact_id = ae.artifact_id AND k.evidence_id = %s)",
+                     (kept["id"], ev["id"], kept["id"]))
+        conn.execute("DELETE FROM artifact_evidence WHERE evidence_id = %s", (ev["id"],))
+        conn.execute("DELETE FROM budgets WHERE evidence_id = %s", (ev["id"],))
+        if ev["link"] is not None:
+            conn.execute("DELETE FROM notes WHERE subject_kind = 'link' AND subject_id = %s",
+                         (ev["link"],))
+        conn.execute("DELETE FROM links WHERE evidence_id = %s", (ev["id"],))
+        conn.execute("DELETE FROM evidence WHERE id = %s", (ev["id"],))
+        counts["repeated matches dropped"] += 1
+    # searched once is searched: the kept commitment takes the latest search of any copy
+    conn.execute("UPDATE commitments SET searched_at = greatest(searched_at,"
+                 " (SELECT searched_at FROM commitments WHERE id = %s)) WHERE id = %s",
+                 (copy, keeper))
+    conn.execute("UPDATE commitments SET parent_id = %s WHERE parent_id = %s", (keeper, copy))
+    conn.execute("DELETE FROM commitments WHERE id = %s", (copy,))
+
+
+@app.command("merge-duplicates")
+def merge_duplicates_cmd(
+        yes: Annotated[bool, typer.Option(help="actually merge")] = False) -> None:
+    """one commitment per title and kind, keeping every review decision. a dry run without --yes"""
+    for what, n in merge_duplicates(_owner_dsn(), yes=yes).items():
+        print(f"{what:44} {n}")
+    print("merged" if yes else "dry run, nothing changed: add --yes")
 
 
 @app.command("reset")
