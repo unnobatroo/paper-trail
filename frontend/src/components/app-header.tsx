@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
+import { ToneDot } from "@/components/tone-badge"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -81,7 +82,7 @@ export function AppHeader({
             const Icon = STAGE_ICON[s]
             return (
               <TabsTrigger key={s} value={s} title={s === "all" ? "Everything except rejected" : STAGE_INFO[s].hint}>
-                <Icon aria-hidden="true" className="max-2xl:hidden" />
+                {s === "all" ? <Icon aria-hidden="true" className="max-2xl:hidden" /> : <ToneDot tone={STAGE_INFO[s].tone} />}
                 {s === "all" ? "All" : STAGE_INFO[s].label}{" "}
                 <span className="type-num text-muted-foreground in-data-active:text-brand-ink">{s === "all" ? all : (counts[s] ?? 0)}</span>
               </TabsTrigger>

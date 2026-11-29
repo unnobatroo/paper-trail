@@ -72,6 +72,14 @@ export const REL_LABEL: Record<string, string> = {
   probably_unrelated: "probably unrelated",
 }
 
+export const REL_TONE: Record<string, Tone> = {
+  direct_implementation: "green",
+  supporting: "blue",
+  budget: "purple",
+  related_but_indirect: "amber",
+  probably_unrelated: "grey",
+}
+
 export const REL_HELP: Record<string, string> = {
   direct_implementation:
     "The source directly documents work on this commitment. It may describe planned, ongoing or completed work; check the excerpt.",

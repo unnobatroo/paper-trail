@@ -60,12 +60,12 @@ export function CandidateDetail({
       {open && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <Button title="Confirm (c)" aria-keyshortcuts="c" onClick={confirm} disabled={!canReview || pending}>
+            <Button variant="success" title="Confirm (c)" aria-keyshortcuts="c" onClick={confirm} disabled={!canReview || pending}>
               <CheckIcon data-icon="inline-start" />
               Confirm
             </Button>
             <Button
-              variant="outline"
+              variant="destructive"
               title="Reject (r)"
               aria-keyshortcuts="r"
               disabled={!canReview || pending}

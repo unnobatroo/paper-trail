@@ -5,7 +5,8 @@ import type { WorkspaceRow } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { STAGE_INFO, STATUS_LABEL, readableQuote } from "@/lib/labels"
+import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, readableQuote, type Tone } from "@/lib/labels"
+import { TONE_INK } from "@/components/tone-badge"
 import { usePrefs } from "@/lib/prefs"
 import { quoteOf, repeatsTitle, rowTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
@@ -33,6 +34,13 @@ export const HEAD = "sticky top-0 z-10 h-9 border-b bg-(--panel) type-label back
 export function folio(row: WorkspaceRow): string {
   const pages = [...new Set(row.group.map((m) => m.source_page))].sort((a, b) => a - b)
   return `p. ${pages.join(", ")}`
+}
+
+/** The colour of what the last column says: the stage, or for a done row what its sources report. */
+function statusTone(row: WorkspaceRow, showStage: boolean): Tone {
+  if (showStage) return STAGE_INFO[row.stage].tone
+  if (row.stage === "done") return STATUS_TONE[row.trail.find((t) => t.status !== "unknown")?.status ?? ""] ?? "green"
+  return STAGE_INFO[row.stage].tone
 }
 
 /** What is left to do on this row, in words. */
@@ -136,7 +144,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                 </button>
                 <p className="type-label type-num sm:hidden">{folio(r)}</p>
                 {r.commitments.some((m) => searching?.has(m.id!)) && (
-                  <p className="type-label inline-flex items-center gap-1.5 lg:hidden">
+                  <p className="type-label inline-flex items-center gap-1.5 text-info-ink lg:hidden">
                     <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
                     Searching…
                   </p>
@@ -146,9 +154,9 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                 )}
               </TableCell>
               {trailing && (
-                <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
+                <TableCell className={cn("type-label hidden pr-5 text-right lg:table-cell", TONE_INK[statusTone(r, showStage)])}>
                   {r.commitments.some((m) => searching?.has(m.id!)) ? (
-                    <span role="status" className="inline-flex items-center gap-1.5">
+                    <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
                       <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
                       Searching…
                     </span>

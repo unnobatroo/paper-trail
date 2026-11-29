@@ -3,7 +3,8 @@ import { useEffect } from "react"
 import type { LinkView, WorkspaceRow } from "@/api/client"
 import { HEAD, folio } from "@/components/ledger"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { REL_LABEL } from "@/lib/labels"
+import { REL_LABEL, REL_TONE } from "@/lib/labels"
+import { ToneDot } from "@/components/tone-badge"
 import { rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
@@ -73,7 +74,12 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
                 </button>
                 <p className="type-label">{[ev?.publisher, ev?.published_on].filter(Boolean).join(" · ")}</p>
               </TableCell>
-              <TableCell className="type-secondary hidden lg:table-cell">{REL_LABEL[match.link.suggested_relationship]}</TableCell>
+              <TableCell className="type-secondary hidden lg:table-cell">
+                <span className="inline-flex items-center gap-2">
+                  <ToneDot tone={REL_TONE[match.link.suggested_relationship]} />
+                  {REL_LABEL[match.link.suggested_relationship]}
+                </span>
+              </TableCell>
               <TableCell className="type-num pr-5 text-right">{Math.round(match.link.score * 100)}%</TableCell>
             </TableRow>,
           ]

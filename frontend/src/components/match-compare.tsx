@@ -12,7 +12,8 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
-import { FLAG_HELP, FLAG_LABEL, REL_HELP, REL_LABEL, STATUS_SENTENCE, evidenceKind } from "@/lib/labels"
+import { FLAG_HELP, FLAG_LABEL, REL_HELP, REL_LABEL, REL_TONE, STATUS_SENTENCE, evidenceKind } from "@/lib/labels"
+import { ToneDot } from "@/components/tone-badge"
 import { cleanTitle, repeatsTitle, shown } from "@/lib/rows"
 import { isShortcut } from "@/lib/shortcuts"
 
@@ -97,6 +98,7 @@ export function MatchCompare({ item, onDecided }: Props) {
               className="layer-surface type-body flex cursor-pointer items-center gap-2.5 px-3 py-2 font-normal ring-1 ring-transparent transition-colors hover:bg-accent has-data-checked:bg-raised has-data-checked:ring-brand-line/40"
             >
               <RadioGroupItem value={value} />
+              <ToneDot tone={REL_TONE[value]} />
               <span>
                 {REL_LABEL[value]}
                 {value === link.suggested_relationship && <span className="type-label ml-1.5">suggested</span>}
@@ -109,11 +111,11 @@ export function MatchCompare({ item, onDecided }: Props) {
       </fieldset>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending} onClick={() => judge("accept")}>
+        <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending} onClick={() => judge("accept")}>
           <CheckIcon data-icon="inline-start" />
           Confirm match
         </Button>
-        <Button variant="outline" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={() => judge("reject")}>
+        <Button variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={() => judge("reject")}>
           <XIcon data-icon="inline-start" />
           Reject
         </Button>

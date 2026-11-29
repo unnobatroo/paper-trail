@@ -52,7 +52,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
       </h2>
 
       {!canReview && (
-        <p role="note" className="type-secondary flex items-start gap-1.5">
+        <p role="note" className="type-secondary flex items-start gap-1.5 text-info-ink">
           <LockIcon className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
           Read-only. You can browse everything; deciding needs the review key, which you add in Settings.
         </p>
