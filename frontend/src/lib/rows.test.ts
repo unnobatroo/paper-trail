@@ -23,6 +23,13 @@ describe("row titles and quotes", () => {
     expect(rowQuote(r, m)).toBe("A fővárosi levegőminőség javul.")
   })
 
+  it("does not end the first sentence at a district or a date ordinal", () => {
+    const m = candidate({ normalized_title: "M1.1.2", code: "M1.1.2", source_excerpt: "A III. kerület 2025. június végéig fejleszti a távhőt. Javul a levegő." })
+    const r = row({ group: [m] })
+    expect(rowCleanTitle(r, m)).toBe("A III. kerület 2025. június végéig fejleszti a távhőt.")
+    expect(rowQuote(r, m)).toBe("Javul a levegő.")
+  })
+
   it("keeps a real title and its quote as they are", () => {
     const m = candidate({ normalized_title: "ESCO konstrukció", source_excerpt: "ESCO konstrukció kidolgozása, hitelek esetében." })
     const r = row({ group: [m] })

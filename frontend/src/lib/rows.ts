@@ -42,7 +42,8 @@ const ONLY_CODE = /^\p{L}{0,3}\d+(?:\.\d+)*\.?$/u
 /** The first sentence of a quote, as a name for something that has no title of its own. */
 function firstSentence(quote: string): string {
   const text = readableQuote(quote)
-  return text.match(/^.+?[.!?](?=\s|$)/u)?.[0] ?? text
+  // a period after a number or a roman numeral is an ordinal ("A III. kerület", "2025. június")
+  return text.match(/^.+?(?<!(?:^|\s)(?:\d+|[IVXLC]+))[.!?](?=\s|$)/u)?.[0] ?? text
 }
 
 /** Whether a title is only a plan code, so the quote has to name the row. */
@@ -74,9 +75,9 @@ export function pagesOf(row: WorkspaceRow): number[] {
 }
 
 /** The title a row shows in the table: the English reading aid first when the reader wants English. */
-export function rowTitle(row: WorkspaceRow, english: boolean): string {
-  const title = rowCleanTitle(row)
-  const en = shown(row).note?.title_en
+export function rowTitle(row: WorkspaceRow, english: boolean, mention: Candidate = shown(row)): string {
+  const title = rowCleanTitle(row, mention)
+  const en = mention.note?.title_en
   return english && en ? `${en} · ${title}` : title
 }
 

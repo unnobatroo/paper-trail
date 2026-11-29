@@ -29,12 +29,13 @@ const MENTION_STATUS: Record<string, string> = { accepted: "confirmed", rejected
 export function DetailPane({ row, documents, commitments, searching, onSearch, onDecided, onReview }: Props) {
   const [picked, setPicked] = useState<number | undefined>()
   const canReview = useCanReview()
-  const c = shown(row, picked)
+  // outside To confirm the pane opens on a mention that became a commitment, so there is a trail
+  const c = shown(row, picked ?? (row.stage === "confirm" ? undefined : row.trail[0]?.commitment.candidate_id ?? undefined))
   const page = pageLink(documents[String(c.document_id)], c.source_page)
   const searchable = row.searchable && row.commitments.length > 0
   const searchedBefore = row.pending.length > 0 || row.evidence > 0
   // each confirmed mention became a commitment of its own; the pane follows the mention shown
-  const trail = row.trail.find((t) => t.commitment.candidate_id === c.id) ?? row.trail[0]
+  const trail = row.trail.find((t) => t.commitment.candidate_id === c.id)
 
   return (
     <div className="flex min-h-full flex-col gap-4 p-5">

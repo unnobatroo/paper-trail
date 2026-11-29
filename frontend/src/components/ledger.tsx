@@ -123,7 +123,9 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
       </TableHeader>
       <TableBody>
         {rows.map((r) => {
-          const said = rowQuote(r, quoteOf(r))
+          // the title and the quote under it come from the same mention
+          const quote = quoteOf(r)
+          const said = rowQuote(r, quote)
           const isCursor = cursor === r.id
           const left = showStage ? STAGE_INFO[r.stage].label : pending(r)
           const busy = r.commitments.some((m) => searching?.has(m.id!))
@@ -163,7 +165,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                   className="type-body line-clamp-2 text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   aria-current={isCursor ? "true" : undefined}
                 >
-                  {rowTitle(r, lang === "en")}
+                  {rowTitle(r, lang === "en", quote)}
                 </button>
                 <Folio row={r} className="type-label type-num block sm:hidden" />
                 {/* below desktop width the last column is gone: its word goes under the title */}
