@@ -77,5 +77,16 @@ def test_merging_keeps_every_decision_and_one_match_per_source(policy, evidence)
         "https://x.hu/d": (REJECTED, None),  # judged twice: the rejection stands
         "https://x.hu/e": (REJECTED, None),
     }
+    # the copy was searched, the kept one not: merged, it counts as searched
+    # (see test_the_kept_commitment_takes_the_latest_search)
     # run again: nothing left to merge
     assert merge_duplicates(evidence.dsn, yes=True)["commitments merged"] == 0
+
+
+def test_the_kept_commitment_takes_the_latest_search(policy, evidence):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    _match(evidence, keeper, "https://x.hu/a", ACCEPTED)  # more decisions: kept
+    evidence.mark_searched(copy)
+    merge_duplicates(evidence.dsn, yes=True)
+    assert [c.id for c in policy.commitments()] == [keeper]
+    assert policy.commitment(keeper).searched_at is not None

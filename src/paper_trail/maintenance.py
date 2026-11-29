@@ -197,6 +197,10 @@ def _merge_into(conn, keeper: int, copy: int, counts: dict[str, int]) -> None:
         conn.execute("DELETE FROM links WHERE evidence_id = %s", (ev["id"],))
         conn.execute("DELETE FROM evidence WHERE id = %s", (ev["id"],))
         counts["repeated matches dropped"] += 1
+    # searched once is searched: the kept commitment takes the latest search of any copy
+    conn.execute("UPDATE commitments SET searched_at = greatest(searched_at,"
+                 " (SELECT searched_at FROM commitments WHERE id = %s)) WHERE id = %s",
+                 (copy, keeper))
     conn.execute("UPDATE commitments SET parent_id = %s WHERE parent_id = %s", (keeper, copy))
     conn.execute("DELETE FROM commitments WHERE id = %s", (copy,))
 
