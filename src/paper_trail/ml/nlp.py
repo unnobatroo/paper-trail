@@ -13,6 +13,10 @@ class Analysis:
 
 # huspacy's lemmatizers read the tagger and morphologizer, never these
 _NOT_FOR_LEMMAS = ["parser", "ner"]
+# chunks per batch. the lemmatizer scores every token against ~4,000 lemma classes at once, so
+# a batch of a whole long page (~26,000 tokens) needs a 400 mb array; 8 chunks of ~2,400
+# characters stay near 70 mb and keep most of the batching gain
+_LEMMA_BATCH = 8
 
 
 def _lemmas(doc) -> list[str]:
@@ -36,7 +40,8 @@ class HuSpacyAnalyzer:
     def lemmatize(self, passages: list[str]) -> list[list[str]]:
         """lemmas only, for indexing: batched, without the parser and the entity tagger, which
         lemmas don't use (same lemmas, about half the time on a page's chunks)"""
-        return [_lemmas(doc) for doc in self._loaded().pipe(passages, disable=_NOT_FOR_LEMMAS)]
+        docs = self._loaded().pipe(passages, disable=_NOT_FOR_LEMMAS, batch_size=_LEMMA_BATCH)
+        return [_lemmas(doc) for doc in docs]
 
     def analyze(self, passage: str) -> Analysis:
         doc = self._loaded()(passage)
