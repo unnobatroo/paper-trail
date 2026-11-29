@@ -132,7 +132,7 @@ def test_evidence_entities_see_only_matched_passage(policy, evidence, tmp_path):
                           HashingProvider(), ner=SpyNer())
     svc._collect_urls = lambda *a: [url]
     svc._fetch_page = lambda *a: page
-    svc._rank = lambda *a: [(page, "Matched trees 2024.", 0.8)]
+    svc._rank = lambda *a: [(page, "Matched trees 2024.", 0.8, None)]
     commitment = Commitment(kind=CandidateType.MEASURE, title="Trees")
     commitment.id = policy.add_commitment(commitment)
     svc.find_evidence(commitment)

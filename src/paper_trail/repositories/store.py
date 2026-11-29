@@ -275,6 +275,10 @@ class PolicyRepository(Repo):
 class EvidenceRepository(Repo):
     """sources, evidence, links, budgets, artifacts, gazetteer"""
 
+    def strategy_urls(self) -> list[str]:
+        """where the strategies under audit were read from: never evidence of themselves"""
+        return [r["url"] for r in self._all("SELECT url FROM documents WHERE url <> ''")]
+
     def official_sources(self) -> list[OfficialSource]:
         return [to_model(OfficialSource, r) for r in
                 self._all("SELECT * FROM official_sources ORDER BY sort_order, id")]
