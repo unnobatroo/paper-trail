@@ -20,6 +20,24 @@ flowchart LR
 
 ![review workspace](https://raw.githubusercontent.com/wiki/unnobatroo/paper-trail/images/workspace.png)
 
+**Try it:** a read-only public demo with the Józsefváros (Budapest District VIII) strategy runs at
+https://paper-trail-demo.vercel.app.
+
+## The review app
+
+- **One stage at a time**: *To confirm*, *To search*, *To review*, *Done*, in the order a
+  commitment travels, each with how many wait there
+- **Checked where it was written**: beside each quote, the strategy's own page with the quote
+  marked on it
+- **Only real commitments**: mentions that are only a heading wait out of sight, and plan codes
+  stay off the titles
+- **Matches judged by comparison**: what the strategy promised beside what the source says, the
+  relationship as five choices
+- **Fast by keyboard**: `j`/`k` to move, `c`/`r` to confirm or reject, `1`-`5` for a
+  relationship, `?` for the list; a decision opens the next item
+- **Colour as signal**: green done, red rejected, amber needs attention, blue in progress,
+  violet under review, always next to a word; WCAG 2.2 AA throughout
+
 ## Numbers
 
 - **Extraction**: recall 0.87, precision 0.93, F1 0.90, macro over 6 holdout strategies the
@@ -54,8 +72,6 @@ an OpenAI-compatible SGLang gateway, Docker Compose + Caddy.
 ```sh
 make setup && make frontend-build && make dev   # api + review app on :8000, fully offline by default
 ```
-
-Live instance (Józsefváros, Budapest District VIII): https://paper-trail.jismailov.com
 
 Read-only public demo: https://paper-trail-demo.vercel.app
 
