@@ -92,6 +92,14 @@ describe("Ledger", () => {
     expect(screen.queryByRole("button", { name: "Find evidence" })).not.toBeInTheDocument()
   })
 
+  it("colours a done row by what its sources report: background material is grey, never green", () => {
+    const done = (status: string) =>
+      row({ id: 9, stage: "done", evidence: 1, group: [candidate({ id: 9, normalized_title: status })], trail: [{ status } as never] })
+    renderLedger({ rows: [done("completed"), { ...done("background_only"), id: 10 }] })
+    expect(screen.getByText("Says: completed")).toHaveClass("text-success-ink")
+    expect(screen.getByText("Says: background only")).toHaveClass("text-muted-foreground")
+  })
+
   it("says so when nothing matches", () => {
     renderLedger({ rows: [] })
     expect(screen.getByText("Nothing matches these filters.")).toBeInTheDocument()

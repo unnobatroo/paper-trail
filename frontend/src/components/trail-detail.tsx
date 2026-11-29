@@ -27,7 +27,7 @@ function Group({ title, tone, children }: { title: string; tone: Tone; children:
     <li className="relative flex flex-col gap-2 border-l pb-5 pl-5 last:border-l-transparent last:pb-0">
       <span
         aria-hidden="true"
-        className={cn("absolute top-1 -left-[5px] size-2.5 rounded-full ring-4 ring-background", TONE_DOT[tone])}
+        className={cn("absolute top-1 -left-[5px] size-2.5 rounded-full", TONE_DOT[tone])}
       />
       <h4 className="type-body font-medium">{title}</h4>
       {children}

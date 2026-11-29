@@ -1,10 +1,6 @@
 import type { Ref } from "react"
 import {
-  BanIcon,
   BookOpenIcon,
-  CircleCheckIcon,
-  ClipboardCheckIcon,
-  InboxIcon,
   KeyboardIcon,
   ListIcon,
   Loader2Icon,
@@ -20,17 +16,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCanReview } from "@/lib/can-review"
-import { STAGE_INFO, STAGES, type Stage } from "@/lib/labels"
-
-// One icon per stage, so the same word always comes with the same picture.
-const STAGE_ICON: Record<Stage | "all", LucideIcon> = {
-  all: ListIcon,
-  confirm: ClipboardCheckIcon,
-  search: SearchIcon,
-  review: InboxIcon,
-  done: CircleCheckIcon,
-  rejected: BanIcon,
-}
+import { STAGE_INFO, STAGES } from "@/lib/labels"
 
 type Props = {
   stage: string
@@ -79,10 +65,9 @@ export function AppHeader({
       <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="max-md:w-full">
         <TabsList aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
           {(["all", ...STAGES] as const).map((s) => {
-            const Icon = STAGE_ICON[s]
             return (
               <TabsTrigger key={s} value={s} title={s === "all" ? "Everything except rejected" : STAGE_INFO[s].hint}>
-                {s === "all" ? <Icon aria-hidden="true" className="max-2xl:hidden" /> : <ToneDot tone={STAGE_INFO[s].tone} />}
+                {s === "all" ? <ListIcon aria-hidden="true" className="size-3.5" /> : <ToneDot tone={STAGE_INFO[s].tone} />}
                 {s === "all" ? "All" : STAGE_INFO[s].label}{" "}
                 <span className="type-num text-muted-foreground in-data-active:text-brand-ink">{s === "all" ? all : (counts[s] ?? 0)}</span>
               </TabsTrigger>

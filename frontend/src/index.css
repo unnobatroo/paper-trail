@@ -33,9 +33,10 @@
      *   brand (ink blue)   neutral actions and focus: navigate, search, select
      *   success (green)    done, confirmed, "evidence it happened", completed; the Confirm buttons
      *   destructive (red)  rejected, reject, cancellations, audit findings
-     *   warning (amber)    waiting for a decision (To confirm), caution, indirect relationships
-     *   info (blue)        in progress or informational: To search, searching, supporting evidence
-     *   review (violet)    judgement in progress (To review), money
+     *   warning (amber)    needs attention: a decision (To confirm), a gap, an indirect relationship
+     *   info (blue)        information or in progress: To search, searching, supporting evidence,
+     *                      money, plans and work under way
+     *   review (violet)    only To review: a judgement in progress
      *   muted (grey)       metadata; yellow is only the marker on the source page
      */
     --color-success: var(--success);

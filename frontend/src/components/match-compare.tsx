@@ -98,7 +98,7 @@ export function MatchCompare({ item, onDecided }: Props) {
               className="layer-surface type-body flex cursor-pointer items-center gap-2.5 px-3 py-2 font-normal ring-1 ring-transparent transition-colors hover:bg-accent has-data-checked:bg-raised has-data-checked:ring-brand-line/40"
             >
               <RadioGroupItem value={value} />
-              <ToneDot tone={REL_TONE[value]} />
+              <ToneDot tone={REL_TONE[value] ?? "grey"} />
               <span>
                 {REL_LABEL[value]}
                 {value === link.suggested_relationship && <span className="type-label ml-1.5">suggested</span>}

@@ -76,7 +76,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
               </TableCell>
               <TableCell className="type-secondary hidden lg:table-cell">
                 <span className="inline-flex items-center gap-2">
-                  <ToneDot tone={REL_TONE[match.link.suggested_relationship]} />
+                  <ToneDot tone={REL_TONE[match.link.suggested_relationship] ?? "grey"} />
                   {REL_LABEL[match.link.suggested_relationship]}
                 </span>
               </TableCell>

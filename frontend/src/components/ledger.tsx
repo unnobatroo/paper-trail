@@ -36,10 +36,12 @@ export function folio(row: WorkspaceRow): string {
   return `p. ${pages.join(", ")}`
 }
 
+/** What a done row's sources report, if any of them says. */
+const doneStatus = (row: WorkspaceRow) => row.trail.find((t) => t.status !== "unknown")?.status
+
 /** The colour of what the last column says: the stage, or for a done row what its sources report. */
 function statusTone(row: WorkspaceRow, showStage: boolean): Tone {
-  if (showStage) return STAGE_INFO[row.stage].tone
-  if (row.stage === "done") return STATUS_TONE[row.trail.find((t) => t.status !== "unknown")?.status ?? ""] ?? "green"
+  if (!showStage && row.stage === "done") return STATUS_TONE[doneStatus(row) ?? ""] ?? "grey"
   return STAGE_INFO[row.stage].tone
 }
 
@@ -47,7 +49,7 @@ function statusTone(row: WorkspaceRow, showStage: boolean): Tone {
 function pending(row: WorkspaceRow): string {
   if (row.stage === "review") return `${row.pending.length} to review`
   if (row.stage === "done") {
-    const status = row.trail.find((t) => t.status !== "unknown")?.status
+    const status = doneStatus(row)
     return status ? `Says: ${STATUS_LABEL[status]}` : `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}`
   }
   return ""
@@ -154,7 +156,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                 )}
               </TableCell>
               {trailing && (
-                <TableCell className={cn("type-label hidden pr-5 text-right lg:table-cell", TONE_INK[statusTone(r, showStage)])}>
+                <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
                   {r.commitments.some((m) => searching?.has(m.id!)) ? (
                     <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
                       <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
@@ -174,7 +176,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                       Find evidence
                     </Button>
                   ) : (
-                    left
+                    <span className={TONE_INK[statusTone(r, showStage)]}>{left}</span>
                   )}
                 </TableCell>
               )}
