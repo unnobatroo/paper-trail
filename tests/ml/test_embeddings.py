@@ -103,3 +103,33 @@ def test_model2vec_loads_cache_first_and_keeps_order(monkeypatch):
     assert [c[1] for c in calls] == [True, False]  # cache first, then the network
     assert calls[0][0] == "org/m" and calls[0][2] == "/cache"
     assert "*.safetensors" in calls[0][3] and loaded == ["/models/snap"]
+
+
+def test_a_text_too_long_for_the_model_is_cut_until_it_fits_and_the_batch_survives():
+    import openai
+
+    def create(model, input, encoding_format):
+        if any(len(t) > 10 for t in input):
+            raise openai.BadRequestError(
+                "This model's maximum context length is 2048 tokens.",
+                response=httpx.Response(400, request=httpx.Request("POST", "http://x/v1")),
+                body=None)
+        return SimpleNamespace(data=[SimpleNamespace(index=i, embedding=[float(len(t)), 0.0])
+                                     for i, t in enumerate(input)])
+
+    client = SimpleNamespace(embeddings=SimpleNamespace(create=create))
+    vecs = HttpEmbedder(client, "m", batch_size=4).embed(["short", "x" * 16])
+    assert vecs[0][0] == 5.0  # the short one as it is
+    assert vecs[1][0] <= 10  # the long one cut down to what the model takes
+
+
+def test_other_bad_requests_still_fail():
+    import openai
+
+    def create(model, input, encoding_format):
+        raise openai.BadRequestError(
+            "unknown model", response=httpx.Response(400, request=httpx.Request("POST", "http://x")),
+            body=None)
+
+    with pytest.raises(openai.BadRequestError):
+        HttpEmbedder(SimpleNamespace(embeddings=SimpleNamespace(create=create)), "m").embed(["a"])
