@@ -9,7 +9,7 @@ import { TrailDetail } from "@/components/trail-detail"
 import { Button } from "@/components/ui/button"
 import { KIND_LABEL, pageLink } from "@/lib/labels"
 import { useCanReview } from "@/lib/can-review"
-import { pagesOf, rowCleanTitle, shown } from "@/lib/rows"
+import { rowCleanTitle, shown } from "@/lib/rows"
 
 type Props = {
   row: WorkspaceRow
@@ -64,7 +64,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
 
       {row.group.length > 1 && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="type-label">Mentioned on {pagesOf(row).length} pages; showing</span>
+          <span className="type-label">{row.group.length} mentions; showing</span>
           <SimpleSelect
             label="Which mention to show"
             value={String(c.id)}
@@ -92,7 +92,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
               {searchable && (
                 <Button variant="outline" disabled={!canReview || searching} onClick={() => onSearch(row.commitments.map((m) => m.id!))}>
                   <SearchIcon data-icon="inline-start" />
-                  {searching ? "Searching…" : searchedBefore ? "Search again" : "Find evidence"}
+                  {searchedBefore ? "Search again" : "Find evidence"}
                 </Button>
               )}
             </div>
