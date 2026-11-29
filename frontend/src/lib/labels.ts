@@ -140,6 +140,15 @@ export function displayTitle(title: string | null | undefined): string {
   return text.replace(/^[.:–—\-\s]+|[.:–—\-\s]+$/g, "")
 }
 
+/**
+ * A quote as it should read on screen: one line of text, and the private-use glyphs a PDF's
+ * symbol fonts leave behind (U+F0B7 is a bullet) shown as bullets instead of empty boxes. The
+ * stored quote stays exactly as the page had it, since receipts are checked against it.
+ */
+export function readableQuote(text: string): string {
+  return text.replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
+}
+
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
 export function goal(c: {
   target_value?: number | null

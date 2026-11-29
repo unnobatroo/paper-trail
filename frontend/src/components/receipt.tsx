@@ -1,13 +1,14 @@
 import { useState, type ReactNode } from "react"
 
 import { Button } from "@/components/ui/button"
+import { readableQuote } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 const LONG = 420 // characters; about six lines in a pane
 
 /** A verbatim quote from a source, set on its own inset surface. A long one is cut to a few lines until asked for. */
 export function Receipt({ children, className }: { children: ReactNode; className?: string }) {
-  const text = typeof children === "string" ? children.replace(/\s+/g, " ").trim() : null
+  const text = typeof children === "string" ? readableQuote(children) : null
   const long = text !== null && text.length > LONG
   const [all, setAll] = useState(false)
   return (
