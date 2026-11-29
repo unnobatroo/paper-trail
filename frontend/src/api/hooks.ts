@@ -6,6 +6,9 @@ import { api, unwrap, type Schemas } from "./client"
 /** The mutation key of confirming or rejecting a single source mention, wherever it is started. */
 export const MENTION_DECISION = ["mention-decision"] as const
 
+/** The mutation key of anything that starts a background job, so the job can be followed to its end. */
+export const START_JOB = ["start-job"] as const
+
 /** The mutation key of judging a single match, wherever it is started. */
 export const MATCH_DECISION = ["match-decision"] as const
 
@@ -133,9 +136,12 @@ export function useReviewActions() {
           params: { path: { commitment_id: commitmentId } },
         }),
       ),
+      START_JOB,
     ),
-    ingest: useAction(async (v: { name: string; title: string; publisher: string; url: string }) =>
-      unwrap(await api.POST("/api/documents/ingest", { body: v })),
+    ingest: useAction(
+      async (v: { name: string; title: string; publisher: string; url: string }) =>
+        unwrap(await api.POST("/api/documents/ingest", { body: v })),
+      START_JOB,
     ),
   }
 }
