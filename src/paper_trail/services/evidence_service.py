@@ -12,7 +12,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from decimal import Decimal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
 
 from ..domain.enums import EvidenceFlag, EvidencePolarity, Status
 from ..domain.models import (
@@ -56,9 +56,12 @@ class _Run:
 
 
 def _address(url: str) -> str:
-    """host and path: the same file whatever its ?ver= cache buster"""
+    """host, path and query: the same file whatever its ?ver= cache buster, while ?p=10 and
+    ?p=20 stay two pages"""
     parts = urlsplit(url)
-    return f"{(parts.hostname or '').lower()}{parts.path.rstrip('/')}"
+    query = urlencode(sorted((k, v) for k, v in parse_qsl(parts.query) if k != "ver"))
+    where = f"{(parts.hostname or '').lower()}{parts.path.rstrip('/')}"
+    return f"{where}?{query}" if query else where
 
 
 def _front_page(url: str) -> bool:
@@ -156,9 +159,16 @@ class EvidenceService:
 
         self._places.refresh()
         links: list[EvidenceLink] = []
-        for page, snippet, sim, relevance in self._rank(commitment, pages, run)[:TOP_K]:
+        ranked = self._rank(commitment, pages, run)[:TOP_K]
+        # the floor reads a 0-1 relevance, what rerank servers send by default; raw scores from
+        # one configured otherwise would drop relevant passages, so then nothing is dropped
+        floor = all(r[3] is None or 0.0 <= r[3] <= 1.0 for r in ranked)
+        if not floor:
+            run.warnings.append("The reranker's scores aren't 0-1 relevance, so weak matches "
+                                "weren't filtered out.")
+        for page, snippet, sim, relevance in ranked:
             # best first: once one is irrelevant, the rest are too
-            if relevance is not None and relevance < MIN_RELEVANCE:
+            if floor and relevance is not None and relevance < MIN_RELEVANCE:
                 break
             # a reviewer already decided on this source, hands off
             if self._repo.reviewed_evidence_id(commitment.id, page.url) is not None:

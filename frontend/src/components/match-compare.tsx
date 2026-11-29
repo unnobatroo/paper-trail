@@ -77,7 +77,7 @@ export function MatchCompare({ item, onDecided }: Props) {
         <section aria-labelledby="source" className="layer-surface flex min-w-0 flex-col gap-2 p-4">
           <h2 id="source" className="type-label flex items-center gap-1.5">
             <GlobeIcon className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>The source says · {[ev?.publisher, ev?.published_on, ev && evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")}</span>
+            <span className="min-w-0">The source says · {[ev?.publisher, ev?.published_on, ev && evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")}</span>
           </h2>
           {ev && (
             <a href={ev.url} target="_blank" rel="noreferrer" className="type-title inline-flex items-start gap-1.5 underline-offset-4 hover:underline">

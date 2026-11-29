@@ -8,8 +8,9 @@ from .client import model_client
 
 
 class Reranker:
-    """any /rerank server (goethe, infinity, tei). score() gives one number per passage:
-    rank by it, don't threshold it"""
+    """any /rerank server (goethe, infinity, tei). score() gives one number per passage, as the
+    server sends it: a 0-1 relevance by default (vllm, tei, infinity), raw scores if a server is
+    set up to send those. rank by it; threshold it only once it's known to be 0-1"""
 
     def __init__(self, client, model: str = "BAAI/bge-reranker-v2-m3",
                  batch_size: int = 2):

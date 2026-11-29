@@ -234,3 +234,22 @@ def test_the_strategy_under_audit_is_never_its_own_evidence(policy, evidence, tm
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
     registry = svc._repo.official_sources()
     assert URL not in svc._collect_urls(com, registry, svc._allowed(registry))
+
+
+def test_raw_reranker_scores_are_not_thresholded(policy, evidence, tmp_path):
+    class _Raw:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [-4.2] * len(passages)  # logits: what 0-1 relevance 0.015 would be
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, reranker=_Raw())
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings)  # kept, not silently dropped
+    assert any("aren't 0-1 relevance" in w for w in warnings)
+
+
+def test_a_strategy_is_known_by_its_file_not_by_every_page_of_its_site():
+    from paper_trail.services.evidence_service import _address
+    assert _address("https://x.hu/s.pdf?ver=1") == _address("https://X.hu/s.pdf?ver=2")
+    assert _address("https://rev8.hu/?p=10") != _address("https://rev8.hu/?p=20")
