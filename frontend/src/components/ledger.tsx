@@ -7,7 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { STAGE_INFO } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
-import { repeatsTitle, rowTitle, shown } from "@/lib/rows"
+import { quoteOf, repeatsTitle, rowTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -92,7 +92,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
       </TableHeader>
       <TableBody>
         {rows.map((r) => {
-          const c = shown(r)
+          const quote = quoteOf(r)
           const isCursor = cursor === r.id
           const left = showStage ? STAGE_INFO[r.stage].label : pending(r)
           return (
@@ -138,8 +138,8 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                     Searching…
                   </p>
                 )}
-                {c.source_excerpt && !repeatsTitle(c.source_excerpt, r.title) && (
-                  <p className="type-secondary line-clamp-2">{c.source_excerpt.replace(/\s+/g, " ")}</p>
+                {quote.source_excerpt && !repeatsTitle(quote.source_excerpt, r.title) && (
+                  <p className="type-secondary line-clamp-2">{quote.source_excerpt.replace(/\s+/g, " ")}</p>
                 )}
               </TableCell>
               {trailing && (

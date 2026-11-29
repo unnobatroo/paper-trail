@@ -10,6 +10,12 @@ export function shown(row: WorkspaceRow, picked?: number): Candidate {
   )
 }
 
+/** The mention whose wording the list shows: the row's first, since the API puts mentions with
+ * something to say ahead of bare headings (whether or not they are decided yet). */
+export function quoteOf(row: WorkspaceRow): Candidate {
+  return row.group[0]
+}
+
 /** The lowest page any mention of the row sits on: where the row belongs in the strategy's order. */
 export function firstPage(row: WorkspaceRow): number {
   return Math.min(...row.group.map((m) => m.source_page))

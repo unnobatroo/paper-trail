@@ -116,7 +116,9 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         row.heading = (row.stage == "confirm" and not coms
                        and all(is_heading(c) for c in group))
         rows.append(row)
-    return sorted(rows, key=lambda r: (KIND_ORDER.index(r.kind), r.group[0].source_page))
+    # by a row's earliest page, whatever order its mentions are shown in (the app does the same)
+    return sorted(rows, key=lambda r: (KIND_ORDER.index(r.kind),
+                                       min(c.source_page for c in r.group)))
 
 
 def stage_counts(rows: list[Row]) -> dict[str, int]:
