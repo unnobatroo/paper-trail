@@ -5,7 +5,7 @@ import type { WorkspaceRow } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { STAGE_INFO } from "@/lib/labels"
+import { STAGE_INFO, readableQuote } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { quoteOf, repeatsTitle, rowTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
@@ -139,7 +139,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                   </p>
                 )}
                 {quote.source_excerpt && !repeatsTitle(quote.source_excerpt, r.title) && (
-                  <p className="type-secondary line-clamp-2">{quote.source_excerpt.replace(/\s+/g, " ")}</p>
+                  <p className="type-secondary line-clamp-2">{readableQuote(quote.source_excerpt)}</p>
                 )}
               </TableCell>
               {trailing && (

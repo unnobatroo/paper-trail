@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest"
 import type { LinkView } from "@/api/client"
 import { MatchCompare } from "@/components/match-compare"
 import { ReviewQueue, reviewItems } from "@/components/review-queue"
+import { readableQuote } from "@/lib/labels"
 import { cleanTitle } from "@/lib/rows"
 import { PrefsProvider } from "@/lib/prefs"
 import { candidate, row } from "@/test/fixtures"
@@ -72,6 +73,12 @@ describe("match comparison", () => {
     expect(screen.getByRole("radio", { name: /supporting evidence/ })).toBeChecked() // the suggestion
     await userEvent.keyboard("1")
     expect(screen.getByRole("radio", { name: /evidence it happened/ })).toBeChecked()
+  })
+})
+
+describe("quotes", () => {
+  it("show a symbol font's private-use bullets as bullets, on one line", () => {
+    expect(readableQuote("lakóházak csökken \n\uf0b7 lakóházak  kibocsátása")).toBe("lakóházak csökken • lakóházak kibocsátása")
   })
 })
 
