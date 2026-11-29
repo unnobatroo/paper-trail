@@ -101,9 +101,12 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         groups.setdefault(key, []).append(c)
     rows = []
     for group in groups.values():
+        # mentions with something to say come first, so a row shows real wording, not its heading;
+        # the row keeps its first mention's id, so links to it stay valid
+        first, group = group[0], sorted(group, key=is_heading)
         coms = [m for c in group for m in com_by_cand.get(c.id, [])]
         trails = [trail_by_id[m.id] for m in coms if m.id in trail_by_id]
-        row = Row(id=group[0].id, title=group[0].normalized_title,
+        row = Row(id=first.id, title=first.normalized_title,
                   kind=group[0].suggested_type.value, group=group, commitments=coms,
                   trail=trails, pending=[lv for m in coms for lv in pending.get(m.id, [])],
                   evidence=sum(len(t.evidence) for t in trails),
