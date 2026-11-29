@@ -162,9 +162,10 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
 }
 
 const SHORTCUTS: [string, string][] = [
-  ["j  k", "Next and previous commitment"],
-  ["c", "Confirm the open commitment (To confirm)"],
-  ["r", "Reject the open commitment (To confirm)"],
+  ["j  k", "Next and previous row or match"],
+  ["c", "Confirm the open commitment, or the open match with the chosen relationship"],
+  ["r", "Reject the open commitment or match"],
+  ["1–5", "Choose how the open match relates (To review)"],
   ["x", "Select or unselect it for a bulk action"],
   ["s", "Find evidence for it (To search)"],
   ["/", "Go to the search box"],

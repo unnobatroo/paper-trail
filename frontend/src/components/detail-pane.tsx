@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { LockIcon, SearchIcon } from "lucide-react"
+import { ClipboardCheckIcon, LockIcon, SearchIcon } from "lucide-react"
 
 import type { Commitment, WorkspaceRow } from "@/api/client"
 import { Bilingual } from "@/components/bilingual"
@@ -9,7 +9,7 @@ import { TrailDetail } from "@/components/trail-detail"
 import { Button } from "@/components/ui/button"
 import { KIND_LABEL, pageLink } from "@/lib/labels"
 import { useCanReview } from "@/lib/can-review"
-import { cleanTitle, shown } from "@/lib/rows"
+import { rowCleanTitle, shown } from "@/lib/rows"
 
 type Props = {
   row: WorkspaceRow
@@ -23,17 +23,22 @@ type Props = {
   onReview?: (row: WorkspaceRow) => void
 }
 
+const MENTION_STATUS: Record<string, string> = { accepted: "confirmed", rejected: "rejected", unreviewed: "to confirm" }
+
 /** Everything about one commitment: where it came from, what's left to do, and its paper trail. */
 export function DetailPane({ row, documents, commitments, searching, onSearch, onDecided, onReview }: Props) {
   const [picked, setPicked] = useState<number | undefined>()
   const canReview = useCanReview()
-  const c = shown(row, picked)
+  // outside To confirm the pane opens on a mention that became a commitment, so there is a trail
+  const c = shown(row, picked ?? (row.stage === "confirm" ? undefined : row.trail[0]?.commitment.candidate_id ?? undefined))
   const page = pageLink(documents[String(c.document_id)], c.source_page)
   const searchable = row.searchable && row.commitments.length > 0
   const searchedBefore = row.pending.length > 0 || row.evidence > 0
+  // each confirmed mention became a commitment of its own; the pane follows the mention shown
+  const trail = row.trail.find((t) => t.commitment.candidate_id === c.id)
 
   return (
-    <div className="flex min-h-full flex-col gap-3 p-5">
+    <div className="flex min-h-full flex-col gap-4 p-5">
       <p className="type-label flex flex-wrap items-center gap-x-2">
         <span>{KIND_LABEL[row.kind]}</span>
         <span aria-hidden="true">·</span>
@@ -47,8 +52,8 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
         )}
       </p>
 
-      <h2 className="type-title">
-        <Bilingual text={cleanTitle(row.title, c.code)} en={c.note?.title_en} />
+      <h2 className="type-title -mt-2">
+        <Bilingual text={rowCleanTitle(row, c)} en={c.note?.title_en} />
       </h2>
 
       {!canReview && (
@@ -59,47 +64,41 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
       )}
 
       {row.group.length > 1 && (
-        <SimpleSelect
-          label="Source mention"
-          value={String(c.id)}
-          onChange={(v) => setPicked(Number(v))}
-          options={row.group.map((m) => ({
-            value: String(m.id),
-            label: `p.${m.source_page} · ${m.review_status === "accepted" ? "confirmed" : m.review_status === "rejected" ? "rejected" : "needs review"} · mention ${m.id}`,
-          }))}
-        />
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <span className="type-label">{row.group.length} mentions; showing</span>
+          <SimpleSelect
+            label="Which mention to show"
+            value={String(c.id)}
+            onChange={(v) => setPicked(Number(v))}
+            options={row.group.map((m) => ({
+              value: String(m.id),
+              label: `Page ${m.source_page} · ${MENTION_STATUS[m.review_status] ?? "to confirm"}`,
+            }))}
+          />
+        </div>
       )}
 
       {row.stage === "confirm" ? (
         <CandidateDetail key={c.id} c={c} commitments={commitments} pdfUrl={documents[String(c.document_id)]} onDecided={onDecided} />
       ) : (
         <>
-          {searchable && (
-            <Button
-              variant="outline"
-              className="self-start"
-              disabled={!canReview || searching}
-              onClick={() => onSearch(row.commitments.map((m) => m.id!))}
-            >
-              <SearchIcon data-icon="inline-start" />
-              {searchedBefore ? "Search again" : "Find evidence"}
-            </Button>
+          {(searchable || (row.pending.length > 0 && onReview)) && (
+            <div className="flex flex-wrap gap-2">
+              {row.pending.length > 0 && onReview && (
+                <Button onClick={() => onReview(row)}>
+                  <ClipboardCheckIcon data-icon="inline-start" />
+                  Review {row.pending.length} {row.pending.length === 1 ? "match" : "matches"}
+                </Button>
+              )}
+              {searchable && (
+                <Button variant="outline" disabled={!canReview || searching} onClick={() => onSearch(row.commitments.map((m) => m.id!))}>
+                  <SearchIcon data-icon="inline-start" />
+                  {searchedBefore ? "Search again" : "Find evidence"}
+                </Button>
+              )}
+            </div>
           )}
-          {row.pending.length > 0 && onReview && (
-            <Button className="self-start" onClick={() => onReview(row)}>
-              Review {row.pending.length} {row.pending.length === 1 ? "match" : "matches"}
-            </Button>
-          )}
-          <section aria-labelledby="trail-heading" className="flex flex-col gap-3">
-            <h3 id="trail-heading" className="type-body font-medium">
-              Paper trail ({row.evidence})
-            </h3>
-            {row.trail.length ? (
-              row.trail.map((t) => <TrailDetail key={t.commitment.id} t={t} />)
-            ) : (
-              <p className="text-muted-foreground">Nothing recorded for this commitment.</p>
-            )}
-          </section>
+          {trail ? <TrailDetail key={trail.commitment.id} t={trail} /> : <p className="type-secondary">Nothing recorded for this commitment.</p>}
         </>
       )}
     </div>
