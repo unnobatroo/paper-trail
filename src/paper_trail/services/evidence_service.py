@@ -42,6 +42,11 @@ TOP_K = 5
 # first jozsefvaros run, every match under 0.05 and nearly every one under 0.3 was unrelated
 # (staff pages, sign-up forms, bylaws), and they were 2 of every 3 matches
 MIN_RELEVANCE = 0.3
+# characters (spaces aside) a passage needs to say anything. on the same run, the reranker gave
+# 0.86-0.98 to a navigation menu, an empty pdf page and "Loading... Translator", all under 120;
+# the shortest relevant passage had 265, and a short news item ("100 trees planted, 2 million
+# forints, done") has ~150
+MIN_PASSAGE_CHARS = 120
 _CHUNK = 2400  # bigger chunks won the evals
 _CHUNK_STRIDE = _CHUNK - 400  # overlap so edge evidence doesn't get cut
 # panic bound for corrupt input only, truncates + warns, real docs go in full
@@ -56,6 +61,11 @@ class _Run:
     # whether any source answered: a search engine, or a page that could be read. a run where
     # none did found nothing because it couldn't look, which isn't "nothing found"
     answered: bool = False
+
+
+def _substance(passage: str) -> int:
+    """how much a passage says: its characters, whitespace aside"""
+    return len("".join(passage.split()))
 
 
 def _address(url: str) -> str:
@@ -399,6 +409,9 @@ class EvidenceService:
         top = self._index.match(
             q, query_text, self._embed.model_name, _CHUNK, pages,
             self._candidates)
+        # a passage with next to no text (a menu, a cookie banner, "Loading...") says nothing,
+        # yet the reranker can score it near 1: it never reaches the ranking
+        top = [c for c in top if _substance(c[1]) >= MIN_PASSAGE_CHARS]
 
         run.say("Ranking the best candidates…")
         ranked = [(*c, None) for c in top]
