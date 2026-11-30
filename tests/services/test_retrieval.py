@@ -291,3 +291,15 @@ def test_registry_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, 
     svc.find_evidence(com, warnings=warnings)
     assert policy.commitment(com.id).searched_at is None
     assert any("stays in To search" in w for w in warnings)
+
+
+def test_a_passage_with_next_to_no_text_never_reaches_the_ranking(policy, evidence, tmp_path):
+    class _Fooled:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [0.98] * len(passages)  # what a reranker gave a navigation menu
+
+    menu = "Projektek Rólunk Hírlevél Kapcsolat"
+    svc, com = _svc(tmp_path, evidence, policy, menu, reranker=_Fooled())
+    assert svc.find_evidence(com) == []
