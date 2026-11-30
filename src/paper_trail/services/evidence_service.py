@@ -337,12 +337,16 @@ class EvidenceService:
             if keywords:
                 try:
                     found = self._records.search(domain, keywords, RECORDS_PER_SITE)
-                    run.answered = True
                 except requests.RequestException as exc:
                     run.warnings.append(f"{domain}'s own record search couldn't be reached "
                                         f"({type(exc).__name__}); its decisions weren't searched.")
-                    found = []
-                urls.extend(h.url for h in found)
+                    continue
+                # a site without the api asked nothing, which answers nothing
+                run.answered = run.answered or found.asked > found.failed
+                if found.failed:
+                    run.warnings.append(f"{found.failed} of {found.asked} record searches on "
+                                        f"{domain} failed; some of its decisions weren't searched.")
+                urls.extend(h.url for h in found.hits)
         urls.extend(d.url for d in registry)
         # dedupe, keep order, allowlist only. a site's front page is never evidence of anything,
         # and a strategy under audit is never evidence of itself

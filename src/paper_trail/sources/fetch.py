@@ -6,6 +6,7 @@ html via trafilatura, pdfs via the parsers
 
 from __future__ import annotations
 
+import html
 import ipaddress
 import re
 import socket
@@ -30,7 +31,8 @@ _COVER_CHARS = 1500
 # a document a page shows rather than merely links: a pdf viewer's file, an iframe, an embed
 _SHOWN_DOCUMENT = re.compile(
     r"""(?:viewer\.html\?file=|<(?:iframe|embed)\b[^>]*?\ssrc=["']|<object\b[^>]*?\sdata=["'])"""
-    r"""([^"'&\s>]+?\.pdf)(?=[?#"'&\s>]|$)""", re.I)
+    r"""([^"'\s>]+?\.pdf(?:\?[^"'\s>#]*)?)(?=[#"'\s>]|$)""", re.I)
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 
 
 @dataclass
@@ -53,10 +55,11 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPag
         return _read_pdf(url, content, parser)
     markup = _decode(content, encoding)
     page = _read_html(url, markup)
-    if page is None or len(page.text) >= _COVER_CHARS:
+    if page is not None and len(page.text) >= _COVER_CHARS:
         return page
-    # a viewer's own url carries the document as file=…
-    shown = {urljoin(final_url, unquote(m).rsplit("file=", 1)[-1])
+    # a viewer's own url carries the document as file=…; the document keeps its own query (a
+    # token, a version)
+    shown = {urljoin(final_url, html.unescape(unquote(m)).split("file=", 1)[-1])
              for m in _SHOWN_DOCUMENT.findall(markup)}
     if len(shown) != 1:
         return page
@@ -65,6 +68,10 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPag
     document = _read_pdf(doc_url, doc[3], parser) if doc is not None else None
     if document is None:
         return page
+    if page is None:  # a cover with no text of its own: the document under the page's title
+        found = _TITLE.search(markup)
+        title = html.unescape(found.group(1)).strip() if found else ""
+        return FetchedPage(url=url, title=title or document.title, text=document.text)
     return FetchedPage(url=url, title=page.title, text=f"{page.text}\n\n{document.text}",
                        published_on=page.published_on)
 

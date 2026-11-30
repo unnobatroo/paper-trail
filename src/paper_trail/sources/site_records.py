@@ -16,6 +16,7 @@ import json
 import re
 from collections.abc import Collection
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
 from threading import Lock
 from urllib.parse import urlencode
 
@@ -46,9 +47,31 @@ def _get_json(url: str, domains: Collection[str]) -> tuple[object, int | None]:
     return json.loads(content), int(total) if total and total.isdigit() else None
 
 
+# answers that mean "this site has no such api", as opposed to "try again later"
+_ABSENT = {401, 403, 404, 405, 410, 501}
+
+
 def _title(row: dict) -> str:
     """a record's title as text: wordpress sends it as html ("699/2025 &#8211; <b>…</b>")"""
-    return html.unescape(_TAGS.sub("", row.get("title", {}).get("rendered", ""))).strip()
+    title = row.get("title")
+    rendered = title.get("rendered") if isinstance(title, dict) else title
+    return html.unescape(_TAGS.sub("", rendered if isinstance(rendered, str) else "")).strip()
+
+
+def _hits(rows: object) -> list[SearchHit]:
+    """a search answer as hits; anything but a list of records with links is malformed"""
+    if not isinstance(rows, list):
+        raise ValueError("record search answer is not a list")
+    return [SearchHit(url=row["link"], title=_title(row), snippet="")
+            for row in rows if isinstance(row, dict) and isinstance(row.get("link"), str)]
+
+
+@dataclass
+class RecordSearch:
+    """one site's record search: what it found, and how many requests it made and lost"""
+    hits: list[SearchHit] = field(default_factory=list)
+    asked: int = 0
+    failed: int = 0
 
 
 def fuse(rankings: list[list[SearchHit]]) -> list[SearchHit]:
@@ -73,36 +96,50 @@ class SiteRecords:
 
     def _searchable(self, domain: str) -> tuple[str, ...]:
         """the record types this site publishes, posts first; none when it has no such api.
-        a site that couldn't be reached raises, and is asked again next time"""
+        only a definite answer is remembered: an unreachable site or a temporary error (a 503,
+        a 429) raises, and the site is asked again next time"""
         with self._lock:
             if domain not in self._offered:
                 try:
                     index, _ = self._get(f"https://{domain}/wp-json/", {domain})
-                except (requests.HTTPError, ValueError):  # it answered: no such api here
+                except requests.HTTPError as exc:
+                    status = exc.response.status_code if exc.response is not None else None
+                    if status not in _ABSENT:
+                        raise
+                    index = {}  # it answered: no such api here
+                except ValueError:  # not json: no such api here
                     index = {}
-                routes = index.get("routes", {}) if isinstance(index, dict) else {}
-                have = {m.group(1) for r in routes if (m := _ROUTE.fullmatch(r))}
+                routes = index.get("routes") if isinstance(index, dict) else None
+                routes = routes if isinstance(routes, dict) else {}
+                have = {m.group(1) for r in routes
+                        if isinstance(r, str) and (m := _ROUTE.fullmatch(r))}
                 self._offered[domain] = tuple(t for t in ("posts", *self._types) if t in have)
             return self._offered[domain]
 
-    def search(self, domain: str, queries: list[str], limit: int) -> list[SearchHit]:
+    def search(self, domain: str, queries: list[str], limit: int) -> RecordSearch:
         """every query against every record type the site has, fused into one ranking. a
         one-word query that matches too much of a collection is left out of it. raises
-        requests.RequestException when the site can't be reached"""
+        requests.RequestException when the site can't be reached at all, or when every
+        request failed; a site without the api gives a search that asked nothing"""
         asks = [(base, query) for base in self._searchable(domain) for query in queries]
         # each ask is a small independent request: in parallel, a site's search costs one
         # round trip, not one per record type and query
         with ThreadPoolExecutor(max_workers=_PARALLEL) as pool:
-            rankings = list(pool.map(lambda ask: self._ask(domain, *ask), asks))
-        return fuse([r for r in rankings if r])[:limit]
+            answers = list(pool.map(lambda ask: self._ask(domain, *ask), asks))
+        failed = sum(a is None for a in answers)
+        if asks and failed == len(asks):
+            raise requests.RequestException(f"every record search on {domain} failed")
+        return RecordSearch(hits=fuse([a for a in answers if a])[:limit], asked=len(asks),
+                            failed=failed)
 
-    def _ask(self, domain: str, base: str, query: str) -> list[SearchHit]:
+    def _ask(self, domain: str, base: str, query: str) -> list[SearchHit] | None:
+        """one record type, one query; None when the request or its answer failed"""
         params = urlencode({"search": query, "per_page": self._per_query, "_fields": "link,title"})
         try:
             rows, total = self._get(f"https://{domain}/wp-json/wp/v2/{base}?{params}", {domain})
+            hits = _hits(rows)
         except (requests.RequestException, ValueError):
-            return []
+            return None
         if " " not in query and total is not None and total > _GENERIC:
             return []
-        return [SearchHit(url=row["link"], title=_title(row), snippet="")
-                for row in rows if isinstance(row, dict) and row.get("link")]
+        return hits

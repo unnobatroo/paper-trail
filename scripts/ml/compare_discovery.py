@@ -6,7 +6,10 @@
 for each commitment of a discovery run file: the sources the search without the sites' own
 record search would keep, then the ones it keeps with it, at the same moment, so both meet the
 same web search. same ranking, relevance floor and top 5 as the evidence search; nothing is
-recorded as a match (only fetched pages and their chunks are cached, as any search does)
+recorded as a match (only fetched pages and their chunks are cached, as any search does).
+
+the first arm to run warms the page and chunk caches the second one reads, so the two take turns
+going first; the sitemap crawl, when one is configured, runs once before either is timed
 """
 import argparse
 import json
@@ -47,10 +50,14 @@ def main() -> None:
            if line.strip()]
     for i, cid in enumerate(c for c in ids if c not in done):
         com = state.policy.commitment(cid)
-        new._records = None
-        old_kept, old_s = kept(new, com)
-        new._records = records
-        new_kept, new_s = kept(new, com)
+        if new._crawler is not None:  # as find_evidence does, outside the timing
+            for source in new._crawler.discover(new._sources(com)[1]):
+                new._repo.upsert_official_source(source)
+        arms = {}
+        for arm in (("old", "new") if i % 2 == 0 else ("new", "old")):
+            new._records = records if arm == "new" else None
+            arms[arm] = kept(new, com)
+        (old_kept, old_s), (new_kept, new_s) = arms["old"], arms["new"]
         row = {"commitment_id": cid, "title": com.title, "old": old_kept, "new": new_kept,
                "old_seconds": round(old_s, 1), "new_seconds": round(new_s, 1)}
         with a.out.open("a", encoding="utf-8") as f:

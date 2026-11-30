@@ -310,8 +310,10 @@ class _Records:
         self.asked = []
 
     def search(self, domain, queries, limit):
+        from paper_trail.sources.site_records import RecordSearch
         self.asked.append((domain, tuple(queries)))
-        return [SearchHit(url=f"https://{domain}/dontes/699/", title="699/2025", snippet="")]
+        return RecordSearch(hits=[SearchHit(url=f"https://{domain}/dontes/699/",
+                                            title="699/2025", snippet="")], asked=1)
 
 
 def test_site_records_join_the_search_and_front_pages_never_do(policy, evidence, tmp_path):
@@ -339,3 +341,21 @@ def test_an_unreachable_record_search_is_a_warning_not_a_failure(policy, evidenc
     urls = svc._collect_urls(com, registry, svc._allowed(registry), run=run)
     assert URL in urls  # the web search still counts
     assert any("record search couldn't be reached" in w for w in run.warnings)
+
+
+def test_a_site_without_the_record_api_does_not_count_as_searched(policy, evidence, tmp_path):
+    from paper_trail.sources.site_records import RecordSearch
+
+    class _Down:
+        def search(self, query, max_results=5):
+            raise ConnectionError("no network")
+
+    class _NoApi:
+        def search(self, domain, queries, limit):
+            return RecordSearch()  # asked nothing
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=_NoApi())
+    svc._search = _Down()
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert policy.commitment(com.id).searched_at is None

@@ -55,8 +55,8 @@ def test_a_site_without_the_api_is_skipped_and_not_asked_again():
         asked.append(url)
         raise ValueError("not json")
     records = SiteRecords(["dontesek"], get=get)
-    assert records.search("x.hu", ["fa"], 5) == []
-    assert records.search("x.hu", ["virág"], 5) == []
+    assert records.search("x.hu", ["fa"], 5).asked == 0
+    assert records.search("x.hu", ["virág"], 5).hits == []
     assert len(asked) == 1
 
 
@@ -82,7 +82,7 @@ def test_records_found_by_several_queries_rank_first_and_titles_lose_their_marku
             _row("https://x.hu/b", "699/2025 &#8211; <b>utcafásítás</b>")],
         ("dontesek", "program"): [_row("https://x.hu/b", "b"), _row("https://x.hu/c", "c")],
     })
-    hits = SiteRecords(["dontesek"], get=get).search("x.hu", ["utcafásít", "program"], 5)
+    hits = SiteRecords(["dontesek"], get=get).search("x.hu", ["utcafásít", "program"], 5).hits
     assert [h.url for h in hits] == ["https://x.hu/b", "https://x.hu/a", "https://x.hu/c"]
     assert hits[0].title == "699/2025 – utcafásítás"
 
@@ -91,8 +91,69 @@ def test_a_lone_word_matching_much_of_a_collection_is_left_out():
     get, _ = _site({("dontesek", "program"): [_row("https://x.hu/p", "p")],
                     ("dontesek", "bicikli+program"): [_row("https://x.hu/k", "k")]},
                    totals={"program": 900})
-    hits = SiteRecords(["dontesek"], get=get).search("x.hu", ["bicikli program", "program"], 5)
+    hits = SiteRecords(["dontesek"], get=get).search("x.hu", ["bicikli program", "program"],
+                                                     5).hits
     assert [h.url for h in hits] == ["https://x.hu/k"]
+
+
+def _http_error(status):
+    response = requests.Response()
+    response.status_code = status
+    return requests.HTTPError(response=response)
+
+
+def test_a_temporary_error_on_the_index_is_not_remembered_as_no_api():
+    calls = []
+
+    def get(url, domains):
+        calls.append(url)
+        if len(calls) == 1:
+            raise _http_error(503)
+        return (INDEX, None) if url.endswith("/wp-json/") else ([], 0)
+    records = SiteRecords(["dontesek"], get=get)
+    with pytest.raises(requests.HTTPError):
+        records.search("x.hu", ["fa"], 5)
+    assert records.search("x.hu", ["fa"], 5).asked == 2  # posts and dontesek, once it answered
+
+
+def test_a_404_on_the_index_means_no_api_and_is_remembered():
+    calls = []
+
+    def get(url, domains):
+        calls.append(url)
+        raise _http_error(404)
+    records = SiteRecords(["dontesek"], get=get)
+    assert records.search("x.hu", ["fa"], 5).asked == 0
+    records.search("x.hu", ["fa"], 5)
+    assert len(calls) == 1
+
+
+def test_a_malformed_index_or_answer_is_no_crash():
+    def get(url, domains):
+        if url.endswith("/wp-json/"):
+            return {"routes": None}, None
+        return None, None
+    assert SiteRecords(["dontesek"], get=get).search("x.hu", ["fa"], 5).asked == 0
+
+    def get2(url, domains):
+        if url.endswith("/wp-json/"):
+            return INDEX, None
+        if "search=fa" in url:
+            rows = [{"link": "https://x.hu/a", "title": None}, {"title": {"rendered": "no link"}}]
+            return rows, 2
+        return None, None  # malformed: counts as a failed request
+    found = SiteRecords(["dontesek"], get=get2).search("x.hu", ["fa", "virág"], 5)
+    assert [h.url for h in found.hits] == ["https://x.hu/a"] and found.hits[0].title == ""
+    assert (found.asked, found.failed) == (4, 2)
+
+
+def test_every_record_request_failing_is_a_failed_search():
+    def get(url, domains):
+        if url.endswith("/wp-json/"):
+            return INDEX, None
+        raise requests.ConnectionError("down")
+    with pytest.raises(requests.RequestException):
+        SiteRecords(["dontesek"], get=get).search("x.hu", ["fa"], 5)
 
 
 def test_fusion_keeps_each_record_once():
@@ -145,6 +206,27 @@ def test_a_cover_page_comes_back_with_the_document_it_shows(monkeypatch):
     assert page.url == "https://x.hu/dontes/699/"
     assert "utcafásítási program" in page.title
     assert page.text.endswith("a Szigony utca fái")
+
+
+def test_a_cover_with_no_text_of_its_own_still_gives_the_document_and_its_query(monkeypatch):
+    cover = (b'<html><head><title>699/2025</title></head><body>'
+             b'<iframe src="/downloads/699.pdf?token=abc&amp;v=2"></iframe></body></html>')
+    asked = []
+
+    def download(url, domains):
+        asked.append(url)
+        if ".pdf" in url:
+            return url, "application/pdf", None, b"%PDF"
+        return url, "text/html", "utf-8", cover
+
+    monkeypatch.setattr(fetching, "_download", download)
+    def read_pdf(url, content, parser=None):
+        return fetching.FetchedPage(url, "699.pdf", "a döntés")
+
+    monkeypatch.setattr(fetching, "_read_pdf", read_pdf)
+    page = fetching.fetch("https://x.hu/dontes/699/", ["x.hu"])
+    assert asked[-1] == "https://x.hu/downloads/699.pdf?token=abc&v=2"
+    assert (page.url, page.title, page.text) == ("https://x.hu/dontes/699/", "699/2025", "a döntés")
 
 
 def test_a_page_that_only_links_documents_stays_as_it_is(monkeypatch):
