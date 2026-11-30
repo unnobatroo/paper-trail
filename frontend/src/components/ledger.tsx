@@ -1,0 +1,213 @@
+import { useEffect } from "react"
+import { InboxIcon, Loader2Icon, SearchIcon } from "lucide-react"
+
+import type { WorkspaceRow } from "@/api/client"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, type Tone } from "@/lib/labels"
+import { TONE_INK } from "@/components/tone-badge"
+import { usePrefs } from "@/lib/prefs"
+import { pagesOf, quoteOf, rowQuote, rowTitle } from "@/lib/rows"
+import { cn } from "@/lib/utils"
+
+type Props = {
+  rows: WorkspaceRow[]
+  /** Whether the stage is shown on each row: only when the list mixes stages. */
+  showStage: boolean
+  cursor: number | null
+  selected: Set<number>
+  onOpen: (id: number) => void
+  onSelectMany: (ids: number[], on: boolean) => void
+  /** Start the evidence search for one row, from the list itself. */
+  onSearch?: (row: WorkspaceRow) => void
+  searchDisabled?: boolean
+  /** Commitments an evidence search is running for right now. */
+  searching?: Set<number>
+}
+
+
+// One header for the whole list, kept on screen while the rows scroll under it. Opaque: rows
+// must not show through it (a translucent sticky header reads as overlapping text)
+export const HEAD = "sticky top-0 z-10 h-9 border-b bg-background type-label"
+
+/**
+ * The strategy's page numbers of a row, as it would be cited: "p. 6", "p. 6, 138" for a repeated
+ * passage, and for a passage repeated all over the strategy the first two and how many more.
+ */
+export function folio(row: WorkspaceRow): string {
+  const pages = pagesOf(row)
+  return pages.length <= 3 ? `p. ${pages.join(", ")}` : `p. ${pages.slice(0, 2).join(", ")} +${pages.length - 2}`
+}
+
+/** The page numbers as cited, with every page in the tooltip and for screen readers. */
+function Folio({ row, className }: { row: WorkspaceRow; className?: string }) {
+  const all = `p. ${pagesOf(row).join(", ")}`
+  const short = folio(row)
+  if (short === all) return <span className={className}>{short}</span>
+  return (
+    <span className={className} title={all}>
+      <span aria-hidden="true">{short}</span>
+      <span className="sr-only">{all}</span>
+    </span>
+  )
+}
+
+/** What a done row's sources report, if any of them says. */
+const doneStatus = (row: WorkspaceRow) => row.trail.find((t) => t.status !== "unknown")?.status
+
+/** The colour of what the last column says: the stage, or for a done row what its sources report. */
+function statusTone(row: WorkspaceRow, showStage: boolean): Tone {
+  if (!showStage && row.stage === "done") return STATUS_TONE[doneStatus(row) ?? ""] ?? "grey"
+  return STAGE_INFO[row.stage].tone
+}
+
+/** What is left to do on this row, in words. */
+function pending(row: WorkspaceRow): string {
+  if (row.stage === "review") return `${row.pending.length} to review`
+  if (row.stage === "done") {
+    const status = doneStatus(row)
+    if (status) return `Says: ${STATUS_LABEL[status]}`
+    return row.evidence ? `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}` : "Nothing found"
+  }
+  return ""
+}
+
+/**
+ * The commitments in the order of the strategy, one entry each: page, title, and under it the
+ * quote that makes it a commitment, so most can be judged without opening anything. A thin
+ * trail runs down the page column, one node per commitment.
+ */
+export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany, onSearch, searchDisabled, searching }: Props) {
+  const { lang } = usePrefs()
+  // moving with the keyboard must never leave the row out of sight
+  useEffect(() => {
+    document.querySelector("tr[data-cursor]")?.scrollIntoView?.({ block: "nearest" })
+  }, [cursor])
+  if (!rows.length) {
+    return (
+      <div className="type-secondary flex flex-col items-center gap-2 p-10 text-center">
+        <InboxIcon className="size-8 text-muted-foreground/60" aria-hidden="true" />
+        Nothing matches these filters.
+      </div>
+    )
+  }
+
+  // the last column says what is left to do; it only exists when some row has something to say
+  const trailing = showStage || rows.some((r) => pending(r) || (onSearch && !showStage && r.stage === "search"))
+  const ids = rows.map((r) => r.id)
+  const all = ids.every((id) => selected.has(id))
+  const some = ids.some((id) => selected.has(id))
+
+  return (
+    // overflow-visible: the page's scroll area is what the sticky header sticks to
+    <Table containerClassName="overflow-visible" className="table-fixed border-separate border-spacing-0">
+      <TableHeader>
+        <TableRow className="border-0 hover:bg-transparent">
+          <TableHead className={cn(HEAD, "w-11 pl-5")}>
+            <Checkbox
+              aria-label="Select all shown"
+              checked={all}
+              indeterminate={some && !all}
+              onCheckedChange={(on) => onSelectMany(ids, on)}
+            />
+          </TableHead>
+          <TableHead scope="col" className={cn(HEAD, "hidden w-24 sm:table-cell")}>Page</TableHead>
+          <TableHead scope="col" className={HEAD}>Commitment</TableHead>
+          {trailing && (
+            <TableHead scope="col" className={cn(HEAD, "hidden w-32 pr-5 text-right lg:table-cell")}>
+              {showStage ? "Stage" : "To do"}
+            </TableHead>
+          )}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.map((r) => {
+          // the title and the quote under it come from the same mention
+          const quote = quoteOf(r)
+          const said = rowQuote(r, quote)
+          const isCursor = cursor === r.id
+          const left = showStage ? STAGE_INFO[r.stage].label : pending(r)
+          const busy = r.commitments.some((m) => searching?.has(m.id!))
+          return (
+            <TableRow
+              key={r.id}
+              data-state={selected.has(r.id) ? "selected" : undefined}
+              data-cursor={isCursor ? "" : undefined}
+              onClick={() => onOpen(r.id)}
+              className={cn(
+                "group/row scroll-mt-9 cursor-pointer transition-colors [&>td]:py-2 [&>td]:align-top",
+                isCursor ? "layer-raised hover:bg-raised" : "hover:bg-accent",
+                selected.has(r.id) && !isCursor && "bg-surface",
+              )}
+            >
+              <TableCell
+                className="cursor-pointer pl-5"
+                onClick={(e) => {
+                  e.stopPropagation()
+                  // a click on the cell around the box counts as a click on the box
+                  if (e.target === e.currentTarget) onSelectMany([r.id], !selected.has(r.id))
+                }}
+              >
+                <Checkbox
+                  aria-label={`Select ${rowTitle(r, false, quote)}`}
+                  className={cn("transition-opacity", !selected.has(r.id) && !isCursor && "opacity-30 group-hover/row:opacity-100")}
+                  checked={selected.has(r.id)}
+                  onCheckedChange={(on) => onSelectMany([r.id], on)}
+                />
+              </TableCell>
+              <TableCell className="type-label type-num hidden whitespace-normal sm:table-cell">
+                <Folio row={r} />
+              </TableCell>
+              <TableCell className="whitespace-normal">
+                <button
+                  type="button"
+                  className="type-body line-clamp-2 text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  aria-current={isCursor ? "true" : undefined}
+                >
+                  {rowTitle(r, lang === "en", quote)}
+                </button>
+                <Folio row={r} className="type-label type-num block sm:hidden" />
+                {/* below desktop width the last column is gone: its word goes under the title */}
+                {busy ? (
+                  <p className="type-label inline-flex items-center gap-1.5 text-info-ink lg:hidden">
+                    <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                    Searching…
+                  </p>
+                ) : (
+                  left && <p className={cn("type-label lg:hidden", TONE_INK[statusTone(r, showStage)])}>{left}</p>
+                )}
+                {said && <p className="type-secondary line-clamp-2">{said}</p>}
+              </TableCell>
+              {trailing && (
+                <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
+                  {busy ? (
+                    <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
+                      <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                      Searching…
+                    </span>
+                  ) : onSearch && r.stage === "search" && !showStage ? (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={searchDisabled}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onSearch(r)
+                      }}
+                    >
+                      <SearchIcon data-icon="inline-start" />
+                      Find evidence
+                    </Button>
+                  ) : (
+                    <span className={TONE_INK[statusTone(r, showStage)]}>{left}</span>
+                  )}
+                </TableCell>
+              )}
+            </TableRow>
+          )
+        })}
+      </TableBody>
+    </Table>
+  )
+}

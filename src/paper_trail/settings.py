@@ -81,11 +81,19 @@ class Settings(BaseSettings):
     # calls in flight, match the model server's max-conc
     llm_concurrency: int = Field(
         default=1, ge=1, le=8, validation_alias="LLM_CONCURRENCY")
+    # model file of a page prefilter (src/paper_trail/ml/models/); unset = read every page
+    page_prefilter: Path | None = Field(default=None, validation_alias="PAGE_PREFILTER")
     # passages per /rerank call, a gpu box eats the whole top-k at once
     rerank_batch: int = Field(
         default=2, ge=1, le=20, validation_alias="RERANK_BATCH")
     fixture_dir: Path = PROJECT_ROOT / "data" / "fixtures"
     seed_dir: Path = PROJECT_ROOT / "data" / "source_documents"
+    # seconds a cdn may cache GET /api responses. only for read-only deployments (a public demo):
+    # with reviewers working, 0 keeps every response fresh
+    api_cache_seconds: int = Field(default=0, ge=0, validation_alias="API_CACHE_SECONDS")
+    # the built review app (`npm run build` in frontend/); served at / when it exists
+    frontend_dir: Path = Field(
+        default=PROJECT_ROOT / "frontend" / "dist", validation_alias="FRONTEND_DIR")
     # fastembed defaults to $TMPDIR, macos wipes it and the model breaks
     model_cache: Path = Field(
         default=PROJECT_ROOT / "data" / "models",

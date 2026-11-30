@@ -11,6 +11,7 @@ from .ml.embeddings import get_provider
 from .ml.extraction import get_extractor
 from .ml.lang import LanguageProfile
 from .ml.ner import get_ner
+from .ml.prefilter import PagePrefilter, PrefilteredExtractor
 from .ml.rerank import get_reranker
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
 from .repositories.store import EvidenceRepository, PolicyRepository
@@ -21,6 +22,7 @@ from .services.review_service import ReviewService
 from .settings import Settings, load
 from .sources.document_store import DocumentStore
 from .sources.parsers import DoclingDocumentParser, FallbackDocumentParser, PypdfDocumentParser
+from .sources.site_records import SiteRecords
 from .sources.sitemaps import SitemapCrawler
 from .sources.web_search import get_search_provider
 
@@ -91,6 +93,8 @@ def build_state(settings: Settings | None = None) -> AppState:
                             settings.embed_api_key, str(settings.model_cache))
     extractor = get_extractor(settings.llm_base_url, settings.llm_api_key, settings.llm_model,
                               profile, settings.llm_window_pages, settings.llm_concurrency)
+    if settings.page_prefilter and settings.llm_configured:
+        extractor = PrefilteredExtractor(extractor, PagePrefilter.load(settings.page_prefilter))
     search = get_search_provider(settings.search_provider, settings.fixture_dir,
                                  settings.searxng_url, settings.allowed_domains)
     reranker = get_reranker(settings.reranker_model, settings.rerank_base_url,
@@ -114,6 +118,7 @@ def build_state(settings: Settings | None = None) -> AppState:
             profile=profile,
             allowed_domains=settings.allowed_domains,
             ner=get_ner(settings.ner, str(settings.model_cache)),
+            records=SiteRecords(profile.record_types),
         ),
         metrics=MetricsService(policy, evidence, profile),
         docs=docs,

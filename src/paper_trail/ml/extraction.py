@@ -8,9 +8,9 @@ from __future__ import annotations
 
 import logging
 import re
-from concurrent.futures import ThreadPoolExecutor
+from collections.abc import Iterator
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from difflib import SequenceMatcher
-from itertools import chain
 
 import openai
 from pydantic import BaseModel, ConfigDict, Field
@@ -35,7 +35,10 @@ JSON of the form {{"items": [...]}} where each item is:
   page: the N from the "--- page N ---" marker above the text you quote
   excerpt: one short verbatim quote from that page supporting it
 Numbered or coded headings are objectives
-or measures too. Rules: only report what the text actually says; never invent
+or measures too. Do NOT report: background or situation analysis, vision statements,
+SWOT lists, opinions from residents or partners (surveys, feedback tables), and
+funding programmes or laws of other bodies (EU, state) that the municipality only
+describes. Rules: only report what the text actually says; never invent
 targets, dates or bodies; if unsure, omit the item. Write titles in {language}
 as in the source.
 
@@ -173,6 +176,18 @@ class LLMExtractor:
         self._concurrency = max(1, concurrency)
         # set it ourselves, a server default can chop the json mid-object
         self._max_tokens = max_tokens
+        # ingest checkpoints are per extractor: another model reads every page again
+        self.name = f"llm:{model}"
+        # what ingest counts unread runs by: a new max_tokens or window deserves a fresh try
+        self.miss_key = f"{self.name}/{max_tokens}/{self._window}"
+        # pages left unread by a failed request, not by an answer we couldn't use
+        self._api_failed: set[int] = set()
+
+    def drain_api_failures(self) -> set[int]:
+        """pages a request failed on since the last call (a server outage, not a bad page):
+        ingest doesn't count these toward giving a page up"""
+        failed, self._api_failed = self._api_failed, set()
+        return failed
 
     def _ask(self, pages: list[DocumentPage]) -> _Reply | None:
         return ask_json(self._client, self._model, extraction_prompt(self._profile, pages),
@@ -205,22 +220,47 @@ class LLMExtractor:
         mid = len(lines) // 2
         halves = [self._ask_half(page.model_copy(update={"text": "\n".join(part)}), depth - 1)
                   for part in (lines[:mid], lines[mid:])]
-        items = [i for h in halves if h for i in h.items]
-        return _Reply(items=items) if any(halves) else None
+        if not all(halves):
+            return None  # a half we couldn't read means the page isn't done, so it is retried
+        return _Reply(items=[i for h in halves for i in h.items])
 
     def _ask_half(self, half: DocumentPage, depth: int) -> _Reply | None:
-        # a retry is best effort: one bad half shouldn't sink the whole document
+        # one failed half shouldn't sink the whole document: it leaves just this page unread
         try:
             return self._ask_page(half, depth)
         except openai.APIError as exc:
+            self._api_failed.add(half.page_number)
             log.warning("llm failed on half of page %s (%s), skipped", half.page_number, exc)
             return None
 
-    def extract(self, pages: list[DocumentPage]) -> list[PolicyCandidate]:
+    def extract_windows(self, pages: list[DocumentPage]
+                        ) -> Iterator[tuple[list[DocumentPage], list[PolicyCandidate]]]:
+        """(pages finished, their candidates) as each window completes, `concurrency` of them
+        in flight the whole time, so ingest can checkpoint pages while the gpu stays busy.
+        a page whose answer was unusable (bad json after splitting, a failed half) is left
+        out, so it isn't checkpointed and the next run reads it again; a valid empty answer
+        is finished. http errors re-raise; once the caller stops listening the windows not
+        yet sent are dropped"""
         windows = [pages[i:i + self._window] for i in range(0, len(pages), self._window)]
-        with ThreadPoolExecutor(self._concurrency) as pool:
-            # map keeps page order and re-raises the first http error
-            answers = list(chain.from_iterable(pool.map(self._ask_window, windows)))
+        pool = ThreadPoolExecutor(self._concurrency)
+        try:
+            sent = {pool.submit(self._ask_window, w): w for w in windows}
+            for done in as_completed(sent):
+                answers = done.result()
+                finished = [p for scope, reply in answers if reply is not None for p in scope]
+                if finished:
+                    yield finished, self._candidates(answers, sent[done])
+        finally:
+            pool.shutdown(wait=False, cancel_futures=True)
+
+    def extract(self, pages: list[DocumentPage]) -> list[PolicyCandidate]:
+        """every candidate in page order"""
+        results = sorted(self.extract_windows(pages), key=lambda r: r[0][0].page_number)
+        return [c for _, cands in results for c in cands]
+
+    def _candidates(self, answers: list[tuple[list[DocumentPage], _Reply | None]],
+                    pages: list[DocumentPage]) -> list[PolicyCandidate]:
+        """typed, receipted, deduped candidates from one window's answers"""
         text = {p.page_number: p.text for p in pages}
         out = []
         for scope, reply in answers:
@@ -245,9 +285,12 @@ class LLMExtractor:
 class NoExtractor:
     """no llm configured: ingest still records the document, it just finds nothing"""
 
-    def extract(self, pages: list[DocumentPage]) -> list[PolicyCandidate]:
-        log.warning("no llm configured (LLM_*), nothing extracted")
-        return []
+    name = "none"
+
+    def extract_windows(self, pages: list[DocumentPage]
+                        ) -> Iterator[tuple[list[DocumentPage], list[PolicyCandidate]]]:
+        for page in pages:
+            yield [page], []
 
 
 def get_extractor(base_url: str | None, api_key: str | None, model: str | None,
@@ -255,4 +298,5 @@ def get_extractor(base_url: str | None, api_key: str | None, model: str | None,
                   concurrency: int = 1) -> LLMExtractor | NoExtractor:
     if base_url and model:
         return LLMExtractor(model_client(base_url, api_key), model, profile, window, concurrency)
+    log.warning("no llm configured (LLM_*), ingest will extract nothing")
     return NoExtractor()

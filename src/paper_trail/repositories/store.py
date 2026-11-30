@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import os
 from functools import lru_cache
 
 from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.engine import Connection, Engine
+from sqlalchemy.exc import DBAPIError
 
 from ..domain.enums import (
     ArtifactStatus,
@@ -40,8 +42,14 @@ def engine(dsn: str) -> Engine:
     """postgres, url or libpq conninfo ("host=.. user=..") alike"""
     import psycopg
     # creator takes both forms, sqlalchemy's own url parser only does urls
-    return create_engine("postgresql+psycopg://", creator=lambda: psycopg.connect(dsn),
-                         pool_pre_ping=True, pool_size=5, max_overflow=5)
+    # a transaction-mode pooler (supabase's port 6543) can't keep prepared statements across
+    # requests, so DB_TRANSACTION_POOLER=1 turns psycopg's automatic preparing off
+    prepare = None if os.environ.get("DB_TRANSACTION_POOLER") else 5
+    # a serverless deployment runs many small instances, so it sets the pool low (DB_POOL_SIZE=1)
+    return create_engine("postgresql+psycopg://",
+                         creator=lambda: psycopg.connect(dsn, prepare_threshold=prepare),
+                         pool_pre_ping=True, pool_size=int(os.environ.get("DB_POOL_SIZE", "5")),
+                         max_overflow=int(os.environ.get("DB_MAX_OVERFLOW", "5")))
 
 
 def _json(value) -> str:
@@ -92,29 +100,99 @@ class PolicyRepository(Repo):
         return [SourceDocument(id=r["id"], title=r["title"], publisher=r["publisher"], url=r["url"])
                 for r in self._all("SELECT * FROM documents ORDER BY id")]
 
+    def document(self, document_id: int) -> SourceDocument | None:
+        row = self._one("SELECT * FROM documents WHERE id=:id", id=document_id)
+        return SourceDocument(id=row["id"], title=row["title"], publisher=row["publisher"],
+                              url=row["url"]) if row else None
+
     def add_candidate(self, cand: PolicyCandidate) -> int:
         with self._engine.begin() as conn:
-            # same (doc, page, text) = same candidate, re-ingest keeps its review status
-            self._lock(conn, f"candidate:{cand.document_id}:{cand.source_page}:{cand.text}")
-            found = conn.execute(text(
-                "SELECT id FROM candidates WHERE document_id=:d AND source_page=:p AND text=:t"),
-                {"d": cand.document_id, "p": cand.source_page, "t": cand.text}).scalar()
-            if found:
-                return found
-            return conn.execute(text(
-                "INSERT INTO candidates(document_id, suggested_type, text, normalized_title,"
-                " source_page, source_excerpt, code, excerpt_on_page, responsible_org,"
-                " timeframe, deadline_year, unit, target_value)"
-                " VALUES (:document_id, :suggested_type, :text, :normalized_title, :source_page,"
-                " :source_excerpt, :code, :excerpt_on_page, :responsible_org, :timeframe,"
-                " :deadline_year, :unit, :target_value) RETURNING id"),
-                {**cand.model_dump(include={
-                    "document_id", "text", "normalized_title", "source_page", "source_excerpt",
-                    "code", "responsible_org", "timeframe", "deadline_year", "unit",
-                    "target_value"}),
-                 "suggested_type": cand.suggested_type.value,
-                 "excerpt_on_page": None if cand.excerpt_on_page is None
-                 else bool(cand.excerpt_on_page)}).scalar_one()
+            return self._insert_candidate(conn, cand)
+
+    def ingested_pages(self, document_id: int, extractor: str,
+                       content_sha: str | None = None) -> set[int]:
+        """pages this extractor already finished for the document. with a content digest,
+        only checkpoints made from those bytes count (plus the pre-018 ones, stored with
+        an empty digest); without one, every checkpoint does"""
+        if content_sha is None:
+            return {r["page_number"] for r in self._all(
+                "SELECT page_number FROM document_ingest_pages WHERE document_id=:d"
+                " AND extractor=:x", d=document_id, x=extractor)}
+        return {r["page_number"] for r in self._all(
+            "SELECT page_number FROM document_ingest_pages WHERE document_id=:d"
+            " AND extractor=:x AND content_sha IN (:c, '')",
+            d=document_id, x=extractor, c=content_sha)}
+
+    def page_misses(self, document_id: int, extractor: str, content_sha: str) -> dict[int, int]:
+        """how many runs each page of these bytes came back unread from this extractor"""
+        return {r["page_number"]: r["misses"] for r in self._all(
+            "SELECT page_number, misses FROM document_ingest_misses WHERE document_id=:d"
+            " AND extractor=:x AND content_sha=:c", d=document_id, x=extractor, c=content_sha)}
+
+    def add_page_misses(self, document_id: int, extractor: str, content_sha: str,
+                        pages: list[int]) -> None:
+        """one more unread run for each of these pages"""
+        if not pages:
+            return
+        with self._engine.begin() as conn:
+            conn.execute(text(
+                "INSERT INTO document_ingest_misses(document_id, extractor, content_sha,"
+                " page_number) VALUES (:d, :x, :c, :p) ON CONFLICT (document_id, extractor,"
+                " content_sha, page_number) DO UPDATE SET misses = document_ingest_misses.misses"
+                " + 1"),
+                [{"d": document_id, "x": extractor, "c": content_sha, "p": p} for p in pages])
+
+    def add_page_candidates(self, document_id: int, extractor: str, content_sha: str,
+                            pages: list[int], cands: list[PolicyCandidate]) -> int:
+        """a batch of pages + their candidates, all or nothing: a crash mid-batch leaves
+        neither, so the retry redoes exactly the pages that didn't land. gives how many
+        candidates this call inserted, a re-read page whose receipts already exist adds
+        none. the checkpoints are for the pdf bytes `content_sha` digests"""
+        with self._engine.begin() as conn:
+            added = sum(self._upsert_candidate(conn, cand)[1] for cand in cands)
+            conn.execute(text(
+                "INSERT INTO document_ingest_pages(document_id, extractor, content_sha,"
+                " page_number) VALUES (:d, :x, :c, :p) ON CONFLICT DO NOTHING"),
+                [{"d": document_id, "x": extractor, "c": content_sha, "p": p} for p in pages])
+            # read now: earlier misses no longer count, the cap is for runs in a row. misses are
+            # keyed by the extractor's miss_key (its config too), so match on the name's prefix
+            conn.execute(text(
+                "DELETE FROM document_ingest_misses WHERE document_id=:d AND content_sha=:c"
+                " AND page_number = ANY(:p) AND (extractor = :x"
+                " OR left(extractor, length(:x) + 1) = :x || '/')"),
+                {"d": document_id, "c": content_sha, "p": pages, "x": extractor})
+        return added
+
+    def _insert_candidate(self, conn: Connection, cand: PolicyCandidate) -> int:
+        return self._upsert_candidate(conn, cand)[0]
+
+    def _upsert_candidate(self, conn: Connection, cand: PolicyCandidate) -> tuple[int, bool]:
+        """(id, whether this call inserted it)"""
+        # same (doc, page, receipt) = same candidate however the model words it, so a
+        # re-ingest keeps its review status. whitespace doesn't count (015's index)
+        receipt = "".join(cand.source_excerpt.split())
+        self._lock(conn, f"candidate:{cand.document_id}:{cand.source_page}:{receipt}")
+        found = conn.execute(text(
+            "SELECT id FROM candidates WHERE document_id=:d AND source_page=:p"
+            " AND md5(regexp_replace(source_excerpt, '\\s', '', 'g'))"
+            " = md5(regexp_replace(:e, '\\s', '', 'g'))"),
+            {"d": cand.document_id, "p": cand.source_page, "e": cand.source_excerpt}).scalar()
+        if found:
+            return found, False
+        return conn.execute(text(
+            "INSERT INTO candidates(document_id, suggested_type, text, normalized_title,"
+            " source_page, source_excerpt, code, excerpt_on_page, responsible_org,"
+            " timeframe, deadline_year, unit, target_value)"
+            " VALUES (:document_id, :suggested_type, :text, :normalized_title, :source_page,"
+            " :source_excerpt, :code, :excerpt_on_page, :responsible_org, :timeframe,"
+            " :deadline_year, :unit, :target_value) RETURNING id"),
+            {**cand.model_dump(include={
+                "document_id", "text", "normalized_title", "source_page", "source_excerpt",
+                "code", "responsible_org", "timeframe", "deadline_year", "unit",
+                "target_value"}),
+             "suggested_type": cand.suggested_type.value,
+             "excerpt_on_page": None if cand.excerpt_on_page is None
+             else bool(cand.excerpt_on_page)}).scalar_one(), True
 
     def candidates(self, status: ReviewStatus | None = None) -> list[PolicyCandidate]:
         where = " WHERE review_status=:s" if status else ""
@@ -196,6 +274,19 @@ class PolicyRepository(Repo):
 
 class EvidenceRepository(Repo):
     """sources, evidence, links, budgets, artifacts, gazetteer"""
+
+    def mark_searched(self, commitment_id: int) -> None:
+        """the evidence search finished for this commitment, whatever it found"""
+        self._exec("UPDATE commitments SET searched_at = now() WHERE id = :id", id=commitment_id)
+
+    def strategy_urls(self) -> list[str]:
+        """where the strategies under audit were read from: never evidence of themselves"""
+        return [r["url"] for r in self._all("SELECT url FROM documents WHERE url <> ''")]
+
+    def strategy_titles(self) -> list[str]:
+        """the title of everything read out of the strategies, decided or not: their own
+        vocabulary, for telling a topic word from the words that frame every commitment"""
+        return [r["normalized_title"] for r in self._all("SELECT normalized_title FROM candidates")]
 
     def official_sources(self) -> list[OfficialSource]:
         return [to_model(OfficialSource, r) for r in
@@ -294,12 +385,28 @@ class EvidenceRepository(Repo):
 
     def decide_link(self, link_id: int, status: ReviewStatus,
                     relationship: RelationshipType | None = None) -> None:
-        self._exec("UPDATE links SET review_status=:s, relationship=:r WHERE id=:id",
-                   s=status.value, r=relationship.value if relationship else None, id=link_id)
+        with self._engine.begin() as conn:
+            # same lock as add_budget: money committing right after the click can't sneak in
+            ev_id = conn.execute(text("SELECT evidence_id FROM links WHERE id=:id"),
+                                 {"id": link_id}).scalar()
+            if ev_id is not None:
+                self._lock(conn, f"budget:{ev_id}")
+            conn.execute(text("UPDATE links SET review_status=:s, relationship=:r WHERE id=:id"),
+                         {"s": status.value, "r": relationship.value if relationship else None,
+                          "id": link_id})
 
-    def add_budget(self, b: BudgetRecord) -> int:
+    def add_budget(self, b: BudgetRecord) -> int | None:
         p = {"e": b.evidence_id, "kind": b.kind.value, "raw": b.amount_raw, "year": b.fiscal_year,
              "desc": b.description, "cur": b.currency}
+        try:
+            return self._insert_budget(b, p)
+        except DBAPIError as exc:
+            # a reviewer decided on this evidence mid-run (013 trigger): hands off, keep going
+            if getattr(exc.orig, "sqlstate", None) == "PTR01":
+                return None
+            raise
+
+    def _insert_budget(self, b: BudgetRecord, p: dict) -> int:
         with self._engine.begin() as conn:
             # evidence upserts, so a re-run lands here again: don't store the figure twice
             self._lock(conn, f"budget:{b.evidence_id}")

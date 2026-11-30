@@ -9,12 +9,14 @@ from pydantic import BaseModel, Field, StringConstraints
 from ..domain.enums import CandidateType, Jurisdiction, RelationshipType
 from ..domain.models import (
     BudgetRecord,
+    Commitment,
     DomainModel,
     EvidenceItem,
     EvidenceLink,
     Note,
     PolicyCandidate,
 )
+from ..services.metrics_service import TrailRow
 
 
 class IngestRequest(BaseModel):
@@ -64,6 +66,22 @@ class CandidateView(PolicyCandidate):
     note: Note | None = None
 
 
+class HighlightBox(DomainModel):
+    """a rectangle on the page, as fractions of its width and height from the top left"""
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+class PageHighlight(DomainModel):
+    """where a candidate's quote sits on its source page, and where to get the page as an image"""
+    page: int
+    found: bool  # false when the page's own text doesn't contain the quote
+    boxes: list[HighlightBox]
+    image_url: str
+
+
 class GlossaryTerm(DomainModel):
     term: str
     meaning: str
@@ -94,8 +112,36 @@ class MetaOut(DomainModel):
 class JobOut(DomainModel):
     id: str
     kind: str
+    payload: dict = Field(default_factory=dict)  # what the job works on, e.g. the commitment_id
     status: str
     progress: str
     result: object | None = None
     error: str | None = None
     created_at: str
+
+
+class WorkspaceRow(DomainModel):
+    """One commitment across the pipeline, as the review workspace shows it."""
+
+    id: int
+    title: str
+    kind: str
+    stage: Literal["confirm", "search", "review", "done", "rejected"]
+    group: list[CandidateView]
+    commitments: list[Commitment]
+    trail: list[TrailRow]
+    pending: list[LinkView]
+    evidence: int
+    searchable: bool
+    heading: bool  # only a heading, waiting to be confirmed
+
+
+class WorkspaceOut(DomainModel):
+    """The rows that pass the filters, plus what the page needs around them."""
+
+    rows: list[WorkspaceRow]
+    stage_counts: dict[str, int]
+    # headings that matched the filters but were left out, per kind
+    hidden_headings: dict[str, int] = Field(default_factory=dict)
+    commitments: list[Commitment]
+    documents: dict[int, str]

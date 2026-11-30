@@ -202,3 +202,160 @@ def test_no_baseline_keeps_hint(policy, evidence, tmp_path):
     assert links
     ev = evidence.evidence(links[0].evidence_id)
     assert ev.status_hint == Status.COMPLETED
+
+
+def test_a_passage_the_reranker_finds_irrelevant_is_not_a_match(policy, evidence, tmp_path):
+    class _Low:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [0.05] * len(passages)
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, reranker=_Low())
+    assert svc.find_evidence(com) == []
+
+
+def test_a_relevant_passage_says_how_relevant(policy, evidence, tmp_path):
+    class _High:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [0.9] * len(passages)
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, reranker=_High())
+    links = svc.find_evidence(com)
+    assert links and "relevance 0.90 by the reranker" in links[0].reasons
+
+
+def test_the_strategy_under_audit_is_never_its_own_evidence(policy, evidence, tmp_path):
+    from paper_trail.domain.models import SourceDocument
+    policy.add_document(SourceDocument(title="Klímastratégia", publisher="JVÖ",
+                                       url="https://rev8.hu/utcafasitas/?ver=2"))
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    registry = svc._repo.official_sources()
+    assert URL not in svc._collect_urls(com, registry, svc._allowed(registry))
+
+
+def test_raw_reranker_scores_are_not_thresholded(policy, evidence, tmp_path):
+    class _Raw:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [-4.2] * len(passages)  # logits: what 0-1 relevance 0.015 would be
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, reranker=_Raw())
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings)  # kept, not silently dropped
+    assert any("aren't 0-1 relevance" in w for w in warnings)
+
+
+def test_a_strategy_is_known_by_its_file_not_by_every_page_of_its_site():
+    from paper_trail.services.evidence_service import _address
+    assert _address("https://x.hu/s.pdf?ver=1") == _address("https://X.hu/s.pdf?ver=2")
+    assert _address("https://rev8.hu/?p=10") != _address("https://rev8.hu/?p=20")
+
+
+def test_a_search_that_could_not_look_anywhere_is_not_marked_searched(policy, evidence, tmp_path):
+    class _Down:
+        def search(self, query, max_results=5):
+            raise ConnectionError("no network")
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Down()
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings) == []
+    assert policy.commitment(com.id).searched_at is None
+    assert any("stays in To search" in w for w in warnings)
+
+
+def test_a_search_that_looked_and_found_nothing_is_marked_searched(policy, evidence, tmp_path):
+    class _Empty:
+        def search(self, query, max_results=5):
+            return []
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Empty()
+    assert svc.find_evidence(com) == []
+    assert policy.commitment(com.id).searched_at is not None
+
+
+def test_registry_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, tmp_path):
+    class _Down:
+        def search(self, query, max_results=5):
+            raise ConnectionError("no network")
+
+    evidence.upsert_official_source(OfficialSource(url="https://rev8.hu/unreadable.pdf", title="t"))
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Down()  # the fetcher reads nothing either
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert policy.commitment(com.id).searched_at is None
+    assert any("stays in To search" in w for w in warnings)
+
+
+def test_a_passage_with_next_to_no_text_never_reaches_the_ranking(policy, evidence, tmp_path):
+    class _Fooled:
+        name = "stub"
+
+        def score(self, query, passages):
+            return [0.98] * len(passages)  # what a reranker gave a navigation menu
+
+    menu = "Projektek Rólunk Hírlevél Kapcsolat"
+    svc, com = _svc(tmp_path, evidence, policy, menu, reranker=_Fooled())
+    assert svc.find_evidence(com) == []
+
+
+class _Records:
+    def __init__(self):
+        self.asked = []
+
+    def search(self, domain, queries, limit):
+        from paper_trail.sources.site_records import RecordSearch
+        self.asked.append((domain, tuple(queries)))
+        return RecordSearch(hits=[SearchHit(url=f"https://{domain}/dontes/699/",
+                                            title="699/2025", snippet="")], asked=1)
+
+
+def test_site_records_join_the_search_and_front_pages_never_do(policy, evidence, tmp_path):
+    evidence.upsert_official_source(OfficialSource(url="https://rev8.hu", title="RÉV8"))
+    records = _Records()
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=records)
+    registry = svc._repo.official_sources()
+    urls = svc._collect_urls(com, registry, svc._allowed(registry))
+    assert "https://rev8.hu/dontes/699/" in urls
+    # the registry's home page is where to look, not something found
+    assert not any(u.rstrip("/") == "https://rev8.hu" for u in urls)
+    assert records.asked == [("rev8.hu", ("utcafásí",))]
+
+
+def test_an_unreachable_record_search_is_a_warning_not_a_failure(policy, evidence, tmp_path):
+    import requests
+
+    class _Down:
+        def search(self, domain, queries, limit):
+            raise requests.ConnectionError("blip")
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=_Down())
+    registry = svc._repo.official_sources()
+    run = _Run()
+    urls = svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    assert URL in urls  # the web search still counts
+    assert any("record search couldn't be reached" in w for w in run.warnings)
+
+
+def test_a_site_without_the_record_api_does_not_count_as_searched(policy, evidence, tmp_path):
+    from paper_trail.sources.site_records import RecordSearch
+
+    class _Down:
+        def search(self, query, max_results=5):
+            raise ConnectionError("no network")
+
+    class _NoApi:
+        def search(self, domain, queries, limit):
+            return RecordSearch()  # asked nothing
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=_NoApi())
+    svc._search = _Down()
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert policy.commitment(com.id).searched_at is None

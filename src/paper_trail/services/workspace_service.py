@@ -1,0 +1,143 @@
+"""The review workspace's rows: what needs doing for each commitment, and in which stage.
+
+Pure functions with no web framework in them, so the API and the tests share one set of rules.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+
+from ..domain.enums import CandidateType, ReviewStatus
+from ..domain.models import Commitment, PolicyCandidate
+
+STAGES = ("confirm", "search", "review", "done", "rejected")
+KIND_ORDER = ["objective", "target", "measure", "indicator", "background", "unclear"]
+SEARCHABLE = {CandidateType.OBJECTIVE, CandidateType.MEASURE, CandidateType.TARGET}
+
+
+def display_title(title: str | None) -> str:
+    """Return a title without the Markdown characters and edge punctuation the model leaves in."""
+    text = re.sub(r"\s+", " ", re.sub(r"[*_#`>]+", "", title or "")).strip()
+    return re.sub(r"^[.:–—\-\s]+|[.:–—\-\s]+$", "", text)
+
+
+# a plan code in front of a title: "M1.1.1", "A1.2.2.", "Sz1.3"
+_PLAN_CODE = re.compile(r"^\s*(?:[^\W\d_]{1,3}\d+(?:\.\d+)*|\d+(?:\.\d+)+)\.?\s+")
+_WORD = re.compile(r"[^\W\d_]{2,}")
+# a heading's quote is its title with at most a short label in front ("Stratégiai cél:")
+_HEADING_LABEL_WORDS = 3
+
+
+def strip_plan_code(title: str) -> str:
+    """Return a title without the plan code in front of it ("M1.1.1 Fák" -> "Fák")."""
+    return _PLAN_CODE.sub("", display_title(title))
+
+
+def is_heading(cand: PolicyCandidate) -> bool:
+    """Tell whether a mention is only a heading: its quote is the title it was named after, with
+    at most a plan code and a short label in front ("Stratégiai cél: Klímabarát város") and
+    nothing after it. Anything after the title (a number, a sentence) makes it a commitment."""
+    title = strip_plan_code(cand.normalized_title)
+    quote = _PLAN_CODE.sub("", " ".join((cand.source_excerpt or "").split()))
+    at = quote.lower().find(title.lower()) if title else -1
+    if at < 0:
+        return False
+    before, after = quote[:at], quote[at + len(title):]
+    if _WORD.search(after) or any(ch.isdigit() for ch in after + before):
+        return False
+    return len(_WORD.findall(before)) <= _HEADING_LABEL_WORDS
+
+
+@dataclass
+class Row:
+    """One commitment across the pipeline: its source mentions, review and evidence."""
+
+    id: int
+    title: str
+    kind: str
+    group: list[PolicyCandidate]
+    commitments: list[Commitment] = field(default_factory=list)
+    trail: list = field(default_factory=list)  # TrailRow
+    pending: list = field(default_factory=list)  # LinkView, unreviewed with evidence
+    evidence: int = 0
+    searchable: bool = False
+    stage: str = "confirm"
+    # only a heading, still waiting to be confirmed; a heading someone confirmed is a commitment
+    heading: bool = False
+
+
+def _stage(r: Row) -> str:
+    if any(c.review_status == ReviewStatus.UNREVIEWED for c in r.group):
+        return "confirm"
+    if not r.commitments:
+        return "rejected"
+    if r.pending:
+        return "review"
+    # searched with nothing left to review is done, found or not ("Nothing found"); every
+    # commitment of the row has to be, so one whose search failed still waits in To search,
+    # whatever its siblings found
+    if not r.searchable or all(c.searched_at for c in r.commitments):
+        return "done"
+    return "search"
+
+
+def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
+               links: list, trail: list) -> list[Row]:
+    """Group candidates, commitments, links and trail rows into one Row per commitment.
+
+    Candidates with the same title and kind share a row, and each row keeps every source mention.
+    """
+    com_by_cand: dict[int, list[Commitment]] = {}
+    for c in commitments:
+        if c.candidate_id is not None:
+            com_by_cand.setdefault(c.candidate_id, []).append(c)
+    trail_by_id = {t.commitment.id: t for t in trail}
+    pending: dict[int, list] = {}
+    for lv in links:
+        if lv.link.review_status == ReviewStatus.UNREVIEWED and lv.evidence:
+            pending.setdefault(lv.link.commitment_id, []).append(lv)
+    # Same title and kind make one display row, keeping every source mention in it.
+    groups: dict[str, list[PolicyCandidate]] = {}
+    for c in cands:
+        key = display_title(c.normalized_title).lower() + c.suggested_type.value
+        groups.setdefault(key, []).append(c)
+    rows = []
+    for group in groups.values():
+        # mentions with something to say come first, so a row shows real wording, not its heading;
+        # the row keeps its first mention's id, so links to it stay valid
+        first, group = group[0], sorted(group, key=is_heading)
+        coms = [m for c in group for m in com_by_cand.get(c.id, [])]
+        trails = [trail_by_id[m.id] for m in coms if m.id in trail_by_id]
+        row = Row(id=first.id, title=first.normalized_title,
+                  kind=group[0].suggested_type.value, group=group, commitments=coms,
+                  trail=trails, pending=[lv for m in coms for lv in pending.get(m.id, [])],
+                  evidence=sum(len(t.evidence) for t in trails),
+                  searchable=group[0].suggested_type in SEARCHABLE)
+        row.stage = _stage(row)
+        # a row that already holds a commitment is never only a heading
+        row.heading = (row.stage == "confirm" and not coms
+                       and all(is_heading(c) for c in group))
+        rows.append(row)
+    # by a row's earliest page, whatever order its mentions are shown in (the app does the same)
+    return sorted(rows, key=lambda r: (KIND_ORDER.index(r.kind),
+                                       min(c.source_page for c in r.group)))
+
+
+def stage_counts(rows: list[Row]) -> dict[str, int]:
+    """Return how many rows sit in each stage."""
+    return {s: sum(r.stage == s for r in rows) for s in STAGES}
+
+
+def matches_filter(row: Row, stage: str, kind: str, q: str, headings: bool = False) -> bool:
+    """Tell whether a row passes the stage, type and search filters. "all" hides rejected rows,
+    and headings are left out unless asked for."""
+    if row.heading and not headings:
+        return False
+    if (stage == "all" and row.stage == "rejected") or stage not in ("all", row.stage):
+        return False
+    if kind != "all" and row.kind != kind:
+        return False
+    q = q.strip().lower()
+    return not q or q in row.title.lower() or any(
+        q in (c.text or "").lower() or q in (c.code or "").lower() for c in row.group)

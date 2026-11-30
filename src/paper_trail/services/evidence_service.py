@@ -1,7 +1,8 @@
 """evidence search: commitment -> official sources -> ranked links for a person
 
-fixed pipeline, no agents: route -> search + registry -> fetch once -> chunk ->
-embed once -> hybrid top-k -> rerank -> read the passage -> suggest
+fixed pipeline, no agents: route -> web search + the sites' own record search +
+registry -> fetch once -> chunk -> embed once -> hybrid top-k -> rerank -> read the
+passage -> suggest
 """
 
 from __future__ import annotations
@@ -12,7 +13,9 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from decimal import Decimal
-from urllib.parse import urlsplit
+from urllib.parse import parse_qsl, urlencode, urlsplit
+
+import requests
 
 from ..domain.enums import EvidenceFlag, EvidencePolarity, Status
 from ..domain.models import (
@@ -28,16 +31,29 @@ from ..ml.embeddings import EmbeddingProvider
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
+from ..ml.queries import frame_words, keyword_queries
 from ..ml.rerank import Reranker
 from ..repositories.index import PostgresPageStore, PostgresVectorIndex
 from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
+from ..sources.site_records import SiteRecords
 from ..sources.web_search import SearchProvider, allowed
 from .gazetteer import PlaceResolver
 
 TOP_K = 5
+# the reranker's relevance (0-1) below which a passage isn't worth a reviewer's time. on the
+# first jozsefvaros run, every match under 0.05 and nearly every one under 0.3 was unrelated
+# (staff pages, sign-up forms, bylaws), and they were 2 of every 3 matches
+MIN_RELEVANCE = 0.3
+# characters (spaces aside) a passage needs to say anything. on the same run, the reranker gave
+# 0.86-0.98 to a navigation menu, an empty pdf page and "Loading... Translator", all under 120;
+# the shortest relevant passage had 265, and a short news item ("100 trees planted, 2 million
+# forints, done") has ~150
+MIN_PASSAGE_CHARS = 120
+# records a site's own search may add per site: decisions, contracts, grants
+RECORDS_PER_SITE = 8
 _CHUNK = 2400  # bigger chunks won the evals
 _CHUNK_STRIDE = _CHUNK - 400  # overlap so edge evidence doesn't get cut
 # panic bound for corrupt input only, truncates + warns, real docs go in full
@@ -49,6 +65,29 @@ class _Run:
     explicitly, the service is shared by parallel jobs"""
     say: Callable[[str], None] = lambda _msg: None
     warnings: list[str] = field(default_factory=list)
+    # whether any source answered: a search engine, or a page that could be read. a run where
+    # none did found nothing because it couldn't look, which isn't "nothing found"
+    answered: bool = False
+
+
+def _substance(passage: str) -> int:
+    """how much a passage says: its characters, whitespace aside"""
+    return len("".join(passage.split()))
+
+
+def _address(url: str) -> str:
+    """host, path and query: the same file whatever its ?ver= cache buster, while ?p=10 and
+    ?p=20 stay two pages"""
+    parts = urlsplit(url)
+    query = urlencode(sorted((k, v) for k, v in parse_qsl(parts.query) if k != "ver"))
+    where = f"{(parts.hostname or '').lower()}{parts.path.rstrip('/')}"
+    return f"{where}?{query}" if query else where
+
+
+def _front_page(url: str) -> bool:
+    """a site's home page: news teasers and menus, which match every commitment a little"""
+    parts = urlsplit(url)
+    return not parts.path.strip("/") and not parts.query
 
 
 def _key(commitment: Commitment) -> str:
@@ -76,8 +115,10 @@ class EvidenceService:
             max_fetch_workers: int = 2,
             parser=None,
             ner=None,
+            records: SiteRecords | None = None,
     ):
         self._analyzer = analyzer
+        self._records = records
         self._crawler = crawler
         self._fetch_workers = max(1, max_fetch_workers)  # scripts skip the settings bound
         self._repo = repo
@@ -109,7 +150,14 @@ class EvidenceService:
         """run the search for one commitment. progress(msg) fires per stage so a cold run
         doesn't look frozen, warnings collect what the reviewer should know"""
         run = _Run(progress or (lambda _msg: None), [] if warnings is None else warnings)
-        return self._discover(commitment, run)
+        links = self._discover(commitment, run)
+        if run.answered:
+            # searched, even when nothing relevant turned up: that is an answer too
+            self._repo.mark_searched(commitment.id)
+        else:
+            run.warnings.append("No search engine or source could be reached, so this "
+                                "commitment stays in To search to be tried again.")
+        return links
 
     def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
         run.say("Finding official sources…")
@@ -125,7 +173,7 @@ class EvidenceService:
                 registry, domains, routed, owner_term = self._sources(commitment)
             except Exception as exc:
                 run.warnings.append(f"Source discovery failed ({type(exc).__name__})")
-        urls = self._collect_urls(commitment, registry, domains, routed, owner_term)
+        urls = self._collect_urls(commitment, registry, domains, routed, owner_term, run)
         run.say(f"Found {len(urls)} official pages to check — reading them…")
         # fetching is pure io, go parallel so one slow server doesn't stall everything
         with ThreadPoolExecutor(max_workers=self._fetch_workers) as pool:
@@ -134,21 +182,32 @@ class EvidenceService:
                     lambda u: self._fetch_page(u, registry, domains),
                     urls) if p
             ]
+        run.answered = run.answered or bool(pages)
         run.say(f"Read {len(pages)} pages — indexing their text…")
         if not pages:
             return []
 
         self._places.refresh()
         links: list[EvidenceLink] = []
-        for page, snippet, sim in self._rank(commitment, pages, run)[:TOP_K]:
+        ranked = self._rank(commitment, pages, run)[:TOP_K]
+        # the floor reads a 0-1 relevance, what rerank servers send by default; raw scores from
+        # one configured otherwise would drop relevant passages, so then nothing is dropped
+        floor = all(r[3] is None or 0.0 <= r[3] <= 1.0 for r in ranked)
+        if not floor:
+            run.warnings.append("The reranker's scores aren't 0-1 relevance, so weak matches "
+                                "weren't filtered out.")
+        for page, snippet, sim, relevance in ranked:
+            # best first: once one is irrelevant, the rest are too
+            if floor and relevance is not None and relevance < MIN_RELEVANCE:
+                break
             # a reviewer already decided on this source, hands off
             if self._repo.reviewed_evidence_id(commitment.id, page.url) is not None:
                 continue
-            links.append(self._record(commitment, page, snippet, sim, registry))
+            links.append(self._record(commitment, page, snippet, sim, registry, relevance))
         return links
 
     def _record(self, commitment: Commitment, page: FetchedPage, snippet: str, sim: float,
-                registry: list[OfficialSource]) -> EvidenceLink:
+                registry: list[OfficialSource], relevance: float | None = None) -> EvidenceLink:
         """one matched passage -> evidence row, money, artifacts, suggested link
 
         all of it reads the matched excerpt, a 100-page report has every cue somewhere
@@ -175,6 +234,8 @@ class EvidenceService:
         has_budget = bool(self._repo.budgets_for_evidence(ev.id))
         rel, reasons = matching.suggest_relationship(features, has_budget)
         rel, reasons = self._audited_hint(ev, artifacts, rel, reasons)
+        if relevance is not None:
+            reasons.append(f"relevance {relevance:.2f} by the reranker")
         if stale:
             reasons.append(
                 f"published {page.published_on.year} — predates the "
@@ -254,20 +315,44 @@ class EvidenceService:
     def _collect_urls(self, commitment: Commitment,
                       registry: list[OfficialSource],
                       domains: set[str], routed: set[str] = frozenset(),
-                      owner_term: str = "") -> list[str]:
+                      owner_term: str = "", run: _Run | None = None) -> list[str]:
+        run = run or _Run()
         urls: list[str] = []
         query = _key(commitment)
+        keywords = []
+        if self._records is not None:
+            stop = self._profile.title_stopwords
+            frame = frame_words(tuple(self._repo.strategy_titles()), frozenset(stop))
+            keywords = keyword_queries(commitment.title, stop, frame)
         for domain in sorted(domains):
             # owner's name narrows a big utility/city site down to the right asset
             q = f"{query} {owner_term}".strip() if domain in routed else query
             try:
                 hits = self._search.search(f"site:{domain} {q}", max_results=TOP_K)
+                run.answered = True
             except Exception:
                 hits = []
             urls.extend(h.url for h in hits)
+            # the site's own record search reaches what a web search engine never indexed
+            if keywords:
+                try:
+                    found = self._records.search(domain, keywords, RECORDS_PER_SITE)
+                except requests.RequestException as exc:
+                    run.warnings.append(f"{domain}'s own record search couldn't be reached "
+                                        f"({type(exc).__name__}); its decisions weren't searched.")
+                    continue
+                # a site without the api asked nothing, which answers nothing
+                run.answered = run.answered or found.asked > found.failed
+                if found.failed:
+                    run.warnings.append(f"{found.failed} of {found.asked} record searches on "
+                                        f"{domain} failed; some of its decisions weren't searched.")
+                urls.extend(h.url for h in found.hits)
         urls.extend(d.url for d in registry)
-        # dedupe, keep order, allowlist only
-        return [u for u in dict.fromkeys(u.split("#")[0] for u in urls) if allowed(u, domains)]
+        # dedupe, keep order, allowlist only. a site's front page is never evidence of anything,
+        # and a strategy under audit is never evidence of itself
+        strategies = {_address(u) for u in self._repo.strategy_urls()}
+        return [u for u in dict.fromkeys(u.split("#")[0] for u in urls)
+                if allowed(u, domains) and not _front_page(u) and _address(u) not in strategies]
 
     def _fetch_page(self, url: str, registry: list[OfficialSource],
                     domains: set[str]) -> FetchedPage | None:
@@ -338,8 +423,9 @@ class EvidenceService:
             self._index.put(page, model, _CHUNK, list(zip(chunks, vectors, strict=True)))
 
     def _rank(self, commitment: Commitment, pages: list[FetchedPage],
-              run: _Run) -> list[tuple[FetchedPage, str, float]]:
-        """all chunks -> hybrid top-k -> rerank -> best per doc"""
+              run: _Run) -> list[tuple[FetchedPage, str, float, float | None]]:
+        """all chunks -> hybrid top-k -> rerank -> best per doc. each row: the page, the
+        passage, its retrieval similarity and the reranker's relevance (None without one)"""
         query_text = " ".join(
             [commitment.title, commitment.summary, commitment.code or ""]
         )
@@ -351,8 +437,12 @@ class EvidenceService:
         top = self._index.match(
             q, query_text, self._embed.model_name, _CHUNK, pages,
             self._candidates)
+        # a passage with next to no text (a menu, a cookie banner, "Loading...") says nothing,
+        # yet the reranker can score it near 1: it never reaches the ranking
+        top = [c for c in top if _substance(c[1]) >= MIN_PASSAGE_CHARS]
 
         run.say("Ranking the best candidates…")
+        ranked = [(*c, None) for c in top]
         if self._reranker is None:
             run.warnings.append("Ranked by text similarity only — no reranker is loaded.")
         elif top:
@@ -363,8 +453,8 @@ class EvidenceService:
                 run.warnings.append(f"Reranker failed ({type(exc).__name__}), "
                                     "ranked by text similarity only.")
             else:
-                top = [c for _, c in sorted(zip(ce, top, strict=True), key=lambda r: r[0],
-                                            reverse=True)]
+                ranked = sorted(((*c, float(s)) for s, c in zip(ce, top, strict=True)),
+                                key=lambda r: r[3], reverse=True)
 
         # best chunk per doc, drop near-dupes so broad reports don't crowd out
         # the specific ones
@@ -372,7 +462,7 @@ class EvidenceService:
         seen_texts: set[str] = set()
         kept_titles: list[set[str]] = []
         stop = self._profile.title_stopwords
-        for row in top:
+        for row in ranked:
             page = row[0]
             if page.url in seen:
                 continue

@@ -112,10 +112,10 @@ def test_lexical_side_uses_stored_lemmas_with_an_analyzer(dsn):
     from types import SimpleNamespace
 
     # fake lemmatizer: "ültetése" and "ültetés" both become "ültet"
-    def analyze(text):
-        return SimpleNamespace(lemmas=[w[:5] for w in text.lower().split()])
+    def lemmatize(texts):
+        return [[w[:5] for w in text.lower().split()] for text in texts]
 
-    analyzer = SimpleNamespace(analyze=analyze, _model="fake")
+    analyzer = SimpleNamespace(lemmatize=lemmatize, _model="fake")
     PostgresPageStore(dsn).put(PAGE)
     index = PostgresVectorIndex(dsn, analyzer=analyzer)
     index.put(PAGE, "lem", 2400, [("fák szakasz", [1.0, 0.0]),

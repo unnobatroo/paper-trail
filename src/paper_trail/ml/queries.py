@@ -1,0 +1,59 @@
+"""short keyword queries for a site's own search, from a commitment's title
+
+site searches (WordPress among them) match each word as a literal substring and want all
+of them, so a whole title finds nothing and an inflected word misses its other forms:
+"kerékpáros" never matches "kerékpárút". so: the title's topic words, cut back to a
+stem-like prefix, in a pair and the most specific alone (multi-query retrieval beats a
+single rewrite on average; the caller fuses the results).
+
+a topic word is what the commitment is about ("utcafásítás", "napelem"); a frame word is
+how the strategy phrases every commitment ("kialakítása", "fejlesztése", "program"). a lone
+frame word finds hundreds of unrelated records, so frame words are told apart by how many
+of the strategy's own titles use them
+"""
+
+from __future__ import annotations
+
+import re
+from collections import Counter
+from collections.abc import Collection
+from functools import lru_cache
+
+_WORD = re.compile(r"[^\W\d_]{4,}")
+# words this long carry an inflection or a compound tail worth dropping for a substring match
+_LONG = 7
+# a word in this many of the strategy's titles frames commitments rather than naming one
+_FRAMING = 10
+
+
+def stem_prefix(word: str) -> str:
+    """"utcafásítási" -> "utcafásí", "kerékpáros" -> "kerékpá": still specific, matches the
+    other forms. short words stay whole"""
+    return word if len(word) <= _LONG else word[: max(_LONG - 1, len(word) - 3)]
+
+
+def _stems(title: str, stopwords: Collection[str] = ()) -> list[str]:
+    stems: list[str] = []
+    for word in _WORD.findall(title.lower()):
+        stem = stem_prefix(word)
+        if word not in stopwords and stem not in stems:
+            stems.append(stem)
+    return stems
+
+
+@lru_cache(maxsize=4)
+def frame_words(titles: tuple[str, ...], stopwords: frozenset[str] = frozenset()) -> frozenset[str]:
+    """the stems so many of a strategy's titles share that they say how, not what. cached:
+    the titles only change when a strategy is read"""
+    df = Counter(stem for title in titles for stem in _stems(title, stopwords))
+    return frozenset(stem for stem, n in df.items() if n >= _FRAMING)
+
+
+def keyword_queries(title: str, stopwords: Collection[str] = (),
+                    frame: Collection[str] = ()) -> list[str]:
+    """the two most specific words together, then the most specific topic word alone"""
+    stems = _stems(title, stopwords)
+    topic = sorted((s for s in stems if s not in frame), key=len, reverse=True)
+    framing = sorted((s for s in stems if s in frame), key=len, reverse=True)
+    pair = (topic + framing)[:2]
+    return ([" ".join(pair)] if len(pair) == 2 else []) + topic[:1]

@@ -7,6 +7,8 @@ import os
 import threading
 from abc import ABC, abstractmethod
 
+import openai
+
 from .client import model_client
 
 # ~220mb onnx, fine on cpu
@@ -63,6 +65,15 @@ class StaticEmbedder(EmbeddingProvider):
         return self._model.encode(texts).astype(float).tolist()
 
 
+# how many times a text too long for the embedding model is cut by a quarter before giving up
+_CUTS = 6
+
+
+def _too_long(exc: Exception) -> bool:
+    """the server refused the input for its length (vllm: "maximum context length")"""
+    return "context length" in str(exc).lower() or "too long" in str(exc).lower()
+
+
 class HttpEmbedder(EmbeddingProvider):
     def __init__(self, client, model: str, batch_size: int = 16):
         self.model_name = f"openai:{model}"
@@ -72,14 +83,36 @@ class HttpEmbedder(EmbeddingProvider):
         out = []
         for i in range(0, len(texts), self._batch):
             batch = texts[i:i + self._batch]
-            # float, the sdk asks for base64 by default and not every server does it
-            resp = self._client.embeddings.create(model=self._model, input=batch,
-                                                  encoding_format="float")
-            rows = sorted(resp.data, key=lambda r: r.index)
-            if [r.index for r in rows] != list(range(len(batch))):
-                raise ValueError(f"sent {len(batch)} texts, got indices {[r.index for r in rows]}")
-            out += [list(map(float, r.embedding)) for r in rows]
+            try:
+                out += self._embed_batch(batch)
+            except openai.BadRequestError as exc:
+                if not _too_long(exc):
+                    raise
+                # a chunk of numbers and symbols can exceed the model's context in tokens
+                # though not in characters: the rest of the batch shouldn't fail with it
+                out += [self._embed_fitting(text) for text in batch]
         return out
+
+    def _embed_batch(self, batch: list[str]) -> list[list[float]]:
+        # float, the sdk asks for base64 by default and not every server does it
+        resp = self._client.embeddings.create(model=self._model, input=batch,
+                                              encoding_format="float")
+        rows = sorted(resp.data, key=lambda r: r.index)
+        if [r.index for r in rows] != list(range(len(batch))):
+            raise ValueError(f"sent {len(batch)} texts, got indices {[r.index for r in rows]}")
+        return [list(map(float, r.embedding)) for r in rows]
+
+    def _embed_fitting(self, text: str) -> list[float]:
+        """one text, cut down until the model takes it: its start stands for it (the lexical
+        index keeps the whole chunk)"""
+        for _ in range(_CUTS):
+            try:
+                return self._embed_batch([text])[0]
+            except openai.BadRequestError as exc:
+                if not _too_long(exc) or len(text) < 2:
+                    raise
+                text = text[: len(text) * 3 // 4]
+        return self._embed_batch([text])[0]
 
 
 class HashingProvider(EmbeddingProvider):

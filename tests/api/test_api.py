@@ -114,7 +114,8 @@ def test_find_evidence_job_and_link_review(client, state):
 
 
 def test_ingest_job_from_document_store(client, state, strategy_pdf):
-    """a synced document ingests end to end, offline"""
+    """a synced document ingests end to end, offline: no llm, so no candidates, and the job
+    says why instead of looking like a silent bug"""
     r = client.post("/api/documents/ingest", json={
         "name": strategy_pdf.name, "title": "t", "publisher": "p"})
     assert r.status_code == 202
@@ -125,7 +126,7 @@ def test_ingest_job_from_document_store(client, state, strategy_pdf):
             break
         time.sleep(0.1)
     assert job["status"] == "done", job
-    assert job["result"]["candidates"] > 0
+    assert job["result"]["candidates"] == 0 and job["result"]["warnings"]
 
 
 def test_review_key_gates_mutations(client, state):
@@ -191,3 +192,149 @@ def test_notes_ride_along_but_never_decide(client, state, tmp_path):
 def test_meta_glossary_comes_from_the_profile(client):
     glossary = client.get("/api/meta").json()["glossary"]
     assert {"term": "M", "meaning": "mitigation: cutting greenhouse gas emissions"} in glossary
+
+
+def test_workspace_lists_rows_with_stage_counts_and_filters(client, state):
+    from paper_trail.domain.enums import CandidateType, ReviewStatus
+    from paper_trail.domain.models import PolicyCandidate, SourceDocument
+
+    doc = state.policy.add_document(SourceDocument(title="S", publisher="P", url="https://x/s.pdf"))
+    for title, status in (("Fák ültetése", ReviewStatus.UNREVIEWED),
+                          ("Napelemek", ReviewStatus.REJECTED)):
+        cid = state.policy.add_candidate(PolicyCandidate(
+            document_id=doc, suggested_type=CandidateType.MEASURE, text=title,
+            normalized_title=title, source_page=3,
+            source_excerpt=f"{title}: 2030-ig a kerület minden utcájában megvalósul."))
+        state.policy.set_candidate_status(cid, status)
+    # and one that is only a heading: its quote is its title and a label
+    state.policy.add_candidate(PolicyCandidate(
+        document_id=doc, suggested_type=CandidateType.OBJECTIVE, text="Zöld város",
+        normalized_title="Zöld város", source_page=2, source_excerpt="Stratégiai cél: Zöld város"))
+
+    body = client.get("/api/workspace").json()
+    assert [r["title"] for r in body["rows"]] == ["Fák ültetése"]
+    assert body["rows"][0]["stage"] == "confirm"
+    assert body["stage_counts"]["rejected"] == 1
+    assert body["documents"] == {str(doc): "https://x/s.pdf"}
+    # the heading waits out of sight, counted, and not in the stage counts either
+    assert body["hidden_headings"] == {"objective": 1} and body["stage_counts"]["confirm"] == 1
+    shown = client.get("/api/workspace", params={"headings": True}).json()
+    assert sorted(r["title"] for r in shown["rows"]) == ["Fák ültetése", "Zöld város"]
+    assert shown["hidden_headings"] == {} and shown["stage_counts"]["confirm"] == 2
+
+    rejected = client.get("/api/workspace", params={"stage": "rejected"}).json()
+    assert [r["title"] for r in rejected["rows"]] == ["Napelemek"]
+    assert client.get("/api/workspace", params={"q": "nincs"}).json()["rows"] == []
+
+
+def test_serves_the_built_frontend_and_keeps_api_errors(state, monkeypatch, tmp_path):
+    from paper_trail.api.app import create_app
+
+    (tmp_path / "index.html").write_text("<!doctype html><title>Paper Trail</title>")
+    monkeypatch.setenv("FRONTEND_DIR", str(tmp_path))
+    client = TestClient(create_app())
+    assert "<title>Paper Trail</title>" in client.get("/").text
+    assert client.get("/api/meta").json()["storage"] == "postgres"
+    # A mistyped API path is a 404, never the app's HTML.
+    missing = client.get("/api/nope")
+    assert missing.status_code == 404 and "<html" not in missing.text.lower()
+    # The old app's bookmarks still land in the right stage.
+    old = client.get("/commitments", follow_redirects=False)
+    assert old.headers["location"] == "/?stage=confirm"
+
+
+def test_without_a_frontend_build_the_api_still_runs(state, monkeypatch, tmp_path):
+    from paper_trail.api.app import create_app
+
+    monkeypatch.setenv("FRONTEND_DIR", str(tmp_path / "missing"))
+    client = TestClient(create_app())
+    assert client.get("/").status_code == 404
+    assert client.get("/healthz").json() == {"ok": True}
+
+
+def test_api_responses_are_cacheable_only_when_the_deployment_asks(state, monkeypatch):
+    from paper_trail.api.app import create_app
+
+    default = TestClient(create_app())
+    assert "cache-control" not in default.get("/api/meta").headers
+    monkeypatch.setenv("API_CACHE_SECONDS", "120")
+    cached = TestClient(create_app())
+    assert "s-maxage=120" in cached.get("/api/meta").headers["cache-control"]
+    # a write is never cached, and neither are non-API paths
+    assert "cache-control" not in cached.get("/healthz").headers
+    assert "cache-control" not in cached.get("/api/nope").headers  # errors aren't cached
+    assert "cache-control" not in cached.post("/api/meta").headers  # nor are non-GETs
+
+
+
+# --- the strategy's own page, drawn, with the quote marked -------------------------------------
+
+def _strategy_with_a_quote(state, url="https://city.example/plan.pdf", page=1,
+                           excerpt="plant 500 new trees"):
+    from paper_trail.domain.enums import CandidateType
+    from paper_trail.domain.models import PolicyCandidate, SourceDocument
+    doc_id = state.policy.add_document(SourceDocument(title="t", publisher="p", url=url))
+    cand_id = state.policy.add_candidate(PolicyCandidate(
+        document_id=doc_id, suggested_type=CandidateType.TARGET, text="500 trees",
+        normalized_title="Trees", source_page=page, source_excerpt=excerpt,
+        excerpt_on_page=True))
+    return doc_id, cand_id
+
+
+@pytest.fixture
+def city_pdf(monkeypatch):
+    from paper_trail.sources import pdf_page
+    from tests.sources.pdfs import make_pdf
+    pdf = make_pdf(["The city will plant 500 new trees by 2030", "and cut emissions."])
+    monkeypatch.setattr(pdf_page, "download", lambda url: pdf)
+    _forget_pages()
+
+
+def _forget_pages():
+    # pages and highlights are cached per address, and every test uses the same one
+    from paper_trail.sources import pdf_page
+    pdf_page.highlight.cache_clear()
+    pdf_page.page_image.cache_clear()
+
+
+def test_a_candidates_quote_is_marked_on_its_page(client, state, city_pdf):
+    doc_id, cand_id = _strategy_with_a_quote(state)
+    body = client.get(f"/api/candidates/{cand_id}/highlight").json()
+    assert body["found"] and body["page"] == 1 and len(body["boxes"]) == 1
+    assert body["image_url"] == f"/api/documents/{doc_id}/pages/1/image"
+    r = client.get(f"/api/candidates/{cand_id}/highlight")
+    assert "s-maxage=86400" in r.headers["cache-control"]  # cdns keep it; it never changes
+
+
+def test_a_quote_the_page_does_not_contain_is_reported_not_guessed(client, state, city_pdf):
+    _, cand_id = _strategy_with_a_quote(state, excerpt="build a bridge over the river")
+    body = client.get(f"/api/candidates/{cand_id}/highlight").json()
+    assert body["found"] is False and body["boxes"] == []
+
+
+def test_the_page_image_is_a_cacheable_webp(client, state, city_pdf):
+    doc_id, _ = _strategy_with_a_quote(state)
+    r = client.get(f"/api/documents/{doc_id}/pages/1/image")
+    assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
+    assert "max-age" in r.headers["cache-control"]
+    assert client.get(f"/api/documents/{doc_id}/pages/9/image").status_code == 404
+    assert client.get(f"/api/documents/{doc_id}/pages/0/image").status_code == 422
+
+
+def test_a_strategy_without_an_address_has_no_page_to_show(client, state, city_pdf):
+    doc_id, cand_id = _strategy_with_a_quote(state, url="")
+    assert client.get(f"/api/candidates/{cand_id}/highlight").status_code == 404
+    assert client.get(f"/api/documents/{doc_id}/pages/1/image").status_code == 404
+    assert client.get("/api/candidates/99999/highlight").status_code == 404
+
+
+def test_a_source_that_cannot_be_read_is_a_bad_gateway(client, state, monkeypatch):
+    from paper_trail.sources import pdf_page
+
+    def refuse(url):
+        raise pdf_page.PdfUnavailable("source resolves to a private address")
+    monkeypatch.setattr(pdf_page, "download", refuse)
+    _forget_pages()
+    _, cand_id = _strategy_with_a_quote(state)
+    r = client.get(f"/api/candidates/{cand_id}/highlight")
+    assert r.status_code == 502 and "private address" in r.json()["detail"]

@@ -1,0 +1,91 @@
+import type { Candidate, WorkspaceRow } from "@/api/client"
+import { displayTitle, readableQuote } from "@/lib/labels"
+
+/** The source mention the panel shows: the one picked, else the first still open, else the first. */
+export function shown(row: WorkspaceRow, picked?: number): Candidate {
+  return (
+    row.group.find((c) => c.id === picked) ??
+    row.group.find((c) => c.review_status === "unreviewed") ??
+    row.group[0]
+  )
+}
+
+/** The mention whose wording the list shows: the row's first, since the API puts mentions with
+ * something to say ahead of bare headings (whether or not they are decided yet). */
+export function quoteOf(row: WorkspaceRow): Candidate {
+  return row.group[0]
+}
+
+/** The lowest page any mention of the row sits on: where the row belongs in the strategy's order. */
+export function firstPage(row: WorkspaceRow): number {
+  return Math.min(...row.group.map((m) => m.source_page))
+}
+
+/**
+ * A title as it reads: markup cleaned, and without the plan code in front ("M1.1.1 Fák" -> "Fák")
+ * when the mention recorded that code, or a dotted section number ("2.1."). Nothing else comes
+ * off, so "CO2 kibocsátás" or "500 méteres" keep their first word.
+ */
+export function cleanTitle(title: string, code?: string | null): string {
+  const text = displayTitle(title)
+  if (code && text.toLowerCase().startsWith(code.toLowerCase()))
+    return text.slice(code.length).replace(/^[.:\s]+/, "") || text
+  return text.replace(SECTION_NUMBER, "") || text
+}
+
+/** A dotted section number in front of a title ("2.1.", "3.2.4"): unlike "CO2" or "500", never part of what it says. */
+const SECTION_NUMBER = /^\d+(?:\.\d+)+\.?\s+/
+
+/** A title that is nothing but a plan code ("M1.2.2"): it names a section without saying anything. */
+const ONLY_CODE = /^\p{L}{0,3}\d+(?:\.\d+)*\.?$/u
+
+/** The first sentence of a quote, as a name for something that has no title of its own. */
+function firstSentence(quote: string): string {
+  const text = readableQuote(quote)
+  // a period after a number or a roman numeral is an ordinal ("A III. kerület", "2025. június")
+  return text.match(/^.+?(?<!(?:^|\s)(?:\d+|[IVXLC]+))[.!?](?=\s|$)/u)?.[0] ?? text
+}
+
+/** Whether a title is only a plan code, so the quote has to name the row. */
+const namedByQuote = (row: WorkspaceRow, mention: Candidate) =>
+  ONLY_CODE.test(cleanTitle(row.title, mention.code).trim()) && !!mention.source_excerpt
+
+/**
+ * A row's title as it reads, for the mention shown (or the one given): the plan code taken off,
+ * and when the title is only a code, the first sentence of its quote, in the strategy's words.
+ */
+export function rowCleanTitle(row: WorkspaceRow, mention: Candidate = shown(row)): string {
+  return namedByQuote(row, mention) ? firstSentence(mention.source_excerpt) : cleanTitle(row.title, mention.code)
+}
+
+/**
+ * The quote to show under a row's title, or nothing when it would only say the title again. When
+ * the quote's first sentence is the title, the rest of the quote.
+ */
+export function rowQuote(row: WorkspaceRow, mention: Candidate): string | null {
+  if (!mention.source_excerpt) return null
+  const quote = readableQuote(mention.source_excerpt)
+  if (namedByQuote(row, mention)) return quote.slice(firstSentence(mention.source_excerpt).length).trim() || null
+  return repeatsTitle(quote, rowCleanTitle(row, mention)) ? null : quote
+}
+
+/** The pages of a row in order, each once. */
+export function pagesOf(row: WorkspaceRow): number[] {
+  return [...new Set(row.group.map((m) => m.source_page))].sort((a, b) => a - b)
+}
+
+/** The title a row shows in the table: the English reading aid first when the reader wants English. */
+export function rowTitle(row: WorkspaceRow, english: boolean, mention: Candidate = shown(row)): string {
+  const title = rowCleanTitle(row, mention)
+  const en = mention.note?.title_en
+  return english && en ? `${en} · ${title}` : title
+}
+
+/** Letters and digits only, so wording that differs only in spacing, case, punctuation or how an
+ * accent is encoded (PDFs often store "ö" as "o" plus a combining mark) compares equal. */
+const plain = (text: string) => text.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "")
+
+/** Whether a quote says nothing but the title again (plan code and punctuation aside). */
+export function repeatsTitle(quote: string, title: string): boolean {
+  return plain(displayTitle(quote)) === plain(displayTitle(title))
+}
