@@ -1,55 +1,183 @@
-"""bounded sitemap/feed discovery, no search engine needed"""
+"""a site's own list of its pages: sitemaps (the ones robots.txt names, else the usual places) and
+feeds. one parser for both uses: SitemapCrawler (a few documents for an evidence search) and
+list_site (every page of a site, for the corpus)
+"""
+import re
 import xml.etree.ElementTree as ET
 from collections import deque
-from collections.abc import Collection
+from collections.abc import Callable, Collection, Iterator
+from dataclasses import dataclass
+from datetime import date
 from urllib.parse import urljoin, urlsplit
+from urllib.robotparser import RobotFileParser
+
+import requests
 
 from ..domain.models import OfficialSource
 from .fetch import read_capped, safe_get
 from .web_search import allowed
 
+# where sites keep their sitemap when robots.txt doesn't say (wordpress core, yoast, the default)
+_USUAL = ("wp-sitemap.xml", "sitemap_index.xml", "sitemap.xml")
+_SITEMAP_LINE = re.compile(r"(?im)^\s*sitemap:\s*(\S+)")
+# a sitemap's file name says what it lists: wp-sitemap-posts-dontesek-3.xml -> "dontesek",
+# post-sitemap2.xml -> "post"
+_KIND = re.compile(r"^(?:wp-sitemap-(?:posts|taxonomies|users)-)?(.+?)(?:-sitemap)?-?\d*\.xml$",
+                   re.I)
+_DATE_IN_PATH = re.compile(r"/((?:19|20)\d\d)/(0[1-9]|1[0-2])/")
+
+
+@dataclass(frozen=True)
+class Entry:
+    """one url a sitemap or feed lists"""
+    url: str
+    kind: str = ""
+    listed_on: date | None = None
+
+
+def _read(url: str, domains: Collection[str]) -> bytes | None:
+    try:
+        response = safe_get(url, domains)
+    except (requests.RequestException, OSError):
+        return None
+    try:
+        response.raise_for_status()
+        return read_capped(response)
+    except (requests.RequestException, OSError):
+        return None
+    finally:  # streamed: close it, or a 404 leaks the socket
+        getattr(response, "close", lambda: None)()
+
+
+def _date(text: str | None, url: str) -> date | None:
+    """when an entry is from: its lastmod, else a /yyyy/mm/ in its address"""
+    if text:
+        try:
+            return date.fromisoformat(text.strip()[:10])
+        except ValueError:
+            pass
+    found = _DATE_IN_PATH.search(url)
+    return date(int(found.group(1)), int(found.group(2)), 1) if found else None
+
+
+def _kind(sitemap_url: str) -> str:
+    name = urlsplit(sitemap_url).path.rsplit("/", 1)[-1]
+    found = _KIND.match(name)
+    return found.group(1).lower() if found else ""
+
+
+def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
+    """a sitemap or feed: the sitemaps it points to (an index) and the entries it lists. refuses
+    a document declaring entities (no xml bombs)"""
+    if b"<!DOCTYPE" in content.upper() or b"<!ENTITY" in content.upper():
+        return [], []
+    try:
+        root = ET.fromstring(content)
+    except ET.ParseError:
+        return [], []
+    is_index = root.tag.rsplit("}", 1)[-1] == "sitemapindex"
+    kind = _kind(base)
+    maps, entries = [], []
+    for node in root:
+        tag = node.tag.rsplit("}", 1)[-1]
+        # a sitemap's <url>/<sitemap>, a feed's <item> (rss) or <entry> (atom)
+        if tag in {"url", "sitemap"}:
+            fields = {c.tag.rsplit("}", 1)[-1]: (c.text or "").strip() for c in node}
+            loc, when = fields.get("loc"), fields.get("lastmod")
+        elif tag == "channel":  # rss: the items sit one level down
+            return [], [e for item in node if item.tag.rsplit("}", 1)[-1] == "item"
+                        for e in _feed_item(item, base)]
+        elif tag in {"item", "entry"}:
+            entries += _feed_item(node, base)
+            continue
+        else:
+            continue
+        if not loc:
+            continue
+        loc = urljoin(base, loc)
+        (maps.append(loc) if is_index else entries.append(Entry(loc, kind, _date(when, loc))))
+    return maps, entries
+
+
+def _feed_item(node, base: str) -> list[Entry]:
+    """a feed item's page, and the document it carries (an rss enclosure), if any"""
+    fields = {c.tag.rsplit("}", 1)[-1]: c for c in node}
+    when = next((fields[k].text for k in ("updated", "published") if k in fields), None)
+    found = []
+    link = fields.get("link")
+    href = (link.get("href") or link.text or "").strip() if link is not None else ""
+    if href:
+        found.append(Entry(urljoin(base, href), "feed", _date(when, href)))
+    enclosure = fields.get("enclosure")
+    if enclosure is not None and enclosure.get("url"):
+        found.append(Entry(urljoin(base, enclosure.get("url")), "document", _date(when, href)))
+    return found
+
+
+def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
+                 ) -> RobotFileParser:
+    """what a site's robots.txt allows; a site without one allows everything"""
+    rules = RobotFileParser()
+    content = read(f"https://{host}/robots.txt", {host})
+    rules.parse(content.decode("utf-8", "replace").splitlines() if content else [])
+    return rules
+
+
+def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
+                ) -> list[str]:
+    """the sitemaps robots.txt names, else the usual places"""
+    robots = read(f"https://{host}/robots.txt", {host})
+    named = _SITEMAP_LINE.findall(robots.decode("utf-8", "replace")) if robots else []
+    return named or [f"https://{host}/{name}" for name in _USUAL]
+
+
+def list_site(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read,
+              max_maps: int = 500) -> Iterator[Entry]:
+    """every url a site's sitemaps list, each once, with what kind it is and when it's from"""
+    queue, seen, listed = deque(sitemaps_of(host, read)), set(), set()
+    while queue and len(seen) < max_maps:
+        url = queue.popleft()
+        if url in seen or not allowed(url, {host}):
+            continue
+        seen.add(url)
+        content = read(url, {host})
+        if not content:
+            continue
+        maps, entries = parse(content, url)
+        queue.extend(maps)
+        for entry in entries:
+            if entry.url not in listed and allowed(entry.url, {host}):
+                listed.add(entry.url)
+                yield entry
+
 
 class SitemapCrawler:
+    """a few of a site's documents (pdfs) from its sitemaps and feed, for an evidence search"""
+
     def __init__(self, max_maps: int = 20, max_urls: int = 200):
         self.max_maps, self.max_urls = max_maps, max_urls
 
     def discover(self, domains: Collection[str]) -> list[OfficialSource]:
-        queue = deque(f"https://{d}/{name}" for d in sorted(domains)
-                      for name in ["sitemap.xml", "feed/"])
-        seen, documents = set(), {}
-        while queue and len(seen) < self.max_maps and len(documents) < self.max_urls:
-            url = queue.popleft()
-            if url in seen or not allowed(url, domains):
-                continue
-            seen.add(url)
-            try:
-                response = safe_get(url, domains)
-                response.raise_for_status()
-                content = read_capped(response)
-                if content is None:
+        documents: dict[str, OfficialSource] = {}
+        for domain in sorted(domains):
+            queue = deque([*sitemaps_of(domain), f"https://{domain}/feed/"])
+            seen: set[str] = set()
+            while queue and len(seen) < self.max_maps and len(documents) < self.max_urls:
+                url = queue.popleft()
+                if url in seen or not allowed(url, domains):
                     continue
-                if b"<!DOCTYPE" in content.upper() or b"<!ENTITY" in content.upper():
+                seen.add(url)
+                content = _read(url, domains)
+                if not content:
                     continue
-                root = ET.fromstring(content)
-                is_index = root.tag.rsplit("}", 1)[-1] == "sitemapindex"
-                for node in root.iter():
-                    tag = node.tag.rsplit("}", 1)[-1]
-                    candidate = node.get("url") if tag == "enclosure" else (
-                        node.get("href") or node.text if tag in {"loc", "link"} else None)
-                    if not candidate:
-                        continue
-                    candidate = urljoin(url, candidate.strip())
-                    if not allowed(candidate, domains):
-                        continue
-                    if is_index and tag == "loc":
-                        if len(queue) < self.max_maps:
-                            queue.append(candidate)
-                    elif urlsplit(candidate).path.lower().endswith(".pdf"):
-                        documents[candidate] = OfficialSource(
-                            url=candidate, title=urlsplit(candidate).path.rsplit("/", 1)[-1],
-                            publisher=urlsplit(candidate).hostname or "")
+                maps, entries = parse(content, url)
+                queue.extend(m for m in maps if len(queue) < self.max_maps)
+                for entry in entries:
+                    path = urlsplit(entry.url).path
+                    if allowed(entry.url, domains) and path.lower().endswith(".pdf"):
+                        documents[entry.url] = OfficialSource(
+                            url=entry.url, title=path.rsplit("/", 1)[-1],
+                            publisher=urlsplit(entry.url).hostname or "")
                         if len(documents) >= self.max_urls:
                             break
-            except (OSError, ValueError, ET.ParseError):
-                continue
         return list(documents.values())

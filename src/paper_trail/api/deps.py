@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hmac
+from datetime import date
 from functools import lru_cache
 
 from fastapi import Depends, HTTPException, Request
@@ -54,7 +55,20 @@ def _handlers():
         links = state.evidence_svc.find_evidence(com, progress, warnings=warnings)
         return {"links": len(links), "warnings": warnings}
 
-    return {"ingest": ingest, "find_evidence": find_evidence}
+    def list_corpus(payload: dict, progress) -> dict:
+        """every url an official site's sitemaps list, into the corpus queue"""
+        return {"listed": get_state().corpus.list_source(payload["host"], progress)}
+
+    def build_corpus(payload: dict, progress) -> dict:
+        """read and index the next batch of a site's listed documents; batches stay small so
+        evidence searches never wait long behind them"""
+        state = get_state()
+        year = state.evidence_svc.baseline_year
+        since = date(year, 1, 1) if year else None
+        return state.corpus.build(payload["host"], int(payload.get("limit", 50)), since, progress)
+
+    return {"ingest": ingest, "find_evidence": find_evidence, "list_corpus": list_corpus,
+            "build_corpus": build_corpus}
 
 
 @lru_cache

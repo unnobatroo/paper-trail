@@ -41,6 +41,9 @@ class FetchedPage:
     title: str
     text: str
     published_on: date | None = None
+    # the documents (pdf, docx, …) an html page links, as absolute urls: what a sitemap doesn't
+    # list, a site's reports and proposals, is usually one link away from a page it does
+    documents: tuple[str, ...] = ()
 
 
 def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPage | None:
@@ -157,7 +160,22 @@ def _read_html(url: str, html: str) -> FetchedPage | None:
         title=meta.title if meta and meta.title else url,
         text=text,
         published_on=published,
+        documents=linked_documents(html, url),
     )
+
+
+_HREF = re.compile(r"""\bhref\s*=\s*["']([^"'#]+)["']""", re.I)
+_DOCUMENT = re.compile(r"\.(pdf|docx?|xlsx?|odt|ods|rtf)$", re.I)
+
+
+def linked_documents(markup: str, base: str) -> tuple[str, ...]:
+    """the documents a page links, each once, in page order"""
+    found = []
+    for href in _HREF.findall(markup):
+        url = urljoin(base, html.unescape(href.strip()))
+        if _DOCUMENT.search(urlsplit(url).path) and url not in found:
+            found.append(url)
+    return tuple(found)
 
 
 def safe_get(url: str, domains: Collection[str]) -> requests.Response:
