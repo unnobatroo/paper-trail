@@ -1,7 +1,8 @@
 """evidence search: commitment -> official sources -> ranked links for a person
 
-fixed pipeline, no agents: route -> search + registry -> fetch once -> chunk ->
-embed once -> hybrid top-k -> rerank -> read the passage -> suggest
+fixed pipeline, no agents: route -> web search + the sites' own record search +
+registry -> fetch once -> chunk -> embed once -> hybrid top-k -> rerank -> read the
+passage -> suggest
 """
 
 from __future__ import annotations
@@ -13,6 +14,8 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from decimal import Decimal
 from urllib.parse import parse_qsl, urlencode, urlsplit
+
+import requests
 
 from ..domain.enums import EvidenceFlag, EvidencePolarity, Status
 from ..domain.models import (
@@ -28,12 +31,14 @@ from ..ml.embeddings import EmbeddingProvider
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
+from ..ml.queries import frame_words, keyword_queries
 from ..ml.rerank import Reranker
 from ..repositories.index import PostgresPageStore, PostgresVectorIndex
 from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
+from ..sources.site_records import SiteRecords
 from ..sources.web_search import SearchProvider, allowed
 from .gazetteer import PlaceResolver
 
@@ -47,6 +52,8 @@ MIN_RELEVANCE = 0.3
 # the shortest relevant passage had 265, and a short news item ("100 trees planted, 2 million
 # forints, done") has ~150
 MIN_PASSAGE_CHARS = 120
+# records a site's own search may add per site: decisions, contracts, grants
+RECORDS_PER_SITE = 8
 _CHUNK = 2400  # bigger chunks won the evals
 _CHUNK_STRIDE = _CHUNK - 400  # overlap so edge evidence doesn't get cut
 # panic bound for corrupt input only, truncates + warns, real docs go in full
@@ -108,8 +115,10 @@ class EvidenceService:
             max_fetch_workers: int = 2,
             parser=None,
             ner=None,
+            records: SiteRecords | None = None,
     ):
         self._analyzer = analyzer
+        self._records = records
         self._crawler = crawler
         self._fetch_workers = max(1, max_fetch_workers)  # scripts skip the settings bound
         self._repo = repo
@@ -310,6 +319,11 @@ class EvidenceService:
         run = run or _Run()
         urls: list[str] = []
         query = _key(commitment)
+        keywords = []
+        if self._records is not None:
+            stop = self._profile.title_stopwords
+            frame = frame_words(tuple(self._repo.strategy_titles()), frozenset(stop))
+            keywords = keyword_queries(commitment.title, stop, frame)
         for domain in sorted(domains):
             # owner's name narrows a big utility/city site down to the right asset
             q = f"{query} {owner_term}".strip() if domain in routed else query
@@ -319,6 +333,20 @@ class EvidenceService:
             except Exception:
                 hits = []
             urls.extend(h.url for h in hits)
+            # the site's own record search reaches what a web search engine never indexed
+            if keywords:
+                try:
+                    found = self._records.search(domain, keywords, RECORDS_PER_SITE)
+                except requests.RequestException as exc:
+                    run.warnings.append(f"{domain}'s own record search couldn't be reached "
+                                        f"({type(exc).__name__}); its decisions weren't searched.")
+                    continue
+                # a site without the api asked nothing, which answers nothing
+                run.answered = run.answered or found.asked > found.failed
+                if found.failed:
+                    run.warnings.append(f"{found.failed} of {found.asked} record searches on "
+                                        f"{domain} failed; some of its decisions weren't searched.")
+                urls.extend(h.url for h in found.hits)
         urls.extend(d.url for d in registry)
         # dedupe, keep order, allowlist only. a site's front page is never evidence of anything,
         # and a strategy under audit is never evidence of itself

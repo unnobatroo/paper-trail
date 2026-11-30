@@ -5,7 +5,7 @@ from collections.abc import Collection
 from urllib.parse import urljoin, urlsplit
 
 from ..domain.models import OfficialSource
-from .fetch import _read_capped, safe_get
+from .fetch import read_capped, safe_get
 from .web_search import allowed
 
 
@@ -25,7 +25,7 @@ class SitemapCrawler:
             try:
                 response = safe_get(url, domains)
                 response.raise_for_status()
-                content = _read_capped(response)
+                content = read_capped(response)
                 if content is None:
                     continue
                 if b"<!DOCTYPE" in content.upper() or b"<!ENTITY" in content.upper():

@@ -303,3 +303,59 @@ def test_a_passage_with_next_to_no_text_never_reaches_the_ranking(policy, eviden
     menu = "Projektek Rólunk Hírlevél Kapcsolat"
     svc, com = _svc(tmp_path, evidence, policy, menu, reranker=_Fooled())
     assert svc.find_evidence(com) == []
+
+
+class _Records:
+    def __init__(self):
+        self.asked = []
+
+    def search(self, domain, queries, limit):
+        from paper_trail.sources.site_records import RecordSearch
+        self.asked.append((domain, tuple(queries)))
+        return RecordSearch(hits=[SearchHit(url=f"https://{domain}/dontes/699/",
+                                            title="699/2025", snippet="")], asked=1)
+
+
+def test_site_records_join_the_search_and_front_pages_never_do(policy, evidence, tmp_path):
+    evidence.upsert_official_source(OfficialSource(url="https://rev8.hu", title="RÉV8"))
+    records = _Records()
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=records)
+    registry = svc._repo.official_sources()
+    urls = svc._collect_urls(com, registry, svc._allowed(registry))
+    assert "https://rev8.hu/dontes/699/" in urls
+    # the registry's home page is where to look, not something found
+    assert not any(u.rstrip("/") == "https://rev8.hu" for u in urls)
+    assert records.asked == [("rev8.hu", ("utcafásí",))]
+
+
+def test_an_unreachable_record_search_is_a_warning_not_a_failure(policy, evidence, tmp_path):
+    import requests
+
+    class _Down:
+        def search(self, domain, queries, limit):
+            raise requests.ConnectionError("blip")
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=_Down())
+    registry = svc._repo.official_sources()
+    run = _Run()
+    urls = svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    assert URL in urls  # the web search still counts
+    assert any("record search couldn't be reached" in w for w in run.warnings)
+
+
+def test_a_site_without_the_record_api_does_not_count_as_searched(policy, evidence, tmp_path):
+    from paper_trail.sources.site_records import RecordSearch
+
+    class _Down:
+        def search(self, query, max_results=5):
+            raise ConnectionError("no network")
+
+    class _NoApi:
+        def search(self, domain, queries, limit):
+            return RecordSearch()  # asked nothing
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=_NoApi())
+    svc._search = _Down()
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert policy.commitment(com.id).searched_at is None

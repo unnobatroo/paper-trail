@@ -22,6 +22,7 @@ from .services.review_service import ReviewService
 from .settings import Settings, load
 from .sources.document_store import DocumentStore
 from .sources.parsers import DoclingDocumentParser, FallbackDocumentParser, PypdfDocumentParser
+from .sources.site_records import SiteRecords
 from .sources.sitemaps import SitemapCrawler
 from .sources.web_search import get_search_provider
 
@@ -117,6 +118,7 @@ def build_state(settings: Settings | None = None) -> AppState:
             profile=profile,
             allowed_domains=settings.allowed_domains,
             ner=get_ner(settings.ner, str(settings.model_cache)),
+            records=SiteRecords(profile.record_types),
         ),
         metrics=MetricsService(policy, evidence, profile),
         docs=docs,

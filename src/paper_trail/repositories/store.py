@@ -283,6 +283,11 @@ class EvidenceRepository(Repo):
         """where the strategies under audit were read from: never evidence of themselves"""
         return [r["url"] for r in self._all("SELECT url FROM documents WHERE url <> ''")]
 
+    def strategy_titles(self) -> list[str]:
+        """the title of everything read out of the strategies, decided or not: their own
+        vocabulary, for telling a topic word from the words that frame every commitment"""
+        return [r["normalized_title"] for r in self._all("SELECT normalized_title FROM candidates")]
+
     def official_sources(self) -> list[OfficialSource]:
         return [to_model(OfficialSource, r) for r in
                 self._all("SELECT * FROM official_sources ORDER BY sort_order, id")]

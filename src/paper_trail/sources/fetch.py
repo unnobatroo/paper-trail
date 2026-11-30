@@ -6,12 +6,14 @@ html via trafilatura, pdfs via the parsers
 
 from __future__ import annotations
 
+import html
 import ipaddress
+import re
 import socket
 from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 import charset_normalizer
 import requests
@@ -23,6 +25,14 @@ from .web_search import allowed
 _HEADERS = {"User-Agent": "paper-trail/0.1 (municipal evidence research)"}
 _TIMEOUT = 30
 _MAX_BYTES = 25 * 1024 * 1024  # biggest strategy pdfs are ~10mb
+# a page this short that shows one document is that document's cover: a council decision's
+# page is its title, the decision itself is the pdf in the viewer
+_COVER_CHARS = 1500
+# a document a page shows rather than merely links: a pdf viewer's file, an iframe, an embed
+_SHOWN_DOCUMENT = re.compile(
+    r"""(?:viewer\.html\?file=|<(?:iframe|embed)\b[^>]*?\ssrc=["']|<object\b[^>]*?\sdata=["'])"""
+    r"""([^"'\s>]+?\.pdf(?:\?[^"'\s>#]*)?)(?=[#"'\s>]|$)""", re.I)
+_TITLE = re.compile(r"<title[^>]*>(.*?)</title>", re.I | re.S)
 
 
 @dataclass
@@ -34,7 +44,42 @@ class FetchedPage:
 
 
 def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPage | None:
-    """fetch one allowlisted url, None if unreadable or off-list"""
+    """fetch one allowlisted url, None if unreadable or off-list. a short page that shows one
+    document (a decision's page and its pdf) comes back as one page: its words, then the document's
+    """
+    got = _download(url, allowed_domains)
+    if got is None:
+        return None
+    final_url, kind, encoding, content = got
+    if urlsplit(url).path.lower().endswith(".pdf") or kind.startswith("application/pdf"):
+        return _read_pdf(url, content, parser)
+    markup = _decode(content, encoding)
+    page = _read_html(url, markup)
+    if page is not None and len(page.text) >= _COVER_CHARS:
+        return page
+    # a viewer's own url carries the document as file=…; the document keeps its own query (a
+    # token, a version)
+    shown = {urljoin(final_url, html.unescape(unquote(m)).split("file=", 1)[-1])
+             for m in _SHOWN_DOCUMENT.findall(markup)}
+    if len(shown) != 1:
+        return page
+    doc_url = shown.pop()
+    doc = _download(doc_url, allowed_domains)
+    document = _read_pdf(doc_url, doc[3], parser) if doc is not None else None
+    if document is None:
+        return page
+    if page is None:  # a cover with no text of its own: the document under the page's title
+        found = _TITLE.search(markup)
+        title = html.unescape(found.group(1)).strip() if found else ""
+        return FetchedPage(url=url, title=title or document.title, text=document.text)
+    return FetchedPage(url=url, title=page.title, text=f"{page.text}\n\n{document.text}",
+                       published_on=page.published_on)
+
+
+def _download(url: str,
+              allowed_domains: Collection[str]) -> tuple[str, str, str | None, bytes] | None:
+    """(final url, content type, declared charset, body) of an allowlisted url; None if it's
+    off-list or unreadable"""
     if not allowed(url, allowed_domains):
         return None
     try:
@@ -45,20 +90,13 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPag
     with resp:
         try:
             resp.raise_for_status()
-            content = _read_capped(resp)
+            content = read_capped(resp)
         except requests.RequestException:
             return None
-    if content is None:
-        return None
     # redirects get followed, so recheck the allowlist on the final url
-    if not allowed(resp.url, allowed_domains):
+    if content is None or not allowed(resp.url, allowed_domains):
         return None
-
-    if url.lower().endswith(".pdf") or resp.headers.get("content-type", "").startswith(
-            "application/pdf"
-    ):
-        return _read_pdf(url, content, parser)
-    return _read_html(url, _decode(content, resp.encoding))
+    return resp.url, resp.headers.get("content-type", ""), resp.encoding, content
 
 
 def _decode(content: bytes, declared: str | None) -> str:
@@ -74,7 +112,7 @@ def _decode(content: bytes, declared: str | None) -> str:
     return str(best) if best is not None else content.decode("utf-8", errors="replace")
 
 
-def _read_capped(resp: requests.Response) -> bytes | None:
+def read_capped(resp: requests.Response) -> bytes | None:
     """body up to _MAX_BYTES, None past it, a runaway download shouldn't pin a worker"""
     buf = bytearray()
     for chunk in resp.iter_content(64 * 1024):
