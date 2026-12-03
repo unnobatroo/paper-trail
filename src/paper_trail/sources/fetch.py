@@ -56,7 +56,7 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     document's. `may(url)` is asked before that second request: a crawler's robots.txt rules and
     crawl delay hold for it too
     """
-    got = _download(url, allowed_domains)
+    got = _download(url, allowed_domains, may)
     if got is None:
         return None
     final_url, kind, encoding, content = got
@@ -75,7 +75,7 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     doc_url = shown.pop()
     if may is not None and not may(doc_url):
         return page
-    doc = _download(doc_url, allowed_domains)
+    doc = _download(doc_url, allowed_domains, may)
     document = _read_pdf(doc_url, doc[3], parser) if doc is not None else None
     if document is None:
         return page
@@ -87,14 +87,15 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
                        published_on=page.published_on)
 
 
-def _download(url: str,
-              allowed_domains: Collection[str]) -> tuple[str, str, str | None, bytes] | None:
+def _download(url: str, allowed_domains: Collection[str],
+              may: Callable[[str], bool] | None = None
+              ) -> tuple[str, str, str | None, bytes] | None:
     """(final url, content type, declared charset, body) of an allowlisted url; None if it's
     off-list or unreadable"""
     if not allowed(url, allowed_domains):
         return None
     try:
-        resp = safe_get(url, allowed_domains)
+        resp = safe_get(url, allowed_domains, may)
     except requests.RequestException:
         return None
     # streamed, so close it ourselves or a 404 leaks the socket
@@ -204,10 +205,16 @@ def linked_documents(markup: str, base: str) -> tuple[str, ...]:
     return tuple(found)
 
 
-def safe_get(url: str, domains: Collection[str]) -> requests.Response:
-    for _ in range(6):
+def safe_get(url: str, domains: Collection[str],
+             may: Callable[[str], bool] | None = None) -> requests.Response:
+    """get an allowlisted url, following redirects only to allowlisted public hosts. `may(url)`
+    is asked before each redirect is followed (a crawler's robots.txt and crawl delay); the first
+    url is the caller's to check"""
+    for hop in range(6):
         if not allowed(url, domains):
             raise requests.RequestException("off-domain source redirect")
+        if hop and may is not None and not may(url):
+            raise requests.RequestException("robots.txt disallows the redirect")
         host = urlsplit(url).hostname
         try:
             addresses = socket.getaddrinfo(host, None)
