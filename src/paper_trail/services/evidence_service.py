@@ -28,6 +28,7 @@ from ..domain.models import (
 from ..ml import entities, matching
 from ..ml.accountability import PassageAuditor
 from ..ml.embeddings import EmbeddingProvider
+from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
@@ -116,9 +117,11 @@ class EvidenceService:
             parser=None,
             ner=None,
             records: SiteRecords | None = None,
+            judge: JevJudge | None = None,
     ):
         self._analyzer = analyzer
         self._records = records
+        self._judge = judge
         self._crawler = crawler
         self._fetch_workers = max(1, max_fetch_workers)  # scripts skip the settings bound
         self._repo = repo
@@ -196,18 +199,41 @@ class EvidenceService:
         if not floor:
             run.warnings.append("The reranker's scores aren't 0-1 relevance, so weak matches "
                                 "weren't filtered out.")
-        for page, snippet, sim, relevance in ranked:
+        kept = []
+        for row in ranked:
             # best first: once one is irrelevant, the rest are too
-            if floor and relevance is not None and relevance < MIN_RELEVANCE:
+            if floor and row[3] is not None and row[3] < MIN_RELEVANCE:
                 break
             # a reviewer already decided on this source, hands off
-            if self._repo.reviewed_evidence_id(commitment.id, page.url) is not None:
-                continue
-            links.append(self._record(commitment, page, snippet, sim, registry, relevance))
+            if self._repo.reviewed_evidence_id(commitment.id, row[0].url) is None:
+                kept.append(row)
+        judgements = self._judged(commitment, kept, registry, run)
+        for (page, snippet, sim, relevance), judgement in zip(kept, judgements, strict=True):
+            if judgement is not None and judgement.unrelated:
+                continue  # clearly about something else: not worth a reviewer's time
+            links.append(self._record(commitment, page, snippet, sim, registry, relevance,
+                                      judgement))
         return links
 
+    def _judged(self, commitment: Commitment, kept: list, registry: list[OfficialSource],
+                run: _Run) -> list[Judgement | None]:
+        """the judge's reading of each kept passage, all in one request; Nones without a judge,
+        or when it can't be asked (the rules decide then, and the search says so)"""
+        if self._judge is None or not kept:
+            return [None] * len(kept)
+        sources = [Source(page.title, self._publisher(page.url, registry),
+                          str(page.published_on or ""), snippet)
+                   for page, snippet, _, _ in kept]
+        try:
+            return list(self._judge.judge(commitment.title, commitment.summary, sources))
+        except JudgeUnavailable as exc:
+            run.warnings.append(f"The judge couldn't be asked ({exc}); the rules suggested "
+                                "the relationship.")
+            return [None] * len(kept)
+
     def _record(self, commitment: Commitment, page: FetchedPage, snippet: str, sim: float,
-                registry: list[OfficialSource], relevance: float | None = None) -> EvidenceLink:
+                registry: list[OfficialSource], relevance: float | None = None,
+                judgement: Judgement | None = None) -> EvidenceLink:
         """one matched passage -> evidence row, money, artifacts, suggested link
 
         all of it reads the matched excerpt, a 100-page report has every cue somewhere
@@ -232,7 +258,10 @@ class EvidenceService:
             ))
         features = matching.compute_features(commitment, ev, sim, self._profile, self._ner)
         has_budget = bool(self._repo.budgets_for_evidence(ev.id))
-        rel, reasons = matching.suggest_relationship(features, has_budget)
+        if judgement is not None:
+            rel, reasons = judgement.relationship(has_budget), judgement.reasons()
+        else:
+            rel, reasons = matching.suggest_relationship(features, has_budget)
         rel, reasons = self._audited_hint(ev, artifacts, rel, reasons)
         if relevance is not None:
             reasons.append(f"relevance {relevance:.2f} by the reranker")
