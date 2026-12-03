@@ -140,3 +140,31 @@ def test_a_link_into_a_document_still_lists_the_document():
     html = ('<a href="/downloads/beszamolo.pdf#page=2">p. 2</a>'
             ' <a href="/downloads/beszamolo.pdf">all</a>')
     assert linked_documents(html, "https://x.hu/") == ("https://x.hu/downloads/beszamolo.pdf",)
+
+
+def test_a_redirect_is_followed_only_where_robots_txt_allows(monkeypatch):
+    import pytest
+    import requests
+
+    from paper_trail.sources import fetch
+
+    class _Redirect:
+        is_redirect, is_permanent_redirect = True, False
+        headers = {"Location": "/private/titok.pdf"}
+
+        def close(self):
+            pass
+
+    asked, got = [], []
+    public = [(0, 0, 0, "", ("1.1.1.1", 0))]
+    monkeypatch.setattr(fetch.socket, "getaddrinfo", lambda host, port: public)
+    monkeypatch.setattr(fetch.requests, "get", lambda url, **kw: got.append(url) or _Redirect())
+
+    def may(url):
+        asked.append(url)
+        return not url.endswith("titok.pdf")
+
+    with pytest.raises(requests.RequestException, match="robots"):
+        fetch.safe_get("https://x.hu/dontes/1/", {"x.hu"}, may)
+    # the first url is the caller's to check; the redirect is asked about and never requested
+    assert asked == ["https://x.hu/private/titok.pdf"] and got == ["https://x.hu/dontes/1/"]
