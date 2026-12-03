@@ -259,7 +259,7 @@ class EvidenceService:
         features = matching.compute_features(commitment, ev, sim, self._profile, self._ner)
         has_budget = bool(self._repo.budgets_for_evidence(ev.id))
         if judgement is not None:
-            rel, reasons = judgement.relationship, judgement.reasons()
+            rel, reasons = judgement.relationship(has_budget), judgement.reasons()
         else:
             rel, reasons = matching.suggest_relationship(features, has_budget)
         rel, reasons = self._audited_hint(ev, artifacts, rel, reasons)

@@ -41,10 +41,10 @@ QUESTIONS = {
             "false": "The passage plans, proposes, discusses or only announces the work",
         },
     },
-    "decides_or_funds": {
+    "decided": {
         "type": "noul",
-        "instructions": "Does `source.passage` record a council decision, a contract, a "
-                        "procurement or funding for `commitment`?",
+        "instructions": "Does `source.passage` record an official act on `commitment`: a council "
+                        "decision, a contract or a procurement?",
     },
     "only_plan": {
         "type": "noul",
@@ -58,7 +58,7 @@ QUESTIONS = {
 # a yes above YES, a no below NO; between them the question isn't settled
 YES, NO = 0.7, 0.3
 _ANSWER = {"same_subject": "same project", "reports_done": "work done",
-           "decides_or_funds": "decided or funded", "only_plan": "only a plan"}
+           "decided": "decided or contracted", "only_plan": "only a plan"}
 
 
 class JudgeUnavailable(Exception):
@@ -69,9 +69,10 @@ class JudgeUnavailable(Exception):
 class Judgement:
     answers: dict[str, float]
 
-    @property
-    def relationship(self) -> RelationshipType:
-        return decide(self.answers)
+    def relationship(self, money: bool) -> RelationshipType:
+        """the relationship, given whether the passage names a sum (code finds money: an
+        amount is exact, so it isn't a question for the model)"""
+        return decide(self.answers, money)
 
     @property
     def unrelated(self) -> bool:
@@ -90,17 +91,18 @@ class Judgement:
         return out
 
 
-def decide(answers: dict[str, float]) -> RelationshipType:
+def decide(answers: dict[str, float], money: bool = False) -> RelationshipType:
     """the table: about something else is unrelated; unsure is indirect; about this commitment,
-    the passage is evidence it happened when it reports the work done, budget when it decides
-    or funds it, and supporting otherwise (a plan or proposal for this very thing included)"""
+    the passage is evidence it happened when it reports the work done, budget information when
+    it records a decision, contract or procurement that names a sum, and supporting otherwise
+    (a decision without money, a plan or a proposal for this very thing)"""
     if answers["same_subject"] < NO:
         return RelationshipType.UNRELATED
     if answers["same_subject"] < YES:
         return RelationshipType.INDIRECT
     if answers["reports_done"] >= YES:
         return RelationshipType.DIRECT_IMPLEMENTATION
-    if answers["decides_or_funds"] >= YES:
+    if answers["decided"] >= YES and money:
         return RelationshipType.BUDGET
     return RelationshipType.SUPPORTING
 

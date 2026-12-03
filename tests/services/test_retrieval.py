@@ -370,7 +370,7 @@ class _Judge:
         if self.fail:
             raise JudgeUnavailable("503")
         return [Judgement({"same_subject": self.same, "reports_done": 0.9,
-                           "decides_or_funds": 0.1, "only_plan": 0.1}) for _ in sources]
+                           "decided": 0.1, "only_plan": 0.1}) for _ in sources]
 
 
 def test_the_judge_decides_the_relationship_and_says_why(policy, evidence, tmp_path):

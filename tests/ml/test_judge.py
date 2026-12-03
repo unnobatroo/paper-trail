@@ -8,20 +8,20 @@ from paper_trail.ml.judge import QUESTIONS, JevJudge, Judgement, JudgeUnavailabl
 
 
 def _answers(same, done=0.1, decided=0.1, plan=0.1):
-    return {"same_subject": same, "reports_done": done, "decides_or_funds": decided,
-            "only_plan": plan}
+    return {"same_subject": same, "reports_done": done, "decided": decided, "only_plan": plan}
 
 
-@pytest.mark.parametrize("answers, relationship", [
-    (_answers(0.1, done=0.9), Rel.UNRELATED),         # about something else, whatever it says
-    (_answers(0.5, done=0.9), Rel.INDIRECT),          # not sure it's the same project
-    (_answers(0.9, done=0.9), Rel.DIRECT_IMPLEMENTATION),
-    (_answers(0.9, decided=0.8), Rel.BUDGET),
-    (_answers(0.9, plan=0.95), Rel.SUPPORTING),       # a plan for this very thing
-    (_answers(0.9), Rel.SUPPORTING),
+@pytest.mark.parametrize("answers, money, relationship", [
+    (_answers(0.1, done=0.9), False, Rel.UNRELATED),  # about something else, whatever it says
+    (_answers(0.5, done=0.9), False, Rel.INDIRECT),   # not sure it's the same project
+    (_answers(0.9, done=0.9), True, Rel.DIRECT_IMPLEMENTATION),
+    (_answers(0.9, decided=0.8), True, Rel.BUDGET),   # a decision that names a sum
+    (_answers(0.9, decided=0.8), False, Rel.SUPPORTING),  # a decision without money isn't budget
+    (_answers(0.9, plan=0.95), False, Rel.SUPPORTING),    # a plan for this very thing
+    (_answers(0.9), True, Rel.SUPPORTING),            # a sum alone decides nothing
 ])
-def test_the_decision_table(answers, relationship):
-    assert decide(answers) == relationship
+def test_the_decision_table(answers, money, relationship):
+    assert decide(answers, money) == relationship
 
 
 def test_an_unsure_judgement_says_so():
@@ -70,7 +70,7 @@ def test_one_request_per_commitment_asks_every_question_about_each_passage():
     session = _Session(_ok(0.9, 0.05))
     first, second = _judge(session).judge("Utcafásítás", "100 fa 2030-ig",
                                           [_src("a fák …"), _src("állás")])
-    assert first.relationship == Rel.SUPPORTING and second.unrelated
+    assert first.relationship(money=False) == Rel.SUPPORTING and second.unrelated
     (payload,) = session.sent  # the commitment is sent once
     assert payload["model"] == "jev-1.14.0" and len(payload["questions"]) == 2 * len(QUESTIONS)
     assert payload["state"]["sources"]["s2"]["passage"] == "állás"
