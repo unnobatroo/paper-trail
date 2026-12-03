@@ -104,3 +104,13 @@ def test_a_build_reads_only_the_kinds_asked_for(evidence):
     assert corpus.build("x.hu", 10, kinds=["dontesek", "post"])["indexed"] == 1
     # the staff page stays listed, unread
     assert repo.summary("x.hu") == {"x.hu": {"indexed": 1, "listed": 1}}
+
+
+def test_a_huge_document_is_read_only_up_to_the_cap(evidence):
+    page = FetchedPage("https://x.hu/melleklet.pdf", "melléklet", TEXT * 40)
+    corpus, repo = _service(evidence, {"https://x.hu/melleklet.pdf": page},
+                            [Entry("https://x.hu/melleklet.pdf", "document", date(2025, 1, 1))])
+    corpus._max_chars = len(TEXT) * 2
+    corpus.list_source("x.hu")
+    counts = corpus.build("x.hu", 10)
+    assert counts["indexed"] == 1 and counts["cut short"] == 1
