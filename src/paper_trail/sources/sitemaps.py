@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urljoin, urlsplit
 from urllib.robotparser import RobotFileParser
+from xml.parsers import expat
 
 import requests
 
@@ -83,7 +84,7 @@ def _kind(sitemap_url: str) -> str:
 def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
     """a sitemap or feed: the sitemaps it points to (an index) and the entries it lists. refuses
     a document declaring entities (no xml bombs)"""
-    if b"<!DOCTYPE" in content.upper() or b"<!ENTITY" in content.upper():
+    if _declares(content):
         return [], []
     try:
         root = ET.fromstring(content)
@@ -115,18 +116,50 @@ def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
     return maps, entries
 
 
+class _Declared(Exception):
+    pass
+
+
+def _declare(*_args):
+    raise _Declared
+
+
+def _declares(content: bytes) -> bool:
+    """a doctype or an entity declaration, whatever the encoding (utf-16 hides it from a byte
+    search): expat reads the prolog, which is all it takes"""
+    parser = expat.ParserCreate()
+    parser.StartDoctypeDeclHandler = parser.EntityDeclHandler = _declare
+    try:
+        parser.Parse(content, True)
+    except _Declared:
+        return True
+    except expat.ExpatError:
+        return False  # not xml: the parse below refuses it
+    return False
+
+
 def _feed_item(node, base: str) -> list[Entry]:
-    """a feed item's page, and the document it carries (an rss enclosure), if any"""
+    """a feed item's page, and the document it carries (an rss or atom enclosure), if any;
+    each dated from its own address first"""
     fields = {c.tag.rsplit("}", 1)[-1]: c for c in node}
-    when = next((fields[k].text for k in ("updated", "published") if k in fields), None)
-    found = []
-    link = fields.get("link")
-    href = (link.get("href") or link.text or "").strip() if link is not None else ""
-    if href:
-        found.append(Entry(urljoin(base, href), "feed", _date(when, href)))
-    enclosure = fields.get("enclosure")
+    when = next((fields[k].text for k in ("updated", "published", "pubDate") if k in fields),
+                None)
+    page, documents = "", []
+    for child in node:
+        if child.tag.rsplit("}", 1)[-1] == "link":
+            rel = child.get("rel", "alternate")
+            href = (child.get("href") or child.text or "").strip()
+            if rel == "alternate" and href and not page:
+                page = href
+            elif rel == "enclosure" and href:
+                documents.append(href)
+    enclosure = fields.get("enclosure")  # rss
     if enclosure is not None and enclosure.get("url"):
-        found.append(Entry(urljoin(base, enclosure.get("url")), "document", _date(when, href)))
+        documents.append(enclosure.get("url"))
+    found = [Entry(urljoin(base, page), "feed", _date(when, page))] if page else []
+    for href in documents:
+        url = urljoin(base, href)
+        found.append(Entry(url, "document", _date(when, url)))
     return found
 
 
