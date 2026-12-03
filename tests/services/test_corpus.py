@@ -1,0 +1,95 @@
+"""a site's documents into the corpus: listed, read newest first by kind, indexed, linked
+documents listed in turn; offline"""
+
+from datetime import date
+from urllib.robotparser import RobotFileParser
+
+from paper_trail.ml.embeddings import HashingProvider
+from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
+from paper_trail.services.corpus_service import CorpusService, canonical
+from paper_trail.services.evidence_service import EvidenceService
+from paper_trail.sources.fetch import FetchedPage
+from paper_trail.sources.sitemaps import Entry
+from tests.profiles import HU
+
+TEXT = ("Az önkormányzat 2025-ben 100 fát ültetett a Bérkocsis utcában, "
+        "a munkák elkészültek. ") * 8
+
+
+def _robots(lines=()):
+    rules = RobotFileParser()
+    rules.parse(list(lines))
+    return lambda host: rules
+
+
+def _service(evidence, pages, entries=(), robots=()):
+    """a corpus over a fake site: `pages` maps a url to what reading it gives"""
+    def fetch(url, domains):
+        page = pages.get(url)
+        if isinstance(page, Exception):
+            raise page
+        return page
+    svc = EvidenceService(evidence, None, HashingProvider(), fetcher=fetch, profile=HU,
+                          allowed_domains=("x.hu",))
+    corpus = CorpusService(CorpusRepository(evidence.dsn), svc,
+                           list_site=lambda host: iter(entries),
+                           robots=_robots(robots), sleep=lambda _s: None)
+    return corpus, CorpusRepository(evidence.dsn)
+
+
+def test_listing_is_once_per_url_whatever_its_presentation(evidence):
+    entries = [Entry("https://x.hu/a.pdf?ver=1", "document"),
+               Entry("https://x.hu/a.pdf?ver=2", "document"),
+               Entry("https://x.hu/dontes/1/", "dontesek", date(2025, 1, 1))]
+    corpus, repo = _service(evidence, {}, entries)
+    assert corpus.list_source("x.hu") == 2
+    assert corpus.list_source("x.hu") == 0  # listed already
+    assert repo.summary("x.hu") == {"x.hu": {"listed": 2}}
+    assert canonical("https://X.hu/a.pdf?ver=1&download=force#p2") == "https://x.hu/a.pdf"
+
+
+def test_a_build_reads_indexes_and_lists_what_each_page_links(evidence):
+    page = FetchedPage("https://x.hu/dontes/1/", "1/2025 határozat", TEXT,
+                       documents=("https://x.hu/downloads/1.pdf?download=force",
+                                  "https://evil.test/x.pdf"))
+    corpus, repo = _service(evidence, {"https://x.hu/dontes/1/": page},
+                            [Entry("https://x.hu/dontes/1/", "dontesek", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    counts = corpus.build("x.hu", 10)
+    assert counts["indexed"] == 1 and counts["chunks"] >= 1 and counts["documents listed"] == 1
+    # the decision's own pdf now waits to be read, found on the decision's page; the other
+    # site's document never does
+    queued = repo.next_batch("x.hu", 10)
+    assert [(i.url, i.kind, i.found_on) for i in queued] == [
+        ("https://x.hu/downloads/1.pdf", "document", "https://x.hu/dontes/1/")]
+    assert repo.summary("x.hu") == {"x.hu": {"indexed": 1, "listed": 1}}
+
+
+def test_robots_txt_failures_and_retries(evidence):
+    entries = [Entry("https://x.hu/admin/x", "page", date(2026, 1, 1)),
+               Entry("https://x.hu/gone/", "page", date(2026, 1, 1)),
+               Entry("https://x.hu/broken/", "page", date(2026, 1, 1))]
+    pages = {"https://x.hu/broken/": ValueError("bad pdf")}  # /gone/ reads as nothing
+    corpus, repo = _service(evidence, pages, entries, robots=["User-agent: *", "Disallow: /admin/"])
+    corpus.list_source("x.hu")
+    counts = corpus.build("x.hu", 10)
+    assert (counts["skipped"], counts["failed"], counts["indexed"]) == (1, 2, 0)
+    assert repo.summary("x.hu") == {"x.hu": {"failed": 2, "skipped": 1}}
+    # failed ones come back, up to three tries; skipped ones never
+    assert len(repo.next_batch("x.hu", 10)) == 2
+    corpus.build("x.hu", 10)
+    corpus.build("x.hu", 10)
+    assert repo.next_batch("x.hu", 10) == []
+
+
+def test_newest_first_taking_turns_across_kinds_and_nothing_before_the_strategy(evidence):
+    repo = CorpusRepository(evidence.dsn)
+    projects = "varosfejlesztes"
+    repo.add([CorpusItem(f"https://x.hu/dontes/{n}/", "x.hu", "dontesek",
+                         listed_on=date(2025, 1, n)) for n in range(1, 6)]
+             + [CorpusItem("https://x.hu/projekt/1/", "x.hu", projects, listed_on=date(2024, 1, 1)),
+                CorpusItem("https://x.hu/regi/", "x.hu", projects, listed_on=date(2019, 1, 1))])
+    batch = repo.next_batch("x.hu", 3, since=date(2021, 1, 1))
+    # the one project page gets a turn before the fifth-newest decision does, and the 2019 page none
+    assert [i.url for i in batch] == ["https://x.hu/dontes/5/", "https://x.hu/projekt/1/",
+                                      "https://x.hu/dontes/4/"]
