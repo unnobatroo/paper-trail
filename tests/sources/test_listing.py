@@ -92,6 +92,10 @@ def test_an_address_dates_a_page_before_its_lastmod_does():
     assert _date(moved, "https://x.hu/dontes/1-1990-rendelet/") == date(1990, 1, 1)
     assert _date(moved, "https://x.hu/hirek/2026/02/fasor/") == date(2026, 2, 1)
     assert _date(moved, "https://x.hu/projekt/zold-ut/") == date(2023, 5, 1)
+    # a year still to come is a deadline, not the page's date
+    later = date.today().year + 1
+    assert _date(moved, f"https://x.hu/palyazat/fasor-{later}/") == date(2023, 5, 1)
+    assert _date(moved, f"https://x.hu/hirek/{later}/01/terv/") == date(2023, 5, 1)
 
 
 def test_tag_category_and_author_sitemaps_are_not_content():

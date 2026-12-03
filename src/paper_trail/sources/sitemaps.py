@@ -57,13 +57,14 @@ def _read(url: str, domains: Collection[str]) -> bytes | None:
 def _date(text: str | None, url: str) -> date | None:
     """when an entry is from: the date its address carries (/2025/06/, or a year in its name:
     699-2025-…), else its lastmod. the address first: a site moved to a new cms stamps every
-    page with the move's date, so a 1990 decision can carry a 2023 lastmod"""
-    path = urlsplit(url).path
+    page with the move's date, so a 1990 decision can carry a 2023 lastmod. a year still to come
+    is a deadline or a plan's horizon (palyazat-…-2027), not when the page is from"""
+    path, today = urlsplit(url).path, date.today()
     found = _DATE_IN_PATH.search(path)
-    if found:
+    if found and int(found.group(1)) <= today.year:
         return date(int(found.group(1)), int(found.group(2)), 1)
     year = _YEAR_IN_SLUG.search(path.rstrip("/").rsplit("/", 1)[-1])
-    if year:
+    if year and int(year.group(1)) <= today.year:
         return date(int(year.group(1)), 1, 1)
     if text:
         try:
