@@ -82,8 +82,15 @@ class CorpusService:
                 self._corpus.skipped(item.id, "robots.txt disallows it")
                 counts["skipped"] += 1
                 continue
+            def may(url: str) -> bool:
+                """a further request (a cover's pdf): robots.txt allows it, after the delay"""
+                if not rules.can_fetch(_AGENT, url):
+                    return False
+                self._sleep(pause)
+                return True
+
             try:
-                page = self._evidence.read(item.url, {host})
+                page = self._evidence.read(item.url, {host}, may=may)
             except Exception as exc:  # one bad document must not end the batch
                 page, error = None, f"{type(exc).__name__}: {exc}"
             else:
@@ -105,7 +112,13 @@ class CorpusService:
             if len(page.text) > self._max_chars:
                 page = replace(page, text=page.text[:self._max_chars])
                 counts["cut short"] += 1
-            counts["chunks"] += self._evidence.index_page(page, lambda _w: None)
+            try:
+                chunks = self._evidence.index_page(page, lambda _w: None)
+            except Exception as exc:  # the embedding server refused it: this one fails, not all
+                self._corpus.failed(item.id, f"indexing: {type(exc).__name__}: {exc}")
+                counts["failed"] += 1
+                continue
+            counts["chunks"] += chunks
             self._corpus.indexed(item.id, page.url, page.title)
             counts["indexed"] += 1
         return counts

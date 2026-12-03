@@ -127,7 +127,8 @@ class EvidenceService:
         self._repo = repo
         self._search = search
         self._embed = embedder
-        self._fetch = fetcher or (lambda url, domains: fetching.fetch(url, domains, parser=parser))
+        self._fetch = fetcher or (lambda url, domains, may=None: fetching.fetch(
+            url, domains, parser=parser, may=may))
         self._reranker = reranker
         self._candidates = candidates
         self._max_doc_chars = max_doc_chars
@@ -465,10 +466,12 @@ class EvidenceService:
         """the strategy's year: evidence from before it can only be context"""
         return self._baseline_year
 
-    def read(self, url: str, domains: Collection[str]) -> FetchedPage | None:
+    def read(self, url: str, domains: Collection[str],
+             may: Callable[[str], bool] | None = None) -> FetchedPage | None:
         """one page, fetched now with this service's parser (not the page cache), so an html
-        page comes with the documents it links"""
-        return self._fetch(url, domains)
+        page comes with the documents it links. `may(url)` is asked before any further request
+        the page leads to"""
+        return self._fetch(url, domains, may=may)
 
     def _index_page(self, page: FetchedPage, run: _Run) -> None:
         self.index_page(page, run.warnings.append)

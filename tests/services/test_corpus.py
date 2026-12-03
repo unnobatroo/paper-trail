@@ -22,18 +22,20 @@ def _robots(lines=()):
     return lambda host: rules
 
 
-def _service(evidence, pages, entries=(), robots=()):
+def _service(evidence, pages, entries=(), robots=(), sleep=lambda _s: None):
     """a corpus over a fake site: `pages` maps a url to what reading it gives"""
-    def fetch(url, domains):
+    def fetch(url, domains, may=None):
         page = pages.get(url)
         if isinstance(page, Exception):
             raise page
+        if callable(page):  # a page that leads to a further request
+            return page(may)
         return page
     svc = EvidenceService(evidence, None, HashingProvider(), fetcher=fetch, profile=HU,
                           allowed_domains=("x.hu",))
     corpus = CorpusService(CorpusRepository(evidence.dsn), svc,
                            list_site=lambda host: iter(entries),
-                           robots=_robots(robots), sleep=lambda _s: None)
+                           robots=_robots(robots), sleep=sleep)
     return corpus, CorpusRepository(evidence.dsn)
 
 
@@ -125,3 +127,43 @@ def test_a_page_of_links_is_not_indexed_but_its_documents_are_listed(evidence):
     counts = corpus.build("x.hu", 10)
     assert counts["skipped"] == 1 and counts["indexed"] == 0 and counts["documents listed"] == 1
     assert repo.summary("x.hu") == {"x.hu": {"skipped": 1, "listed": 1}}
+
+
+def test_a_cover_s_document_is_asked_for_politely(evidence):
+    asked, slept = [], []
+
+    def cover(may):
+        for shown in ("https://x.hu/private/titok.pdf", "https://x.hu/downloads/1.pdf"):
+            asked.append((shown, may(shown)))
+        return FetchedPage("https://x.hu/dontes/1/", "1/2025", TEXT)
+
+    corpus, _ = _service(evidence, {"https://x.hu/dontes/1/": cover},
+                         [Entry("https://x.hu/dontes/1/", "dontesek", date(2025, 1, 1))],
+                         robots=["User-agent: *", "Disallow: /private/", "Crawl-delay: 3"],
+                         sleep=slept.append)
+    corpus.list_source("x.hu")
+    corpus.build("x.hu", 10)
+    # robots.txt holds for the document a page shows, and the crawl delay before asking for it
+    assert asked == [("https://x.hu/private/titok.pdf", False),
+                     ("https://x.hu/downloads/1.pdf", True)]
+    assert slept and min(slept) >= 3 and len(slept) == 2
+
+
+def test_a_document_the_embedding_server_refuses_fails_alone(evidence):
+    corpus, repo = _service(evidence, {
+        "https://x.hu/a/": FetchedPage("https://x.hu/a/", "a", TEXT),
+        "https://x.hu/b/": FetchedPage("https://x.hu/b/", "b", TEXT)},
+        [Entry("https://x.hu/a/", "page", date(2025, 2, 1)),
+         Entry("https://x.hu/b/", "page", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    real = corpus._evidence.index_page
+
+    def refuse_a(page, warn):
+        if page.url.endswith("/a/"):
+            raise ValueError("400 from the embedding server")
+        return real(page, warn)
+
+    corpus._evidence.index_page = refuse_a
+    counts = corpus.build("x.hu", 10)
+    assert counts["failed"] == 1 and counts["indexed"] == 1
+    assert repo.summary("x.hu") == {"x.hu": {"failed": 1, "indexed": 1}}

@@ -10,7 +10,7 @@ import html
 import ipaddress
 import re
 import socket
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import date
 from urllib.parse import unquote, urljoin, urlsplit
@@ -49,9 +49,12 @@ class FetchedPage:
     navigation: bool = False
 
 
-def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPage | None:
+def fetch(url: str, allowed_domains: Collection[str], parser=None,
+          may: Callable[[str], bool] | None = None) -> FetchedPage | None:
     """fetch one allowlisted url, None if unreadable or off-list. a short page that shows one
-    document (a decision's page and its pdf) comes back as one page: its words, then the document's
+    document (a decision's page and its pdf) comes back as one page: its words, then the
+    document's. `may(url)` is asked before that second request: a crawler's robots.txt rules and
+    crawl delay hold for it too
     """
     got = _download(url, allowed_domains)
     if got is None:
@@ -70,6 +73,8 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPag
     if len(shown) != 1:
         return page
     doc_url = shown.pop()
+    if may is not None and not may(doc_url):
+        return page
     doc = _download(doc_url, allowed_domains)
     document = _read_pdf(doc_url, doc[3], parser) if doc is not None else None
     if document is None:
@@ -184,7 +189,7 @@ def link_share(markup: str) -> float:
     return sum(_visible(a) for a in _ANCHOR.findall(markup)) / max(_visible(markup), 1)
 
 
-_HREF = re.compile(r"""\bhref\s*=\s*["']([^"'#]+)["']""", re.I)
+_HREF = re.compile(r"""\bhref\s*=\s*["']([^"']+)["']""", re.I)
 _DOCUMENT = re.compile(r"\.(pdf|docx?|xlsx?|odt|ods|rtf)$", re.I)
 
 
@@ -192,7 +197,8 @@ def linked_documents(markup: str, base: str) -> tuple[str, ...]:
     """the documents a page links, each once, in page order"""
     found = []
     for href in _HREF.findall(markup):
-        url = urljoin(base, html.unescape(href.strip()))
+        # a fragment (report.pdf#page=2) points into the document, not at another one
+        url = urljoin(base, html.unescape(href.strip())).split("#", 1)[0]
         if _DOCUMENT.search(urlsplit(url).path) and url not in found:
             found.append(url)
     return tuple(found)
