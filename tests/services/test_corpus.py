@@ -114,3 +114,14 @@ def test_a_huge_document_is_read_only_up_to_the_cap(evidence):
     corpus.list_source("x.hu")
     counts = corpus.build("x.hu", 10)
     assert counts["indexed"] == 1 and counts["cut short"] == 1
+
+
+def test_a_page_of_links_is_not_indexed_but_its_documents_are_listed(evidence):
+    index = FetchedPage("https://x.hu/honlapterkep/", "Honlaptérkép", TEXT, navigation=True,
+                        documents=("https://x.hu/downloads/terv.pdf",))
+    corpus, repo = _service(evidence, {index.url: index},
+                            [Entry(index.url, "page", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    counts = corpus.build("x.hu", 10)
+    assert counts["skipped"] == 1 and counts["indexed"] == 0 and counts["documents listed"] == 1
+    assert repo.summary("x.hu") == {"x.hu": {"skipped": 1, "listed": 1}}

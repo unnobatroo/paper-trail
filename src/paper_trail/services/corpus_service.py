@@ -93,14 +93,19 @@ class CorpusService:
                 self._corpus.failed(item.id, error)
                 counts["failed"] += 1
                 continue
+            documents = [CorpusItem(url=canonical(d), host=host, kind="document",
+                                    listed_on=item.listed_on, found_on=item.url)
+                         for d in page.documents if allowed(d, {host})]
+            counts["documents listed"] += self._corpus.add(documents)
+            if page.navigation:
+                # a site map or an index: its documents are listed, the page isn't evidence
+                self._corpus.skipped(item.id, "mostly links: navigation, not content")
+                counts["skipped"] += 1
+                continue
             if len(page.text) > self._max_chars:
                 page = replace(page, text=page.text[:self._max_chars])
                 counts["cut short"] += 1
             counts["chunks"] += self._evidence.index_page(page, lambda _w: None)
             self._corpus.indexed(item.id, page.url, page.title)
             counts["indexed"] += 1
-            documents = [CorpusItem(url=canonical(d), host=host, kind="document",
-                                    listed_on=item.listed_on, found_on=item.url)
-                         for d in page.documents if allowed(d, {host})]
-            counts["documents listed"] += self._corpus.add(documents)
         return counts

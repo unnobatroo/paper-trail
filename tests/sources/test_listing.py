@@ -103,3 +103,13 @@ def test_tag_category_and_author_sitemaps_are_not_content():
     assert parse(urls, "https://x.hu/wp-sitemap-taxonomies-post_tag-1.xml") == ([], [])
     assert parse(urls, "https://x.hu/category-sitemap.xml") == ([], [])
     assert parse(urls, "https://x.hu/wp-sitemap-posts-post-1.xml")[1]
+
+
+def test_a_site_map_is_mostly_links_and_an_article_is_not():
+    from paper_trail.sources.fetch import link_share
+    site_map = "<ul>" + "".join(f'<li><a href="/p{i}/">Oldal {i} címe</a></li>' for i in range(50))
+    article = ("<script>var a = '<a>not text</a>';</script><h1>Fasor</h1><p>" + "Negyven fát "
+               "ültettünk a Népszínház utcában. " * 20 + '<a href="/hirek/">Hírek</a></p>')
+    assert link_share(site_map + "</ul><p>Honlaptérkép</p>") > 0.9
+    assert link_share(article) < 0.05
+    assert link_share("") == 0

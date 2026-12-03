@@ -44,6 +44,9 @@ class FetchedPage:
     # the documents (pdf, docx, …) an html page links, as absolute urls: what a sitemap doesn't
     # list, a site's reports and proposals, is usually one link away from a page it does
     documents: tuple[str, ...] = ()
+    # mostly links: a site map, an index of news or decisions. it leads to content, it isn't
+    # content itself, and its titles half-match every commitment
+    navigation: bool = False
 
 
 def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPage | None:
@@ -161,7 +164,24 @@ def _read_html(url: str, html: str) -> FetchedPage | None:
         text=text,
         published_on=published,
         documents=linked_documents(html, url),
+        navigation=link_share(html) > 0.5,
     )
+
+
+_INVISIBLE = re.compile(r"<(script|style|template)\b.*?</\1\s*>|<!--.*?-->", re.S | re.I)
+_ANCHOR = re.compile(r"<a\b[^>]*>(.*?)</a\s*>", re.S | re.I)
+_TAG = re.compile(r"<[^>]+>")
+
+
+def _visible(markup: str) -> int:
+    return len(" ".join(html.unescape(_TAG.sub(" ", markup)).split()))
+
+
+def link_share(markup: str) -> float:
+    """how much of a page's visible text is link text: a site map is nearly all links (0.94 on
+    jozsefvaros.hu's), an article a few percent"""
+    markup = _INVISIBLE.sub(" ", markup)
+    return sum(_visible(a) for a in _ANCHOR.findall(markup)) / max(_visible(markup), 1)
 
 
 _HREF = re.compile(r"""\bhref\s*=\s*["']([^"'#]+)["']""", re.I)
