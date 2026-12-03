@@ -10,6 +10,7 @@ from dataclasses import dataclass, field
 
 from ..domain.enums import CandidateType, ReviewStatus
 from ..domain.models import Commitment, PolicyCandidate
+from ..ml.judge import worth_searching
 
 STAGES = ("confirm", "search", "review", "done", "rejected")
 KIND_ORDER = ["objective", "target", "measure", "indicator", "background", "unclear"]
@@ -76,8 +77,9 @@ def _stage(r: Row) -> str:
         return "review"
     # searched with nothing left to review is done, found or not ("Nothing found"); every
     # commitment of the row has to be, so one whose search failed still waits in To search,
-    # whatever its siblings found
-    if not r.searchable or all(c.searched_at for c in r.commitments):
+    # whatever its siblings found. one Jev reads as a goal or a heading is never searched
+    if not r.searchable or all(c.searched_at or not worth_searching(c.checkable)
+                               for c in r.commitments):
         return "done"
     return "search"
 
@@ -113,7 +115,9 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
                   kind=group[0].suggested_type.value, group=group, commitments=coms,
                   trail=trails, pending=[lv for m in coms for lv in pending.get(m.id, [])],
                   evidence=sum(len(t.evidence) for t in trails),
-                  searchable=group[0].suggested_type in SEARCHABLE)
+                  # a commitment Jev reads as a goal or a heading isn't searched
+                  searchable=group[0].suggested_type in SEARCHABLE
+                  and (not coms or any(worth_searching(c.checkable) for c in coms)))
         row.stage = _stage(row)
         # a row that already holds a commitment is never only a heading
         row.heading = (row.stage == "confirm" and not coms

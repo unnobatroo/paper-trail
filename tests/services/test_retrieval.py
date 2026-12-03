@@ -7,6 +7,8 @@
 
 from datetime import date
 
+import pytest
+
 from paper_trail.domain.enums import CandidateType, ReviewStatus, Status
 from paper_trail.domain.models import Commitment, OfficialSource
 from paper_trail.ml.embeddings import HashingProvider
@@ -362,8 +364,15 @@ def test_a_site_without_the_record_api_does_not_count_as_searched(policy, eviden
 
 
 class _Judge:
-    def __init__(self, same, fail=False):
-        self.same, self.fail = same, fail
+    def __init__(self, same, fail=False, checkable=0.9):
+        self.same, self.fail, self._checkable, self.asked = same, fail, checkable, 0
+
+    def checkable(self, title, quote):
+        from paper_trail.ml.judge import JudgeUnavailable
+        self.asked += 1
+        if self.fail:
+            raise JudgeUnavailable("503")
+        return self._checkable
 
     def judge(self, title, quote, sources):
         from paper_trail.ml.judge import Judgement, JudgeUnavailable
@@ -414,3 +423,26 @@ def test_the_sites_corpus_answers_when_the_web_finds_nothing(policy, evidence, t
     links = svc.find_evidence(com)
     assert read.url in {evidence.evidence(link.evidence_id).url for link in links}
     assert policy.commitment(com.id).searched_at is not None
+
+
+def test_a_commitment_jev_reads_as_a_goal_is_not_searched(policy, evidence, tmp_path):
+    judge = _Judge(0.9, checkable=0.1)
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=judge)
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings) == []
+    assert any("wasn't searched" in w for w in warnings)
+    stored = policy.commitment(com.id)
+    assert stored.checkable == pytest.approx(0.1) and stored.searched_at is None
+    svc.find_evidence(stored)
+    assert judge.asked == 1  # asked once, kept with the commitment
+
+
+def test_a_checkable_or_unknown_commitment_is_searched(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9, checkable=0.5))
+    assert svc.find_evidence(com)  # not sure is searched
+    assert policy.commitment(com.id).checkable == pytest.approx(0.5)
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9, fail=True))
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings)  # can't ask: searched anyway
+    assert policy.commitment(com.id).checkable is None
+    assert any("searched anyway" in w for w in warnings)

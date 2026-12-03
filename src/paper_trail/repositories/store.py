@@ -279,6 +279,10 @@ class EvidenceRepository(Repo):
         """the evidence search finished for this commitment, whatever it found"""
         self._exec("UPDATE commitments SET searched_at = now() WHERE id = :id", id=commitment_id)
 
+    def set_checkable(self, commitment_id: int, checkable: float) -> None:
+        self._exec("UPDATE commitments SET checkable = :p WHERE id = :id",
+                   id=commitment_id, p=checkable)
+
     def strategy_urls(self) -> list[str]:
         """where the strategies under audit were read from: never evidence of themselves"""
         return [r["url"] for r in self._all("SELECT url FROM documents WHERE url <> ''")]

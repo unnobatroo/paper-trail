@@ -28,7 +28,7 @@ from ..domain.models import (
 from ..ml import entities, matching
 from ..ml.accountability import PassageAuditor
 from ..ml.embeddings import EmbeddingProvider
-from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source
+from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source, worth_searching
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
@@ -153,6 +153,10 @@ class EvidenceService:
         """run the search for one commitment. progress(msg) fires per stage so a cold run
         doesn't look frozen, warnings collect what the reviewer should know"""
         run = _Run(progress or (lambda _msg: None), [] if warnings is None else warnings)
+        if not worth_searching(self._checkable(commitment, run)):
+            run.warnings.append("Jev reads this as a goal, a theme or a heading, not something "
+                                "the district would do, so it wasn't searched.")
+            return []
         links = self._discover(commitment, run)
         if run.answered:
             # searched, even when nothing relevant turned up: that is an answer too
@@ -161,6 +165,20 @@ class EvidenceService:
             run.warnings.append("No search engine or source could be reached, so this "
                                 "commitment stays in To search to be tried again.")
         return links
+
+    def _checkable(self, commitment: Commitment, run: _Run) -> float | None:
+        """asked once, kept with the commitment; unknown without a judge or when it can't be
+        asked, and an unknown commitment is searched"""
+        if commitment.checkable is not None or self._judge is None:
+            return commitment.checkable
+        try:
+            checkable = self._judge.checkable(commitment.title, commitment.summary)
+        except JudgeUnavailable as exc:
+            run.warnings.append(f"The judge couldn't be asked whether this can be checked "
+                                f"({exc}); it was searched anyway.")
+            return None
+        self._repo.set_checkable(commitment.id, checkable)
+        return checkable
 
     def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
         run.say("Finding official sources…")

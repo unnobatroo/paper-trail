@@ -1516,6 +1516,17 @@
               }
             ],
             "title": "Searched At"
+          },
+          "checkable": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checkable"
           }
         },
         "type": "object",
@@ -1534,7 +1545,8 @@
           "target_value",
           "source_page",
           "asset_owner_jurisdiction",
-          "searched_at"
+          "searched_at",
+          "checkable"
         ],
         "title": "Commitment",
         "description": "accepted objective/measure/target, parent_id is the whole hierarchy"
