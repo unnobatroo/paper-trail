@@ -370,6 +370,7 @@ class _Judge:
     def checkable(self, title, quote):
         from paper_trail.ml.judge import JudgeUnavailable
         self.asked += 1
+        self.quote = quote
         if self.fail:
             raise JudgeUnavailable("503")
         return self._checkable
@@ -446,3 +447,39 @@ def test_a_checkable_or_unknown_commitment_is_searched(policy, evidence, tmp_pat
     assert svc.find_evidence(com, warnings=warnings)  # can't ask: searched anyway
     assert policy.commitment(com.id).checkable is None
     assert any("searched anyway" in w for w in warnings)
+
+
+def test_jev_reads_the_strategys_own_words_not_the_extractors_summary(policy, evidence, tmp_path):
+    from paper_trail.domain.models import PolicyCandidate, SourceDocument
+
+    judge = _Judge(0.9, checkable=0.1)
+    svc, _ = _svc(tmp_path, evidence, policy, "fák " * 200, judge=judge)
+    doc = policy.add_document(SourceDocument(title="Klímastratégia", publisher="JK"))
+    cand = policy.add_candidate(PolicyCandidate(
+        document_id=doc, suggested_type=CandidateType.OBJECTIVE, text="A1.2. Közös zöld-értékünk",
+        normalized_title="A1.2. Közös zöld-értékünk", source_page=40,
+        source_excerpt="A1.2. Közös zöld - értékünk"))
+    cid = policy.add_commitment(Commitment(
+        candidate_id=cand, kind=CandidateType.OBJECTIVE, title="A1.2. Közös zöld-értékünk",
+        summary="A közösségi zöldérték kialakítása a kerületi környezetben."))
+    svc.find_evidence(policy.commitment(cid))
+    assert judge.quote == "A1.2. Közös zöld - értékünk"
+
+
+def test_the_corpus_and_the_fetched_pages_share_one_bounded_list(policy, evidence, tmp_path):
+    from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
+
+    reranker = _RecordingReranker()
+    svc, com = _svc(tmp_path, evidence, policy, "fák és zöldfelületek " * 400,
+                    reranker=reranker, candidates=6)
+    corpus = CorpusRepository(evidence.dsn)
+    for n in range(4):
+        read = FetchedPage(f"https://rev8.hu/fak-{n}/", f"Fák {n}", "fák és zöldfelületek " * 400)
+        PostgresPageStore(evidence.dsn).put(read)
+        svc.index_page(read, lambda _m: None)
+        corpus.add([CorpusItem(url=read.url, host="rev8.hu")])
+    for item in corpus.next_batch("rev8.hu", 10):
+        corpus.indexed(item.id, item.url, "t")
+    svc.find_evidence(com)
+    # both lists are full on their own, the reranker still reads at most the budget
+    assert reranker.seen and max(reranker.seen) == 6

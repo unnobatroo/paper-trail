@@ -279,6 +279,13 @@ class EvidenceRepository(Repo):
         """the evidence search finished for this commitment, whatever it found"""
         self._exec("UPDATE commitments SET searched_at = now() WHERE id = :id", id=commitment_id)
 
+    def strategy_quote(self, commitment_id: int) -> str:
+        """the passage of the strategy the commitment was read from, word for word"""
+        row = self._one("SELECT p.source_excerpt FROM commitments c"
+                        " JOIN candidates p ON p.id = c.candidate_id WHERE c.id = :id",
+                        id=commitment_id)
+        return (row["source_excerpt"] or "").strip() if row else ""
+
     def set_checkable(self, commitment_id: int, checkable: float) -> None:
         self._exec("UPDATE commitments SET checkable = :p WHERE id = :id",
                    id=commitment_id, p=checkable)

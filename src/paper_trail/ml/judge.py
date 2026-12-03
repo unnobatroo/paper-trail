@@ -58,7 +58,7 @@ QUESTIONS = {
 # asked once per commitment before its first search: a goal, a theme, a measured indicator or a
 # section title leaves no record of being done, so searching for one only finds noise.
 # measured on 90 Józsefváros strategy items (AI-labelled, 30 held out): searching unless the
-# answer is a clear no keeps 48 of 50 checkable ones and skips 26 of 40 that aren't
+# answer is a clear no keeps 48 of 50 checkable ones and skips 28 of 40 that aren't
 CHECKABLE = {
     "type": "noul",
     "instructions": "Does `commitment` name something the district would do, build, fund or "
