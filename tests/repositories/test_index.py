@@ -108,21 +108,15 @@ def test_fit_vector_rejects_vectors_wider_than_the_column():
         fit_vector([0.1] * 1025)
 
 
-def test_lexical_side_uses_stored_lemmas_with_an_analyzer(dsn):
-    from types import SimpleNamespace
-
-    # fake lemmatizer: "ültetése" and "ültetés" both become "ültet"
-    def lemmatize(texts):
-        return [[w[:5] for w in text.lower().split()] for text in texts]
-
-    analyzer = SimpleNamespace(lemmatize=lemmatize, _model="fake")
+def test_lexical_side_matches_stems_in_the_profile_language(dsn):
     PostgresPageStore(dsn).put(PAGE)
-    index = PostgresVectorIndex(dsn, analyzer=analyzer)
-    index.put(PAGE, "lem", 2400, [("fák szakasz", [1.0, 0.0]),
-                                  ("ültetése szakasz", [0.9, 0.1]),
-                                  ("más szakasz", [0.0, 1.0])])
-    top = index.match([1.0, 0.0], "ültetés", "lem", 2400, [PAGE], k=2)
-    assert [t for _, t, _ in top] == ["ültetése szakasz", "fák szakasz"]
+    index = PostgresVectorIndex(dsn, ts_config="hungarian")
+    index.put(PAGE, "stem", 2400, [("fák szakasz", [1.0, 0.0]),
+                                   ("a fák ültetése", [0.0, 1.0]),
+                                   ("más szakasz", [0.1, 1.0])])
+    # "ültetése" and "ültetés" share a stem, so the lexical side lifts the dense ranking's last
+    top = index.match([1.0, 0.0], "ültetés", "stem", 2400, [PAGE], k=2)
+    assert [t for _, t, _ in top] == ["a fák ültetése", "fák szakasz"]
 
 
 def test_rerun_refreshes_entities_and_link_features(policy, evidence):

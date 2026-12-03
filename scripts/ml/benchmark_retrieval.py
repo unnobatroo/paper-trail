@@ -72,12 +72,12 @@ def _cosine(a: list[float], b: list[float]) -> float:
 
 
 def rank(dsn: str, corpus: dict, embedder, model: str, reranker=None, instruct: str = "",
-         rerank_k: int = 20, analyzer=None, ts_config: str = "simple",
+         rerank_k: int = 20, ts_config: str = "simple",
          ) -> dict[str, dict[str, list[tuple[str, float]]]]:
     """system -> query id -> [(doc id, score)] best first"""
     pages = [FetchedPage(f"bench://{d['id']}", d["id"], d["text"]) for d in corpus["documents"]]
     store = PostgresPageStore(dsn)
-    index = PostgresVectorIndex(dsn, ts_config=ts_config, analyzer=analyzer)
+    index = PostgresVectorIndex(dsn, ts_config=ts_config)
     vectors = {}
     for page in pages:
         cached = index.get(page, model, CHUNK)
@@ -143,12 +143,11 @@ def pool(ranked: dict, qrels: dict[str, dict[str, int]], depth: int) -> list[dic
     return [{"query": q, "doc": d} for q, d in sorted(seen)]
 
 
-def run(dsn: str, corpus: dict, embedder, model: str, k: int, analyzer=None,
-        reranker=None) -> dict:
+def run(dsn: str, corpus: dict, embedder, model: str, k: int, reranker=None) -> dict:
     """the hybrid (or reranked) recall/mrr at k, kept small for tests"""
     for i, q in enumerate(corpus["queries"]):
         q.setdefault("id", str(i))
-    ranked = rank(dsn, corpus, embedder, model, reranker, analyzer=analyzer)
+    ranked = rank(dsn, corpus, embedder, model, reranker)
     system = "rerank" if reranker else "hybrid"
     return {key: value for key, value in
             report({system: ranked[system]}, load_qrels(corpus, []), (k,))[system].items()
@@ -168,7 +167,6 @@ def main():
     parser.add_argument("--rerank-k", type=int, default=20)
     parser.add_argument("--instruct", default="",
                         help="query prefix, qwen3-embedding wants 'Instruct: ...\\nQuery: '")
-    parser.add_argument("--huspacy", action="store_true", help="lemmatize the lexical side")
     parser.add_argument("--ts-config", default="hungarian", help="lexical stemmer, prod: hungarian")
     parser.add_argument("--k", type=int, nargs="+", default=[5, 10, 20])
     parser.add_argument("--min-grade", type=int, default=1,
@@ -186,23 +184,19 @@ def main():
     qrels = load_qrels(corpus, args.qrels)
     if not {d for g in qrels.values() for d in g} <= set(ids):
         parser.error("qrels name documents the corpus doesn't have")
-    analyzer = None
-    if args.huspacy:
-        from paper_trail.ml.nlp import HuSpacyAnalyzer
-        analyzer = HuSpacyAnalyzer()
     reranker = get_reranker("goethe" if args.rerank_url else "none", args.rerank_url,
                             args.api_key, args.rerank_model, 20)
     started = time.monotonic()
     ranked = rank(os.environ["DATABASE_URL"], corpus,
                   get_provider(args.model, args.base_url, args.api_key), args.model, reranker,
-                  args.instruct.replace("\\n", "\n"), args.rerank_k, analyzer, args.ts_config)
+                  args.instruct.replace("\\n", "\n"), args.rerank_k, args.ts_config)
     answered = sum(any(g >= args.min_grade for g in v.values()) for v in qrels.values())
     print(json.dumps({
         "systems": report(ranked, qrels, tuple(sorted(args.k)), args.min_grade),
         "min_grade": args.min_grade,
         "queries": len(corpus["queries"]), "with_relevant": answered,
         "judgments": sum(map(len, qrels.values())), "model": args.model,
-        "instruct": bool(args.instruct), "huspacy": args.huspacy,
+        "instruct": bool(args.instruct), "ts_config": args.ts_config,
         "corpus": str(args.corpus), "qrels": [str(p) for p in args.qrels],
         "elapsed_seconds": round(time.monotonic() - started, 1)}, indent=2))
     if args.pool:

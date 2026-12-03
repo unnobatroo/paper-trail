@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 from .ml.embeddings import get_provider
 from .ml.extraction import get_extractor
+from .ml.judge import get_judge
 from .ml.lang import LanguageProfile
 from .ml.ner import get_ner
 from .ml.prefilter import PagePrefilter, PrefilteredExtractor
@@ -81,8 +82,7 @@ def build_state(settings: Settings | None = None) -> AppState:
     profile = load_profile(policy, settings.language)
     docs = DocumentStore(settings.document_dir or settings.seed_dir)
     page_store = PostgresPageStore(settings.database_url)
-    vector_index = PostgresVectorIndex(settings.database_url, ts_config=profile.ts_config,
-                                       analyzer=analyzer)
+    vector_index = PostgresVectorIndex(settings.database_url, ts_config=profile.ts_config)
 
     parser = PypdfDocumentParser()
     if settings.parser == "docling":
@@ -116,6 +116,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         allowed_domains=settings.allowed_domains,
         ner=get_ner(settings.ner, str(settings.model_cache)),
         records=SiteRecords(profile.record_types),
+        judge=get_judge(settings.typesafe_api_key, settings.judge_model),
     )
     return AppState(
         settings=settings,

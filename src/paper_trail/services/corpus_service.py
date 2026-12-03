@@ -25,9 +25,9 @@ _AGENT = "paper-trail"
 # query parameters that change how a file is served, not which file it is
 _PRESENTATION = {"download", "ver", "v", "utm_source", "utm_medium", "utm_campaign"}
 _INSERT_BATCH = 1000
-# the most of one document the corpus reads: about 120 pages of text, ~150 chunks. lemmatizing
-# is ~0.3 s a chunk on a laptop's cpu, so one 2,000-page annex would hold a batch for an hour;
-# the reports that matter (a climate plan's yearly implementation report) are well under this
+# the most of one document the corpus reads: about 120 pages of text, ~150 chunks to embed. one
+# 2,000-page annex would otherwise hold a batch on a single document; the reports that matter (a
+# climate plan's yearly implementation report) are well under this
 MAX_DOCUMENT_CHARS = 300_000
 # what any site publishes as content, whatever its language: posts, pages, the documents pages
 # link and feeds carry, and sitemaps that don't say ("sitemap.xml" lists everything as "")
