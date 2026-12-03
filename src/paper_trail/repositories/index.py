@@ -63,19 +63,14 @@ class PostgresPageStore(Repo):
 
 
 class PostgresVectorIndex(Repo):
-    def __init__(self, database_url: str, ts_config: str = "simple", analyzer=None):
+    def __init__(self, database_url: str, ts_config: str = "simple"):
         super().__init__(database_url)
+        # the stemmer of the lexical side, the profile's postgres text search config
         self.ts_config = ts_config
-        self.analyzer = analyzer
 
     def _key(self, page, model, chunk_size):
-        analyzer_model = getattr(self.analyzer, "_model", "snowball")
-        return model + ":" + content_key(model + analyzer_model, chunk_size, page.text)
-
-    def _lemmas(self, texts):
-        if not self.analyzer:
-            return list(texts)
-        return [" ".join(lemmas) for lemmas in self.analyzer.lemmatize(list(texts))]
+        # the vectors depend on the model, the chunking and the text, nothing else
+        return model + ":" + content_key(model, chunk_size, page.text)
 
     def has(self, page, model, chunk_size):
         return self._one(f"SELECT 1 {_CHUNKS} WHERE p.url=:url AND c.embed_model=:key"
@@ -89,8 +84,6 @@ class PostgresVectorIndex(Repo):
         return [(r["text"], json.loads(r["embedding"])) for r in rows] or None
 
     def put(self, page, model, chunk_size, pairs):
-        # do the model work before the transaction, no db lock waits on nlp
-        lemmas = self._lemmas(t for t, _ in pairs)
         key = self._key(page, model, chunk_size)
         with self._engine.begin() as conn:
             pid = conn.execute(text("SELECT id FROM pages WHERE url=:url"),
@@ -102,9 +95,10 @@ class PostgresVectorIndex(Repo):
             if pairs:
                 conn.execute(text(
                     "INSERT INTO chunks(page_id, embed_model, chunk_index, text, embedding,"
-                    " lemma_text) VALUES (:pid, :key, :i, :text, CAST(:vec AS vector), :lemma)"),
-                    [{"pid": pid, "key": key, "i": i, "text": t, "vec": _vector(v), "lemma": lem}
-                     for i, ((t, v), lem) in enumerate(zip(pairs, lemmas, strict=True))])
+                    " lexical) VALUES (:pid, :key, :i, :text, CAST(:vec AS vector),"
+                    " to_tsvector(CAST(:cfg AS regconfig), :text))"),
+                    [{"pid": pid, "key": key, "i": i, "text": t, "vec": _vector(v),
+                      "cfg": self.ts_config} for i, (t, v) in enumerate(pairs)])
 
     def match(self, query, query_text, model, chunk_size, pages, k):
         if not pages or not any(query):
@@ -112,17 +106,11 @@ class PostgresVectorIndex(Repo):
         by_url = {p.url: p for p in pages}
         # OR the stemmed terms: the query is a whole commitment, no chunk has every word,
         # so an AND query (websearch/plainto) matches nothing and hybrid goes dense-only
-        if self.analyzer:
-            # lemmas are stored pre-analyzed, so the 'simple' config is enough
-            tsv = "c.lemma_search"
-            tsq = "replace(plainto_tsquery('simple', :terms)::text, '&', '|')::tsquery"
-        else:
-            tsv = "to_tsvector(CAST(:cfg AS regconfig), c.text)"
-            tsq = ("replace(plainto_tsquery(CAST(:cfg AS regconfig), :terms)::text,"
-                   " '&', '|')::tsquery")
+        tsv = "c.lexical"
+        tsq = "replace(plainto_tsquery(CAST(:cfg AS regconfig), :terms)::text, '&', '|')::tsquery"
         params = {"q": _vector(query), "urls": list(by_url),
                   "models": [self._key(p, model, chunk_size) for p in pages],
-                  "terms": self._lemmas([query_text])[0], "cfg": self.ts_config,
+                  "terms": query_text, "cfg": self.ts_config,
                   "pool": max(k * 4, 20)}
         base = ("SELECT c.id, c.text, p.url,"
                 " 1 - (c.embedding <=> CAST(:q AS vector)) AS similarity"

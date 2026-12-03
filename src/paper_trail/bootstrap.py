@@ -78,8 +78,7 @@ def build_state(settings: Settings | None = None) -> AppState:
     profile = load_profile(policy, settings.language)
     docs = DocumentStore(settings.document_dir or settings.seed_dir)
     page_store = PostgresPageStore(settings.database_url)
-    vector_index = PostgresVectorIndex(settings.database_url, ts_config=profile.ts_config,
-                                       analyzer=analyzer)
+    vector_index = PostgresVectorIndex(settings.database_url, ts_config=profile.ts_config)
 
     parser = PypdfDocumentParser()
     if settings.parser == "docling":
