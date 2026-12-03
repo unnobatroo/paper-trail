@@ -187,12 +187,12 @@ class EvidenceService:
             ]
         run.answered = run.answered or bool(pages)
         run.say(f"Read {len(pages)} pages — indexing their text…")
-        if not pages:
-            return []
 
         self._places.refresh()
         links: list[EvidenceLink] = []
-        ranked = self._rank(commitment, pages, run)[:TOP_K]
+        ranked = self._rank(commitment, pages, domains, run)[:TOP_K]
+        # the corpus answers too, when the web didn't
+        run.answered = run.answered or bool(ranked)
         # the floor reads a 0-1 relevance, what rerank servers send by default; raw scores from
         # one configured otherwise would drop relevant passages, so then nothing is dropped
         floor = all(r[3] is None or 0.0 <= r[3] <= 1.0 for r in ranked)
@@ -466,10 +466,11 @@ class EvidenceService:
             self._index.put(page, model, _CHUNK, list(zip(chunks, vectors, strict=True)))
         return len(chunks)
 
-    def _rank(self, commitment: Commitment, pages: list[FetchedPage],
+    def _rank(self, commitment: Commitment, pages: list[FetchedPage], domains: set[str],
               run: _Run) -> list[tuple[FetchedPage, str, float, float | None]]:
-        """all chunks -> hybrid top-k -> rerank -> best per doc. each row: the page, the
-        passage, its retrieval similarity and the reranker's relevance (None without one)"""
+        """all chunks -> hybrid top-k, from the fetched pages and from the sites' corpus ->
+        rerank -> best per doc. each row: the page, the passage, its retrieval similarity and
+        the reranker's relevance (None without one)"""
         query_text = " ".join(
             [commitment.title, commitment.summary, commitment.code or ""]
         )
@@ -481,6 +482,7 @@ class EvidenceService:
         top = self._index.match(
             q, query_text, self._embed.model_name, _CHUNK, pages,
             self._candidates)
+        top += self._from_corpus(q, query_text, domains, {(p.url, t) for p, t, _ in top})
         # a passage with next to no text (a menu, a cookie banner, "Loading...") says nothing,
         # yet the reranker can score it near 1: it never reaches the ranking
         top = [c for c in top if _substance(c[1]) >= MIN_PASSAGE_CHARS]
@@ -522,6 +524,17 @@ class EvidenceService:
             kept_titles.append(title_tokens)
             out.append(row)
         return out
+
+    def _from_corpus(self, query: list[float], query_text: str, domains: set[str],
+                     seen: set[tuple[str, str]]) -> list[tuple[FetchedPage, str, float]]:
+        """passages from the corpus the sites were read into ahead of time, beyond the pages
+        fetched for this search. the rules for fetched pages hold: a front page is never
+        evidence, and a strategy under audit is never evidence of itself"""
+        strategies = {_address(u) for u in self._repo.strategy_urls()}
+        return [c for c in self._index.match_corpus(query, query_text, self._embed.model_name,
+                                                    domains, self._candidates)
+                if (c[0].url, c[1]) not in seen and not _front_page(c[0].url)
+                and _address(c[0].url) not in strategies]
 
 
 # a "title" that's just a filename
