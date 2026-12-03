@@ -359,3 +359,35 @@ def test_a_site_without_the_record_api_does_not_count_as_searched(policy, eviden
     warnings: list[str] = []
     svc.find_evidence(com, warnings=warnings)
     assert policy.commitment(com.id).searched_at is None
+
+
+class _Judge:
+    def __init__(self, same, fail=False):
+        self.same, self.fail = same, fail
+
+    def judge(self, title, quote, sources):
+        from paper_trail.ml.judge import Judgement, JudgeUnavailable
+        if self.fail:
+            raise JudgeUnavailable("503")
+        return [Judgement({"same_subject": self.same, "reports_done": 0.9,
+                           "decides_or_funds": 0.1, "only_plan": 0.1}) for _ in sources]
+
+
+def test_the_judge_decides_the_relationship_and_says_why(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9))
+    (link,) = svc.find_evidence(com)
+    assert link.suggested_relationship == "direct_implementation"
+    assert any(r.startswith("Jev: same project 0.90") for r in link.reasons)
+
+
+def test_a_passage_the_judge_finds_unrelated_is_not_a_match(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.05))
+    assert svc.find_evidence(com) == []
+
+
+def test_without_the_judge_the_rules_decide_and_the_search_says_so(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9, fail=True))
+    warnings: list[str] = []
+    (link,) = svc.find_evidence(com, warnings=warnings)
+    assert not any(r.startswith("Jev:") for r in link.reasons)
+    assert any("judge couldn't be asked" in w for w in warnings)
