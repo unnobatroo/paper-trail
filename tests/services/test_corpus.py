@@ -93,3 +93,14 @@ def test_newest_first_taking_turns_across_kinds_and_nothing_before_the_strategy(
     # the one project page gets a turn before the fifth-newest decision does, and the 2019 page none
     assert [i.url for i in batch] == ["https://x.hu/dontes/5/", "https://x.hu/projekt/1/",
                                       "https://x.hu/dontes/4/"]
+
+
+def test_a_build_reads_only_the_kinds_asked_for(evidence):
+    page = FetchedPage("https://x.hu/dontes/1/", "1/2025 határozat", TEXT)
+    entries = [Entry("https://x.hu/dontes/1/", "dontesek", date(2025, 1, 1)),
+               Entry("https://x.hu/munkatars/kiss-anna/", "munkatarsak", date(2025, 1, 1))]
+    corpus, repo = _service(evidence, {"https://x.hu/dontes/1/": page}, entries)
+    corpus.list_source("x.hu")
+    assert corpus.build("x.hu", 10, kinds=["dontesek", "post"])["indexed"] == 1
+    # the staff page stays listed, unread
+    assert repo.summary("x.hu") == {"x.hu": {"indexed": 1, "listed": 1}}

@@ -36,10 +36,13 @@ class CorpusRepository(Repo):
                   "listed_on": i.listed_on, "found_on": i.found_on} for i in items]).rowcount
 
     def next_batch(self, host: str, limit: int, since: date | None = None,
-                   max_attempts: int = 3) -> list[CorpusItem]:
+                   kinds: list[str] | None = None, max_attempts: int = 3) -> list[CorpusItem]:
         """what to read next: newest first, taking turns across kinds, so one big collection
         (11,496 council decisions) can't use up a budget the small ones (a hundred project
-        pages) need; nothing older than `since`; failures retried up to max_attempts"""
+        pages) need; only the kinds given (all when None); nothing older than `since`;
+        failures retried up to max_attempts"""
+        only = " AND kind IN :kinds" if kinds is not None else ""
+        params = {"kinds": list(kinds) or [""]} if kinds is not None else {}
         rows = self._all(
             "SELECT id, url, host, kind, title, listed_on, found_on, attempts FROM ("
             " SELECT *, row_number() OVER (PARTITION BY kind"
@@ -47,8 +50,9 @@ class CorpusRepository(Repo):
             " WHERE host = :host AND (status = 'listed' OR (status = 'failed'"
             "   AND attempts < :max_attempts))"
             "   AND (CAST(:since AS date) IS NULL OR listed_on IS NULL OR listed_on >= :since)"
+            f"  {only}"
             ") q ORDER BY turn, kind LIMIT :limit",
-            host=host, limit=limit, since=since, max_attempts=max_attempts)
+            host=host, limit=limit, since=since, max_attempts=max_attempts, **params)
         return [CorpusItem(**r) for r in rows]
 
     def indexed(self, item_id: int, page_url: str, title: str) -> None:

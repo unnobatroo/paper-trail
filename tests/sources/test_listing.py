@@ -45,9 +45,9 @@ def test_a_site_is_listed_through_its_index_each_url_once_with_its_kind_and_date
                          "https://x.hu/wp-sitemap-posts-post-1.xml": NEWS})
     entries = list(list_site("x.hu", read))
     assert [(e.url, e.kind, e.listed_on) for e in entries] == [
-        ("https://x.hu/dontes/699-2025/", "dontesek", date(2025, 6, 27)),
-        ("https://x.hu/dontes/78-2024/", "dontesek", None),
-        # no lastmod: the /yyyy/mm/ in the address says when
+        # the year in the address wins over the lastmod
+        ("https://x.hu/dontes/699-2025/", "dontesek", date(2025, 1, 1)),
+        ("https://x.hu/dontes/78-2024/", "dontesek", date(2024, 1, 1)),
         ("https://x.hu/hirek/2026/02/udvarzolditesek/", "post", date(2026, 2, 1)),
     ]
     assert not any("evil.test" in u for u in asked)  # another site's sitemap is never read
@@ -84,3 +84,18 @@ def test_a_page_lists_the_documents_it_links_each_once():
     <a href="/download.php?f=1">not a document by its name</a>"""
     assert linked_documents(html, "https://x.hu/oldal/") == (
         "https://x.hu/downloads/beszamolo.pdf?ver=1", "https://x.hu/terv.docx")
+
+
+def test_an_address_dates_a_page_before_its_lastmod_does():
+    from paper_trail.sources.sitemaps import _date
+    moved = "2023-05-01T00:00:00+00:00"  # the cms move stamped every page
+    assert _date(moved, "https://x.hu/dontes/1-1990-rendelet/") == date(1990, 1, 1)
+    assert _date(moved, "https://x.hu/hirek/2026/02/fasor/") == date(2026, 2, 1)
+    assert _date(moved, "https://x.hu/projekt/zold-ut/") == date(2023, 5, 1)
+
+
+def test_tag_category_and_author_sitemaps_are_not_content():
+    urls = b'<urlset><url><loc>https://x.hu/tag/fa/</loc></url></urlset>'
+    assert parse(urls, "https://x.hu/wp-sitemap-taxonomies-post_tag-1.xml") == ([], [])
+    assert parse(urls, "https://x.hu/category-sitemap.xml") == ([], [])
+    assert parse(urls, "https://x.hu/wp-sitemap-posts-post-1.xml")[1]

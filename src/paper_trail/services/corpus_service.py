@@ -24,6 +24,9 @@ _AGENT = "paper-trail"
 # query parameters that change how a file is served, not which file it is
 _PRESENTATION = {"download", "ver", "v", "utm_source", "utm_medium", "utm_campaign"}
 _INSERT_BATCH = 1000
+# what any site publishes as content, whatever its language: posts, pages, the documents pages
+# link and feeds carry, and sitemaps that don't say ("sitemap.xml" lists everything as "")
+CONTENT_KINDS = ("", "post", "posts", "page", "pages", "document", "feed")
 
 
 def canonical(url: str) -> str:
@@ -57,12 +60,14 @@ class CorpusService:
         return added + self._corpus.add(batch)
 
     def build(self, host: str, limit: int, since: date | None = None,
+              kinds: list[str] | None = None,
               say: Callable[[str], None] = lambda _m: None) -> dict[str, int]:
-        """read and index the next `limit` listed items of a site"""
+        """read and index the next `limit` listed items of a site, of the kinds given (a site's
+        staff pages, vehicles and office hours are listed but aren't evidence of anything)"""
         rules = self._robots(host)
         pause = max(self._pause, float(rules.crawl_delay(_AGENT) or 0))
         counts = {"indexed": 0, "failed": 0, "skipped": 0, "chunks": 0, "documents listed": 0}
-        batch = self._corpus.next_batch(host, limit, since)
+        batch = self._corpus.next_batch(host, limit, since, kinds)
         for n, item in enumerate(batch, 1):
             say(f"Reading {n}/{len(batch)} of {host} — {item.url[:80]}")
             if not rules.can_fetch(_AGENT, item.url):

@@ -25,6 +25,11 @@ _SITEMAP_LINE = re.compile(r"(?im)^\s*sitemap:\s*(\S+)")
 _KIND = re.compile(r"^(?:wp-sitemap-(?:posts|taxonomies|users)-)?(.+?)(?:-sitemap)?-?\d*\.xml$",
                    re.I)
 _DATE_IN_PATH = re.compile(r"/((?:19|20)\d\d)/(0[1-9]|1[0-2])/")
+# a year inside the last part of the address: /dontes/699-2025-budapest-…/ was decided in 2025
+_YEAR_IN_SLUG = re.compile(r"(?:^|[-_/])((?:19|20)\d\d)(?=[-_/.]|$)")
+# sitemaps of archives (tags, categories, authors), not of content
+_NOT_CONTENT = re.compile(r"^wp-sitemap-(?:taxonomies|users)-|^(?:category|post_tag|author|tag)"
+                          r"-sitemap", re.I)
 
 
 @dataclass(frozen=True)
@@ -50,14 +55,22 @@ def _read(url: str, domains: Collection[str]) -> bytes | None:
 
 
 def _date(text: str | None, url: str) -> date | None:
-    """when an entry is from: its lastmod, else a /yyyy/mm/ in its address"""
+    """when an entry is from: the date its address carries (/2025/06/, or a year in its name:
+    699-2025-…), else its lastmod. the address first: a site moved to a new cms stamps every
+    page with the move's date, so a 1990 decision can carry a 2023 lastmod"""
+    path = urlsplit(url).path
+    found = _DATE_IN_PATH.search(path)
+    if found:
+        return date(int(found.group(1)), int(found.group(2)), 1)
+    year = _YEAR_IN_SLUG.search(path.rstrip("/").rsplit("/", 1)[-1])
+    if year:
+        return date(int(year.group(1)), 1, 1)
     if text:
         try:
             return date.fromisoformat(text.strip()[:10])
         except ValueError:
             pass
-    found = _DATE_IN_PATH.search(url)
-    return date(int(found.group(1)), int(found.group(2)), 1) if found else None
+    return None
 
 
 def _kind(sitemap_url: str) -> str:
@@ -76,6 +89,8 @@ def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
     except ET.ParseError:
         return [], []
     is_index = root.tag.rsplit("}", 1)[-1] == "sitemapindex"
+    if not is_index and _NOT_CONTENT.search(urlsplit(base).path.rsplit("/", 1)[-1]):
+        return [], []
     kind = _kind(base)
     maps, entries = [], []
     for node in root:
