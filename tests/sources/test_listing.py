@@ -113,3 +113,30 @@ def test_a_site_map_is_mostly_links_and_an_article_is_not():
     assert link_share(site_map + "</ul><p>Honlaptérkép</p>") > 0.9
     assert link_share(article) < 0.05
     assert link_share("") == 0
+
+
+def test_a_declaration_is_refused_in_any_encoding():
+    bomb = '<?xml version="1.0" encoding="utf-16"?><!DOCTYPE x [<!ENTITY a "b">]><urlset/>'
+    assert parse(bomb.encode("utf-16"), "https://x.hu/sitemap.xml") == ([], [])
+    plain = '<?xml version="1.0" encoding="utf-16"?><urlset><url><loc>https://x.hu/a/</loc></url></urlset>'
+    assert [e.url for e in parse(plain.encode("utf-16"), "https://x.hu/sitemap.xml")[1]] == [
+        "https://x.hu/a/"]
+
+
+def test_an_atom_entry_lists_its_page_not_its_self_link_and_documents_keep_their_own_date():
+    atom = b"""<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+    <link rel="alternate" href="https://x.hu/hir/2025/06/fasor/"/>
+    <link rel="self" href="https://x.hu/wp-json/hir/1"/>
+    <link rel="enclosure" href="/downloads/2020/04/terv.pdf"/>
+    <updated>2025-06-27T10:00:00Z</updated></entry></feed>"""
+    _, entries = parse(atom, "https://x.hu/feed/atom/")
+    assert [(e.url, e.kind, e.listed_on) for e in entries] == [
+        ("https://x.hu/hir/2025/06/fasor/", "feed", date(2025, 6, 1)),
+        # the 2020 report a 2025 post carries is from 2020
+        ("https://x.hu/downloads/2020/04/terv.pdf", "document", date(2020, 4, 1))]
+
+
+def test_a_link_into_a_document_still_lists_the_document():
+    html = ('<a href="/downloads/beszamolo.pdf#page=2">p. 2</a>'
+            ' <a href="/downloads/beszamolo.pdf">all</a>')
+    assert linked_documents(html, "https://x.hu/") == ("https://x.hu/downloads/beszamolo.pdf",)
