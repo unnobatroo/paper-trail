@@ -391,3 +391,26 @@ def test_without_the_judge_the_rules_decide_and_the_search_says_so(policy, evide
     (link,) = svc.find_evidence(com, warnings=warnings)
     assert not any(r.startswith("Jev:") for r in link.reasons)
     assert any("judge couldn't be asked" in w for w in warnings)
+
+
+def test_the_sites_corpus_answers_when_the_web_finds_nothing(policy, evidence, tmp_path):
+    from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
+
+    class _Empty:
+        def search(self, query, max_results=5):
+            return []
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Empty()
+    read = FetchedPage("https://projekt.rev8.hu/fasor/", "Fasor a Népszínház utcában",
+                       "Utcafásítás: 40 fát ültettünk a Népszínház utcában. " * 10)
+    PostgresPageStore(evidence.dsn).put(read)
+    svc.index_page(read, lambda _m: None)
+    corpus = CorpusRepository(evidence.dsn)
+    corpus.add([CorpusItem(url=read.url, host="projekt.rev8.hu")])
+    (item,) = corpus.next_batch("projekt.rev8.hu", 1)
+    corpus.indexed(item.id, read.url, read.title)
+
+    links = svc.find_evidence(com)
+    assert read.url in {evidence.evidence(link.evidence_id).url for link in links}
+    assert policy.commitment(com.id).searched_at is not None
