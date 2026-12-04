@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import { CheckIcon, SearchIcon, XIcon } from "lucide-react"
 import { useSearchParams } from "react-router"
 import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useActiveJobs, usePrefetchSourcePages, useReviewActions, useWorkspace } from "@/api/hooks"
-import { AppHeader } from "@/components/app-header"
+import { AppHeader, type View } from "@/components/app-header"
 import { DetailPane } from "@/components/detail-pane"
 import { GlossaryDialog, IngestDialog, SettingsDialog, ShortcutsDialog } from "@/components/dialogs"
+import { Intro } from "@/components/intro"
+import { Overview } from "@/components/overview"
+import { Tour } from "@/components/tour"
 import { KindFilter } from "@/components/kind-filter"
 import { Ledger } from "@/components/ledger"
 import { MatchCompare } from "@/components/match-compare"
@@ -20,12 +24,21 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import { useCanReview } from "@/lib/can-review"
 import { type Stage } from "@/lib/labels"
 import { firstPage, rowCleanTitle, shown } from "@/lib/rows"
+import { introSeen } from "@/lib/intro"
 import { isShortcut } from "@/lib/shortcuts"
 
-/** The review workspace: stages along the top, the commitments in the middle, the detail beside them. */
+/**
+ * The page: Overview (what the public record says about the strategy) or Review (where that record
+ * is built: stages along the top, the commitments in the middle, the detail beside them).
+ */
 export function WorkspacePage() {
   const [params, setParams] = useSearchParams()
-  const stage = params.get("stage") ?? "all"
+  // an address into the review (a stage, a row, a match) opens the review; everything else the overview
+  const view: View =
+    params.get("view") === "review" || (params.get("view") !== "overview" && ["stage", "row", "match", "q"].some((k) => params.has(k)))
+      ? "review"
+      : "overview"
+  const stage = params.get("stage") ?? "confirm"
   const kind = params.get("type") ?? "all"
   const q = params.get("q") ?? ""
   const cursor = params.get("row") ? Number(params.get("row")) : null
@@ -92,7 +105,8 @@ export function WorkspacePage() {
   )
 
   const [selected, setSelected] = useState<Set<number>>(new Set())
-  const [dialog, setDialog] = useState<"settings" | "ingest" | "glossary" | "shortcuts" | null>(null)
+  const [dialog, setDialog] = useState<"settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null>(() => (introSeen() ? null : "intro"))
+  const [touring, setTouring] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const isMobile = useIsMobile()
   // a phone pays for its data: it only fetches what is opened
@@ -100,6 +114,29 @@ export function WorkspacePage() {
   const canReview = useCanReview()
 
   const open = useCallback((id: number | null) => setParam("row", id === null ? null : String(id)), [setParam])
+
+  /**
+   * Switch views as a cross-fade where the browser can (view transitions), then put focus on the
+   * new view's heading, so neither keyboard nor screen reader is left on something that's gone.
+   */
+  const goTo = useCallback(
+    (next: View, extra?: (p: URLSearchParams) => void) => {
+      const update = () =>
+        flushSync(() =>
+          setParams((p) => {
+            p.set("view", next)
+            extra?.(p)
+            return p
+          }),
+        )
+      const focus = () => document.getElementById(next === "overview" ? "overview-title" : "main")?.focus({ preventScroll: true })
+      if (!document.startViewTransition) {
+        update()
+        focus()
+      } else document.startViewTransition(update).finished.then(focus, focus)
+    },
+    [setParams],
+  )
   /** After a decision on a row, the next one (or the one before, at the end) takes its place. */
   const moveOnFrom = useCallback(
     (id: number) => {
@@ -159,16 +196,20 @@ export function WorkspacePage() {
 
   // A wide screen always has something in the detail pane: the first row, until one is picked.
   useEffect(() => {
-    if (isMobile || !ws.data) return
+    if (isMobile || !ws.data || view !== "review") return
     if (reviewing) {
       if (!currentItem && items.length) openMatch(items[0].match.link.id!)
     } else if (!current && rows.length) open(rows[0].id)
-  }, [isMobile, ws.data, reviewing, currentItem, items, openMatch, current, rows, open])
+  }, [isMobile, ws.data, view, reviewing, currentItem, items, openMatch, current, rows, open])
 
   // Keyboard shortcuts, off while typing or while a dialog is open.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (!isShortcut(e)) return
+      if (view !== "review") {
+        if (e.key === "?") setDialog("shortcuts")
+        return
+      }
       // in To review j and k walk the matches; the open match takes c, r and 1 to 5 itself
       const ids = reviewing ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id)
       const at = reviewing ? matchCursor : cursor
@@ -318,22 +359,45 @@ export function WorkspacePage() {
         Skip to commitments
       </a>
       <AppHeader
+        view={view}
+        onView={(v) => goTo(v)}
         stage={stage}
         counts={counts}
-        onStage={(s) => setParam("stage", s, "all")}
+        onStage={(s) => setParam("stage", s, "confirm")}
         q={text}
         onQ={setText}
         searchRef={searchRef}
         progress={progress}
         ingesting={ingestJobs.length > 0}
         onIngest={() => setDialog("ingest")}
+        onIntro={() => setDialog("intro")}
+        onTour={() => setTouring(true)}
         onGlossary={() => setDialog("glossary")}
         onShortcuts={() => setDialog("shortcuts")}
         onSettings={() => setDialog("settings")}
       />
-      {isMobile ? (
+      {view === "overview" ? (
+        <main id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none">
+          <Overview
+            onOpen={(row) =>
+              goTo("review", (p) => {
+                p.set("stage", row.stage)
+                p.set("row", String(row.id))
+                p.delete("match")
+              })
+            }
+            onReview={() =>
+              goTo("review", (p) => {
+                // the first stage with something waiting, in the order a commitment travels
+                const waiting = (["confirm", "search", "review"] as const).find((s) => (counts[s] ?? 0) > 0)
+                p.set("stage", waiting ?? "done")
+              })
+            }
+          />
+        </main>
+      ) : isMobile ? (
         <>
-          <div id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</div>
+          <div id="main" tabIndex={-1} data-tour="list" className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</div>
           <Sheet open={!!detail} onOpenChange={(o) => !o && (reviewing ? openMatch(null) : open(null))}>
             <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
               <SheetHeader>
@@ -348,7 +412,7 @@ export function WorkspacePage() {
         <>
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
             <ResizablePanel defaultSize="55%" minSize="30%">
-              <div id="main" tabIndex={-1} className="layer-panel h-full scroll-pt-9 overflow-y-auto outline-none">{table}</div>
+              <div id="main" tabIndex={-1} data-tour="list" className="layer-panel h-full scroll-pt-9 overflow-y-auto outline-none">{table}</div>
             </ResizablePanel>
             <ResizableHandle className="mx-1 w-2 rounded-full bg-transparent transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10" />
             <ResizablePanel defaultSize="45%" minSize="28%">
@@ -364,6 +428,8 @@ export function WorkspacePage() {
       <IngestDialog open={dialog === "ingest"} onOpenChange={(o) => setDialog(o ? "ingest" : null)} />
       <ShortcutsDialog open={dialog === "shortcuts"} onOpenChange={(o) => setDialog(o ? "shortcuts" : null)} />
       <GlossaryDialog open={dialog === "glossary"} onOpenChange={(o) => setDialog(o ? "glossary" : null)} />
+      <Intro open={dialog === "intro"} onOpenChange={(o) => setDialog(o ? "intro" : null)} onTour={() => setTouring(true)} />
+      {touring && <Tour view={view} onView={goTo} onClose={() => setTouring(false)} />}
     </div>
   )
 }
