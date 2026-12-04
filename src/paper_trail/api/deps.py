@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 import hmac
+from datetime import date
 from functools import lru_cache
 
 from fastapi import Depends, HTTPException, Request
 
 from ..bootstrap import AppState, build_state
 from ..jobs.local import JobRunner
+from ..services.corpus_service import CONTENT_KINDS
 
 
 @lru_cache
@@ -33,7 +35,10 @@ def _handlers():
         if pdf is None:
             raise LookupError(f"{payload['name']} is not in the document store")
         doc_id, n = state.ingestion.ingest(
-            pdf, payload["title"], payload["publisher"], payload.get("url", ""),
+            pdf,
+            payload["title"],
+            payload["publisher"],
+            payload.get("url", ""),
             on_progress=progress,
         )
         result: dict = {"document_id": doc_id, "candidates": n}
@@ -54,7 +59,28 @@ def _handlers():
         links = state.evidence_svc.find_evidence(com, progress, warnings=warnings)
         return {"links": len(links), "warnings": warnings}
 
-    return {"ingest": ingest, "find_evidence": find_evidence}
+    def list_corpus(payload: dict, progress) -> dict:
+        """every url an official site's sitemaps list, into the corpus queue"""
+        return {"listed": get_state().corpus.list_source(payload["host"], progress)}
+
+    def build_corpus(payload: dict, progress) -> dict:
+        """read and index the next batch of a site's listed documents; batches stay small so
+        evidence searches never wait long behind them"""
+        state = get_state()
+        year = state.evidence_svc.baseline_year
+        since = date(year, 1, 1) if year else None
+        # the profile names the record collections worth reading (council decisions,
+        # contracts, …); any site's posts, pages and documents are read too
+        kinds = [*CONTENT_KINDS, *state.profile.record_types]
+        return state.corpus.build(payload["host"], int(payload.get("limit", 50)), since, kinds,
+                                  progress)
+
+    return {
+        "ingest": ingest,
+        "find_evidence": find_evidence,
+        "list_corpus": list_corpus,
+        "build_corpus": build_corpus,
+    }
 
 
 @lru_cache

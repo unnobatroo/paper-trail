@@ -192,7 +192,7 @@ DECISION = f"""<html><head><title>{TITLE}</title></head><body><main><h1>{TITLE}<
 
 
 def test_a_cover_page_comes_back_with_the_document_it_shows(monkeypatch):
-    def download(url, domains):
+    def download(url, domains, may=None):
         if url.endswith("699.pdf"):
             return url, "application/pdf", None, b"%PDF"
         return url, "text/html", "utf-8", DECISION.encode()
@@ -213,7 +213,7 @@ def test_a_cover_with_no_text_of_its_own_still_gives_the_document_and_its_query(
              b'<iframe src="/downloads/699.pdf?token=abc&amp;v=2"></iframe></body></html>')
     asked = []
 
-    def download(url, domains):
+    def download(url, domains, may=None):
         asked.append(url)
         if ".pdf" in url:
             return url, "application/pdf", None, b"%PDF"
@@ -232,6 +232,6 @@ def test_a_cover_with_no_text_of_its_own_still_gives_the_document_and_its_query(
 def test_a_page_that_only_links_documents_stays_as_it_is(monkeypatch):
     html = DECISION.replace(VIEWER + "</iframe>", "").encode()
     monkeypatch.setattr(fetching, "_download",
-                        lambda url, domains: (url, "text/html", "utf-8", html))
+                        lambda url, domains, may=None: (url, "text/html", "utf-8", html))
     page = fetching.fetch("https://x.hu/dontes/699/", ["x.hu"])
     assert page is not None and "Szigony" not in page.text

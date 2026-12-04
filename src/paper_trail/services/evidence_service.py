@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -127,7 +127,8 @@ class EvidenceService:
         self._repo = repo
         self._search = search
         self._embed = embedder
-        self._fetch = fetcher or (lambda url, domains: fetching.fetch(url, domains, parser=parser))
+        self._fetch = fetcher or (lambda url, domains, may=None: fetching.fetch(
+            url, domains, parser=parser, may=may))
         self._reranker = reranker
         self._candidates = candidates
         self._max_doc_chars = max_doc_chars
@@ -436,20 +437,37 @@ class EvidenceService:
             found.setdefault((m.currency, m.amount_native, m.kind), m)
         return list(found.values())
 
+    @property
+    def baseline_year(self) -> int | None:
+        """the strategy's year: evidence from before it can only be context"""
+        return self._baseline_year
+
+    def read(self, url: str, domains: Collection[str],
+             may: Callable[[str], bool] | None = None) -> FetchedPage | None:
+        """one page, fetched now with this service's parser (not the page cache), so an html
+        page comes with the documents it links. `may(url)` is asked before any further request
+        the page leads to"""
+        return self._fetch(url, domains, may=may)
+
     def _index_page(self, page: FetchedPage, run: _Run) -> None:
-        """chunk + embed once per (page, model), re-runs never re-embed. truncation warns"""
+        self.index_page(page, run.warnings.append)
+
+    def index_page(self, page: FetchedPage, warn: Callable[[str], None]) -> int:
+        """store a page and chunk + embed it once per (page, model): re-runs never re-embed.
+        truncation warns. how many chunks it has; also how the corpus indexes what it reads"""
         if len(page.text) > self._max_doc_chars:
-            run.warnings.append(f"{page.title or page.url} is larger than the safety limit "
-                       f"({self._max_doc_chars:,} chars), only the first part was searched.")
+            warn(f"{page.title or page.url} is larger than the safety limit "
+                 f"({self._max_doc_chars:,} chars), only the first part was searched.")
         model = self._embed.model_name
         if self._index.has(page, model, _CHUNK):
-            return
+            return 0
         chunks = structure_chunks(page.text[:self._max_doc_chars], _CHUNK,
-                                  _CHUNK - _CHUNK_STRIDE, run.warnings.append)
+                                  _CHUNK - _CHUNK_STRIDE, warn)
         if chunks:
             self._pages.put(page)  # vectors hang off the stored page
             vectors = self._embed.embed(chunks)
             self._index.put(page, model, _CHUNK, list(zip(chunks, vectors, strict=True)))
+        return len(chunks)
 
     def _rank(self, commitment: Commitment, pages: list[FetchedPage],
               run: _Run) -> list[tuple[FetchedPage, str, float, float | None]]:

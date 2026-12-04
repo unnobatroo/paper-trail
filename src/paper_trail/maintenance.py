@@ -23,9 +23,11 @@ from .services.workspace_service import display_title
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 source_app = typer.Typer(help="the official_sources registry: domains + asset-owner routing")
+corpus_app = typer.Typer(help="an official site's documents, read once for the evidence search")
 profile_app = typer.Typer(help="language profiles, the rules' word lists")
 notes_app = typer.Typer(help="plain-english notes and ai suggestions on queue items")
 app.add_typer(source_app, name="source")
+app.add_typer(corpus_app, name="corpus")
 app.add_typer(profile_app, name="profile")
 app.add_typer(notes_app, name="notes")
 
@@ -241,6 +243,32 @@ def rerun(ingest: Annotated[list[str], typer.Option(help="document to extract ag
     queued += [jobs.submit("find_evidence", {"commitment_id": i}) for i in ids]
     # submit reuses a waiting job with the same payload, reruns don't pile up
     print(f"{len(queued)} jobs queued or already waiting, the worker picks them up")
+
+
+@corpus_app.command("list")
+def corpus_list(host: str) -> None:
+    """queue listing every url a site's sitemaps name (cheap: a few hundred requests)"""
+    job = PostgresJobRunner(_owner_dsn()).submit("list_corpus", {"host": host.lower()})
+    print(f"queued {job.id}, the worker lists {host}")
+
+
+@corpus_app.command("build")
+def corpus_build(host: str, batches: Annotated[int, typer.Option(help="batches to queue")] = 1,
+                 size: Annotated[int, typer.Option(help="documents per batch")] = 50) -> None:
+    """queue reading the next listed documents of a site, in small batches so evidence searches
+    get their turn between them"""
+    jobs = PostgresJobRunner(_owner_dsn())
+    for n in range(batches):
+        jobs.submit("build_corpus", {"host": host.lower(), "limit": size, "batch": n})
+    print(f"queued {batches} batch(es) of {size} for {host}")
+
+
+@corpus_app.command("status")
+def corpus_status(host: str = "") -> None:
+    """how many of each site's documents are listed, indexed, failed or skipped"""
+    from .repositories.corpus import CorpusRepository
+    for site, counts in CorpusRepository(_owner_dsn()).summary(host.lower() or None).items():
+        print(site, " ".join(f"{k}={v:,}" for k, v in counts.items()))
 
 
 @source_app.command("add")
