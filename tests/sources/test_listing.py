@@ -18,6 +18,7 @@ NEWS = b"""<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://x.hu/hirek/2026/02/udvarzolditesek/</loc></url>
 <url><loc>https://x.hu/dontes/699-2025/</loc></url>
 <url><loc>https://evil.test/a</loc></url>
+<url><loc>https://files.x.hu/terv/</loc></url>
 </urlset>"""
 
 
@@ -51,6 +52,7 @@ def test_a_site_is_listed_through_its_index_each_url_once_with_its_kind_and_date
         ("https://x.hu/hirek/2026/02/udvarzolditesek/", "post", date(2026, 2, 1)),
     ]
     assert not any("evil.test" in u for u in asked)  # another site's sitemap is never read
+    # nor is a subdomain's page listed: it's a site of its own, with its own robots.txt
 
 
 def test_a_feed_lists_its_items_and_the_documents_they_carry():

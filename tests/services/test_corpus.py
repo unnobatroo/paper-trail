@@ -53,14 +53,14 @@ def test_listing_is_once_per_url_whatever_its_presentation(evidence):
 def test_a_build_reads_indexes_and_lists_what_each_page_links(evidence):
     page = FetchedPage("https://x.hu/dontes/1/", "1/2025 határozat", TEXT,
                        documents=("https://x.hu/downloads/1.pdf?download=force",
-                                  "https://evil.test/x.pdf"))
+                                  "https://evil.test/x.pdf", "https://files.x.hu/2.pdf"))
     corpus, repo = _service(evidence, {"https://x.hu/dontes/1/": page},
                             [Entry("https://x.hu/dontes/1/", "dontesek", date(2025, 1, 1))])
     corpus.list_source("x.hu")
     counts = corpus.build("x.hu", 10)
     assert counts["indexed"] == 1 and counts["chunks"] >= 1 and counts["documents listed"] == 1
-    # the decision's own pdf now waits to be read, found on the decision's page; the other
-    # site's document never does
+    # the decision's own pdf now waits to be read, found on the decision's page; another site's
+    # document never does, nor a subdomain's (a site of its own, with its own robots.txt)
     queued = repo.next_batch("x.hu", 10)
     assert [(i.url, i.kind, i.found_on) for i in queued] == [
         ("https://x.hu/downloads/1.pdf", "document", "https://x.hu/dontes/1/")]
@@ -133,7 +133,8 @@ def test_a_cover_s_document_is_asked_for_politely(evidence):
     asked, slept = [], []
 
     def cover(may):
-        for shown in ("https://x.hu/private/titok.pdf", "https://x.hu/downloads/1.pdf"):
+        for shown in ("https://x.hu/private/titok.pdf", "https://files.x.hu/1.pdf",
+                      "https://x.hu/downloads/1.pdf"):
             asked.append((shown, may(shown)))
         return FetchedPage("https://x.hu/dontes/1/", "1/2025", TEXT)
 
@@ -143,8 +144,9 @@ def test_a_cover_s_document_is_asked_for_politely(evidence):
                          sleep=slept.append)
     corpus.list_source("x.hu")
     corpus.build("x.hu", 10)
-    # robots.txt holds for the document a page shows, and the crawl delay before asking for it
-    assert asked == [("https://x.hu/private/titok.pdf", False),
+    # robots.txt holds for the document a page shows, and the crawl delay before asking for it;
+    # a subdomain answers to its own robots.txt, so the build doesn't go there
+    assert asked == [("https://x.hu/private/titok.pdf", False), ("https://files.x.hu/1.pdf", False),
                      ("https://x.hu/downloads/1.pdf", True)]
     assert slept and min(slept) >= 3 and len(slept) == 2
 

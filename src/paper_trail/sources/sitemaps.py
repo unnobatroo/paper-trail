@@ -75,6 +75,10 @@ def _date(text: str | None, url: str) -> date | None:
     return None
 
 
+def _host(url: str) -> str:
+    return (urlsplit(url).hostname or "").lower()
+
+
 def _kind(sitemap_url: str) -> str:
     name = urlsplit(sitemap_url).path.rsplit("/", 1)[-1]
     found = _KIND.match(name)
@@ -195,7 +199,8 @@ def list_site(host: str, read: Callable[[str, Collection[str]], bytes | None] = 
         maps, entries = parse(content, url)
         queue.extend(maps)
         for entry in entries:
-            if entry.url not in listed and allowed(entry.url, {host}):
+            # this host's own pages only: a subdomain is a site of its own, with its own robots.txt
+            if entry.url not in listed and _host(entry.url) == host.lower():
                 listed.add(entry.url)
                 yield entry
 
