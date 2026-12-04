@@ -4,7 +4,15 @@ import pytest
 import requests
 
 from paper_trail.domain.enums import RelationshipType as Rel
-from paper_trail.ml.judge import QUESTIONS, JevJudge, Judgement, JudgeUnavailable, Source, decide
+from paper_trail.ml.judge import (
+    QUESTIONS,
+    JevJudge,
+    Judgement,
+    JudgeUnavailable,
+    Source,
+    decide,
+    worth_searching,
+)
 
 
 def _answers(same, done=0.1, decided=0.1, plan=0.1):
@@ -92,3 +100,23 @@ def test_a_failure_is_never_an_answer():
         _judge(_Session(_Response(200, {"answers": {}}))).judge("a", "b", [_src()])
     with pytest.raises(JudgeUnavailable):
         _judge(_Session(*[_Response(503)] * 4)).judge("a", "b", [_src()])
+
+
+@pytest.mark.parametrize("checkable, searched", [
+    (None, True),  # not asked: searched
+    (0.1, False),  # clearly a goal or a heading
+    (0.5, True),   # not sure: an extra search costs less than a gap nobody sees
+    (0.9, True),
+])
+def test_what_is_worth_searching(checkable, searched):
+    assert worth_searching(checkable) == searched
+
+
+def test_checkable_asks_one_question_about_the_commitment():
+    session = _Session(_Response(200, {"answers": {"checkable": {"type": "noul", "noul": 0.2}}}))
+    assert _judge(session).checkable("Klímabarát város", "A klímaváltozás okai…") == 0.2
+    (payload,) = session.sent
+    assert list(payload["questions"]) == ["checkable"]
+    assert payload["state"]["commitment"]["title"] == "Klímabarát város"
+    with pytest.raises(JudgeUnavailable):
+        _judge(_Session(_Response(200, {"answers": {}}))).checkable("a", "b")

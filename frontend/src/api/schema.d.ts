@@ -591,6 +591,8 @@ export interface components {
             asset_owner_jurisdiction: components["schemas"]["Jurisdiction"];
             /** Searched At */
             searched_at: string | null;
+            /** Checkable */
+            checkable: number | null;
         };
         /**
          * EvidenceFlag

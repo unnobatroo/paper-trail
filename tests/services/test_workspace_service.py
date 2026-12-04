@@ -157,3 +157,19 @@ def test_rows_keep_their_place_by_their_earliest_page():
                        at(3, "Fák", "Fák: 500 fát ültetünk.", 5)], [], [], [])
     # the heading on page 1 still places its row first, though its page 10 wording is shown first
     assert [r.title for r in rows] == ["Zöld város", "Fák"]
+
+
+def test_a_commitment_jev_reads_as_a_goal_is_not_waiting_to_be_searched():
+    from datetime import datetime
+    acc = ReviewStatus.ACCEPTED
+    goal = Commitment(id=13, candidate_id=3, kind=CandidateType.MEASURE, title="x", checkable=0.1)
+    (row,) = build_rows([cand(3, "c", status=acc)], [goal], [], [])
+    assert row.stage == "done" and not row.searchable
+    # beside a searched sibling, the row is done too: the goal won't ever be searched
+    searched = Commitment(id=14, candidate_id=4, kind=CandidateType.MEASURE, title="x",
+                          searched_at=datetime(2026, 11, 29))
+    (row,) = build_rows([cand(3, "c", status=acc), cand(4, "c", status=acc)], [goal, searched],
+                        [], [])
+    assert row.stage == "done" and row.searchable
+    unsure = Commitment(id=15, candidate_id=5, kind=CandidateType.MEASURE, title="y", checkable=0.5)
+    assert build_rows([cand(5, "y", status=acc)], [unsure], [], [])[0].stage == "search"

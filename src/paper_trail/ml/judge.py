@@ -55,6 +55,21 @@ QUESTIONS = {
         },
     },
 }
+# asked once per commitment before its first search: a goal, a theme, a measured indicator or a
+# section title leaves no record of being done, so searching for one only finds noise.
+# measured on 90 Józsefváros strategy items (AI-labelled, 30 held out): searching unless the
+# answer is a clear no keeps 48 of 50 checkable ones and skips 28 of 40 that aren't
+CHECKABLE = {
+    "type": "noul",
+    "instructions": "Does `commitment` name something the district would do, build, fund or "
+                    "organise?",
+    "criteria": {
+        "true": "A concrete action or result, such as drawing up a heat alert plan, a grant for "
+                "condominium renovation, new community gardens or removing a car park",
+        "false": "A goal, a vision, a theme, a measured indicator, a survey ranking or a section "
+                 "title, such as 'climate-friendly city' or 'air quality improves'",
+    },
+}
 # a yes above YES, a no below NO; between them the question isn't settled
 YES, NO = 0.7, 0.3
 _ANSWER = {"same_subject": "same project", "reports_done": "work done",
@@ -89,6 +104,12 @@ class Judgement:
         if not self.settled:
             out.append("Jev isn't sure it's the same project: look closer")
         return out
+
+
+def worth_searching(checkable: float | None) -> bool:
+    """search unless Jev clearly reads it as not checkable: an extra search costs little, a
+    commitment never searched is a gap nobody sees"""
+    return checkable is None or checkable >= NO
 
 
 def decide(answers: dict[str, float], money: bool = False) -> RelationshipType:
@@ -154,6 +175,16 @@ class JevJudge:
         try:
             return [Judgement({key: float(body["answers"][f"{key}.{name}"]["noul"])
                                for key in QUESTIONS}) for name in names]
+        except (ValueError, KeyError, TypeError) as exc:
+            raise JudgeUnavailable(f"unexpected answer: {exc}") from exc
+
+    def checkable(self, title: str, quote: str) -> float:
+        """the probability that the commitment names something the district would do"""
+        body = self._ask({"model": self.model,
+                          "state": {"commitment": {"title": title, "quote_from_strategy": quote}},
+                          "questions": {"checkable": CHECKABLE}})
+        try:
+            return float(body["answers"]["checkable"]["noul"])
         except (ValueError, KeyError, TypeError) as exc:
             raise JudgeUnavailable(f"unexpected answer: {exc}") from exc
 

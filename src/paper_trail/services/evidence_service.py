@@ -28,13 +28,13 @@ from ..domain.models import (
 from ..ml import entities, matching
 from ..ml.accountability import PassageAuditor
 from ..ml.embeddings import EmbeddingProvider
-from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source
+from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source, worth_searching
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
 from ..ml.queries import frame_words, keyword_queries
 from ..ml.rerank import Reranker
-from ..repositories.index import PostgresPageStore, PostgresVectorIndex
+from ..repositories.index import PostgresPageStore, PostgresVectorIndex, reciprocal_rank_fusion
 from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.chunking import structure_chunks
@@ -154,6 +154,10 @@ class EvidenceService:
         """run the search for one commitment. progress(msg) fires per stage so a cold run
         doesn't look frozen, warnings collect what the reviewer should know"""
         run = _Run(progress or (lambda _msg: None), [] if warnings is None else warnings)
+        if not worth_searching(self._checkable(commitment, run)):
+            run.warnings.append("Jev reads this as a goal, a theme or a heading, not something "
+                                "the district would do, so it wasn't searched.")
+            return []
         links = self._discover(commitment, run)
         if run.answered:
             # searched, even when nothing relevant turned up: that is an answer too
@@ -162,6 +166,26 @@ class EvidenceService:
             run.warnings.append("No search engine or source could be reached, so this "
                                 "commitment stays in To search to be tried again.")
         return links
+
+    def _quote(self, commitment: Commitment) -> str:
+        """what the judge reads as the commitment: the strategy's own words, as measured. the
+        summary is the extractor's paraphrase, at times in english, and it makes a heading
+        ("A1.2. Közös zöld-értékünk") sound like an action"""
+        return self._repo.strategy_quote(commitment.id) or commitment.summary
+
+    def _checkable(self, commitment: Commitment, run: _Run) -> float | None:
+        """asked once, kept with the commitment; unknown without a judge or when it can't be
+        asked, and an unknown commitment is searched"""
+        if commitment.checkable is not None or self._judge is None:
+            return commitment.checkable
+        try:
+            checkable = self._judge.checkable(commitment.title, self._quote(commitment))
+        except JudgeUnavailable as exc:
+            run.warnings.append(f"The judge couldn't be asked whether this can be checked "
+                                f"({exc}); it was searched anyway.")
+            return None
+        self._repo.set_checkable(commitment.id, checkable)
+        return checkable
 
     def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
         run.say("Finding official sources…")
@@ -226,7 +250,7 @@ class EvidenceService:
                           str(page.published_on or ""), snippet)
                    for page, snippet, _, _ in kept]
         try:
-            return list(self._judge.judge(commitment.title, commitment.summary, sources))
+            return list(self._judge.judge(commitment.title, self._quote(commitment), sources))
         except JudgeUnavailable as exc:
             run.warnings.append(f"The judge couldn't be asked ({exc}); the rules suggested "
                                 "the relationship.")
@@ -482,10 +506,15 @@ class EvidenceService:
         for i, page in enumerate(pages):
             run.say(f"Indexing page {i + 1}/{len(pages)} — {page.title[:60]}")
             self._index_page(page, run)
-        top = self._index.match(
+        fetched = self._index.match(
             q, query_text, self._embed.model_name, _CHUNK, pages,
             self._candidates)
-        top += self._from_corpus(q, query_text, domains, {(p.url, t) for p, t, _ in top})
+        corpus = self._from_corpus(q, query_text, domains, {(p.url, t) for p, t, _ in fetched})
+        # one list, no longer than either: fused by rank, so the reranker's load stays bounded
+        # and, without a reranker, the corpus's best still beats the fetched pages' weakest
+        both = fetched + corpus
+        fused = reciprocal_rank_fusion([range(len(fetched)), range(len(fetched), len(both))])
+        top = [both[i] for i in sorted(fused, key=lambda i: (-fused[i], i))[:self._candidates]]
         # a passage with next to no text (a menu, a cookie banner, "Loading...") says nothing,
         # yet the reranker can score it near 1: it never reaches the ranking
         top = [c for c in top if _substance(c[1]) >= MIN_PASSAGE_CHARS]
