@@ -17,7 +17,6 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from ..repositories.corpus import CorpusItem, CorpusRepository
 from ..sources import sitemaps
 from ..sources.sitemaps import Entry
-from ..sources.web_search import allowed
 from .evidence_service import EvidenceService
 
 # the user agent robots.txt rules are read for, the one fetch sends
@@ -39,6 +38,11 @@ def canonical(url: str) -> str:
     parts = urlsplit(url)
     query = urlencode([(k, v) for k, v in parse_qsl(parts.query) if k not in _PRESENTATION])
     return urlunsplit((parts.scheme, parts.netloc.lower(), parts.path, query, ""))
+
+
+def _on(url: str, host: str) -> bool:
+    """on this site itself: a subdomain is a site of its own, with its own robots.txt"""
+    return (urlsplit(url).hostname or "").lower() == host
 
 
 class CorpusService:
@@ -83,8 +87,9 @@ class CorpusService:
                 counts["skipped"] += 1
                 continue
             def may(url: str) -> bool:
-                """a further request (a cover's pdf): robots.txt allows it, after the delay"""
-                if not rules.can_fetch(_AGENT, url):
+                """a further request (a cover's pdf, a redirect): on this site itself, where these
+                robots.txt rules hold (a subdomain has its own), allowed, after the delay"""
+                if not _on(url, host) or not rules.can_fetch(_AGENT, url):
                     return False
                 self._sleep(pause)
                 return True
@@ -102,7 +107,7 @@ class CorpusService:
                 continue
             documents = [CorpusItem(url=canonical(d), host=host, kind="document",
                                     listed_on=item.listed_on, found_on=item.url)
-                         for d in page.documents if allowed(d, {host})]
+                         for d in page.documents if _on(d, host)]
             counts["documents listed"] += self._corpus.add(documents)
             if page.navigation:
                 # a site map or an index: its documents are listed, the page isn't evidence
