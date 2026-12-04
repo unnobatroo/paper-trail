@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { ThemeProvider } from "next-themes"
 import { MemoryRouter } from "react-router"
@@ -44,7 +44,7 @@ function stubApi(meta: object = META) {
   return calls
 }
 
-function renderPage(path = "/") {
+function renderPage(path = "/?view=review&stage=all") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
@@ -62,7 +62,10 @@ function renderPage(path = "/") {
 }
 
 describe("WorkspacePage", () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => {
+    localStorage.clear()
+    localStorage.setItem("paper-trail:intro-seen", "1")
+  })
 
   it("shows the stage counts and the commitments the API returns", async () => {
     stubApi()
@@ -152,5 +155,33 @@ describe("WorkspacePage", () => {
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()
     await userEvent.keyboard("c")
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
+  })
+})
+
+describe("WorkspacePage, the first time and the overview", () => {
+  beforeEach(() => localStorage.clear())
+
+  it("introduces itself once, on a first visit, and can show the reader around", async () => {
+    stubApi()
+    renderPage("/")
+    const intro = await screen.findByRole("dialog", { name: "Is the strategy being delivered?" })
+    await userEvent.click(within(intro).getByRole("button", { name: "Show me around" }))
+    // the step is a dialog named by its own heading, so it reads on its own. (hidden: jsdom never
+    // finishes the intro's closing animation, so the page behind it stays marked hidden here)
+    const heading = await screen.findByRole("heading", { name: "Two views of the same record", hidden: true })
+    expect(heading.closest("[role=dialog]")).toHaveAttribute("aria-labelledby", heading.id)
+    expect(localStorage.getItem("paper-trail:intro-seen")).toBe("1")
+  })
+
+  it("opens on the overview, which leads to the review", async () => {
+    localStorage.setItem("paper-trail:intro-seen", "1")
+    stubApi()
+    renderPage("/")
+    expect(await screen.findByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page")
+    expect(await screen.findByRole("heading", { name: "Is the strategy being delivered?" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "Commitments with a paper trail" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("link", { name: "Review" }))
+    expect(await screen.findByRole("tab", { name: "To confirm 1" })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page")
   })
 })

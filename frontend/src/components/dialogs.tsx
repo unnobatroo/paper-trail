@@ -14,7 +14,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { usePrefs } from "@/lib/prefs"
 
@@ -22,10 +22,10 @@ type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void }
 
 function Choice({ value, id, children }: { value: string; id: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-2">
+    <Field orientation="horizontal">
       <RadioGroupItem value={value} id={id} />
-      <Label htmlFor={id}>{children}</Label>
-    </div>
+      <FieldLabel htmlFor={id} className="font-normal">{children}</FieldLabel>
+    </Field>
   )
 }
 
@@ -44,51 +44,52 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
           <DialogDescription>These stay in this browser only.</DialogDescription>
         </DialogHeader>
 
-        <div className="flex flex-col gap-5">
+        <FieldGroup>
           {meta.data?.review_required && (
             <form
-              className="flex flex-col gap-2"
               onSubmit={(e) => {
                 e.preventDefault()
                 setReviewKey(key.trim())
                 toast.success(key.trim() ? "Review key saved" : "Review key cleared")
               }}
             >
-              <Label htmlFor="review-key">Review key</Label>
-              <p id="review-key-hint" className="type-secondary">
-                This deployment requires a key to confirm or reject items.
-              </p>
-              <div className="flex gap-2">
-                <Input
-                  id="review-key"
-                  type="password"
-                  autoComplete="off"
-                  aria-describedby="review-key-hint"
-                  value={key}
-                  onChange={(e) => setKey(e.target.value)}
-                />
-                <Button type="submit">Save</Button>
-              </div>
+              <Field>
+                <FieldLabel htmlFor="review-key">Review key</FieldLabel>
+                <FieldDescription id="review-key-hint">
+                  Confirming or rejecting anything needs this key. Reading needs nothing.
+                </FieldDescription>
+                <div className="flex gap-2">
+                  <Input
+                    id="review-key"
+                    type="password"
+                    autoComplete="off"
+                    aria-describedby="review-key-hint"
+                    value={key}
+                    onChange={(e) => setKey(e.target.value)}
+                  />
+                  <Button type="submit">Save</Button>
+                </div>
+              </Field>
             </form>
           )}
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 type-body font-medium">Reading language</legend>
+          <FieldSet>
+            <FieldLegend variant="label">Reading language</FieldLegend>
             <RadioGroup value={lang} onValueChange={(v) => setLang(v === "orig" ? "orig" : "en")}>
               <Choice value="en" id="lang-en">English reading aid, with the original underneath</Choice>
               <Choice value="orig" id="lang-orig">{meta.data?.language_name || "Original language"} only</Choice>
             </RadioGroup>
-          </fieldset>
+          </FieldSet>
 
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 type-body font-medium">Colour scheme</legend>
+          <FieldSet>
+            <FieldLegend variant="label">Colour scheme</FieldLegend>
             <RadioGroup value={theme} onValueChange={(v) => setTheme(String(v))}>
               <Choice value="system" id="theme-system">Follow my device</Choice>
               <Choice value="light" id="theme-light">Light</Choice>
               <Choice value="dark" id="theme-dark">Dark</Choice>
             </RadioGroup>
-          </fieldset>
-        </div>
+          </FieldSet>
+        </FieldGroup>
 
         <DialogFooter showCloseButton />
       </DialogContent>
@@ -130,26 +131,28 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
             )
           }}
         >
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="doc-name">Document</Label>
-            {names.length ? (
-              <SimpleSelect label="Document" value={name} onChange={setName} options={names.map((n) => ({ value: n, label: n }))} />
-            ) : (
-              <Input id="doc-name" placeholder="filename.pdf" value={name} onChange={(e) => setName(e.target.value)} required />
-            )}
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="doc-title">Title</Label>
-            <Input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} required />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="doc-publisher">Publisher</Label>
-            <Input id="doc-publisher" value={publisher} onChange={(e) => setPublisher(e.target.value)} />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor="doc-url">Official URL (optional)</Label>
-            <Input id="doc-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} />
-          </div>
+          <FieldGroup>
+            <Field>
+              <FieldLabel htmlFor="doc-name">Document</FieldLabel>
+              {names.length ? (
+                <SimpleSelect id="doc-name" label="Document" value={name} onChange={setName} options={names.map((n) => ({ value: n, label: n }))} />
+              ) : (
+                <Input id="doc-name" name="document" placeholder="filename.pdf" value={name} onChange={(e) => setName(e.target.value)} required />
+              )}
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="doc-title">Title</FieldLabel>
+              <Input id="doc-title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="doc-publisher">Publisher</FieldLabel>
+              <Input id="doc-publisher" name="publisher" autoComplete="organization" value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+            </Field>
+            <Field>
+              <FieldLabel htmlFor="doc-url">Official address (optional)</FieldLabel>
+              <Input id="doc-url" name="url" type="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+            </Field>
+          </FieldGroup>
           <DialogFooter>
             <Button type="submit" disabled={ingest.isPending || !name || !title.trim()}>
               Start reading
@@ -181,7 +184,7 @@ export function ShortcutsDialog({ open, onOpenChange }: DialogProps) {
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>They work when no dialog is open and you are not typing.</DialogDescription>
         </DialogHeader>
-        <dl className="grid grid-cols-[5rem_1fr] items-center gap-x-3 gap-y-2 type-body">
+        <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2 type-body">
           {SHORTCUTS.map(([keys, what]) => (
             <div key={keys} className="contents">
               <dt className="flex gap-1">
@@ -211,7 +214,7 @@ export function GlossaryDialog({ open, onOpenChange }: DialogProps) {
           <DialogTitle>Glossary</DialogTitle>
           <DialogDescription>Words and codes you will meet in the strategy.</DialogDescription>
         </DialogHeader>
-        <dl className="grid max-h-[60vh] grid-cols-[6rem_1fr] gap-x-3 gap-y-2 overflow-y-auto type-body">
+        <dl className="grid max-h-[60dvh] grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 overflow-y-auto type-body">
           {meta.data?.glossary.map((g) => (
             <div key={g.term} className="contents">
               <dt className="font-mono">{g.term}</dt>

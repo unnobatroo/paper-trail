@@ -235,3 +235,92 @@
 @utility type-num {
   @apply font-medium tabular-nums;
 }
+
+/* the overview's segmented bar: the signal colours, and in dark mode one step each at the same
+   lightness so no part outshines another (checked for colour-blind separation, dataviz validator) */
+:root {
+  --bar-green: var(--success);
+  --bar-blue: var(--info);
+  --bar-amber: var(--warning);
+  --bar-purple: var(--review);
+  --bar-grey: color-mix(in oklch, var(--muted-foreground) 50%, var(--card));
+}
+.dark {
+  --bar-green: oklch(0.66 0.15 152);
+  --bar-blue: oklch(0.66 0.11 238);
+  --bar-amber: oklch(0.66 0.13 78);
+  --bar-purple: oklch(0.66 0.14 296);
+}
+
+/* entrances: the static state is the default, motion is opted into. only opacity and transform
+   move, and sections come in one after another (--i) */
+@utility enter {
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 0.4s ease-out, translate 0.4s ease-out;
+    transition-delay: calc(var(--i, 0) * 70ms);
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+}
+@utility meter-fill {
+  transform-origin: left center;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
+    @starting-style {
+      scale: 0 1;
+    }
+  }
+}
+@utility bar-grow {
+  transform-origin: left center;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
+    @starting-style {
+      scale: 0 1;
+    }
+  }
+}
+
+/* switching between Overview and Review cross-fades (view transitions); still when asked */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}
+
+/* the tour's step card: tethered under what it explains where the browser can anchor (it flips
+   when there's no room), a card at the bottom corner where it can't */
+.tour-step {
+  position: fixed;
+  inset: auto 1rem 1rem auto;
+  margin: 0;
+  @media (prefers-reduced-motion: no-preference) {
+    transition: opacity 0.2s ease-out, translate 0.2s ease-out, display 0.2s, overlay 0.2s;
+    transition-behavior: allow-discrete;
+    @starting-style {
+      opacity: 0;
+      translate: 0 0.5rem;
+    }
+  }
+}
+@supports (position-area: block-end) {
+  .tour-step {
+    position-anchor: --tour-target;
+    inset: auto;
+    margin: 0.75rem;
+    position-area: block-end span-inline-end;
+    position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+  }
+}
+/* what the step is about, marked by more than colour: an outline around it */
+[data-tour-active] {
+  outline: 2px solid var(--ring);
+  outline-offset: 4px;
+  @media (forced-colors: active) {
+    outline-color: Highlight;
+  }
+}

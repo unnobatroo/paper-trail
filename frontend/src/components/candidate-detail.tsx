@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { CheckIcon, PencilIcon, XIcon } from "lucide-react"
 
 import type { Candidate, Commitment, Schemas } from "@/api/client"
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { SourcePage } from "@/components/source-page"
 import { Receipt } from "@/components/receipt"
 import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
+import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useCanReview } from "@/lib/can-review"
 import { KIND_LABEL, KIND_ORDER, displayTitle } from "@/lib/labels"
@@ -35,6 +35,7 @@ export function CandidateDetail({
   const [kind, setKind] = useState<string>(c.suggested_type)
   const [title, setTitle] = useState(displayTitle(c.normalized_title))
   const [parent, setParent] = useState("0")
+  const fieldId = useId()
   const open = c.review_status === "unreviewed"
 
   // Quick confirm takes the suggestion as it is; the edit form's values count only while it is open.
@@ -88,22 +89,25 @@ export function CandidateDetail({
                 if (title.trim()) confirm()
               }}
             >
-              <div className="flex flex-col gap-1.5">
-                <Label>Type</Label>
+              <FieldGroup className="gap-4">
+              <Field>
+                <FieldLabel htmlFor={`${fieldId}-type`}>Type</FieldLabel>
                 <SimpleSelect
+                  id={`${fieldId}-type`}
                   label="Type"
                   value={kind}
                   onChange={setKind}
                   options={KIND_ORDER.map((k) => ({ value: k, label: KIND_LABEL[k] }))}
                 />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label htmlFor="edit-title">Title</Label>
-                <Input id="edit-title" value={title} onChange={(e) => setTitle(e.target.value)} required />
-              </div>
-              <div className="flex flex-col gap-1.5">
-                <Label>Part of</Label>
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${fieldId}-title`}>Title</FieldLabel>
+                <Input id={`${fieldId}-title`} name="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+              </Field>
+              <Field>
+                <FieldLabel htmlFor={`${fieldId}-parent`}>Part of</FieldLabel>
                 <SimpleSelect
+                  id={`${fieldId}-parent`}
                   label="Part of"
                   value={parent}
                   onChange={setParent}
@@ -115,7 +119,8 @@ export function CandidateDetail({
                     })),
                   ]}
                 />
-              </div>
+              </Field>
+              </FieldGroup>
               <div>
                 <Button type="submit" size="sm" disabled={pending || !title.trim()}>
                   Save as commitment
