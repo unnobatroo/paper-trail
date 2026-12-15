@@ -26,7 +26,8 @@ def link(commitment_id, status=ReviewStatus.UNREVIEWED, evidence=True):
 
 
 def trail_row(commitment_id, n_evidence):
-    return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), evidence=[1] * n_evidence)
+    return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), evidence=[1] * n_evidence,
+                           status="unknown")
 
 
 def test_same_title_and_kind_is_one_row_with_every_mention():
@@ -173,3 +174,25 @@ def test_a_commitment_jev_reads_as_a_goal_is_not_waiting_to_be_searched():
     assert row.stage == "done" and row.searchable
     unsure = Commitment(id=15, candidate_id=5, kind=CandidateType.MEASURE, title="y", checkable=0.5)
     assert build_rows([cand(5, "y", status=acc)], [unsure], [], [])[0].stage == "search"
+
+
+def test_the_verdict_counts_only_evidence_a_person_accepted():
+    from datetime import datetime
+
+    acc = ReviewStatus.ACCEPTED
+    searched = datetime(2026, 11, 29)
+
+    def one(stage_links=(), trail=(), **com):
+        c = Commitment(id=20, candidate_id=9, kind=CandidateType.MEASURE, title="x", **com)
+        return build_rows([cand(9, "x", status=acc)], [c], list(stage_links), list(trail))[0]
+
+    done = SimpleNamespace(commitment=SimpleNamespace(id=20), evidence=[1], status="completed")
+    moving = SimpleNamespace(commitment=SimpleNamespace(id=20), evidence=[1], status="planned")
+    assert one(trail=[done]).verdict == "done"
+    assert one(trail=[moving], searched_at=searched).verdict == "progress"
+    # a suggested match is open work, not progress
+    assert one(stage_links=[link(20)]).verdict == "review"
+    assert one().verdict == "unsearched"
+    assert one(searched_at=searched).verdict == "gap"
+    assert one(checkable=0.1).verdict is None  # nothing to look for
+    assert build_rows([cand(5, "y")], [], [], [])[0].verdict is None  # still to confirm
