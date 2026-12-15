@@ -28,6 +28,10 @@ _INSERT_BATCH = 1000
 # 2,000-page annex would otherwise hold a batch on a single document; the reports that matter (a
 # climate plan's yearly implementation report) are well under this
 MAX_DOCUMENT_CHARS = 300_000
+# a page with less text than this is a cookie banner and a heading: a job ad taken down, an award
+# notice, a newsletter stub. on jozsefvaros.hu every page under 400 characters was one of those,
+# and real content starts above 1,000
+MIN_PAGE_CHARS = 400
 # what any site publishes as content, whatever its language: posts, pages, the documents pages
 # link and feeds carry, and sitemaps that don't say ("sitemap.xml" lists everything as "")
 CONTENT_KINDS = ("", "post", "posts", "page", "pages", "document", "feed")
@@ -112,6 +116,11 @@ class CorpusService:
             if page.navigation:
                 # a site map or an index: its documents are listed, the page isn't evidence
                 self._corpus.skipped(item.id, "mostly links: navigation, not content")
+                counts["skipped"] += 1
+                continue
+            if len(page.text.strip()) < MIN_PAGE_CHARS:
+                # its documents are listed above: a call whose substance is its pdf still counts
+                self._corpus.skipped(item.id, "too little text to be evidence")
                 counts["skipped"] += 1
                 continue
             if len(page.text) > self._max_chars:

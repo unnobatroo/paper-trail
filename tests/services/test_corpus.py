@@ -169,3 +169,13 @@ def test_a_document_the_embedding_server_refuses_fails_alone(evidence):
     counts = corpus.build("x.hu", 10)
     assert counts["failed"] == 1 and counts["indexed"] == 1
     assert repo.summary("x.hu") == {"x.hu": {"failed": 1, "indexed": 1}}
+
+
+def test_a_page_with_next_to_no_text_is_not_indexed_but_its_documents_are_listed(evidence):
+    stub = FetchedPage("https://x.hu/palyazat/takarito/", "takarító", "Elfogadom a sütiket. " * 5,
+                       documents=("https://x.hu/downloads/kiiras.pdf",))
+    corpus, _ = _service(evidence, {stub.url: stub},
+                         [Entry(stub.url, "palyazatok", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    counts = corpus.build("x.hu", 10)
+    assert counts["skipped"] == 1 and counts["indexed"] == 0 and counts["documents listed"] == 1
