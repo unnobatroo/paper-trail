@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from ..domain.enums import CandidateType, ReviewStatus, Status
+from ..domain.enums import CandidateType, RelationshipType, ReviewStatus, Status
 from ..domain.models import Commitment, PolicyCandidate
 from ..ml.judge import worth_searching
 
@@ -86,6 +86,12 @@ def _stage(r: Row) -> str:
     return "search"
 
 
+# what accepted evidence must say for the work to count as moving: planned, prepared, under way,
+# or funded. background or indirect evidence alone shows no progress
+_MOVING = {Status.ANNOUNCED, Status.PLANNED, Status.IN_PREPARATION, Status.IN_IMPLEMENTATION,
+           Status.BUDGET}
+
+
 def _verdict(r: Row) -> str | None:
     """what the record says about a tracked commitment. only evidence a person accepted counts:
     a suggested match is open work, never progress. None when it isn't tracked: still to confirm,
@@ -94,7 +100,7 @@ def _verdict(r: Row) -> str | None:
         return None
     if any(t.status == Status.COMPLETED for t in r.trail):
         return "done"
-    if r.evidence:
+    if any(t.status in _MOVING or RelationshipType.BUDGET in t.relationships for t in r.trail):
         return "progress"
     if r.stage == "review":
         return "review"

@@ -27,7 +27,7 @@ def link(commitment_id, status=ReviewStatus.UNREVIEWED, evidence=True):
 
 def trail_row(commitment_id, n_evidence):
     return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), evidence=[1] * n_evidence,
-                           status="unknown")
+                           status="unknown", relationships=[])
 
 
 def test_same_title_and_kind_is_one_row_with_every_mention():
@@ -186,10 +186,16 @@ def test_the_verdict_counts_only_evidence_a_person_accepted():
         c = Commitment(id=20, candidate_id=9, kind=CandidateType.MEASURE, title="x", **com)
         return build_rows([cand(9, "x", status=acc)], [c], list(stage_links), list(trail))[0]
 
-    done = SimpleNamespace(commitment=SimpleNamespace(id=20), evidence=[1], status="completed")
-    moving = SimpleNamespace(commitment=SimpleNamespace(id=20), evidence=[1], status="planned")
-    assert one(trail=[done]).verdict == "done"
-    assert one(trail=[moving], searched_at=searched).verdict == "progress"
+    def trail(status, relationships=()):
+        return SimpleNamespace(commitment=SimpleNamespace(id=20), evidence=[1], status=status,
+                               relationships=list(relationships))
+
+    assert one(trail=[trail("completed")]).verdict == "done"
+    assert one(trail=[trail("planned")], searched_at=searched).verdict == "progress"
+    assert one(trail=[trail("unknown", ["budget"])], searched_at=searched).verdict == "progress"
+    # accepted, but only background or indirect: no sign the work is moving
+    background = trail("unknown", ["related_but_indirect"])
+    assert one(trail=[background], searched_at=searched).verdict == "gap"
     # a suggested match is open work, not progress
     assert one(stage_links=[link(20)]).verdict == "review"
     assert one().verdict == "unsearched"

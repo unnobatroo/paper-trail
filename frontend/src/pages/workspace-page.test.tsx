@@ -161,6 +161,14 @@ describe("WorkspacePage", () => {
 describe("WorkspacePage, an older link to a row", () => {
   beforeEach(() => localStorage.setItem("paper-trail:intro-seen", "1"))
 
+  it("keeps the stage you pick, even with a row open", async () => {
+    stubApi()
+    renderPage("/?view=review&stage=search&row=2")
+    await screen.findByRole("button", { name: "Napelemek" })
+    await userEvent.click(screen.getByRole("tab", { name: /^To confirm/ }))
+    expect(await screen.findByRole("tab", { name: /^To confirm/ })).toHaveAttribute("aria-selected", "true")
+  })
+
   it("opens the row whatever its stage, looking in every stage", async () => {
     const calls = stubApi()
     renderPage("/?row=2")

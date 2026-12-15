@@ -72,7 +72,9 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
     setDir(to < at ? -1 : 1)
     setAt(to)
   }
-  const [target, setTarget] = useState<HTMLElement | null>(null)
+  // what a step points at, bound to that step: while the next one is found, no card shows
+  const [found, setFound] = useState<{ at: number; el: HTMLElement } | null>(null)
+  const target = found?.at === at ? found.el : null
   const nextRef = useRef<HTMLButtonElement>(null)
   const step = STEPS[at]
 
@@ -89,7 +91,7 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
     let frame = 0
     const look = () => {
       const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)
-      if (el) return setTarget(el)
+      if (el) return setFound({ at, el })
       const loading = !!document.querySelector("[data-tour-pending]")
       if (!loading) settled++
       if (settled > 30 || performance.now() - started > LOADING_WAIT_MS) {
@@ -119,7 +121,7 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
       target.setAttribute("tabindex", "-1")
       back = target
     }
-    setTarget(null)
+    setFound(null)
     onClose()
     back?.focus({ preventScroll: true })
   }

@@ -131,7 +131,7 @@ export function WorkspacePage() {
    * new view's heading, so neither keyboard nor screen reader is left on something that's gone.
    */
   const goTo = useCallback(
-    (next: View, extra?: (p: URLSearchParams) => void) => {
+    (next: View, extra?: (p: URLSearchParams) => void, moveFocus = true) => {
       const update = () =>
         flushSync(() =>
           setParams((p) => {
@@ -145,10 +145,11 @@ export function WorkspacePage() {
         (document.getElementById(next === "overview" ? "overview-title" : "main") ?? document.getElementById("main"))?.focus({
           preventScroll: true,
         })
+      const after = moveFocus ? focus : () => {}
       if (!document.startViewTransition) {
         update()
-        focus()
-      } else document.startViewTransition(update).finished.then(focus, focus)
+        after()
+      } else document.startViewTransition(update).finished.then(after, after)
     },
     [setParams],
   )
@@ -379,7 +380,7 @@ export function WorkspacePage() {
         onView={(v) => goTo(v)}
         stage={stage}
         counts={counts}
-        onStage={(s) => setParam("stage", s, "confirm")}
+        onStage={(s) => setParam("stage", s)}
         q={text}
         onQ={setText}
         searchRef={searchRef}
@@ -413,13 +414,17 @@ export function WorkspacePage() {
                 }
               })
             }}
-            onReview={() =>
+            onReview={() => {
+              setText("")
               goTo("review", (p) => {
+                p.delete("type")
+                p.delete("q")
+                p.delete("headings")
                 // the first stage with something waiting, in the order a commitment travels
                 const waiting = (["confirm", "search", "review"] as const).find((s) => (counts[s] ?? 0) > 0)
                 p.set("stage", waiting ?? "done")
               })
-            }
+            }}
           />
         </main>
       ) : isMobile ? (
@@ -456,7 +461,8 @@ export function WorkspacePage() {
       <ShortcutsDialog open={dialog === "shortcuts"} onOpenChange={(o) => setDialog(o ? "shortcuts" : null)} />
       <GlossaryDialog open={dialog === "glossary"} onOpenChange={(o) => setDialog(o ? "glossary" : null)} />
       <Intro open={dialog === "intro"} onOpenChange={(o) => setDialog(o ? "intro" : null)} onTour={() => setTouring(true)} />
-      {touring && <Tour view={view} onView={goTo} onClose={() => setTouring(false)} />}
+      {/* the tour switches views itself, and keeps focus in its card while it does */}
+      {touring && <Tour view={view} onView={(v) => goTo(v, undefined, false)} onClose={() => setTouring(false)} />}
     </div>
   )
 }
