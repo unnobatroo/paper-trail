@@ -1,11 +1,8 @@
 import type { WorkspaceRow } from "@/api/client"
 import type { Tone } from "@/lib/labels"
 
-/**
- * What the record says about one confirmed commitment, for the overview. Only evidence a person
- * confirmed counts as progress: a suggested match is "to review", never "done".
- */
-export type Verdict = "done" | "progress" | "gap" | "review" | "unsearched"
+/** What the record says about one tracked commitment. The API decides it; this is its wording. */
+export type Verdict = NonNullable<WorkspaceRow["verdict"]>
 
 /** In the order the overview's bar draws them: settled first, then what is still open. */
 export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone }[] = [
@@ -13,22 +10,11 @@ export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone }
   { key: "progress", label: "Evidence of progress", hint: "Confirmed sources show it planned, funded or under way", tone: "blue" },
   { key: "gap", label: "Searched, nothing found", hint: "The official sources were searched and say nothing about it", tone: "amber" },
   { key: "review", label: "Matches to review", hint: "The search found possible sources; a person hasn't judged them yet", tone: "purple" },
-  { key: "unsearched", label: "Not searched yet", hint: "Confirmed, but nobody has looked for evidence", tone: "grey" },
+  { key: "unsearched", label: "Not searched yet", hint: "Confirmed; its evidence search hasn't run, or hasn't finished", tone: "grey" },
 ]
 
-/**
- * A row's verdict, or null when it isn't a tracked commitment: still to confirm, rejected, or one
- * that names no action to look for (a goal, an indicator, a heading).
- */
-export function verdictOf(row: WorkspaceRow): Verdict | null {
-  if (row.stage === "confirm" || row.stage === "rejected") return null
-  if (row.trail.some((t) => t.status === "completed")) return "done"
-  if (row.evidence > 0) return "progress"
-  if (row.stage === "review") return "review"
-  if (row.stage === "search") return "unsearched"
-  // done without evidence: searched and nothing found, or never searchable
-  return row.searchable ? "gap" : null
-}
+/** A row's verdict, or null when it isn't a tracked commitment (the API's `verdict`). */
+export const verdictOf = (row: WorkspaceRow): Verdict | null => row.verdict ?? null
 
 export type Overview = {
   /** Mentions read from the strategy, headings left out, rejected ones too. */

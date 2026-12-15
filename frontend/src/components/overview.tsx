@@ -43,7 +43,7 @@ export function Overview({ onOpen, onReview }: Props) {
   )
 
   if (ws.isError) return <p role="alert" className="p-6 text-destructive">Could not load the overview: {(ws.error as Error).message}</p>
-  if (!ws.data) return <p role="status" className="p-6 text-muted-foreground">Loading…</p>
+  if (!ws.data) return <p role="status" data-tour-pending="" className="p-6 text-muted-foreground">Loading…</p>
 
   return (
     <div className="@container flex flex-col gap-8 p-5 md:p-8">

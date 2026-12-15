@@ -1,8 +1,9 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { XIcon } from "lucide-react"
 
 import type { View } from "@/components/app-header"
 import { Button } from "@/components/ui/button"
+import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle } from "@/components/ui/popover"
 
 type Step = {
   /** The `data-tour` name of what the step is about. */
@@ -51,13 +52,17 @@ const STEPS: Step[] = [
   },
 ]
 
-const ANCHOR = "--tour-target"
+/** Focusable things inside a target, for handing focus back when the tour ends. */
+const FOCUSABLE = "a[href],button:not([disabled]),input,select,textarea,[tabindex]"
+
+/** How long to wait for a step's target while the page says it's still loading. */
+const LOADING_WAIT_MS = 15_000
 
 /**
  * A walkthrough of the page: one step at a time, tethered to what it explains, that leaves the
- * page usable around it (a non-modal popover). It starts only when asked, so focus moves into it;
- * closing it hands focus back to what the last step pointed at. Mounted for one run: each run
- * starts at the first step.
+ * page usable around it (a non-modal popover that a click elsewhere doesn't close). It starts only
+ * when asked, so focus moves into it; closing it hands focus back to what the last step pointed
+ * at. Mounted for one run: each run starts at the first step.
  */
 export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) => void; onClose: () => void }) {
   const [at, setAt] = useState(0)
@@ -68,24 +73,26 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
     setAt(to)
   }
   const [target, setTarget] = useState<HTMLElement | null>(null)
-  const ref = useRef<HTMLDivElement>(null)
   const nextRef = useRef<HTMLButtonElement>(null)
-  const titleId = useId()
   const step = STEPS[at]
 
-  // go to the step's view, then find what it points at; a step whose target isn't on the page
+  // go to the step's view, then find what it points at. while the page is still loading
+  // (`data-tour-pending`) the tour waits; a step whose target isn't there once it has loaded
   // (no commitment confirmed yet, say) is passed over
   useEffect(() => {
     if (step.view && step.view !== view) {
       onView(step.view)
       return
     }
-    let tries = 0
+    const started = performance.now()
+    let settled = 0
     let frame = 0
     const look = () => {
       const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)
       if (el) return setTarget(el)
-      if (++tries > 30) {
+      const loading = !!document.querySelector("[data-tour-pending]")
+      if (!loading) settled++
+      if (settled > 30 || performance.now() - started > LOADING_WAIT_MS) {
         const next = at + dir
         if (next >= 0 && next < STEPS.length) setAt(next)
         else onClose()
@@ -97,69 +104,73 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
     return () => cancelAnimationFrame(frame)
   }, [at, dir, step, view, onView, onClose])
 
-  // tether the step to its target and mark the target
+  // mark the target, bring it into view
   useLayoutEffect(() => {
     if (!target) return
-    target.style.setProperty("anchor-name", ANCHOR)
     target.setAttribute("data-tour-active", "")
     target.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
-    // without the popover api the card still shows: its css pins it to a corner of the screen
-    const popover = ref.current
-    if (popover && "showPopover" in popover && !popover.matches(":popover-open")) popover.showPopover()
-    nextRef.current?.focus()
-    return () => {
-      target.style.removeProperty("anchor-name")
-      target.removeAttribute("data-tour-active")
-    }
+    return () => target.removeAttribute("data-tour-active")
   }, [target])
 
   const finish = () => {
-    if (ref.current && "hidePopover" in ref.current && ref.current.matches(":popover-open")) ref.current.hidePopover()
-    const back = target?.matches("a,button,input,[tabindex]") ? target : target?.querySelector<HTMLElement>("a,button,input,[tabindex]")
+    // back to what the last step pointed at: its first control, or the target itself
+    let back = target?.matches(FOCUSABLE) ? target : target?.querySelector<HTMLElement>(FOCUSABLE)
+    if (!back && target) {
+      target.setAttribute("tabindex", "-1")
+      back = target
+    }
     setTarget(null)
     onClose()
-    back?.focus()
+    back?.focus({ preventScroll: true })
   }
 
   const last = at === STEPS.length - 1
   return (
-    <div
-      ref={ref}
-      popover="manual"
-      role="dialog"
-      aria-labelledby={titleId}
-      className="tour-step layer-overlay w-[min(22rem,calc(100dvw-2rem))] rounded-xl p-4 text-popover-foreground shadow-lg ring-1 ring-foreground/10"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation()
-          finish()
-        }
+    <Popover
+      open={!!target}
+      modal={false}
+      onOpenChange={(open, details) => {
+        // a click on the page leaves the tour open: it stays until the reader ends it
+        if (!open && details.reason !== "outside-press" && details.reason !== "focus-out") finish()
       }}
     >
-      <div className="flex items-start justify-between gap-3">
-        <h2 id={titleId} className="type-body font-semibold">
-          {step.title}
-        </h2>
-        <Button variant="ghost" size="icon-sm" aria-label="End the tour" onClick={finish}>
-          <XIcon />
-        </Button>
-      </div>
-      <p className="type-secondary mt-1 text-pretty">{step.body}</p>
-      <div className="mt-4 flex items-center justify-between gap-3">
-        <span className="type-label type-num" aria-live="polite">
-          {at + 1} of {STEPS.length}
-        </span>
-        <div className="flex gap-2">
-          {at > 0 && (
-            <Button size="sm" variant="ghost" onClick={() => go(at - 1)}>
-              Back
-            </Button>
-          )}
-          <Button ref={nextRef} size="sm" onClick={() => (last ? finish() : go(at + 1))}>
-            {last ? "Done" : "Next"}
+      <PopoverContent
+        key={at}
+        anchor={target}
+        side="bottom"
+        align="start"
+        sideOffset={12}
+        initialFocus={nextRef}
+        finalFocus={false}
+        className="w-[min(22rem,calc(100dvw-2rem))] gap-3 p-4"
+      >
+        <div className="flex items-start justify-between gap-3">
+          <PopoverHeader>
+            <PopoverTitle render={<h2 />} className="type-body font-semibold">
+              {step.title}
+            </PopoverTitle>
+          </PopoverHeader>
+          <Button variant="ghost" size="icon-sm" aria-label="End the tour" onClick={finish}>
+            <XIcon />
           </Button>
         </div>
-      </div>
-    </div>
+        <PopoverDescription className="type-secondary text-pretty">{step.body}</PopoverDescription>
+        <div className="flex items-center justify-between gap-3">
+          <span className="type-label type-num" aria-live="polite">
+            {at + 1} of {STEPS.length}
+          </span>
+          <div className="flex gap-2">
+            {at > 0 && (
+              <Button size="sm" variant="ghost" onClick={() => go(at - 1)}>
+                Back
+              </Button>
+            )}
+            <Button ref={nextRef} size="sm" onClick={() => (last ? finish() : go(at + 1))}>
+              {last ? "Done" : "Next"}
+            </Button>
+          </div>
+        </div>
+      </PopoverContent>
+    </Popover>
   )
 }

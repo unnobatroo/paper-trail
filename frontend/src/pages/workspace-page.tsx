@@ -38,7 +38,8 @@ export function WorkspacePage() {
     params.get("view") === "review" || (params.get("view") !== "overview" && ["stage", "row", "match", "q"].some((k) => params.has(k)))
       ? "review"
       : "overview"
-  const stage = params.get("stage") ?? "confirm"
+  // an address to a row without a stage (an older link) looks in every stage, so the row opens
+  const stage = params.get("stage") ?? (params.has("row") || params.has("match") ? "all" : "confirm")
   const kind = params.get("type") ?? "all"
   const q = params.get("q") ?? ""
   const cursor = params.get("row") ? Number(params.get("row")) : null
@@ -113,7 +114,17 @@ export function WorkspacePage() {
   usePrefetchSourcePages(isMobile ? [] : upcoming)
   const canReview = useCanReview()
 
-  const open = useCallback((id: number | null) => setParam("row", id === null ? null : String(id)), [setParam])
+  // the stage goes into the address with the row, so a row address without one stays an old link
+  const open = useCallback(
+    (id: number | null) =>
+      setParams((p) => {
+        if (!p.has("stage")) p.set("stage", stage)
+        if (id === null) p.delete("row")
+        else p.set("row", String(id))
+        return p
+      }, { replace: true }),
+    [setParams, stage],
+  )
 
   /**
    * Switch views as a cross-fade where the browser can (view transitions), then put focus on the
@@ -129,7 +140,11 @@ export function WorkspacePage() {
             return p
           }),
         )
-      const focus = () => document.getElementById(next === "overview" ? "overview-title" : "main")?.focus({ preventScroll: true })
+      // the overview's heading appears once its data has loaded; until then, the view itself
+      const focus = () =>
+        (document.getElementById(next === "overview" ? "overview-title" : "main") ?? document.getElementById("main"))?.focus({
+          preventScroll: true,
+        })
       if (!document.startViewTransition) {
         update()
         focus()
@@ -196,11 +211,12 @@ export function WorkspacePage() {
 
   // A wide screen always has something in the detail pane: the first row, until one is picked.
   useEffect(() => {
-    if (isMobile || !ws.data || view !== "review") return
+    // placeholder rows are the previous stage's: picking one would replace the row asked for
+    if (isMobile || !ws.data || ws.isPlaceholderData || view !== "review") return
     if (reviewing) {
       if (!currentItem && items.length) openMatch(items[0].match.link.id!)
     } else if (!current && rows.length) open(rows[0].id)
-  }, [isMobile, ws.data, view, reviewing, currentItem, items, openMatch, current, rows, open])
+  }, [isMobile, ws.data, ws.isPlaceholderData, view, reviewing, currentItem, items, openMatch, current, rows, open])
 
   // Keyboard shortcuts, off while typing or while a dialog is open.
   useEffect(() => {
@@ -379,13 +395,24 @@ export function WorkspacePage() {
       {view === "overview" ? (
         <main id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none">
           <Overview
-            onOpen={(row) =>
+            onOpen={(row) => {
+              // filters left over from an earlier visit could hide the row asked for
+              setText("")
               goTo("review", (p) => {
                 p.set("stage", row.stage)
-                p.set("row", String(row.id))
-                p.delete("match")
+                p.delete("type")
+                p.delete("q")
+                p.delete("headings")
+                if (row.stage === "review" && row.pending.length) {
+                  // To review works match by match: open the row's best match
+                  p.set("match", String([...row.pending].sort((a, b) => b.link.score - a.link.score)[0].link.id))
+                  p.delete("row")
+                } else {
+                  p.set("row", String(row.id))
+                  p.delete("match")
+                }
               })
-            }
+            }}
             onReview={() =>
               goTo("review", (p) => {
                 // the first stage with something waiting, in the order a commitment travels

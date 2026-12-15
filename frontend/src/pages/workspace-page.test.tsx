@@ -158,6 +158,18 @@ describe("WorkspacePage", () => {
   })
 })
 
+describe("WorkspacePage, an older link to a row", () => {
+  beforeEach(() => localStorage.setItem("paper-trail:intro-seen", "1"))
+
+  it("opens the row whatever its stage, looking in every stage", async () => {
+    const calls = stubApi()
+    renderPage("/?row=2")
+    // row 2 waits in To search, not in the default To confirm
+    expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
+    expect(calls.some((c) => c.path === "/api/workspace" && c.query.includes("stage=all"))).toBe(true)
+  })
+})
+
 describe("WorkspacePage, the first time and the overview", () => {
   beforeEach(() => localStorage.clear())
 

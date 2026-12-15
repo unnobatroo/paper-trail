@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from ..domain.enums import CandidateType, ReviewStatus
+from ..domain.enums import CandidateType, ReviewStatus, Status
 from ..domain.models import Commitment, PolicyCandidate
 from ..ml.judge import worth_searching
 
@@ -66,6 +66,8 @@ class Row:
     stage: str = "confirm"
     # only a heading, still waiting to be confirmed; a heading someone confirmed is a commitment
     heading: bool = False
+    # what the record says, for the overview (see _verdict); None when it isn't tracked
+    verdict: str | None = None
 
 
 def _stage(r: Row) -> str:
@@ -82,6 +84,23 @@ def _stage(r: Row) -> str:
                                for c in r.commitments):
         return "done"
     return "search"
+
+
+def _verdict(r: Row) -> str | None:
+    """what the record says about a tracked commitment. only evidence a person accepted counts:
+    a suggested match is open work, never progress. None when it isn't tracked: still to confirm,
+    rejected, or with nothing to look for (an indicator, a goal the judge read as one)"""
+    if r.stage in ("confirm", "rejected"):
+        return None
+    if any(t.status == Status.COMPLETED for t in r.trail):
+        return "done"
+    if r.evidence:
+        return "progress"
+    if r.stage == "review":
+        return "review"
+    if r.stage == "search":
+        return "unsearched"  # not searched yet, or a search that hasn't finished for all of it
+    return "gap" if r.searchable else None
 
 
 def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
@@ -119,6 +138,7 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
                   searchable=group[0].suggested_type in SEARCHABLE
                   and (not coms or any(worth_searching(c.checkable) for c in coms)))
         row.stage = _stage(row)
+        row.verdict = _verdict(row)
         # a row that already holds a commitment is never only a heading
         row.heading = (row.stage == "confirm" and not coms
                        and all(is_heading(c) for c in group))
