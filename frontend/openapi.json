@@ -2534,6 +2534,24 @@
           "heading": {
             "type": "boolean",
             "title": "Heading"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "done",
+                  "progress",
+                  "gap",
+                  "review",
+                  "unsearched"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Verdict"
           }
         },
         "type": "object",
@@ -2548,7 +2566,8 @@
           "pending",
           "evidence",
           "searchable",
-          "heading"
+          "heading",
+          "verdict"
         ],
         "title": "WorkspaceRow",
         "description": "One commitment across the pipeline, as the review workspace shows it."

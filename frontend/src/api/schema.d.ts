@@ -992,6 +992,8 @@ export interface components {
             searchable: boolean;
             /** Heading */
             heading: boolean;
+            /** Verdict */
+            verdict: ("done" | "progress" | "gap" | "review" | "unsearched") | null;
         };
     };
     responses: never;
