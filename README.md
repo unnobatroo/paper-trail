@@ -1,10 +1,10 @@
-## Paper Trail
+# Paper Trail
 
-**Did a city actually do what its climate strategy promised?**
-
-Paper Trail reads the strategy, pulls out every commitment with a verbatim quote as proof,
-searches the official sources for evidence, and hands everything to a person to confirm.
-Nothing reaches the public record without a human click.
+Paper Trail checks whether a city did what its climate strategy promised. It
+reads the strategy, lists every commitment with the sentence it comes from,
+searches the city's official sources for evidence, and gives each match to a
+person to confirm. Nothing becomes part of the record without a person's
+decision.
 
 ```mermaid
 flowchart LR
@@ -12,69 +12,70 @@ flowchart LR
     LLM --> R{"quote found<br/>on the page?"}
     R -- no --> X["dropped"]
     R -- yes --> H1{"person confirms"}
-    H1 --> S["hybrid search over<br/>official sources"]
+    H1 --> S["search the official sources<br/>and the sites' corpus"]
     S --> H2{"person judges<br/>the passage"}
     H2 --> T["paper trail:<br/>evidence, status, money"]
-    S -- nothing found --> G["gap, shown openly"]
+    S -- nothing found --> G["gap, reported as one"]
 ```
 
-![review workspace](https://raw.githubusercontent.com/wiki/unnobatroo/paper-trail/images/workspace.png)
+![The Overview: commitments with a paper trail, the funnel from promises read to confirmed evidence, and what the sources say](https://raw.githubusercontent.com/wiki/unnobatroo/paper-trail/images/overview.png)
 
-**Try it:** a read-only public demo with the Józsefváros (Budapest District VIII) strategy runs at
-https://paper-trail-demo.vercel.app.
+A read-only demo with the strategy of Józsefváros (District VIII of Budapest)
+runs at <https://paper-trail-demo.vercel.app>.
 
-## The review app
+## What you can do with it
 
-- **One stage at a time**: *To confirm*, *To search*, *To review*, *Done*, in the order a
-  commitment travels, each with how many wait there
-- **Checked where it was written**: beside each quote, the strategy's own page with the quote
-  marked on it
-- **Only real commitments**: mentions that are only a heading wait out of sight, and plan codes
-  stay off the titles
-- **Matches judged by comparison**: what the strategy promised beside what the source says, the
-  relationship as five choices
-- **Fast by keyboard**: `j`/`k` to move, `c`/`r` to confirm or reject, `1`-`5` for a
-  relationship, `?` for the list; a decision opens the next item
-- **Colour as signal**: green done, red rejected, amber needs attention, blue in progress,
-  violet under review, always next to a word; WCAG 2.2 AA throughout
+The app has two views. **Overview** answers one question for a policymaker:
+is the strategy being delivered? **Review** is where people build that record.
 
-## Numbers
+- See how far the checking has come, from promises read to confirmed evidence,
+  and what the sources say about each commitment.
+- Check each promise against the strategy's own page, with the quote marked.
+- Compare what the strategy promised with what a source says, and choose how
+  they relate: evidence it happened, supporting, budget, indirect, or
+  unrelated.
+- Work by keyboard: `j` and `k` to move, `c` and `r` to confirm or reject,
+  `1` to `5` for the relationship, and `?` for the full list.
+- Take the guided tour from **Help** on a first visit.
 
-- **Extraction**: recall 0.87, precision 0.93, F1 0.90, macro over 6 holdout strategies the
-  model was never tuned on (834-row gold set, 9 strategies, Hungarian and English).
-  Error analysis took holdout recall from 0.66 to 0.86 on the same weights
-  ([#24](https://github.com/unnobatroo/paper-trail/pull/24))
-- **Retrieval**: dense vs hybrid vs reranked, benchmarked on 679 blind graded labels
-  ([#35](https://github.com/unnobatroo/paper-trail/pull/35)). It turned out reviewer
-  accepts agreed with blind grading only 58% of the time, so they're no longer used as labels
-- **Runs on one 8 GB GPU**: a 4-bit AWQ Qwen3-4B
-  ([on Hugging Face](https://huggingface.co/jismailov/paper-trail-extract-4b)),
-  an embedder and a reranker, all self-hosted, no paid AI APIs. Search also runs CPU-only
-  (model2vec), extraction needs an OpenAI-compatible LLM server
+## How well it works
 
-Caveats (pooled gold, small test set) are on the [Models](https://github.com/unnobatroo/paper-trail/wiki/Models) page.
+The models are measured on held-out data. For the details and caveats, see
+[Models](https://github.com/unnobatroo/paper-trail/wiki/Models).
 
-## How it stays honest
+| Part | Result |
+|---|---|
+| Extraction | Recall 0.87, precision 0.93, F1 0.90, averaged over 6 holdout strategies the model was never tuned on (834-row gold set, 9 strategies, Hungarian and English). |
+| Retrieval | Hybrid search with Postgres stemming and a reranker: nDCG@10 0.57 on the evidence benchmark. |
+| Judge (optional) | Of the matches it keeps, 94% are useful, against 63% with the reranker alone. |
+| Checkable filter | Keeps 48 of 50 checkable commitments and skips 28 of 40 that name no action. |
+| Hardware | Runs on one 8 GB GPU: a 4-bit AWQ Qwen3-4B ([on Hugging Face](https://huggingface.co/jismailov/paper-trail-extract-4b)), an embedder, and a reranker, all self-hosted. |
 
-- **Receipts or nothing**: every commitment points to a page and an exact quote, and
-  every piece of evidence to a URL and a passage
-- **Humans decide, and the database backs it up**: the worker's Postgres role can't confirm a
-  candidate or accept a link, triggers stop it rewriting links and evidence a reviewer already
-  decided on (reviewers can still change their minds), and it won't start with a stronger login
-- **Audit rules** catch cancelled contracts, money that was budgeted but never spent, and
-  work owned by a different public body ([Accountability Rules](https://github.com/unnobatroo/paper-trail/wiki/Accountability-Rules))
+## How the record stays honest
 
-Stack: Python, FastAPI + a React review app (shadcn/ui), PostgreSQL + pgvector (also the job queue), Qwen3 behind
-an OpenAI-compatible SGLang gateway, Docker Compose + Caddy.
+Three properties keep every claim checkable:
+
+- Every commitment points to a page and an exact quote, and every piece of
+  evidence to a URL and a passage.
+- Only a person's decision changes the record. The worker's database login
+  can't confirm a candidate or accept a link, triggers stop it from rewriting
+  decided rows, and it won't start with a stronger login.
+- Audit rules flag cancelled contracts, money that was budgeted but never
+  proven spent, and work owned by a different public body. See
+  [Accountability rules](https://github.com/unnobatroo/paper-trail/wiki/Accountability-Rules).
+
+The stack is Python with FastAPI, a React app (shadcn/ui), PostgreSQL with
+pgvector (which also holds the job queue), self-hosted models behind an
+OpenAI-compatible gateway, and Docker Compose with Caddy.
 
 ## Run it
 
+Start the API and the app on port 8000. You don't need an API key or a GPU:
+
 ```sh
-make setup && make frontend-build && make dev   # api + review app on :8000, fully offline by default
+make setup && make frontend-build && make dev
 ```
 
-Read-only public demo: https://paper-trail-demo.vercel.app
-
-All documentation lives in the **[wiki](https://github.com/unnobatroo/paper-trail/wiki)**:
-start with [Home](https://github.com/unnobatroo/paper-trail/wiki), then
-[Getting Started](https://github.com/unnobatroo/paper-trail/wiki/Getting-Started).
+The documentation lives in the
+[wiki](https://github.com/unnobatroo/paper-trail/wiki). Start with
+[Getting started](https://github.com/unnobatroo/paper-trail/wiki/Getting-Started).

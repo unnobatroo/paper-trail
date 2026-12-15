@@ -108,6 +108,9 @@ services:
       DATABASE_URL: postgresql://paper_trail_worker:${WORKER_DB_PASSWORD:?required}@db:5432/paper_trail
       PROCESS_ROLE: worker
       REVIEW_KEY: ""
+      # optional: TypeSafe's Jev judges matches and whether a commitment is checkable. the
+      # worker is the only process that calls it; the key never reaches the api or a browser
+      TYPESAFE_API_KEY: ${TYPESAFE_API_KEY:-}
     command: [python, -m, paper_trail.worker]
     depends_on:
       db:
