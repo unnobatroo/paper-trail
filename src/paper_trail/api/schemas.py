@@ -134,6 +134,9 @@ class WorkspaceRow(DomainModel):
     evidence: int
     searchable: bool
     heading: bool  # only a heading, waiting to be confirmed
+    # what the record says, for the overview: only evidence a person accepted counts. None when
+    # the row isn't a tracked commitment (to confirm, rejected, or nothing to look for)
+    verdict: Literal["done", "progress", "gap", "review", "unsearched"] | None = None
 
 
 class WorkspaceOut(DomainModel):
