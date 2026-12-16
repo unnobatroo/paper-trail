@@ -23,7 +23,7 @@ export type Overview = {
   confirmed: number
   /** Of those, the ones there is something to look for. */
   tracked: number
-  /** Searched in full: every part of it, so its verdict is settled. */
+  /** Searched in full: every part of it (its matches may still wait for review). */
   searched: number
   /** With confirmed evidence of progress or completion. */
   evidenced: number

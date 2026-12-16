@@ -182,3 +182,19 @@ def test_a_page_with_next_to_no_text_is_not_indexed_but_its_documents_are_listed
     corpus.list_source("x.hu")
     counts = corpus.build("x.hu", 10)
     assert counts["skipped"] == 1 and counts["indexed"] == 1 and counts["documents listed"] == 1
+
+
+def test_reset_handles_a_read_corpus(evidence):
+    from paper_trail.maintenance import reset
+
+    page = FetchedPage("https://x.hu/dontes/1/", "1/2025", TEXT)
+    corpus, repo = _service(evidence, {page.url: page},
+                            [Entry(page.url, "dontesek", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    assert corpus.build("x.hu", 10)["indexed"] == 1
+    # the cache goes, the item waits to be read again
+    reset(evidence.dsn, cache=True, everything=False, yes=True)
+    assert repo.summary("x.hu") == {"x.hu": {"listed": 1}}
+    corpus.build("x.hu", 10)
+    reset(evidence.dsn, cache=False, everything=True, yes=True)
+    assert repo.summary() == {}
