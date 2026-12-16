@@ -37,21 +37,25 @@ export function summarise(rows: WorkspaceRow[]): Overview {
   let read = 0
   let confirmed = 0
   let untrackable = 0
+  let searched = 0
   for (const row of rows) {
     if (row.stage === "rejected" || row.heading) continue
     read++
     if (row.stage === "confirm") continue
     confirmed++
     const verdict = verdictOf(row)
-    if (verdict) counts[verdict]++
-    else untrackable++
+    if (verdict) {
+      counts[verdict]++
+      // coverage comes from the API: a row with a match to review can still have a part unsearched
+      if (row.searched) searched++
+    } else untrackable++
   }
   const tracked = confirmed - untrackable
   return {
     read,
     confirmed,
     tracked,
-    searched: tracked - counts.unsearched,
+    searched,
     evidenced: counts.done + counts.progress,
     untrackable,
     counts,
