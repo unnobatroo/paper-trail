@@ -186,3 +186,14 @@ def test_unusable_json_leaves_the_page_unfinished_but_an_empty_answer_finishes_i
     done = [([p.page_number for p in pages], cands)
             for pages, cands in ex.extract_windows([bad, empty])]
     assert done == [([2], [])]
+
+
+def test_a_code_may_use_the_letters_of_any_language():
+    from paper_trail.ml.extraction import lead_code
+
+    assert lead_code("Ü-3 Grünflächen") == "Ü-3"
+    assert lead_code("Ł1.2 Zieleń miejska") == "Ł1.2"
+    assert lead_code("1.01 Ökostrom für alle") == "1.01"
+    # a quantity, a small letter or an all-capital word isn't a code
+    assert lead_code("1.5 million trees") is None
+    assert lead_code("ma1 nothing") is None

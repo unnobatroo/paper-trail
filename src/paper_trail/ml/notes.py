@@ -36,7 +36,7 @@ Answer ONLY with JSON:
 Item:
 {item}"""
 
-_CANDIDATE_TASK = """Decide if this item is a real commitment of the district (a goal, a
+_CANDIDATE_TASK = """Decide if this item is a real commitment of the municipality (a goal, a
 measure, a target or an indicator it promises). Reject headings, background facts,
 descriptions of the past and fragments. Use unsure when it can't be told from the text."""
 

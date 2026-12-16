@@ -109,7 +109,7 @@ class Commitment(DomainModel):
     asset_owner_jurisdiction: Jurisdiction = Jurisdiction.DISTRICT_MUNICIPALITY
     # when the evidence search last finished for it; None = never searched
     searched_at: datetime | None = None
-    # Jev's probability that it names something the district would do (ml/judge.py);
+    # Jev's probability that it names something the municipality would do (ml/judge.py);
     # None = not asked yet
     checkable: float | None = None
 

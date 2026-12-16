@@ -97,7 +97,8 @@ def build_state(settings: Settings | None = None) -> AppState:
     extractor = get_extractor(settings.llm_base_url, settings.llm_api_key, settings.llm_model,
                               profile, settings.llm_window_pages, settings.llm_concurrency)
     if settings.page_prefilter and settings.llm_configured:
-        extractor = PrefilteredExtractor(extractor, PagePrefilter.load(settings.page_prefilter))
+        extractor = PrefilteredExtractor(
+            extractor, PagePrefilter.load(settings.page_prefilter, language=profile.code))
     search = get_search_provider(settings.search_provider, settings.fixture_dir,
                                  settings.searxng_url, settings.allowed_domains)
     reranker = get_reranker(settings.reranker_model, settings.rerank_base_url,

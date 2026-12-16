@@ -76,17 +76,27 @@ def extraction_prompt(profile: LanguageProfile, pages: list[DocumentPage]) -> st
     return _PROMPT.format(language=profile.name, pages=body)
 
 
-# leading section code the prompt asks the model to keep: "M1.2", "Ks1", "Má-1"
-# or a dotted number ("1.01"); one dot minimum so a bare year isn't a code
+# leading section code the prompt asks the model to keep: "M1.2", "Ks1", "Má-1", "Ü-3"
+# or a dotted number ("1.01"); one dot minimum so a bare year isn't a code. letters of any
+# script ([^\W\d_]); their case is checked in lead_code, since re has no \p{Lu}
 _CODE = re.compile(
-    r"^(?:([A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]{0,2}-?\d+(?:\.\d+)*)(?=[\s:.)\-]|$)"
-    # bare dotted number only before a capitalised heading: "1.01 Carbon", not "1.5 million"
-    r"|(\d+(?:\.\d+)+)(?=\s+[A-ZÁÉÍÓÖŐÚÜŰ]))")
+    r"^(?:([^\W\d_]{1,3}-?\d+(?:\.\d+)*)(?=[\s:.)\-]|$)"
+    # bare dotted number only before a heading: "1.01 Carbon", not "1.5 million"
+    r"|(\d+(?:\.\d+)+)(?=\s+([^\W\d_])))")
 
 
 def lead_code(title: str) -> str | None:
     m = _CODE.match(title.strip())
-    return (m.group(1) or m.group(2)).rstrip(".") if m else None
+    if not m:
+        return None
+    if m.group(1):
+        letters = m.group(1).rstrip("-.0123456789")
+        # one capital, then small letters: "Má-1" is a code, "MÁ1" or "ma1" isn't
+        if not (letters[0].isupper() and (letters[1:] == "" or letters[1:].islower())):
+            return None
+        return m.group(1).rstrip(".")
+    # the heading after a dotted number starts with a capital
+    return m.group(2).rstrip(".") if m.group(3).isupper() else None
 
 
 def grounded_title(title: str, text: str, page_text: str) -> tuple[str, str | None]:
