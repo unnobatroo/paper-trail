@@ -6,7 +6,12 @@ import pytest
 
 from paper_trail.sources import fetch as fetching
 from paper_trail.sources import office
-from paper_trail.sources.office import UnsupportedFormat, office_format, read_office
+from paper_trail.sources.office import (
+    DoclingMissing,
+    UnsupportedFormat,
+    office_format,
+    read_office,
+)
 
 DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 
@@ -40,9 +45,9 @@ def test_an_office_document_is_read_as_one_not_as_html(monkeypatch):
 def test_a_document_that_cant_be_read_says_why(monkeypatch):
     _serve(monkeypatch, "https://x.hu/regi.doc", "application/msword", b"\xd0\xcf\x11\xe0")
     def unreadable(content, fmt):
-        raise UnsupportedFormat(f"{fmt}: Docling isn't installed")
+        raise UnsupportedFormat(f"{fmt}: ConversionError: not a word file")
     monkeypatch.setattr(fetching, "read_office", unreadable)
-    with pytest.raises(UnsupportedFormat, match="doc: Docling"):
+    with pytest.raises(UnsupportedFormat, match="doc: ConversionError"):
         fetching.fetch("https://x.hu/regi.doc", ["x.hu"])
 
 
@@ -53,9 +58,9 @@ def test_a_pdf_is_known_by_its_bytes_whatever_its_address_or_type(monkeypatch):
     assert fetching.fetch("https://x.hu/download?id=7", ["x.hu"]).text == "a pdf's text"
 
 
-def test_without_docling_an_office_document_is_unsupported(monkeypatch):
+def test_without_docling_an_office_document_fails_rather_than_being_skipped(monkeypatch):
     monkeypatch.setitem(sys.modules, "docling_core.types.io", None)
-    with pytest.raises(UnsupportedFormat, match="Docling isn't installed"):
+    with pytest.raises(DoclingMissing, match="Docling isn't installed"):
         read_office(b"PK\x03\x04", "docx")
 
 

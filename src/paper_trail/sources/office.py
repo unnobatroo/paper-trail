@@ -2,7 +2,8 @@
 
 a council's site links its decisions' annexes as .docx and .xlsx as often as .pdf. Docling (the
 `parsing` extra, already in the worker image) reads them; without it, or for a file it can't
-read, the document is unsupported: skipped with the reason, never retried, never a crash
+read, the document is unsupported: skipped with the reason, never retried, never a crash.
+Docling missing is the deployment's fault, not the document's: that fails, and is retried
 """
 
 from __future__ import annotations
@@ -35,7 +36,11 @@ _TYPES = {
 
 
 class UnsupportedFormat(Exception):
-    """a document this deployment can't read: skipped, with the reason, not retried"""
+    """a document Docling can't read: skipped, with the reason, not retried"""
+
+
+class DoclingMissing(RuntimeError):
+    """no `parsing` extra here: the document fails, so it's read once Docling is installed"""
 
 
 def office_format(url: str, content_type: str) -> str | None:
@@ -61,7 +66,7 @@ def read_office(content: bytes, fmt: str) -> str:
     try:
         from docling_core.types.io import DocumentStream
     except ImportError as exc:  # no `parsing` extra
-        raise UnsupportedFormat(f"{fmt}: Docling isn't installed") from exc
+        raise DoclingMissing(f"{fmt}: Docling isn't installed (the parsing extra)") from exc
     stream = DocumentStream(name=f"source.{fmt}", stream=io.BytesIO(content))
     try:
         with _LOCK:

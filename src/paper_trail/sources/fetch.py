@@ -66,7 +66,7 @@ def _is_pdf(url: str, content_type: str, content: bytes) -> bool:
 def fetch(url: str, allowed_domains: Collection[str], parser=None,
           may: Callable[[str], bool] | None = None) -> FetchedPage | None:
     """fetch one allowlisted url, None if unreadable or off-list; an office document this
-    deployment can't read raises office.UnsupportedFormat, with the reason. a short page that
+    deployment can't read raises office.UnsupportedFormat or DoclingMissing. a short page that
     shows one document (a decision's page and its pdf) comes back as one page: its words, then the
     document's. `may(url)` is asked before that second request: a crawler's robots.txt rules and
     crawl delay hold for it too
