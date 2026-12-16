@@ -18,8 +18,9 @@ from .sitemaps import Entry
 from .sitemaps import _read as _read_bytes
 
 Read = Callable[[str, Collection[str]], bytes | None]
-# the most pages of papers one listing walks: 25 a page, 400 pages is 10,000 papers
-MAX_PAGES = 400
+# the most pages of papers one listing walks, a guard against a server that pages forever:
+# 25 a page, 4,000 pages is 100,000 papers. the date floor is what bounds a real listing
+MAX_PAGES = 4000
 
 
 def _json(url: str, host: str, read: Read) -> dict | None:

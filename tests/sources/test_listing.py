@@ -185,3 +185,12 @@ def test_a_redirect_is_followed_only_where_robots_txt_allows(monkeypatch):
         fetch.safe_get("https://x.hu/dontes/1/", {"x.hu"}, may)
     # the first url is the caller's to check; the redirect is asked about and never requested
     assert asked == ["https://x.hu/private/titok.pdf"] and got == ["https://x.hu/dontes/1/"]
+
+
+def test_a_sitemap_s_kind_from_its_name_or_typo3_s_query():
+    from paper_trail.sources.sitemaps import _kind
+    assert _kind("https://x.de/wp-sitemap-posts-post-1.xml") == "post"
+    assert _kind("https://x.de/news_sitemap.xml") == "news"
+    assert _kind("https://x.de/startseite/sitemap.xml?sitemap=pages&cHash=d1") == "pages"
+    assert _kind("https://x.de/startseite/sitemap.xml?page=1&sitemap=news&cHash=a9") == "news"
+    assert _kind("https://x.de/sitemap.xml") == ""

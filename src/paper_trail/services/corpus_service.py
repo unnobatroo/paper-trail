@@ -35,7 +35,7 @@ MAX_DOCUMENT_CHARS = 300_000
 MIN_PAGE_CHARS = 400
 # what any site publishes as content, whatever its language: posts, pages, the documents pages
 # link and feeds carry, and sitemaps that don't say ("sitemap.xml" lists everything as "")
-CONTENT_KINDS = ("", "post", "posts", "page", "pages", "document", "feed")
+CONTENT_KINDS = ("", "post", "posts", "page", "pages", "news", "document", "feed")
 
 
 def list_any(host: str, since: date | None = None) -> Iterator[Entry]:

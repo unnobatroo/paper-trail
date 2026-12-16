@@ -8,7 +8,7 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urljoin, urlsplit
 from xml.parsers import expat
 
 import requests
@@ -23,7 +23,7 @@ _USUAL = ("wp-sitemap.xml", "sitemap_index.xml", "sitemap.xml")
 _SITEMAP_LINE = re.compile(r"(?im)^\s*sitemap:\s*(\S+)")
 # a sitemap's file name says what it lists: wp-sitemap-posts-dontesek-3.xml -> "dontesek",
 # post-sitemap2.xml -> "post"
-_KIND = re.compile(r"^(?:wp-sitemap-(?:posts|taxonomies|users)-)?(.+?)(?:-sitemap)?-?\d*\.xml$",
+_KIND = re.compile(r"^(?:wp-sitemap-(?:posts|taxonomies|users)-)?(.+?)(?:[-_]sitemap)?-?\d*\.xml$",
                    re.I)
 _DATE_IN_PATH = re.compile(r"/((?:19|20)\d\d)/(0[1-9]|1[0-2])/")
 # a year inside the last part of the address: /dontes/699-2025-budapest-…/ was decided in 2025
@@ -85,9 +85,12 @@ def _host(url: str) -> str:
 
 
 def _kind(sitemap_url: str) -> str:
-    name = urlsplit(sitemap_url).path.rsplit("/", 1)[-1]
-    found = _KIND.match(name)
-    return found.group(1).lower() if found else ""
+    parts = urlsplit(sitemap_url)
+    found = _KIND.match(parts.path.rsplit("/", 1)[-1])
+    kind = found.group(1).lower() if found else ""
+    if kind == "sitemap":  # TYPO3 names the kind in the query: sitemap.xml?sitemap=pages
+        kind = dict(parse_qsl(parts.query)).get("sitemap", "").lower()
+    return kind
 
 
 def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
