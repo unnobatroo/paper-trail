@@ -195,6 +195,7 @@ def test_reset_handles_a_read_corpus(evidence):
     # the cache goes, the item waits to be read again
     reset(evidence.dsn, cache=True, everything=False, yes=True)
     assert repo.summary("x.hu") == {"x.hu": {"listed": 1}}
-    corpus.build("x.hu", 10)
+    assert corpus.build("x.hu", 10)["indexed"] == 1
+    assert repo.summary("x.hu") == {"x.hu": {"indexed": 1}}
     reset(evidence.dsn, cache=False, everything=True, yes=True)
     assert repo.summary() == {}
