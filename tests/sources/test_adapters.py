@@ -93,32 +93,48 @@ def test_searxng_enforces_allowlist_and_domain_scope(monkeypatch):
     assert not allowed("file://rev8.hu/a", ["rev8.hu"])
 
 
-def test_searxng_with_every_engine_down_is_a_failed_search_not_an_empty_one(monkeypatch):
-    answers = iter([
-        requests.ConnectionError("refused"),
-        {"results": [], "unresponsive_engines": [["google", "timeout"], ["bing", "CAPTCHA"]]},
-        {"results": [{"url": "https://rev8.hu/a", "title": "a"}]},
-    ])
-    def get(url, params, timeout):
-        answer = next(answers)
+def _searx(monkeypatch, answers, engines=("google", "bing")):
+    """a searxng whose /config lists `engines` and whose searches answer `answers` in turn"""
+    config = {"engines": [{"name": n, "categories": ["general", "web"], "enabled": True}
+                          for n in engines] + [
+        {"name": "arxiv", "categories": ["science"], "enabled": True},
+        {"name": "yahoo", "categories": ["general"], "enabled": False}]}
+    answers = iter(answers)
+    def get(url, params=None, timeout=None):
+        answer = config if url.endswith("/config") else next(answers)
         if isinstance(answer, Exception):
             raise answer
         return SimpleNamespace(raise_for_status=lambda: None, json=lambda: answer)
     monkeypatch.setattr("requests.get", get)
     waits = []
-    provider = SearxngSearchProvider("http://search", ["rev8.hu"], sleep=waits.append)
+    return SearxngSearchProvider("http://search", ["rev8.hu"], sleep=waits.append), waits
+
+
+DEAD = {"results": [], "unresponsive_engines": [["google", "timeout"], ["bing", "CAPTCHA"]]}
+
+
+def test_searxng_with_every_engine_down_is_a_failed_search_not_an_empty_one(monkeypatch):
+    found = {"results": [{"url": "https://rev8.hu/a", "title": "a"}]}
+    provider, waits = _searx(monkeypatch, [requests.ConnectionError("refused"), DEAD, found])
     # a refused connection and a round of dead engines are retried, with backoff
     assert [h.url for h in provider.search("site:rev8.hu trees")] == ["https://rev8.hu/a"]
     assert waits == [1.5, 3.0]
     # every try dead: the search failed, and says which engines
-    dead = {"results": [], "unresponsive_engines": [["google", "timeout"]]}
-    monkeypatch.setattr("requests.get", lambda url, params, timeout: SimpleNamespace(
-        raise_for_status=lambda: None, json=lambda: dead))
-    with pytest.raises(SearchUnavailable, match="google"):
+    provider, _ = _searx(monkeypatch, [DEAD] * 3)
+    with pytest.raises(SearchUnavailable, match="bing, google"):
         provider.search("site:rev8.hu trees")
-    # nothing found with the engines up is an answer: no results
-    monkeypatch.setattr("requests.get", lambda url, params, timeout: SimpleNamespace(
-        raise_for_status=lambda: None, json=lambda: {"results": [], "unresponsive_engines": []}))
+
+
+def test_searxng_with_one_engine_blocked_and_nothing_found_has_answered(monkeypatch):
+    # google is CAPTCHA'd all the time, bing searched and found nothing: an answer
+    blocked = {"results": [], "unresponsive_engines": [["google", "CAPTCHA"]]}
+    provider, waits = _searx(monkeypatch, [blocked])
+    assert provider.search("site:rev8.hu trees") == [] and waits == []
+    # nothing found with every engine up is an answer too
+    provider, _ = _searx(monkeypatch, [{"results": [], "unresponsive_engines": []}])
+    assert provider.search("site:rev8.hu trees") == []
+    # an instance that won't say its engines gets the benefit of the doubt
+    provider, _ = _searx(monkeypatch, [DEAD], engines=())
     assert provider.search("site:rev8.hu trees") == []
 
 

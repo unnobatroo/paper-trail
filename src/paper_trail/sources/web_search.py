@@ -101,10 +101,28 @@ class SearxngSearchProvider:
         self.domains = tuple(domains)  # used only for unscoped queries
         self.timeout = timeout
         self.attempts, self._sleep = attempts, sleep
+        self._general: frozenset[str] | None = None
+
+    def _engines(self) -> frozenset[str] | None:
+        """the engines a plain query goes to (enabled, in the general category), from the
+        instance's /config; None when it doesn't say"""
+        if self._general is None:
+            try:
+                response = requests.get(self.base_url + "/config", timeout=self.timeout)
+                response.raise_for_status()
+                self._general = frozenset(
+                    e["name"] for e in response.json().get("engines", [])
+                    if e.get("enabled") and "general" in e.get("categories", ()))
+            except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+                return None
+        return self._general or None
 
     def _results(self, domain: str, terms: str) -> list[dict]:
         """one scoped query's results, retried with backoff. searxng answers 200 with no results
-        when its engines time out or are rate limited: that is a failed search, not an empty one"""
+        when its engines time out or are rate limited. with every engine down that is a failed
+        search, not an empty one; with one always-blocked engine and the rest answering, an
+        empty result is still an answer. an instance that won't say its engines gets the
+        benefit of the doubt"""
         for attempt in range(1, self.attempts + 1):
             try:
                 response = requests.get(self.base_url + "/search", params={
@@ -113,9 +131,10 @@ class SearxngSearchProvider:
                 body = response.json()
                 results = body.get("results") or []
                 down = body.get("unresponsive_engines") or []
-                if not results and down:
-                    names = sorted({e[0] if isinstance(e, list | tuple) else str(e) for e in down})
-                    raise SearchUnavailable(f"no engine answered: {', '.join(names)}")
+                names = {e[0] if isinstance(e, list | tuple) else str(e) for e in down}
+                engines = self._engines() if not results and names else None
+                if engines and engines <= names:
+                    raise SearchUnavailable(f"no engine answered: {', '.join(sorted(names))}")
                 return results
             except (requests.RequestException, ValueError, SearchUnavailable):
                 if attempt == self.attempts:
