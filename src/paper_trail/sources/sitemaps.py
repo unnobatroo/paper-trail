@@ -39,6 +39,8 @@ class Entry:
     url: str
     kind: str = ""
     listed_on: date | None = None
+    # a name the listing gives it (an OParl paper's), better than a file's own
+    title: str = ""
 
 
 def _read(url: str, domains: Collection[str]) -> bytes | None:

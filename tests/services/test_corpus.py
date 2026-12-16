@@ -35,7 +35,7 @@ def _service(evidence, pages, entries=(), robots=(), sleep=lambda _s: None):
     svc = EvidenceService(evidence, None, HashingProvider(), fetcher=fetch, profile=HU,
                           allowed_domains=("x.hu",))
     corpus = CorpusService(CorpusRepository(evidence.dsn), svc,
-                           list_site=lambda host: iter(entries),
+                           list_site=lambda host, since=None: iter(entries),
                            robots=_robots(robots), sleep=sleep)
     return corpus, CorpusRepository(evidence.dsn)
 
@@ -220,3 +220,14 @@ def test_without_docling_an_office_document_fails_so_it_is_read_once_docling_is_
     corpus.list_source("x.hu")
     assert corpus.build("x.hu", 10)["failed"] == 1
     assert repo.summary("x.hu") == {"x.hu": {"failed": 1}}
+
+
+def test_a_listed_name_beats_the_file_s_own(evidence):
+    url = "https://x.hu/files/00593978.pdf"
+    pdf = FetchedPage(url, "00593978.pdf", TEXT)
+    corpus, repo = _service(evidence, {url: pdf}, [Entry(
+        url, "document", date(2025, 1, 1), "Baubeschluss Fasor (V/0534/2025)")])
+    corpus.list_source("x.hu")
+    assert corpus.build("x.hu", 10)["indexed"] == 1
+    from paper_trail.repositories.index import PostgresPageStore
+    assert PostgresPageStore(evidence.dsn).get(url).title == "Baubeschluss Fasor (V/0534/2025)"
