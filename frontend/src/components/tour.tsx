@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { XIcon } from "lucide-react"
+import { toast } from "sonner"
 
 import type { View } from "@/components/app-header"
 import { Button } from "@/components/ui/button"
@@ -52,11 +53,10 @@ const STEPS: Step[] = [
   },
 ]
 
+const WAIT_TOAST = "tour-waiting"
+
 /** Focusable things inside a target, for handing focus back when the tour ends. */
 const FOCUSABLE = "a[href],button:not([disabled]),input,select,textarea,[tabindex]"
-
-/** How long to wait for a step's target while the page says it's still loading. */
-const LOADING_WAIT_MS = 15_000
 
 /**
  * A walkthrough of the page: one step at a time, tethered to what it explains, that leaves the
@@ -74,27 +74,32 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
   }
   // what a step points at, bound to that step: while the next one is found, no card shows
   const [found, setFound] = useState<{ at: number; el: HTMLElement } | null>(null)
+  // the page is still loading what this step points at: the tour waits, and says so
+  const [waiting, setWaiting] = useState(false)
   const target = found?.at === at ? found.el : null
   const nextRef = useRef<HTMLButtonElement>(null)
   const step = STEPS[at]
 
   // go to the step's view, then find what it points at. while the page is still loading
-  // (`data-tour-pending`) the tour waits; a step whose target isn't there once it has loaded
-  // (no commitment confirmed yet, say) is passed over
+  // (`data-tour-pending`) the tour waits on this step, however long that takes; a step whose
+  // target isn't there once it has loaded (no commitment confirmed yet, say) is passed over
   useEffect(() => {
     if (step.view && step.view !== view) {
       onView(step.view)
       return
     }
-    const started = performance.now()
     let settled = 0
     let frame = 0
     const look = () => {
       const el = document.querySelector<HTMLElement>(`[data-tour="${step.target}"]`)
-      if (el) return setFound({ at, el })
+      if (el) {
+        setWaiting(false)
+        return setFound({ at, el })
+      }
       const loading = !!document.querySelector("[data-tour-pending]")
+      setWaiting(loading)
       if (!loading) settled++
-      if (settled > 30 || performance.now() - started > LOADING_WAIT_MS) {
+      if (settled > 30) {
         const next = at + dir
         if (next >= 0 && next < STEPS.length) setAt(next)
         else onClose()
@@ -114,6 +119,19 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
     return () => target.removeAttribute("data-tour-active")
   }, [target])
 
+  // while it waits, a message with a way out, so a stalled page can't trap the reader
+  const finishRef = useRef<() => void>(() => {})
+  useEffect(() => {
+    if (!waiting) return
+    toast.loading("The tour waits for the page to load…", {
+      id: WAIT_TOAST,
+      action: { label: "End the tour", onClick: () => finishRef.current() },
+    })
+    return () => {
+      toast.dismiss(WAIT_TOAST)
+    }
+  }, [waiting])
+
   const finish = () => {
     // back to what the last step pointed at: its first control, or the target itself
     let back = target?.matches(FOCUSABLE) ? target : target?.querySelector<HTMLElement>(FOCUSABLE)
@@ -126,6 +144,9 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
     back?.focus({ preventScroll: true })
   }
 
+  useLayoutEffect(() => {
+    finishRef.current = finish
+  })
   const last = at === STEPS.length - 1
   return (
     <Popover
