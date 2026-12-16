@@ -8,6 +8,7 @@ read, the document is unsupported: skipped with the reason, never retried, never
 from __future__ import annotations
 
 import io
+import threading
 from functools import cache
 from urllib.parse import urlsplit
 
@@ -44,6 +45,10 @@ def office_format(url: str, content_type: str) -> str | None:
     return _EXTENSIONS.get(ext) or _TYPES.get(content_type.split(";", 1)[0].strip().lower())
 
 
+# one converter, shared: the evidence search reads pages on several threads
+_LOCK = threading.Lock()
+
+
 @cache
 def _converter():
     """one Docling converter for the process: building one loads its pipelines"""
@@ -57,10 +62,10 @@ def read_office(content: bytes, fmt: str) -> str:
         from docling_core.types.io import DocumentStream
     except ImportError as exc:  # no `parsing` extra
         raise UnsupportedFormat(f"{fmt}: Docling isn't installed") from exc
+    stream = DocumentStream(name=f"source.{fmt}", stream=io.BytesIO(content))
     try:
-        doc = _converter().convert(DocumentStream(name=f"source.{fmt}",
-                                                  stream=io.BytesIO(content))).document
-        text = doc.export_to_markdown()
+        with _LOCK:
+            text = _converter().convert(stream).document.export_to_markdown()
     except Exception as exc:  # docling raises many kinds; any of them means "can't read it"
         raise UnsupportedFormat(f"{fmt}: {type(exc).__name__}: {exc}"[:300]) from exc
     if not text.strip():

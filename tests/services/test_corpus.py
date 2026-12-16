@@ -9,6 +9,7 @@ from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
 from paper_trail.services.corpus_service import CorpusService, canonical
 from paper_trail.services.evidence_service import EvidenceService
 from paper_trail.sources.fetch import FetchedPage
+from paper_trail.sources.office import UnsupportedFormat
 from paper_trail.sources.sitemaps import Entry
 from tests.profiles import HU
 
@@ -199,3 +200,14 @@ def test_reset_handles_a_read_corpus(evidence):
     assert repo.summary("x.hu") == {"x.hu": {"indexed": 1}}
     reset(evidence.dsn, cache=False, everything=True, yes=True)
     assert repo.summary() == {}
+
+
+def test_a_document_this_deployment_cant_read_is_skipped_with_why_never_retried(evidence):
+    url = "https://x.hu/downloads/regi.doc"
+    corpus, repo = _service(evidence, {url: UnsupportedFormat("doc: Docling isn't installed")},
+                            [Entry(url, "document", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    counts = corpus.build("x.hu", 10)
+    assert counts["skipped"] == 1 and counts["failed"] == 0
+    assert repo.summary("x.hu") == {"x.hu": {"skipped": 1}}
+    assert corpus.build("x.hu", 10)["skipped"] == 0  # not tried again

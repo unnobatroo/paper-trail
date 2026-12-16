@@ -19,6 +19,7 @@ import charset_normalizer
 import requests
 import trafilatura
 
+from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
 from .web_search import allowed
 
@@ -50,11 +51,23 @@ class FetchedPage:
     # read from an html page (not a document): only a page can be a near-empty shell
     html: bool = False
 
+    def __post_init__(self):
+        # postgres text can't hold a NUL, and a converted document sometimes carries one
+        self.title = self.title.replace("\x00", "")
+        self.text = self.text.replace("\x00", "")
+
+
+def _is_pdf(url: str, content_type: str, content: bytes) -> bool:
+    """a pdf by its bytes, its content type or its final address"""
+    return (content[:5] == b"%PDF-" or content_type.lower().startswith("application/pdf")
+            or urlsplit(url).path.lower().endswith(".pdf"))
+
 
 def fetch(url: str, allowed_domains: Collection[str], parser=None,
           may: Callable[[str], bool] | None = None) -> FetchedPage | None:
-    """fetch one allowlisted url, None if unreadable or off-list. a short page that shows one
-    document (a decision's page and its pdf) comes back as one page: its words, then the
+    """fetch one allowlisted url, None if unreadable or off-list; an office document this
+    deployment can't read raises office.UnsupportedFormat, with the reason. a short page that
+    shows one document (a decision's page and its pdf) comes back as one page: its words, then the
     document's. `may(url)` is asked before that second request: a crawler's robots.txt rules and
     crawl delay hold for it too
     """
@@ -63,7 +76,7 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
         return None
     final_url, kind, encoding, content = got
     # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
-    if _is_pdf(final_url, kind):
+    if _is_pdf(final_url, kind, content):
         return _read_pdf(url, content, parser)
     if fmt := office_format(final_url, kind):
         name = urlsplit(final_url).path.rsplit("/", 1)[-1]
@@ -82,8 +95,9 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     if may is not None and not may(doc_url):
         return page
     doc = _download(doc_url, allowed_domains, may)
-    document = _read_pdf(doc_url, doc[3], parser) if doc is not None and _is_pdf(
-        doc[0], doc[1]) else None
+    document = None
+    if doc is not None and _is_pdf(doc[0], doc[1], doc[3]):
+        document = _read_pdf(doc_url, doc[3], parser)
     if document is None:
         return page
     if page is None:  # a cover with no text of its own: the document under the page's title
