@@ -182,12 +182,16 @@ class LLMExtractor:
         self.miss_key = f"{self.name}/{max_tokens}/{self._window}"
         # pages left unread by a failed request, not by an answer we couldn't use
         self._api_failed: set[int] = set()
+        # pages a finished request answered unusably: bad json even split in halves
+        self._unread: set[int] = set()
 
-    def drain_api_failures(self) -> set[int]:
-        """pages a request failed on since the last call (a server outage, not a bad page):
-        ingest doesn't count these toward giving a page up"""
-        failed, self._api_failed = self._api_failed, set()
-        return failed
+    def drain_unread(self) -> set[int]:
+        """pages answered unusably since the last call: what ingest counts toward giving a page
+        up. a page a request failed on (a server outage) or never sent (a crash, a lost lease)
+        isn't one: nothing about the page itself is known yet"""
+        unread = self._unread - self._api_failed
+        self._unread, self._api_failed = set(), set()
+        return unread
 
     def _ask(self, pages: list[DocumentPage]) -> _Reply | None:
         return ask_json(self._client, self._model, extraction_prompt(self._profile, pages),
@@ -247,6 +251,8 @@ class LLMExtractor:
             sent = {pool.submit(self._ask_window, w): w for w in windows}
             for done in as_completed(sent):
                 answers = done.result()
+                self._unread.update(p.page_number for scope, reply in answers
+                                    if reply is None for p in scope)
                 finished = [p for scope, reply in answers if reply is not None for p in scope]
                 if finished:
                     yield finished, self._candidates(answers, sent[done])

@@ -63,6 +63,16 @@ class PrefilteredExtractor:
         self._filter = prefilter
         # another filter reads another set of pages, so it needs its own checkpoints
         self.name = f"{inner.name}+{prefilter.name}"
+        # unread runs count per the inner extractor's config too, under this name: the store
+        # clears a page's misses by the name's prefix ("llm:m+pf1/2048/4")
+        inner_key = getattr(inner, "miss_key", inner.name)
+        self.miss_key = self.name + inner_key.removeprefix(inner.name)
+
+    def __getattr__(self, attr: str):
+        # what the inner extractor knows about its pages (drain_unread, drain_api_failures)
+        if attr.startswith("drain_"):
+            return getattr(self._inner, attr)
+        raise AttributeError(attr)
 
     def extract_windows(self, pages: list[DocumentPage]
                         ) -> Iterator[tuple[list[DocumentPage], list[PolicyCandidate]]]:

@@ -79,10 +79,15 @@ class IngestionService:
                     asked -= set(page_text)
                     say(f"page {finished}/{len(pages)}")
         finally:
-            # asked but never finished and not for want of a server: the answer was unusable,
-            # count the miss. in a finally so a later window's crash doesn't drop it
-            drain = getattr(self._extractor, "drain_api_failures", set)
-            self._repo.add_page_misses(doc_id, miss_key, digest, sorted(asked - drain()))
+            # a page answered unusably counts as a miss, in a finally so a later window's crash
+            # doesn't drop it. an extractor that says which pages those were is believed;
+            # otherwise every page asked and not finished, less those a server failure left
+            unread = getattr(self._extractor, "drain_unread", None)
+            if unread is not None:
+                missed = unread() & asked
+            else:
+                missed = asked - getattr(self._extractor, "drain_api_failures", set)()
+            self._repo.add_page_misses(doc_id, miss_key, digest, sorted(missed))
         if given_up:
             say(f"page {len(pages)}/{len(pages)}, skipped unreadable pages "
                 f"{[p.page_number for p in given_up]}")
