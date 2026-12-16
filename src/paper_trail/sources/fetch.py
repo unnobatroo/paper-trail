@@ -60,8 +60,12 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     if got is None:
         return None
     final_url, kind, encoding, content = got
-    if urlsplit(url).path.lower().endswith(".pdf") or kind.startswith("application/pdf"):
+    # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
+    if _is_pdf(final_url, kind):
         return _read_pdf(url, content, parser)
+    if fmt := office_format(final_url, kind):
+        name = urlsplit(final_url).path.rsplit("/", 1)[-1]
+        return FetchedPage(url=url, title=unquote(name), text=read_office(content, fmt))
     markup = _decode(content, encoding)
     page = _read_html(url, markup)
     if page is not None and len(page.text) >= _COVER_CHARS:
@@ -76,7 +80,8 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     if may is not None and not may(doc_url):
         return page
     doc = _download(doc_url, allowed_domains, may)
-    document = _read_pdf(doc_url, doc[3], parser) if doc is not None else None
+    document = _read_pdf(doc_url, doc[3], parser) if doc is not None and _is_pdf(
+        doc[0], doc[1]) else None
     if document is None:
         return page
     if page is None:  # a cover with no text of its own: the document under the page's title
