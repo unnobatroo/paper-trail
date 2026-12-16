@@ -345,6 +345,22 @@ def test_an_unreachable_record_search_is_a_warning_not_a_failure(policy, evidenc
     assert any("record search couldn't be reached" in w for w in run.warnings)
 
 
+def test_a_failed_web_search_names_the_site_it_left_unsearched(policy, evidence, tmp_path):
+    from paper_trail.sources.web_search import SearchUnavailable
+
+    class _Dead:
+        def search(self, query, max_results=5):
+            raise SearchUnavailable("no engine answered: google")
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Dead()
+    registry = svc._repo.official_sources()
+    run = _Run()
+    svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    assert not run.answered  # nothing was searched: the commitment stays in To search
+    assert any("web search of rev8.hu failed" in w and "google" in w for w in run.warnings)
+
+
 def test_a_site_without_the_record_api_does_not_count_as_searched(policy, evidence, tmp_path):
     from paper_trail.sources.site_records import RecordSearch
 

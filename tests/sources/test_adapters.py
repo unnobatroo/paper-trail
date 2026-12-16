@@ -2,13 +2,14 @@
 from types import SimpleNamespace
 
 import pytest
+import requests
 
 from paper_trail.ml.extraction import source_excerpt
 from paper_trail.ml.rerank import Reranker
 from paper_trail.repositories.index import reciprocal_rank_fusion
 from paper_trail.sources.chunking import structure_chunks
 from paper_trail.sources.parsers import FallbackDocumentParser, ParsedDocument
-from paper_trail.sources.web_search import SearxngSearchProvider, allowed
+from paper_trail.sources.web_search import SearchUnavailable, SearxngSearchProvider, allowed
 
 
 def test_receipt_restores_source_bytes():
@@ -90,6 +91,35 @@ def test_searxng_enforces_allowlist_and_domain_scope(monkeypatch):
     assert provider.search("trees")[0].url == "https://rev8.hu/a"
     assert calls[-1] == "site:rev8.hu trees"
     assert not allowed("file://rev8.hu/a", ["rev8.hu"])
+
+
+def test_searxng_with_every_engine_down_is_a_failed_search_not_an_empty_one(monkeypatch):
+    answers = iter([
+        requests.ConnectionError("refused"),
+        {"results": [], "unresponsive_engines": [["google", "timeout"], ["bing", "CAPTCHA"]]},
+        {"results": [{"url": "https://rev8.hu/a", "title": "a"}]},
+    ])
+    def get(url, params, timeout):
+        answer = next(answers)
+        if isinstance(answer, Exception):
+            raise answer
+        return SimpleNamespace(raise_for_status=lambda: None, json=lambda: answer)
+    monkeypatch.setattr("requests.get", get)
+    waits = []
+    provider = SearxngSearchProvider("http://search", ["rev8.hu"], sleep=waits.append)
+    # a refused connection and a round of dead engines are retried, with backoff
+    assert [h.url for h in provider.search("site:rev8.hu trees")] == ["https://rev8.hu/a"]
+    assert waits == [1.5, 3.0]
+    # every try dead: the search failed, and says which engines
+    dead = {"results": [], "unresponsive_engines": [["google", "timeout"]]}
+    monkeypatch.setattr("requests.get", lambda url, params, timeout: SimpleNamespace(
+        raise_for_status=lambda: None, json=lambda: dead))
+    with pytest.raises(SearchUnavailable, match="google"):
+        provider.search("site:rev8.hu trees")
+    # nothing found with the engines up is an answer: no results
+    monkeypatch.setattr("requests.get", lambda url, params, timeout: SimpleNamespace(
+        raise_for_status=lambda: None, json=lambda: {"results": [], "unresponsive_engines": []}))
+    assert provider.search("site:rev8.hu trees") == []
 
 
 def test_parser_fallback_exposes_failure():

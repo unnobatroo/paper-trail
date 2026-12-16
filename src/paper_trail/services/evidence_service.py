@@ -384,7 +384,9 @@ class EvidenceService:
             try:
                 hits = self._search.search(f"site:{domain} {q}", max_results=TOP_K)
                 run.answered = True
-            except Exception:
+            except Exception as exc:  # this site goes unsearched; the others still count
+                run.warnings.append(f"The web search of {domain} failed ({type(exc).__name__}: "
+                                    f"{exc}"[:200] + "); it wasn't searched.")
                 hits = []
             urls.extend(h.url for h in hits)
             # the site's own record search reaches what a web search engine never indexed

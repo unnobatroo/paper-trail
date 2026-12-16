@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Collection
+import time
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
@@ -32,6 +33,10 @@ def allowed(url: str, domains: Collection[str]) -> bool:
         return False
     host = (parsed.hostname or "").lower()
     return any(host == d or host.endswith("." + d) for d in domains)
+
+
+class SearchUnavailable(Exception):
+    """the search engine answered, but couldn't search: its engines were down or rate limited"""
 
 
 class SearchProvider(Protocol):
@@ -90,10 +95,33 @@ class SearxngSearchProvider:
     results off the scope are tossed, the fetch allowlist is still the hard wall
     """
 
-    def __init__(self, base_url: str, domains: Collection[str] = (), timeout: float = 20):
+    def __init__(self, base_url: str, domains: Collection[str] = (), timeout: float = 20,
+                 attempts: int = 3, sleep: Callable[[float], None] = time.sleep):
         self.base_url = base_url.rstrip("/")
         self.domains = tuple(domains)  # used only for unscoped queries
         self.timeout = timeout
+        self.attempts, self._sleep = attempts, sleep
+
+    def _results(self, domain: str, terms: str) -> list[dict]:
+        """one scoped query's results, retried with backoff. searxng answers 200 with no results
+        when its engines time out or are rate limited: that is a failed search, not an empty one"""
+        for attempt in range(1, self.attempts + 1):
+            try:
+                response = requests.get(self.base_url + "/search", params={
+                    "q": f"site:{domain} {terms}", "format": "json"}, timeout=self.timeout)
+                response.raise_for_status()
+                body = response.json()
+                results = body.get("results") or []
+                down = body.get("unresponsive_engines") or []
+                if not results and down:
+                    names = sorted({e[0] if isinstance(e, list | tuple) else str(e) for e in down})
+                    raise SearchUnavailable(f"no engine answered: {', '.join(names)}")
+                return results
+            except (requests.RequestException, ValueError, SearchUnavailable):
+                if attempt == self.attempts:
+                    raise
+                self._sleep(1.5 * attempt)
+        return []
 
     def search(self, query: str, max_results: int = 5) -> list[SearchHit]:
         scope = re.match(r"\s*site:(\S+)", query)
@@ -101,10 +129,7 @@ class SearxngSearchProvider:
         domains = (scope.group(1).lower(),) if scope else self.domains
         hits, seen = [], set()
         for domain in domains:
-            response = requests.get(self.base_url + "/search", params={
-                "q": f"site:{domain} {terms}", "format": "json"}, timeout=self.timeout)
-            response.raise_for_status()
-            for row in response.json().get("results", []):
+            for row in self._results(domain, terms):
                 url = row.get("url", "")
                 if url not in seen and allowed(url, domains):
                     seen.add(url)
