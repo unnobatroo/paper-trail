@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from ...bootstrap import AppState
 from ...domain.models import Commitment
 from ...jobs.local import JobRunner
+from ...services.review_service import UnknownJurisdiction
 from ..deps import get_jobs, get_state, require_review_key
 from ..schemas import JobOut, JurisdictionRequest
 
@@ -36,6 +37,8 @@ def set_jurisdiction(commitment_id: int, req: JurisdictionRequest,
     """reviewer picks the asset owner, next search follows it"""
     try:
         state.review.set_jurisdiction(commitment_id, req.jurisdiction)
+    except UnknownJurisdiction as exc:
+        raise HTTPException(422, str(exc)) from exc
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
     return state.policy.commitment(commitment_id)

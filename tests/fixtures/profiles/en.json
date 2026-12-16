@@ -109,7 +109,9 @@
   "new pipe",
   "replacement"
  ],
- "jurisdiction_cues": {},
+ "jurisdictions": [
+  {"code": "municipality", "label": "Council", "cues": []}
+ ],
  "place_drop_suffixes": [],
  "report_cues": [
   ".pdf",

@@ -7,7 +7,6 @@ from paper_trail.domain.enums import (
     CandidateType,
     EvidenceFlag,
     EvidencePolarity,
-    Jurisdiction,
     RelationshipType,
     ReviewStatus,
 )
@@ -57,11 +56,11 @@ def test_maintenance_without_upgrade_is_suspect_and_capped():
 
 def test_jurisdiction_follows_the_asset_owner():
     assert AUDIT.jurisdiction("Ivóvíz-hálózat rekonstrukciója") == (
-        Jurisdiction.PUBLIC_UTILITY_WATER)
+        "public_utility_water")
     assert AUDIT.jurisdiction("Távhő hőközpontok korszerűsítése") == (
-        Jurisdiction.PUBLIC_UTILITY_HEATING)
+        "public_utility_heating")
     assert AUDIT.jurisdiction("Fasor a Népszínház utcában") == (
-        Jurisdiction.DISTRICT_MUNICIPALITY)
+        "district_municipality")
 
 
 def test_budget_states_are_classified_in_order():
@@ -167,26 +166,26 @@ def test_accepting_suggests_a_jurisdiction_the_reviewer_can_change(policy, evide
     review = ReviewService(policy, evidence, HU)
     com_id = review.accept_candidate(cid)
     assert policy.commitment(com_id).asset_owner_jurisdiction == (
-        Jurisdiction.PUBLIC_UTILITY_HEATING)
-    review.set_jurisdiction(com_id, Jurisdiction.METROPOLITAN_MUNICIPALITY)
+        "public_utility_heating")
+    review.set_jurisdiction(com_id, "metropolitan_municipality")
     assert policy.commitment(com_id).asset_owner_jurisdiction == (
-        Jurisdiction.METROPOLITAN_MUNICIPALITY)
+        "metropolitan_municipality")
 
 
 def test_routed_owner_domains_come_from_the_registry(evidence, tmp_path):
     evidence.upsert_official_source(OfficialSource(
         url="https://www.vizmuvek.hu/hu/beruhazasok", publisher="Fővárosi Vízművek",
-        jurisdiction=Jurisdiction.PUBLIC_UTILITY_WATER))
+        jurisdiction="public_utility_water"))
     evidence.upsert_official_source(OfficialSource(
         url="https://www.fotav.hu/fejlesztesek", publisher="Főtáv",
-        jurisdiction=Jurisdiction.PUBLIC_UTILITY_HEATING))
+        jurisdiction="public_utility_heating"))
     queries = []
     search = SimpleNamespace(search=lambda q, **kw: queries.append(q) or [])
     svc = EvidenceService(evidence, search, HashingProvider(),
                           profile=HU, allowed_domains=("jozsefvaros.hu",))
     svc._fetch_page = lambda *a: None
     com = Commitment(id=1, kind=CandidateType.MEASURE, title="Ivóvízhálózat",
-                     asset_owner_jurisdiction=Jurisdiction.PUBLIC_UTILITY_WATER)
+                     asset_owner_jurisdiction="public_utility_water")
     svc.find_evidence(com)
     assert "site:jozsefvaros.hu Ivóvízhálózat" in queries
     assert "site:www.vizmuvek.hu Ivóvízhálózat Fővárosi Vízművek" in queries
@@ -195,4 +194,4 @@ def test_routed_owner_domains_come_from_the_registry(evidence, tmp_path):
     # a crawler re-upsert without an owner keeps the stored one
     evidence.upsert_official_source(OfficialSource(url="https://www.vizmuvek.hu/hu/beruhazasok"))
     assert {s.url: s.jurisdiction for s in evidence.official_sources()}[
-        "https://www.vizmuvek.hu/hu/beruhazasok"] == Jurisdiction.PUBLIC_UTILITY_WATER
+        "https://www.vizmuvek.hu/hu/beruhazasok"] == "public_utility_water"

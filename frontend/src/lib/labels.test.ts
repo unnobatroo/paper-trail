@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { displayTitle, evidenceKind, goal, huf, pageLink } from "@/lib/labels"
+import { displayTitle, evidenceKind, goal, money, pageLink } from "@/lib/labels"
 import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
@@ -29,10 +29,14 @@ describe("pageLink", () => {
   })
 })
 
-describe("huf and evidenceKind", () => {
-  it("groups thousands with spaces", () => {
-    expect(huf(2000000)).toBe("2 000 000 Ft")
-    expect(huf(null)).toBe("")
+describe("money and evidenceKind", () => {
+  it("writes each amount in its own currency", () => {
+    // whatever the deployment's currency (Intl puts no-break spaces in)
+    const plain = (s: string) => s.replace(/\s/g, " ")
+    expect(plain(money("2000000", "HUF", "en-GB"))).toBe("HUF 2,000,000")
+    expect(plain(money("2500000.0", "GBP", "en-GB"))).toBe("£2,500,000")
+    expect(plain(money("1500.50", "EUR", "de-DE"))).toBe("1.500,50 €")
+    expect(money(null, "HUF")).toBe("")
   })
   it("tells planning documents from project pages", () => {
     expect(evidenceKind("https://x.hu/klimastrategia.pdf", "")).toBe("Strategy / report")

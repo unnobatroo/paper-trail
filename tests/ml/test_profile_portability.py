@@ -33,3 +33,18 @@ def test_profiles_in_the_db_with_the_old_regex_ner_keys_still_load():
                                    "ts_config": "hungarian", "months_re": "január",
                                    "org_suffixes_re": "Zrt", "intent_re": "cél"})
     assert p.code == "hu"
+
+
+def test_old_profiles_name_the_budapest_owners_as_before():
+    p = LanguageProfile.from_dict({"code": "hu", "name": "Hungarian", "stemmer": "hungarian",
+                                   "ts_config": "hungarian",
+                                   "jurisdiction_cues": {"public_utility_water": ["vízmű"]}})
+    assert p.default_jurisdiction == "district_municipality"
+    assert p.jurisdictions[1] == ("public_utility_water", "Water utility", ("vízmű",))
+    assert PassageAuditor(p).jurisdiction("a vízmű felújítja") == "public_utility_water"
+
+
+def test_an_english_council_owns_its_commitments_and_never_a_budapest_district():
+    assert EN.jurisdiction_codes == ("municipality",)
+    assert PassageAuditor(EN).jurisdiction("The council will plant 500 trees") == "municipality"
+    assert LanguageProfile.from_dict(EN.to_dict()).jurisdictions == EN.jurisdictions

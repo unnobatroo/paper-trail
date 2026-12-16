@@ -14,7 +14,6 @@ from typing import Annotated
 
 import typer
 
-from .domain.enums import Jurisdiction
 from .domain.models import OfficialSource
 from .jobs.postgres import PostgresJobRunner
 from .repositories.db import connect
@@ -273,13 +272,28 @@ def corpus_status(host: str = "") -> None:
 
 @source_app.command("add")
 def source_add(source_url: str, publisher: Annotated[str, typer.Option()], title: str = "",
-               jurisdiction: Annotated[Jurisdiction | None, typer.Option(
-                   help="asset owner whose commitments search this source; omit for the "
-                        "municipality's own")] = None) -> None:
+               jurisdiction: Annotated[str | None, typer.Option(
+                   help="asset owner (a code from the language profile's jurisdictions) whose "
+                        "commitments search this source; omit for the municipality's own")]
+               = None) -> None:
     """add or update a source"""
+    if jurisdiction is not None:
+        known = _jurisdiction_codes()
+        if jurisdiction not in known:
+            raise typer.BadParameter(f"{jurisdiction!r} isn't a jurisdiction in the stored "
+                                     f"language profiles: {', '.join(sorted(known)) or 'none'}")
     EvidenceRepository(_owner_dsn()).upsert_official_source(OfficialSource(
         url=source_url, publisher=publisher, title=title, jurisdiction=jurisdiction))
     source_list()
+
+
+def _jurisdiction_codes() -> set[str]:
+    """every jurisdiction code the stored language profiles name"""
+    from .ml.lang import LanguageProfile
+    with connect(_owner_dsn()) as conn:
+        rows = conn.execute("SELECT profile FROM language_profiles").fetchall()
+    return {code for r in rows
+            for code in LanguageProfile.from_dict(json.loads(r["profile"])).jurisdiction_codes}
 
 
 @source_app.command("list")

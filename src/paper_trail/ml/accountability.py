@@ -16,7 +16,6 @@ from ..domain.enums import (
     BudgetKind,
     EvidenceFlag,
     EvidencePolarity,
-    Jurisdiction,
     RelationshipType,
 )
 from ..domain.models import BudgetRecord, EvidenceItem, ImplementationArtifact
@@ -81,12 +80,18 @@ class PassageAuditor:
             return [EvidenceFlag.MAINTENANCE_ONLY_SUSPECT]
         return []
 
-    def jurisdiction(self, text: str) -> Jurisdiction:
-        """first owner whose cue shows up: utilities, then the city, then the state"""
-        for jurisdiction, cues in self._profile.jurisdiction_cues.items():
+    @property
+    def jurisdiction_codes(self) -> tuple[str, ...]:
+        return self._profile.jurisdiction_codes
+
+    def jurisdiction(self, text: str) -> str:
+        """the first owner, after the municipality itself, whose cue shows up (the profile's
+        order: utilities before the city before the state, in Hungary); else the
+        municipality"""
+        for code, _, cues in self._profile.jurisdictions[1:]:
             if _has(text, cues):
-                return jurisdiction
-        return Jurisdiction.DISTRICT_MUNICIPALITY
+                return code
+        return self._profile.default_jurisdiction
 
     def procurement_ids(self, text: str) -> list[str]:
         rx = _rx(self._profile.procurement_id_re)
