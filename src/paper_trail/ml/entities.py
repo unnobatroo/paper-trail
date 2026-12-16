@@ -16,16 +16,37 @@ from .lang import LanguageProfile
 _YEAR_RE = re.compile(r"\b(19|20)\d{2}\b")
 
 
+# the later the budget state, the stronger the claim: a sentence naming both the final accounts
+# and an estimate is about the final accounts. a rule, so it lives here and not in a profile's
+# key order
+BUDGET_PRECEDENCE = (
+    BudgetKind.ACTUAL_EXPENDITURE, BudgetKind.CONTRACTED_PRICE, BudgetKind.AMENDED_APPROPRIATION,
+    BudgetKind.INITIAL_APPROPRIATION, BudgetKind.REPORTED_EXPENDITURE, BudgetKind.ESTIMATED_COST,
+)
+
+
+def _number(profile: LanguageProfile) -> str:
+    """one written amount: digits, thousands groups of exactly three digits, an optional decimal
+    part. the separators follow the language ("1 500,5" or "1,500.5"), and a group never spans a
+    separator plus a space, so "2024. 500 000 Ft" is a year and then 500 000"""
+    if profile.decimal_comma:
+        group, decimal = r"[ .  ]", ","
+    else:
+        group, decimal = r"[ ,  ]", r"\."
+    return rf"(?<![\d.,])(?:\d{{1,3}}(?:{group}\d{{3}})+|\d+)(?:{decimal}\d+)?(?!\d)"
+
+
 @lru_cache(maxsize=8)
 def _money_re(profile: LanguageProfile) -> re.Pattern:
     # longest first, or "m" eats the start of "million"
     def alt(words):
         return "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)) or r"(?!)"
-    cur, mult = alt(profile.currency_words), alt(profile.multiplier_words)
-    # "2,5 millió Ft" or "£2.5 million"
+    cur, mult, num = alt(profile.currency_words), alt(profile.multiplier_words), _number(profile)
+    # "2,5 millió Ft" or "£2.5 million". a currency word starts a word of its own: the "ft" of
+    # "soft" or "Kft" isn't forint
     return re.compile(
-        rf"(?P<pre>{cur})\s*(?P<a1>\d[\d\s.,]*\d|\d)\s*(?:(?P<m1>{mult})\b)?"
-        rf"|(?P<a2>\d[\d\s.,]*)\s*(?P<m2>{mult})?\s*(?P<post>{cur})(?!\w)", re.IGNORECASE)
+        rf"(?<!\w)(?P<pre>{cur})\s*(?P<a1>{num})\s*(?:(?P<m1>{mult})\b)?"
+        rf"|(?P<a2>{num})\s*(?P<m2>{mult})?\s*(?P<post>{cur})(?!\w)", re.IGNORECASE)
 
 
 def _amount(profile: LanguageProfile, number: str, multiplier: str | None) -> Decimal | None:
@@ -65,13 +86,21 @@ class BudgetMention:
     amount_native: str | None = None
 
 
+def _budget_kind(sentence: str, profile: LanguageProfile) -> BudgetKind | None:
+    """the budget state of a sentence's money: the strongest state any of its cues names
+    (BUDGET_PRECEDENCE). per amount would be finer, but which cue belongs to which amount
+    depends on word order ("38 millió Ft-ot költöttek el" puts the verb after it), so that
+    waits for labelled sentences to show it helps"""
+    low = sentence.lower()
+    return next((k for k in BUDGET_PRECEDENCE
+                 if any(c in low for c in profile.budget_cues.get(k, ()))), None)
+
+
 def extract_money(text: str, profile: LanguageProfile) -> list[BudgetMention]:
     mentions = []
     for m in _money_re(profile).finditer(text):
         sentence = _sentence_around(text, m.start(), m.end())
-        low = sentence.lower()
-        kind = next((k for k, cues in profile.budget_cues.items()
-                     if any(c in low for c in cues)), None)
+        kind = _budget_kind(sentence, profile)
         year = _YEAR_RE.search(sentence)
         currency = _currency(profile, m["pre"] or m["post"])
         amount = _amount(profile, m["a1"] or m["a2"], m["m1"] or m["m2"])
