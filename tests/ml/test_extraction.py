@@ -197,3 +197,8 @@ def test_a_code_may_use_the_letters_of_any_language():
     # a quantity, a small letter or an all-capital word isn't a code
     assert lead_code("1.5 million trees") is None
     assert lead_code("ma1 nothing") is None
+    # spaced codes, as Münster writes them; a year, a phrase or a pollutant isn't one
+    assert [lead_code(t) for t in ("BS 1.3: Förderprogramm", "MOB 5 Integriertes ÖPNV",
+                                   "AuW 4 Dienstleistungen", "EU 2030 Ziele",
+                                   "Ab 3 Jahren", "CO2 sparen", "KP5 Prüfung")] == [
+        "BS 1.3", "MOB 5", "AuW 4", None, None, None, None]

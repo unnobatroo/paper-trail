@@ -80,7 +80,7 @@ def extraction_prompt(profile: LanguageProfile, pages: list[DocumentPage]) -> st
 # or a dotted number ("1.01"); one dot minimum so a bare year isn't a code. letters of any
 # script ([^\W\d_]); their case is checked in lead_code, since re has no \p{Lu}
 _CODE = re.compile(
-    r"^(?:([^\W\d_]{1,3}-?\d+(?:\.\d+)*)(?=[\s:.)\-]|$)"
+    r"^(?:([^\W\d_]{1,4}(?:-| )?\d+(?:\.\d+)*)(?=[\s:.)\-]|$)"
     # bare dotted number only before a heading: "1.01 Carbon", not "1.5 million"
     r"|(\d+(?:\.\d+)+)(?=\s+([^\W\d_])))")
 
@@ -90,11 +90,20 @@ def lead_code(title: str) -> str | None:
     if not m:
         return None
     if m.group(1):
-        letters = m.group(1).rstrip("-.0123456789")
-        # one capital, then small letters: "Má-1" is a code, "MÁ1" or "ma1" isn't
+        code = m.group(1).rstrip(".")
+        letters, _, number = code.partition(" ")
+        if number:
+            # spaced, as Münster writes them ("BS 1.3", "MOB 5", "AuW 4"): two capitals or
+            # more and a small number. "EU 2030" is a year, "Ab 3 Jahren" a phrase
+            capitals = sum(ch.isupper() for ch in letters)
+            if letters[0].isupper() and capitals >= 2 and len(number.split(".")[0]) <= 2:
+                return code
+            return None
+        letters = letters.rstrip("-.0123456789")
+        # one capital, then small letters: "Má-1" is a code, "MÁ1" or "CO2" or "ma1" isn't
         if not (letters[0].isupper() and (letters[1:] == "" or letters[1:].islower())):
             return None
-        return m.group(1).rstrip(".")
+        return code
     # the heading after a dotted number starts with a capital
     return m.group(2).rstrip(".") if m.group(3).isupper() else None
 
