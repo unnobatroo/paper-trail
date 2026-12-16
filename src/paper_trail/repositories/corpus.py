@@ -55,6 +55,11 @@ class CorpusRepository(Repo):
             host=host, limit=limit, since=since, max_attempts=max_attempts, **params)
         return [CorpusItem(**r) for r in rows]
 
+    def retitle_page(self, page_url: str, title: str) -> None:
+        """a stored page's title, its text and chunks untouched"""
+        self._exec("UPDATE pages SET title = :title WHERE url = :url AND title <> :title",
+                   url=page_url, title=title)
+
     def indexed(self, item_id: int, page_url: str, title: str) -> None:
         self._exec("UPDATE corpus_items SET status = 'indexed', error = '', updated_at = now(),"
                    " attempts = attempts + 1, title = :title,"

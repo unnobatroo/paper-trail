@@ -229,3 +229,28 @@ def test_a_listed_name_beats_the_file_s_own(evidence):
     assert corpus.build("x.hu", 10)["indexed"] == 1
     from paper_trail.repositories.index import PostgresPageStore
     assert PostgresPageStore(evidence.dsn).get(url).title == "Baubeschluss Fasor (V/0534/2025)"
+
+
+def test_a_listed_name_reaches_a_page_whose_text_was_indexed_already(evidence):
+    from paper_trail.repositories.index import PostgresPageStore
+    url = "https://x.hu/files/00593978.pdf"
+    pdf = FetchedPage(url, "00593978.pdf", TEXT)
+    corpus, _ = _service(evidence, {url: pdf}, [Entry(url, "document", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    corpus.build("x.hu", 10)  # indexed under the file's name first
+    corpus._corpus.retitle_page(url, "Baubeschluss Fasor (V/0534/2025)")
+    assert PostgresPageStore(evidence.dsn).get(url).title == "Baubeschluss Fasor (V/0534/2025)"
+
+
+def test_a_listing_that_fails_part_way_keeps_what_it_listed(evidence):
+    import pytest
+
+    def listing(host, since=None):
+        yield Entry("https://x.hu/a/", "page", date(2025, 1, 1))
+        raise RuntimeError("couldn't read page 2")
+    corpus = CorpusService(CorpusRepository(evidence.dsn), None, list_site=listing,
+                           robots=_robots(), sleep=lambda _s: None)
+    with pytest.raises(RuntimeError, match="page 2"):
+        corpus.list_source("x.hu")
+    assert CorpusRepository(evidence.dsn).summary("x.hu") == {"x.hu": {"listed": 1}}
+

@@ -76,15 +76,20 @@ class CorpusService:
         """list every url the site's sitemaps (or OParl papers) name; how many were new.
         `since` spares a listing that can ask for it (OParl) the years nobody will read"""
         added, batch = 0, []
-        for n, entry in enumerate(self._list_site(host, since), 1):
-            batch.append(CorpusItem(url=canonical(entry.url), host=host, kind=entry.kind,
-                                    title=entry.title, listed_on=entry.listed_on,
-                                    found_on="sitemap"))
-            if len(batch) >= _INSERT_BATCH:
-                added += self._corpus.add(batch)
-                batch = []
-                say(f"Listed {n:,} pages of {host}…")
-        return added + self._corpus.add(batch)
+        try:
+            for n, entry in enumerate(self._list_site(host, since), 1):
+                batch.append(CorpusItem(url=canonical(entry.url), host=host, kind=entry.kind,
+                                        title=entry.title, listed_on=entry.listed_on,
+                                        found_on="sitemap"))
+                if len(batch) >= _INSERT_BATCH:
+                    added += self._corpus.add(batch)
+                    batch = []
+                    say(f"Listed {n:,} pages of {host}…")
+        finally:
+            # a listing that fails part way (an OParl read, its page limit) keeps what it
+            # listed; the error still reaches the job, so it isn't reported as done
+            added += self._corpus.add(batch)
+        return added
 
     def build(self, host: str, limit: int, since: date | None = None,
               kinds: list[str] | None = None,
@@ -142,6 +147,9 @@ class CorpusService:
                 continue
             if item.title:  # the listing's name for it (an OParl paper's) beats a file name
                 page = replace(page, title=item.title)
+                # the text may be indexed already (the same pdf at another address): its
+                # stored page keeps the name too, without embedding anything again
+                self._corpus.retitle_page(page.url, item.title)
             if len(page.text) > self._max_chars:
                 page = replace(page, text=page.text[:self._max_chars])
                 counts["cut short"] += 1

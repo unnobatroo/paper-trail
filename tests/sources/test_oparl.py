@@ -57,7 +57,7 @@ def test_every_file_of_every_paper_under_the_paper_s_name_page_by_page():
 
 def test_since_asks_the_endpoint_for_only_the_newer_papers():
     read, asked = _endpoint([([], None)])
-    since_url = f"{PAPERS}?created_since=2021-01-01T00%3A00%3A00"
+    since_url = f"{PAPERS}?created_since=2021-01-01T00%3A00%3A00%2B00%3A00"
     def reading(url, domains):
         return read(PAPERS if url == since_url else url, domains)
     seen = []
@@ -80,3 +80,41 @@ def test_a_host_that_is_not_oparl_is_listed_through_its_sitemaps(monkeypatch):
     monkeypatch.setattr(oparl, "system", lambda host: None)
     monkeypatch.setattr(corpus_service.sitemaps, "list_site", lambda host: iter(["sitemaps"]))
     assert list(corpus_service.list_any(H)) == ["sitemaps"]
+
+
+def test_the_date_filter_joins_a_query_the_paper_list_already_has():
+    assert oparl._since(f"{PAPERS}?body=2", date(2021, 1, 1)) == (
+        f"{PAPERS}?body=2&created_since=2021-01-01T00%3A00%3A00%2B00%3A00")
+
+
+def test_bodies_are_paged_too():
+    second = f"https://{H}/bodies?page=2"
+    papers2 = f"https://{H}/bodies/0002/papers"
+    served = {
+        f"https://{H}/system": {"type": "https://schema.oparl.org/1.1/System",
+                                "body": f"https://{H}/bodies"},
+        f"https://{H}/bodies": {"data": [{"paper": PAPERS}], "links": {"next": second}},
+        second: {"data": [{"paper": papers2}]},
+        PAPERS: {"data": [_paper("V/1/2025", "Eins", "2025-01-01", main=1)]},
+        papers2: {"data": [_paper("V/2/2025", "Zwei", "2025-01-02", main=2)]},
+    }
+    read = lambda url, domains: json.dumps(served[url]).encode() if url in served else None  # noqa: E731
+    assert [e.title for e in oparl.list_papers(H, read=read, sleep=lambda _s: None)] == [
+        "Eins (V/1/2025)", "Zwei (V/2/2025)"]
+
+
+def test_a_failed_read_or_the_page_limit_is_no_finished_listing(monkeypatch):
+    import pytest
+    # page 2 answers 503: the listing raises, it doesn't end as if complete
+    read, _ = _endpoint([([_paper("V/1/2025", "Eins", "2025-01-01", main=1)],
+                          f"{PAPERS}?page=2")])
+    listing = oparl.list_papers(H, read=read, sleep=lambda _s: None)
+    assert next(listing).title == "Eins (V/1/2025)"
+    with pytest.raises(oparl.OparlReadError):
+        list(listing)
+    # more pages than the limit allows: said, not swallowed
+    monkeypatch.setattr(oparl, "MAX_PAGES", 1)
+    read, _ = _endpoint([([], f"{PAPERS}?page=2"), ([], None)])
+    with pytest.raises(oparl.ListingIncomplete):
+        list(oparl.list_papers(H, read=read, sleep=lambda _s: None))
+
