@@ -47,6 +47,8 @@ class FetchedPage:
     # mostly links: a site map, an index of news or decisions. it leads to content, it isn't
     # content itself, and its titles half-match every commitment
     navigation: bool = False
+    # read from an html page (not a document): only a page can be a near-empty shell
+    html: bool = False
 
 
 def fetch(url: str, allowed_domains: Collection[str], parser=None,
@@ -176,6 +178,7 @@ def _read_html(url: str, html: str) -> FetchedPage | None:
         published_on=published,
         documents=linked_documents(html, url),
         navigation=link_share(html) > 0.5,
+        html=True,
     )
 
 

@@ -202,3 +202,18 @@ def test_the_verdict_counts_only_evidence_a_person_accepted():
     assert one(searched_at=searched).verdict == "gap"
     assert one(checkable=0.1).verdict is None  # nothing to look for
     assert build_rows([cand(5, "y")], [], [], [])[0].verdict is None  # still to confirm
+
+
+def test_search_coverage_is_its_own_fact_not_the_verdict():
+    from datetime import datetime
+
+    acc = ReviewStatus.ACCEPTED
+    searched = Commitment(id=30, candidate_id=7, kind=CandidateType.MEASURE, title="z",
+                          searched_at=datetime(2026, 11, 29))
+    unsearched = Commitment(id=31, candidate_id=8, kind=CandidateType.MEASURE, title="z")
+    # one commitment has a match to review, its sibling was never searched
+    (row,) = build_rows([cand(7, "z", status=acc), cand(8, "z", status=acc)],
+                        [searched, unsearched], [link(30)], [])
+    assert row.verdict == "review" and not row.searched
+    (row,) = build_rows([cand(7, "z", status=acc)], [searched], [link(30)], [])
+    assert row.verdict == "review" and row.searched

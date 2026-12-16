@@ -68,6 +68,8 @@ class Row:
     heading: bool = False
     # what the record says, for the overview (see _verdict); None when it isn't tracked
     verdict: str | None = None
+    # every commitment of it searched (or with nothing to search): the search coverage
+    searched: bool = False
 
 
 def _stage(r: Row) -> str:
@@ -79,11 +81,17 @@ def _stage(r: Row) -> str:
         return "review"
     # searched with nothing left to review is done, found or not ("Nothing found"); every
     # commitment of the row has to be, so one whose search failed still waits in To search,
-    # whatever its siblings found. one Jev reads as a goal or a heading is never searched
-    if not r.searchable or all(c.searched_at or not worth_searching(c.checkable)
-                               for c in r.commitments):
+    # whatever its siblings found
+    if not r.searchable or _covered(r):
         return "done"
     return "search"
+
+
+def _covered(r: Row) -> bool:
+    """every commitment of the row searched, or with nothing to search (one Jev reads as a goal
+    or a heading is never searched)"""
+    return bool(r.commitments) and all(c.searched_at or not worth_searching(c.checkable)
+                                       for c in r.commitments)
 
 
 # what accepted evidence must say for the work to count as moving: planned, prepared, under way,
@@ -145,6 +153,7 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
                   and (not coms or any(worth_searching(c.checkable) for c in coms)))
         row.stage = _stage(row)
         row.verdict = _verdict(row)
+        row.searched = _covered(row)
         # a row that already holds a commitment is never only a heading
         row.heading = (row.stage == "confirm" and not coms
                        and all(is_heading(c) for c in group))
