@@ -173,9 +173,12 @@ def test_a_document_the_embedding_server_refuses_fails_alone(evidence):
 
 def test_a_page_with_next_to_no_text_is_not_indexed_but_its_documents_are_listed(evidence):
     stub = FetchedPage("https://x.hu/palyazat/takarito/", "takarító", "Elfogadom a sütiket. " * 5,
-                       documents=("https://x.hu/downloads/kiiras.pdf",))
-    corpus, _ = _service(evidence, {stub.url: stub},
-                         [Entry(stub.url, "palyazatok", date(2025, 1, 1))])
+                       documents=("https://x.hu/downloads/kiiras.pdf",), html=True)
+    # a short pdf is a document, not an empty page: it's indexed
+    short_pdf = FetchedPage("https://x.hu/downloads/1.pdf", "1.pdf", "100 fát ültettünk.")
+    corpus, _ = _service(evidence, {stub.url: stub, short_pdf.url: short_pdf},
+                         [Entry(stub.url, "palyazatok", date(2025, 1, 1)),
+                          Entry(short_pdf.url, "document", date(2025, 1, 1))])
     corpus.list_source("x.hu")
     counts = corpus.build("x.hu", 10)
-    assert counts["skipped"] == 1 and counts["indexed"] == 0 and counts["documents listed"] == 1
+    assert counts["skipped"] == 1 and counts["indexed"] == 1 and counts["documents listed"] == 1

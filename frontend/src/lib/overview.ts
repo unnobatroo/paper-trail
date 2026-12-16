@@ -10,7 +10,7 @@ export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone }
   { key: "progress", label: "Evidence of progress", hint: "Confirmed sources show it planned, funded or under way", tone: "blue" },
   { key: "gap", label: "Searched, no progress found", hint: "The official sources were searched and show nothing planned, funded or under way", tone: "amber" },
   { key: "review", label: "Matches to review", hint: "The search found possible sources; a person hasn't judged them yet", tone: "purple" },
-  { key: "unsearched", label: "Not searched yet", hint: "Confirmed; its evidence search hasn't run, or hasn't finished", tone: "grey" },
+  { key: "unsearched", label: "Not fully searched", hint: "Confirmed; its evidence search hasn't run yet, or hasn't finished for all of it", tone: "grey" },
 ]
 
 /** A row's verdict, or null when it isn't a tracked commitment (the API's `verdict`). */
@@ -23,7 +23,7 @@ export type Overview = {
   confirmed: number
   /** Of those, the ones there is something to look for. */
   tracked: number
-  /** Searched at least once. */
+  /** Searched in full: every part of it, so its verdict is settled. */
   searched: number
   /** With confirmed evidence of progress or completion. */
   evidenced: number
