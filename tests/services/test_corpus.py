@@ -2,7 +2,6 @@
 documents listed in turn; offline"""
 
 from datetime import date
-from urllib.robotparser import RobotFileParser
 
 from paper_trail.ml.embeddings import HashingProvider
 from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
@@ -10,7 +9,7 @@ from paper_trail.services.corpus_service import CorpusService, canonical
 from paper_trail.services.evidence_service import EvidenceService
 from paper_trail.sources.fetch import FetchedPage
 from paper_trail.sources.office import DoclingMissing, UnsupportedFormat
-from paper_trail.sources.sitemaps import Entry
+from paper_trail.sources.sitemaps import Entry, RobotsRules
 from tests.profiles import HU
 
 TEXT = ("Az önkormányzat 2025-ben 100 fát ültetett a Bérkocsis utcában, "
@@ -18,8 +17,7 @@ TEXT = ("Az önkormányzat 2025-ben 100 fát ültetett a Bérkocsis utcában, "
 
 
 def _robots(lines=()):
-    rules = RobotFileParser()
-    rules.parse(list(lines))
+    rules = RobotsRules("\n".join(lines))
     return lambda host: rules
 
 

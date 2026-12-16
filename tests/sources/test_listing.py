@@ -77,6 +77,13 @@ def test_robots_rules_and_a_site_without_robots_txt():
     assert rules.crawl_delay("paper-trail") == 3
     read, _ = _site({})
     assert robots_rules("x.hu", read).can_fetch("paper-trail", "https://x.hu/anything")
+    # wildcards, as stadt-muenster.de writes them
+    read, _ = _site({"https://x.hu/robots.txt":
+                     b"User-agent: *\nDisallow: /suche*\nDisallow: /*?sessionid=\n"})
+    rules = robots_rules("x.hu", read)
+    assert not rules.can_fetch("paper-trail", "https://x.hu/suche?q=klima")
+    assert not rules.can_fetch("paper-trail", "https://x.hu/rat/vorlage?sessionid=7")
+    assert rules.can_fetch("paper-trail", "https://x.hu/klimaschutz/")
     # an older site serves its robots.txt over plain http only
     read, asked = _site({"http://x.hu/robots.txt": robots})
     assert not robots_rules("x.hu", read).can_fetch("paper-trail", "https://x.hu/admin/x")

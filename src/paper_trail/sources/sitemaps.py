@@ -9,10 +9,10 @@ from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from datetime import date
 from urllib.parse import urljoin, urlsplit
-from urllib.robotparser import RobotFileParser
 from xml.parsers import expat
 
 import requests
+from protego import Protego
 
 from ..domain.models import OfficialSource
 from .fetch import read_capped, safe_get
@@ -177,13 +177,26 @@ def _robots(host: str, read: Callable[[str, Collection[str]], bytes | None]) -> 
     return read(f"https://{host}/robots.txt", {host}) or read(f"http://{host}/robots.txt", {host})
 
 
+class RobotsRules:
+    """a site's robots.txt as the corpus asks it. Protego, not the standard library's parser:
+    that one matches rules as plain prefixes, so "Disallow: /suche*" or "/*?sessionid=" (both
+    on stadt-muenster.de) never match anything"""
+
+    def __init__(self, content: str):
+        self._rules = Protego.parse(content)
+
+    def can_fetch(self, agent: str, url: str) -> bool:
+        return self._rules.can_fetch(url, agent)
+
+    def crawl_delay(self, agent: str) -> float | None:
+        return self._rules.crawl_delay(agent)
+
+
 def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
-                 ) -> RobotFileParser:
+                 ) -> RobotsRules:
     """what a site's robots.txt allows; a site without one allows everything"""
-    rules = RobotFileParser()
     content = _robots(host, read)
-    rules.parse(content.decode("utf-8", "replace").splitlines() if content else [])
-    return rules
+    return RobotsRules(content.decode("utf-8", "replace") if content else "")
 
 
 def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
