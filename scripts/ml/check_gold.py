@@ -1,7 +1,10 @@
 """check drafted answer keys against the pdfs, keep only rows whose quote is really there
 
   uv run python scripts/ml/check_gold.py data/eval/gold-batch-*.jsonl --docs data/eval \\
-    --out data/eval/gold.jsonl
+    --out data/eval/gold-v2.jsonl
+
+then `make gold-push` publishes it, with the pdfs, to the private dataset
+jismailov/paper-trail-gold; `make gold-pull` fetches a revision into data/eval/gold-<rev>/ anywhere else
 
 a row survives when its quote is verbatim on its page (whitespace aside). failures get
 printed so a person can fix or drop them. --sample N prints N random survivors per doc
