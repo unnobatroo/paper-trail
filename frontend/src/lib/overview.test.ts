@@ -15,12 +15,14 @@ describe("summarise", () => {
       r({ stage: "confirm", heading: true }),
       r({ stage: "rejected" }),
       r({ stage: "search", verdict: "unsearched" }),
-      r({ stage: "done", verdict: "gap" }),
-      r({ stage: "done", verdict: "done", evidence: 1 }),
+      r({ stage: "done", verdict: "gap", searched: true }),
+      r({ stage: "done", verdict: "done", evidence: 1, searched: true }),
+      // a match to review, but a part of the row still unsearched: not searched in full
+      r({ stage: "review", verdict: "review" }),
       r({ stage: "done", verdict: null }), // nothing to look for
     ])
-    expect(s).toMatchObject({ read: 5, confirmed: 4, untrackable: 1, tracked: 3, searched: 2, evidenced: 1 })
-    expect(s.counts).toEqual({ done: 1, progress: 0, gap: 1, review: 0, unsearched: 1 })
+    expect(s).toMatchObject({ read: 6, confirmed: 5, untrackable: 1, tracked: 4, searched: 2, evidenced: 1 })
+    expect(s.counts).toEqual({ done: 1, progress: 0, gap: 1, review: 1, unsearched: 1 })
   })
 })
 

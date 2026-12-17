@@ -44,7 +44,7 @@ def to_demo_schema(sql: str) -> str:
 def to_demo_data(sql: str) -> str:
     """Point the inserts and sequence resets at `demo`. Only the statements pg_dump writes
     are touched, so a row's text that happens to say "public." stays as it was."""
-    return re.sub(r"(?m)^(INSERT INTO |SELECT pg_catalog\.setval\(')public\.", r"demo.", sql)
+    return re.sub(r"(?m)^(INSERT INTO |SELECT pg_catalog\.setval\(')public\.", r"\1demo.", sql)
 
 
 def main() -> None:

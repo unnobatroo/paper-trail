@@ -2575,6 +2575,11 @@
               }
             ],
             "title": "Verdict"
+          },
+          "searched": {
+            "type": "boolean",
+            "title": "Searched",
+            "default": false
           }
         },
         "type": "object",
@@ -2590,7 +2595,8 @@
           "evidence",
           "searchable",
           "heading",
-          "verdict"
+          "verdict",
+          "searched"
         ],
         "title": "WorkspaceRow",
         "description": "One commitment across the pipeline, as the review workspace shows it."

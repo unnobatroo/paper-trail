@@ -10,7 +10,7 @@ export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone }
   { key: "progress", label: "Evidence of progress", hint: "Confirmed sources show it planned, funded or under way", tone: "blue" },
   { key: "gap", label: "Searched, no progress found", hint: "The official sources were searched and show nothing planned, funded or under way", tone: "amber" },
   { key: "review", label: "Matches to review", hint: "The search found possible sources; a person hasn't judged them yet", tone: "purple" },
-  { key: "unsearched", label: "Not searched yet", hint: "Confirmed; its evidence search hasn't run, or hasn't finished", tone: "grey" },
+  { key: "unsearched", label: "Waiting for a search", hint: "Confirmed; its evidence search hasn't run yet, or hasn't finished for all of it", tone: "grey" },
 ]
 
 /** A row's verdict, or null when it isn't a tracked commitment (the API's `verdict`). */
@@ -23,7 +23,7 @@ export type Overview = {
   confirmed: number
   /** Of those, the ones there is something to look for. */
   tracked: number
-  /** Searched at least once. */
+  /** Searched in full: every part of it (its matches may still wait for review). */
   searched: number
   /** With confirmed evidence of progress or completion. */
   evidenced: number
@@ -37,21 +37,25 @@ export function summarise(rows: WorkspaceRow[]): Overview {
   let read = 0
   let confirmed = 0
   let untrackable = 0
+  let searched = 0
   for (const row of rows) {
     if (row.stage === "rejected" || row.heading) continue
     read++
     if (row.stage === "confirm") continue
     confirmed++
     const verdict = verdictOf(row)
-    if (verdict) counts[verdict]++
-    else untrackable++
+    if (verdict) {
+      counts[verdict]++
+      // coverage comes from the API: a row with a match to review can still have a part unsearched
+      if (row.searched) searched++
+    } else untrackable++
   }
   const tracked = confirmed - untrackable
   return {
     read,
     confirmed,
     tracked,
-    searched: tracked - counts.unsearched,
+    searched,
     evidenced: counts.done + counts.progress,
     untrackable,
     counts,

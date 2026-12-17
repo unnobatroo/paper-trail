@@ -90,11 +90,16 @@ GENERATED = [
               " (n.subject_kind = 'link' AND NOT EXISTS"
               " (SELECT 1 FROM links l WHERE l.id = n.subject_id))"),
 ]
-CACHE = [("chunks", "DELETE FROM chunks"), ("pages", "DELETE FROM pages")]
+CACHE = [("chunks", "DELETE FROM chunks"),
+         # the corpus's read pages go with the cache, so its items wait to be read again
+         ("corpus_items", "UPDATE corpus_items SET status = 'listed', page_id = NULL,"
+                          " attempts = 0, error = '', updated_at = now()"
+                          " WHERE page_id IS NOT NULL"),
+         ("pages", "DELETE FROM pages")]
 # children first, fks don't cascade
 EVERYTHING = ["notes", "budgets", "links", "artifact_evidence", "implementation_artifacts",
               "evidence", "commitments", "candidates", "document_ingest_pages",
-              "document_ingest_misses", "documents", "chunks", "pages",
+              "document_ingest_misses", "documents", "chunks", "corpus_items", "pages",
               "official_sources", "jobs"]
 
 

@@ -24,13 +24,6 @@
  },
  "decimal_comma": false,
  "budget_cues": {
-  "estimated_cost": [
-   "estimated cost",
-   "expected cost",
-   "planned cost",
-   "projected cost",
-   "budgeted"
-  ],
   "actual_expenditure": [
    "final accounts",
    "outturn",
@@ -68,6 +61,13 @@
    "disbursed",
    "cost incurred",
    "spent to date"
+  ],
+  "estimated_cost": [
+   "estimated cost",
+   "expected cost",
+   "planned cost",
+   "projected cost",
+   "budgeted"
   ]
  },
  "completion_certificate_cues": [

@@ -147,6 +147,8 @@ class WorkspaceRow(DomainModel):
     # what the record says, for the overview: only evidence a person accepted counts. None when
     # the row isn't a tracked commitment (to confirm, rejected, or nothing to look for)
     verdict: Literal["done", "progress", "gap", "review", "unsearched"] | None = None
+    # search coverage: every commitment of the row searched, or with nothing to search
+    searched: bool = False
 
 
 class WorkspaceOut(DomainModel):
