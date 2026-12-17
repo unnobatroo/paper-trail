@@ -33,7 +33,11 @@ def _number(profile: LanguageProfile) -> str:
         group, decimal = r"[ .  ]", ","
     else:
         group, decimal = r"[ ,  ]", r"\."
-    return rf"(?<![\d.,])(?:\d{{1,3}}(?:{group}\d{{3}})+|\d+)(?:{decimal}\d+)?(?![.,]?\d)"
+    # the whole run of digits or nothing, on both sides: "£123,5" and "£12 34" are malformed,
+    # not £123 and £12, and "12 34 567" isn't 34 567. a year ends with punctuation first
+    space = "[   ]"
+    return (rf"(?<![\d.,])(?<!\d{space})(?:\d{{1,3}}(?:{group}\d{{3}})+|\d+)(?:{decimal}\d+)?"
+            rf"(?![.,]?\d)(?!{space}\d)")
 
 
 @lru_cache(maxsize=8)

@@ -140,3 +140,11 @@ def test_a_malformed_number_is_no_amount_and_a_cue_starts_a_word():
     [m] = entities.extract_money("The estimated cost of the unspent allocation is £3 million.",
                                  EN)
     assert m.kind is BudgetKind.ESTIMATED_COST
+
+
+def test_a_space_grouped_malformed_number_is_no_amount_from_either_end():
+    assert entities.extract_money("It cost £12 34 in all", EN) == []
+    assert entities.extract_money("12 34 567 GBP", EN) == []
+    # a year that punctuation ends, then an amount, still reads
+    assert [m.amount_native for m in entities.extract_money("2024. 500 000 Ft", HU)] == [
+        "500000"]
