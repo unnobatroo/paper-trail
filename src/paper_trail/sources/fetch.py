@@ -10,7 +10,7 @@ import html
 import ipaddress
 import re
 import socket
-from collections.abc import Collection
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import date
 from urllib.parse import unquote, urljoin, urlsplit
@@ -19,6 +19,7 @@ import charset_normalizer
 import requests
 import trafilatura
 
+from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
 from .web_search import allowed
 
@@ -41,18 +42,52 @@ class FetchedPage:
     title: str
     text: str
     published_on: date | None = None
+    # the documents (pdf, docx, …) an html page links, as absolute urls: what a sitemap doesn't
+    # list, a site's reports and proposals, is usually one link away from a page it does
+    documents: tuple[str, ...] = ()
+    # mostly links: a site map, an index of news or decisions. it leads to content, it isn't
+    # content itself, and its titles half-match every commitment
+    navigation: bool = False
+    # read from an html page (not a document): only a page can be a near-empty shell
+    html: bool = False
+
+    def __post_init__(self):
+        # postgres text can't hold a NUL, and a converted document sometimes carries one
+        self.title = self.title.replace("\x00", "")
+        self.text = self.text.replace("\x00", "")
 
 
-def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPage | None:
-    """fetch one allowlisted url, None if unreadable or off-list. a short page that shows one
-    document (a decision's page and its pdf) comes back as one page: its words, then the document's
+_GENERIC = ("", "application/octet-stream", "binary/octet-stream", "application/download",
+            "application/force-download")
+
+
+def _is_pdf(url: str, content_type: str, content: bytes, asked: str = "") -> bool:
+    """a pdf by its bytes (pypdf allows whitespace before the signature), its content type or
+    its final address; the address asked for counts when what came back doesn't say"""
+    kind = content_type.split(";", 1)[0].strip().lower()
+    return (content[:1024].lstrip().startswith(b"%PDF-") or kind == "application/pdf"
+            or urlsplit(url).path.lower().endswith(".pdf")
+            or (kind in _GENERIC and urlsplit(asked).path.lower().endswith(".pdf")))
+
+
+def fetch(url: str, allowed_domains: Collection[str], parser=None,
+          may: Callable[[str], bool] | None = None) -> FetchedPage | None:
+    """fetch one allowlisted url, None if unreadable or off-list; an office document this
+    deployment can't read raises office.UnsupportedFormat or DoclingMissing. a short page that
+    shows one document (a decision's page and its pdf) comes back as one page: its words, then the
+    document's. `may(url)` is asked before that second request: a crawler's robots.txt rules and
+    crawl delay hold for it too
     """
-    got = _download(url, allowed_domains)
+    got = _download(url, allowed_domains, may)
     if got is None:
         return None
     final_url, kind, encoding, content = got
-    if urlsplit(url).path.lower().endswith(".pdf") or kind.startswith("application/pdf"):
+    # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
+    if _is_pdf(final_url, kind, content, asked=url):
         return _read_pdf(url, content, parser)
+    if fmt := office_format(final_url, kind):
+        name = urlsplit(final_url).path.rsplit("/", 1)[-1]
+        return FetchedPage(url=url, title=unquote(name), text=read_office(content, fmt))
     markup = _decode(content, encoding)
     page = _read_html(url, markup)
     if page is not None and len(page.text) >= _COVER_CHARS:
@@ -64,8 +99,12 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPag
     if len(shown) != 1:
         return page
     doc_url = shown.pop()
-    doc = _download(doc_url, allowed_domains)
-    document = _read_pdf(doc_url, doc[3], parser) if doc is not None else None
+    if may is not None and not may(doc_url):
+        return page
+    doc = _download(doc_url, allowed_domains, may)
+    document = None
+    if doc is not None and _is_pdf(doc[0], doc[1], doc[3], asked=doc_url):
+        document = _read_pdf(doc_url, doc[3], parser)
     if document is None:
         return page
     if page is None:  # a cover with no text of its own: the document under the page's title
@@ -76,14 +115,15 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None) -> FetchedPag
                        published_on=page.published_on)
 
 
-def _download(url: str,
-              allowed_domains: Collection[str]) -> tuple[str, str, str | None, bytes] | None:
+def _download(url: str, allowed_domains: Collection[str],
+              may: Callable[[str], bool] | None = None
+              ) -> tuple[str, str, str | None, bytes] | None:
     """(final url, content type, declared charset, body) of an allowlisted url; None if it's
     off-list or unreadable"""
     if not allowed(url, allowed_domains):
         return None
     try:
-        resp = safe_get(url, allowed_domains)
+        resp = safe_get(url, allowed_domains, may)
     except requests.RequestException:
         return None
     # streamed, so close it ourselves or a 404 leaks the socket
@@ -157,13 +197,53 @@ def _read_html(url: str, html: str) -> FetchedPage | None:
         title=meta.title if meta and meta.title else url,
         text=text,
         published_on=published,
+        documents=linked_documents(html, url),
+        navigation=link_share(html) > 0.5,
+        html=True,
     )
 
 
-def safe_get(url: str, domains: Collection[str]) -> requests.Response:
-    for _ in range(6):
+_INVISIBLE = re.compile(r"<(script|style|template)\b.*?</\1\s*>|<!--.*?-->", re.S | re.I)
+_ANCHOR = re.compile(r"<a\b[^>]*>(.*?)</a\s*>", re.S | re.I)
+_TAG = re.compile(r"<[^>]+>")
+
+
+def _visible(markup: str) -> int:
+    return len(" ".join(html.unescape(_TAG.sub(" ", markup)).split()))
+
+
+def link_share(markup: str) -> float:
+    """how much of a page's visible text is link text: a site map is nearly all links (0.94 on
+    jozsefvaros.hu's), an article a few percent"""
+    markup = _INVISIBLE.sub(" ", markup)
+    return sum(_visible(a) for a in _ANCHOR.findall(markup)) / max(_visible(markup), 1)
+
+
+_HREF = re.compile(r"""\bhref\s*=\s*["']([^"']+)["']""", re.I)
+_DOCUMENT = re.compile(r"\.(pdf|docx?|xlsx?|odt|ods|rtf)$", re.I)
+
+
+def linked_documents(markup: str, base: str) -> tuple[str, ...]:
+    """the documents a page links, each once, in page order"""
+    found = []
+    for href in _HREF.findall(markup):
+        # a fragment (report.pdf#page=2) points into the document, not at another one
+        url = urljoin(base, html.unescape(href.strip())).split("#", 1)[0]
+        if _DOCUMENT.search(urlsplit(url).path) and url not in found:
+            found.append(url)
+    return tuple(found)
+
+
+def safe_get(url: str, domains: Collection[str],
+             may: Callable[[str], bool] | None = None) -> requests.Response:
+    """get an allowlisted url, following redirects only to allowlisted public hosts. `may(url)`
+    is asked before each redirect is followed (a crawler's robots.txt and crawl delay); the first
+    url is the caller's to check"""
+    for hop in range(6):
         if not allowed(url, domains):
             raise requests.RequestException("off-domain source redirect")
+        if hop and may is not None and not may(url):
+            raise requests.RequestException("robots.txt disallows the redirect")
         host = urlsplit(url).hostname
         try:
             addresses = socket.getaddrinfo(host, None)

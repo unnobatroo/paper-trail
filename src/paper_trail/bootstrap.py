@@ -9,12 +9,15 @@ from dataclasses import dataclass
 
 from .ml.embeddings import get_provider
 from .ml.extraction import get_extractor
+from .ml.judge import get_judge
 from .ml.lang import LanguageProfile
 from .ml.ner import get_ner
 from .ml.prefilter import PagePrefilter, PrefilteredExtractor
 from .ml.rerank import get_reranker
+from .repositories.corpus import CorpusRepository
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
 from .repositories.store import EvidenceRepository, PolicyRepository
+from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
 from .services.metrics_service import MetricsService
@@ -37,6 +40,7 @@ class AppState:
     review: ReviewService
     ingestion: IngestionService
     evidence_svc: EvidenceService
+    corpus: CorpusService
     metrics: MetricsService
     docs: DocumentStore
     profile: LanguageProfile
@@ -78,8 +82,7 @@ def build_state(settings: Settings | None = None) -> AppState:
     profile = load_profile(policy, settings.language)
     docs = DocumentStore(settings.document_dir or settings.seed_dir)
     page_store = PostgresPageStore(settings.database_url)
-    vector_index = PostgresVectorIndex(settings.database_url, ts_config=profile.ts_config,
-                                       analyzer=analyzer)
+    vector_index = PostgresVectorIndex(settings.database_url, ts_config=profile.ts_config)
 
     parser = PypdfDocumentParser()
     if settings.parser == "docling":
@@ -94,32 +97,36 @@ def build_state(settings: Settings | None = None) -> AppState:
     extractor = get_extractor(settings.llm_base_url, settings.llm_api_key, settings.llm_model,
                               profile, settings.llm_window_pages, settings.llm_concurrency)
     if settings.page_prefilter and settings.llm_configured:
-        extractor = PrefilteredExtractor(extractor, PagePrefilter.load(settings.page_prefilter))
+        extractor = PrefilteredExtractor(
+            extractor, PagePrefilter.load(settings.page_prefilter, language=profile.code))
     search = get_search_provider(settings.search_provider, settings.fixture_dir,
                                  settings.searxng_url, settings.allowed_domains)
     reranker = get_reranker(settings.reranker_model, settings.rerank_base_url,
                             settings.rerank_api_key, settings.rerank_model, settings.rerank_batch)
+    evidence_svc = EvidenceService(
+        evidence, search, embedder,
+        page_store=page_store,
+        vector_index=vector_index,
+        reranker=reranker,
+        analyzer=analyzer, crawler=crawler,
+        max_fetch_workers=settings.max_fetch_workers, parser=parser,
+        candidates=settings.rerank_candidates,
+        max_doc_chars=settings.max_doc_chars,
+        baseline_year=_baseline_year(settings, policy),
+        profile=profile,
+        allowed_domains=settings.allowed_domains,
+        ner=get_ner(settings.ner, str(settings.model_cache)),
+        records=SiteRecords(profile.record_types),
+        judge=get_judge(settings.typesafe_api_key, settings.judge_model),
+    )
     return AppState(
         settings=settings,
         policy=policy,
         evidence=evidence,
         review=ReviewService(policy, evidence, profile),
         ingestion=IngestionService(policy, extractor, parser=parser),
-        evidence_svc=EvidenceService(
-            evidence, search, embedder,
-            page_store=page_store,
-            vector_index=vector_index,
-            reranker=reranker,
-            analyzer=analyzer, crawler=crawler,
-            max_fetch_workers=settings.max_fetch_workers, parser=parser,
-            candidates=settings.rerank_candidates,
-            max_doc_chars=settings.max_doc_chars,
-            baseline_year=_baseline_year(settings, policy),
-            profile=profile,
-            allowed_domains=settings.allowed_domains,
-            ner=get_ner(settings.ner, str(settings.model_cache)),
-            records=SiteRecords(profile.record_types),
-        ),
+        evidence_svc=evidence_svc,
+        corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc),
         metrics=MetricsService(policy, evidence, profile),
         docs=docs,
         profile=profile,

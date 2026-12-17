@@ -14,7 +14,6 @@ from ..domain.enums import (
     ArtifactStatus,
     CandidateType,
     EvidencePolarity,
-    Jurisdiction,
     RelationshipType,
     ReviewStatus,
 )
@@ -227,12 +226,12 @@ class PolicyRepository(Repo):
                     "candidate_id", "parent_id", "title", "summary", "code", "responsible_org",
                     "timeframe", "deadline_year", "unit", "target_value", "source_page"}),
                  "kind": com.kind.value,
-                 "jurisdiction": com.asset_owner_jurisdiction.value}).scalar_one()
+                 "jurisdiction": com.asset_owner_jurisdiction}).scalar_one()
 
     def set_commitment_jurisdiction(self, commitment_id: int,
-                                    jurisdiction: Jurisdiction) -> None:
+                                    jurisdiction: str) -> None:
         self._exec("UPDATE commitments SET asset_owner_jurisdiction=:j WHERE id=:id",
-                   j=jurisdiction.value, id=commitment_id)
+                   j=jurisdiction, id=commitment_id)
 
     def language_profile(self, code: str) -> dict | None:
         row = self._one("SELECT profile FROM language_profiles WHERE code=:c", c=code)
@@ -279,6 +278,17 @@ class EvidenceRepository(Repo):
         """the evidence search finished for this commitment, whatever it found"""
         self._exec("UPDATE commitments SET searched_at = now() WHERE id = :id", id=commitment_id)
 
+    def strategy_quote(self, commitment_id: int) -> str:
+        """the passage of the strategy the commitment was read from, word for word"""
+        row = self._one("SELECT p.source_excerpt FROM commitments c"
+                        " JOIN candidates p ON p.id = c.candidate_id WHERE c.id = :id",
+                        id=commitment_id)
+        return (row["source_excerpt"] or "").strip() if row else ""
+
+    def set_checkable(self, commitment_id: int, checkable: float) -> None:
+        self._exec("UPDATE commitments SET checkable = :p WHERE id = :id",
+                   id=commitment_id, p=checkable)
+
     def strategy_urls(self) -> list[str]:
         """where the strategies under audit were read from: never evidence of themselves"""
         return [r["url"] for r in self._all("SELECT url FROM documents WHERE url <> ''")]
@@ -301,7 +311,7 @@ class EvidenceRepository(Repo):
                    " jurisdiction=COALESCE(excluded.jurisdiction, official_sources.jurisdiction)",
                    url=src.url, title=src.title, publisher=src.publisher,
                    sort_order=src.sort_order,
-                   j=src.jurisdiction.value if src.jurisdiction else None)
+                   j=src.jurisdiction or None)
 
     def reviewed_evidence_id(self, commitment_id: int, url: str) -> int | None:
         """evidence a reviewer already decided on, if any"""

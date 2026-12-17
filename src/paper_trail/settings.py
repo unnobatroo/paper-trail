@@ -41,6 +41,10 @@ class Settings(BaseSettings):
         default=None, validation_alias="RERANK_BASE_URL")
     rerank_api_key: str | None = Field(
         default=None, validation_alias="RERANK_API_KEY")
+    # TypeSafe's Jev judges how each found passage relates to its commitment; without a key the
+    # evidence search's rules do. the key stays on the server: never sent to the browser
+    typesafe_api_key: str | None = Field(default=None, validation_alias="TYPESAFE_API_KEY")
+    judge_model: str = Field(default="jev-1.14.0", validation_alias="JUDGE_MODEL")
     model_ca_bundle: Path | None = Field(
         default=None, validation_alias="MODEL_CA_BUNDLE")
     max_fetch_workers: int = Field(default=2, ge=1, le=8,

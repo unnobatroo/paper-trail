@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
 
-from ..domain.enums import CandidateType, Jurisdiction, RelationshipType
+from ..domain.enums import CandidateType, RelationshipType
 from ..domain.models import (
     BudgetRecord,
     Commitment,
@@ -39,7 +39,8 @@ class BulkCandidatesRequest(BaseModel):
 
 
 class JurisdictionRequest(BaseModel):
-    jurisdiction: Jurisdiction
+    # one of the language profile's jurisdiction codes (GET /api/meta lists them)
+    jurisdiction: str = Field(min_length=1)
 
 
 class LinkDecisionRequest(BaseModel):
@@ -92,6 +93,11 @@ class TranslateRequest(BaseModel):
     texts: list[Annotated[str, StringConstraints(max_length=4000)]] = Field(max_length=50)
 
 
+class JurisdictionOption(DomainModel):
+    code: str
+    label: str
+
+
 class MetaOut(DomainModel):
     """what this deployment runs"""
     deployment: str
@@ -107,6 +113,10 @@ class MetaOut(DomainModel):
     language_name: str = ""  # "Hungarian", labels the original-language toggle
     # source-language words and codes explained in plain english, from the profile
     glossary: list[GlossaryTerm] = Field(default_factory=list)
+    # who can own a commitment's work here, from the profile; the first is the municipality
+    jurisdictions: list[JurisdictionOption] = Field(default_factory=list)
+    # the local currency (ISO 4217), for formatting amounts
+    currency: str = ""
 
 
 class JobOut(DomainModel):
@@ -134,6 +144,11 @@ class WorkspaceRow(DomainModel):
     evidence: int
     searchable: bool
     heading: bool  # only a heading, waiting to be confirmed
+    # what the record says, for the overview: only evidence a person accepted counts. None when
+    # the row isn't a tracked commitment (to confirm, rejected, or nothing to look for)
+    verdict: Literal["done", "progress", "gap", "review", "unsearched"] | None = None
+    # search coverage: every commitment of the row searched, or with nothing to search
+    searched: bool = False
 
 
 class WorkspaceOut(DomainModel):

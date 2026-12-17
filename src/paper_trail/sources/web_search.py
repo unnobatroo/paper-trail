@@ -7,14 +7,21 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Collection
+import time
+from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 from urllib.parse import urlparse
 
 import requests
-from tenacity import retry, stop_after_attempt, wait_incrementing
+from tenacity import (
+    Retrying,
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_incrementing,
+)
 
 
 @dataclass
@@ -32,6 +39,10 @@ def allowed(url: str, domains: Collection[str]) -> bool:
         return False
     host = (parsed.hostname or "").lower()
     return any(host == d or host.endswith("." + d) for d in domains)
+
+
+class SearchUnavailable(Exception):
+    """the search engine answered, but couldn't search: its engines were down or rate limited"""
 
 
 class SearchProvider(Protocol):
@@ -90,10 +101,53 @@ class SearxngSearchProvider:
     results off the scope are tossed, the fetch allowlist is still the hard wall
     """
 
-    def __init__(self, base_url: str, domains: Collection[str] = (), timeout: float = 20):
+    def __init__(self, base_url: str, domains: Collection[str] = (), timeout: float = 20,
+                 attempts: int = 3, sleep: Callable[[float], None] = time.sleep):
         self.base_url = base_url.rstrip("/")
         self.domains = tuple(domains)  # used only for unscoped queries
         self.timeout = timeout
+        self.attempts, self._sleep = attempts, sleep
+        self._general: frozenset[str] | None = None
+
+    def _engines(self) -> frozenset[str] | None:
+        """the engines a plain query goes to (enabled, in the general category), from the
+        instance's /config; None when it doesn't say"""
+        if self._general is None:
+            try:
+                response = requests.get(self.base_url + "/config", timeout=self.timeout)
+                response.raise_for_status()
+                self._general = frozenset(
+                    e["name"] for e in response.json().get("engines", [])
+                    if e.get("enabled") and "general" in e.get("categories", ()))
+            except (requests.RequestException, ValueError, KeyError, TypeError, AttributeError):
+                return None
+        return self._general or None
+
+    def _results(self, domain: str, terms: str) -> list[dict]:
+        """one scoped query's results, retried with backoff. searxng answers 200 with no results
+        when its engines time out or are rate limited. with every engine down that is a failed
+        search, not an empty one; with one always-blocked engine and the rest answering, an
+        empty result is still an answer. an instance that won't say its engines gets the
+        benefit of the doubt"""
+        retrying = Retrying(
+            stop=stop_after_attempt(self.attempts),
+            wait=wait_incrementing(start=1.5, increment=1.5), sleep=self._sleep, reraise=True,
+            retry=retry_if_exception_type((requests.RequestException, ValueError,
+                                           SearchUnavailable)))
+        return retrying(self._query, domain, terms)
+
+    def _query(self, domain: str, terms: str) -> list[dict]:
+        response = requests.get(self.base_url + "/search", params={
+            "q": f"site:{domain} {terms}", "format": "json"}, timeout=self.timeout)
+        response.raise_for_status()
+        body = response.json()
+        results = body.get("results") or []
+        down = body.get("unresponsive_engines") or []
+        names = {e[0] if isinstance(e, list | tuple) else str(e) for e in down}
+        engines = self._engines() if not results and names else None
+        if engines and engines <= names:
+            raise SearchUnavailable(f"no engine answered: {', '.join(sorted(names))}")
+        return results
 
     def search(self, query: str, max_results: int = 5) -> list[SearchHit]:
         scope = re.match(r"\s*site:(\S+)", query)
@@ -101,10 +155,7 @@ class SearxngSearchProvider:
         domains = (scope.group(1).lower(),) if scope else self.domains
         hits, seen = [], set()
         for domain in domains:
-            response = requests.get(self.base_url + "/search", params={
-                "q": f"site:{domain} {terms}", "format": "json"}, timeout=self.timeout)
-            response.raise_for_status()
-            for row in response.json().get("results", []):
+            for row in self._results(domain, terms):
                 url = row.get("url", "")
                 if url not in seen and allowed(url, domains):
                     seen.add(url)

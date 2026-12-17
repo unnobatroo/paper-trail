@@ -43,6 +43,17 @@ def reciprocal_rank_fusion(rankings: Iterable[Iterable[int]],
     return dict(scores)
 
 _CHUNKS = "FROM chunks c JOIN pages p ON p.id=c.page_id"
+# a chunk of this model, whatever the version of its page's text: the key is "<model>:" and
+# a content_key's 24 hex characters
+_OF_MODEL = "left(c.embed_model, :prefix_len) = :prefix AND length(c.embed_model) = :key_len"
+# the stemmed terms ORed: the query is a whole commitment, no chunk has every word, so an AND
+# query (websearch/plainto) matches nothing and hybrid goes dense-only
+_TSQ = "replace(plainto_tsquery(CAST(:cfg AS regconfig), :terms)::text, '&', '|')::tsquery"
+
+
+def _of_model(model: str) -> dict:
+    prefix = model + ":"
+    return {"prefix": prefix, "prefix_len": len(prefix), "key_len": len(prefix) + 24}
 
 
 def _vector(values):
@@ -63,19 +74,14 @@ class PostgresPageStore(Repo):
 
 
 class PostgresVectorIndex(Repo):
-    def __init__(self, database_url: str, ts_config: str = "simple", analyzer=None):
+    def __init__(self, database_url: str, ts_config: str = "simple"):
         super().__init__(database_url)
+        # the stemmer of the lexical side, the profile's postgres text search config
         self.ts_config = ts_config
-        self.analyzer = analyzer
 
     def _key(self, page, model, chunk_size):
-        analyzer_model = getattr(self.analyzer, "_model", "snowball")
-        return model + ":" + content_key(model + analyzer_model, chunk_size, page.text)
-
-    def _lemmas(self, texts):
-        if not self.analyzer:
-            return list(texts)
-        return [" ".join(lemmas) for lemmas in self.analyzer.lemmatize(list(texts))]
+        # the vectors depend on the model, the chunking and the text, nothing else
+        return model + ":" + content_key(model, chunk_size, page.text)
 
     def has(self, page, model, chunk_size):
         return self._one(f"SELECT 1 {_CHUNKS} WHERE p.url=:url AND c.embed_model=:key"
@@ -89,40 +95,31 @@ class PostgresVectorIndex(Repo):
         return [(r["text"], json.loads(r["embedding"])) for r in rows] or None
 
     def put(self, page, model, chunk_size, pairs):
-        # do the model work before the transaction, no db lock waits on nlp
-        lemmas = self._lemmas(t for t, _ in pairs)
         key = self._key(page, model, chunk_size)
         with self._engine.begin() as conn:
             pid = conn.execute(text("SELECT id FROM pages WHERE url=:url"),
                                {"url": page.url}).scalar()
             if pid is None:
                 raise ValueError("cache the source page before its vectors")
-            conn.execute(text("DELETE FROM chunks WHERE page_id=:pid AND embed_model=:key"),
-                         {"pid": pid, "key": key})
+            # every older version too: the corpus search finds a page's chunks by model
+            conn.execute(text(f"DELETE FROM chunks c WHERE c.page_id=:pid AND {_OF_MODEL}"),
+                         {"pid": pid, **_of_model(model)})
             if pairs:
                 conn.execute(text(
                     "INSERT INTO chunks(page_id, embed_model, chunk_index, text, embedding,"
-                    " lemma_text) VALUES (:pid, :key, :i, :text, CAST(:vec AS vector), :lemma)"),
-                    [{"pid": pid, "key": key, "i": i, "text": t, "vec": _vector(v), "lemma": lem}
-                     for i, ((t, v), lem) in enumerate(zip(pairs, lemmas, strict=True))])
+                    " lexical) VALUES (:pid, :key, :i, :text, CAST(:vec AS vector),"
+                    " to_tsvector(CAST(:cfg AS regconfig), :text))"),
+                    [{"pid": pid, "key": key, "i": i, "text": t, "vec": _vector(v),
+                      "cfg": self.ts_config} for i, (t, v) in enumerate(pairs)])
 
     def match(self, query, query_text, model, chunk_size, pages, k):
         if not pages or not any(query):
             return []
         by_url = {p.url: p for p in pages}
-        # OR the stemmed terms: the query is a whole commitment, no chunk has every word,
-        # so an AND query (websearch/plainto) matches nothing and hybrid goes dense-only
-        if self.analyzer:
-            # lemmas are stored pre-analyzed, so the 'simple' config is enough
-            tsv = "c.lemma_search"
-            tsq = "replace(plainto_tsquery('simple', :terms)::text, '&', '|')::tsquery"
-        else:
-            tsv = "to_tsvector(CAST(:cfg AS regconfig), c.text)"
-            tsq = ("replace(plainto_tsquery(CAST(:cfg AS regconfig), :terms)::text,"
-                   " '&', '|')::tsquery")
+        tsv, tsq = "c.lexical", _TSQ
         params = {"q": _vector(query), "urls": list(by_url),
                   "models": [self._key(p, model, chunk_size) for p in pages],
-                  "terms": self._lemmas([query_text])[0], "cfg": self.ts_config,
+                  "terms": query_text, "cfg": self.ts_config,
                   "pool": max(k * 4, 20)}
         base = ("SELECT c.id, c.text, p.url,"
                 " 1 - (c.embedding <=> CAST(:q AS vector)) AS similarity"
@@ -137,4 +134,40 @@ class PostgresVectorIndex(Repo):
         fused = reciprocal_rank_fusion([[r["id"] for r in dense], [r["id"] for r in lexical]])
         order = sorted(fused, key=lambda i: (-fused[i], i))[:k]
         return [(by_url[rows[i]["url"]], rows[i]["text"], float(rows[i]["similarity"]))
+                for i in order]
+
+    def match_corpus(self, query, query_text, model, domains, k):
+        """the best passages of the corpus read from these domains' sites (and subdomains',
+        as fetching allows), beyond the pages a search fetched itself: (page, passage,
+        similarity), best first"""
+        if not domains or not any(query):
+            return []
+        params = {"q": _vector(query), "domains": sorted(domains), "terms": query_text,
+                  "cfg": self.ts_config, "pool": max(k * 4, 20), **_of_model(model)}
+        base = ("SELECT c.id, c.text, p.url,"
+                " 1 - (c.embedding <=> CAST(:q AS vector)) AS similarity"
+                f" {_CHUNKS} JOIN corpus_items ci ON ci.page_id = p.id"
+                f" WHERE ci.status = 'indexed' AND {_OF_MODEL} AND EXISTS ("
+                "   SELECT 1 FROM unnest(CAST(:domains AS text[])) d"
+                "   WHERE ci.host = d OR right(ci.host, length(d) + 1) = '.' || d)")
+        with self._engine.begin() as conn:
+            # hnsw takes ef_search neighbours before the filters apply: widen it so the
+            # corpus's passages are among them (pgvector before 0.8 can't scan on)
+            conn.execute(text("SET LOCAL hnsw.ef_search = 400"))
+            dense = conn.execute(text(
+                base + " ORDER BY c.embedding <=> CAST(:q AS vector) LIMIT :pool"
+            ), params).mappings().all()
+            lexical = conn.execute(text(
+                base + f" AND c.lexical @@ {_TSQ}"
+                f" ORDER BY ts_rank_cd(c.lexical, {_TSQ}) DESC, c.id LIMIT :pool"
+            ), params).mappings().all()
+        rows = {r["id"]: r for r in [*dense, *lexical]}
+        fused = reciprocal_rank_fusion([[r["id"] for r in dense], [r["id"] for r in lexical]])
+        order = sorted(fused, key=lambda i: (-fused[i], i))[:k]
+        if not order:
+            return []
+        pages = {r["url"]: FetchedPage(**r) for r in self._all(
+            "SELECT url, title, text, published_on FROM pages WHERE url IN :urls",
+            urls=sorted({rows[i]["url"] for i in order}))}
+        return [(pages[rows[i]["url"]], rows[i]["text"], float(rows[i]["similarity"]))
                 for i in order]

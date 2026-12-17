@@ -587,10 +587,15 @@ export interface components {
             target_value: number | null;
             /** Source Page */
             source_page: number | null;
-            /** @default district_municipality */
-            asset_owner_jurisdiction: components["schemas"]["Jurisdiction"];
+            /**
+             * Asset Owner Jurisdiction
+             * @default
+             */
+            asset_owner_jurisdiction: string;
             /** Searched At */
             searched_at: string | null;
+            /** Checkable */
+            checkable: number | null;
         };
         /**
          * EvidenceFlag
@@ -737,15 +742,17 @@ export interface components {
             /** Created At */
             created_at: string;
         };
-        /**
-         * Jurisdiction
-         * @description who owns the asset, i.e. whose sites the evidence lives on
-         * @enum {string}
-         */
-        Jurisdiction: "district_municipality" | "metropolitan_municipality" | "public_utility_water" | "public_utility_heating" | "national_government";
+        /** JurisdictionOption */
+        JurisdictionOption: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
         /** JurisdictionRequest */
         JurisdictionRequest: {
-            jurisdiction: components["schemas"]["Jurisdiction"];
+            /** Jurisdiction */
+            jurisdiction: string;
         };
         /** LinkDecisionRequest */
         LinkDecisionRequest: {
@@ -814,6 +821,13 @@ export interface components {
             language_name: string;
             /** Glossary */
             glossary: components["schemas"]["GlossaryTerm"][];
+            /** Jurisdictions */
+            jurisdictions: components["schemas"]["JurisdictionOption"][];
+            /**
+             * Currency
+             * @default
+             */
+            currency: string;
         };
         /**
          * Note
@@ -990,6 +1004,13 @@ export interface components {
             searchable: boolean;
             /** Heading */
             heading: boolean;
+            /** Verdict */
+            verdict: ("done" | "progress" | "gap" | "review" | "unsearched") | null;
+            /**
+             * Searched
+             * @default false
+             */
+            searched: boolean;
         };
     };
     responses: never;

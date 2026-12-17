@@ -14,7 +14,6 @@ from typing import Annotated
 
 import typer
 
-from .domain.enums import Jurisdiction
 from .domain.models import OfficialSource
 from .jobs.postgres import PostgresJobRunner
 from .repositories.db import connect
@@ -23,9 +22,11 @@ from .services.workspace_service import display_title
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 source_app = typer.Typer(help="the official_sources registry: domains + asset-owner routing")
+corpus_app = typer.Typer(help="an official site's documents, read once for the evidence search")
 profile_app = typer.Typer(help="language profiles, the rules' word lists")
 notes_app = typer.Typer(help="plain-english notes and ai suggestions on queue items")
 app.add_typer(source_app, name="source")
+app.add_typer(corpus_app, name="corpus")
 app.add_typer(profile_app, name="profile")
 app.add_typer(notes_app, name="notes")
 
@@ -89,11 +90,16 @@ GENERATED = [
               " (n.subject_kind = 'link' AND NOT EXISTS"
               " (SELECT 1 FROM links l WHERE l.id = n.subject_id))"),
 ]
-CACHE = [("chunks", "DELETE FROM chunks"), ("pages", "DELETE FROM pages")]
+CACHE = [("chunks", "DELETE FROM chunks"),
+         # the corpus's read pages go with the cache, so its items wait to be read again
+         ("corpus_items", "UPDATE corpus_items SET status = 'listed', page_id = NULL,"
+                          " attempts = 0, error = '', updated_at = now()"
+                          " WHERE page_id IS NOT NULL"),
+         ("pages", "DELETE FROM pages")]
 # children first, fks don't cascade
 EVERYTHING = ["notes", "budgets", "links", "artifact_evidence", "implementation_artifacts",
               "evidence", "commitments", "candidates", "document_ingest_pages",
-              "document_ingest_misses", "documents", "chunks", "pages",
+              "document_ingest_misses", "documents", "chunks", "corpus_items", "pages",
               "official_sources", "jobs"]
 
 
@@ -243,15 +249,56 @@ def rerun(ingest: Annotated[list[str], typer.Option(help="document to extract ag
     print(f"{len(queued)} jobs queued or already waiting, the worker picks them up")
 
 
+@corpus_app.command("list")
+def corpus_list(host: str) -> None:
+    """queue listing every url a site's sitemaps name (cheap: a few hundred requests)"""
+    job = PostgresJobRunner(_owner_dsn()).submit("list_corpus", {"host": host.lower()})
+    print(f"queued {job.id}, the worker lists {host}")
+
+
+@corpus_app.command("build")
+def corpus_build(host: str, batches: Annotated[int, typer.Option(help="batches to queue")] = 1,
+                 size: Annotated[int, typer.Option(help="documents per batch")] = 50) -> None:
+    """queue reading the next listed documents of a site, in small batches so evidence searches
+    get their turn between them"""
+    jobs = PostgresJobRunner(_owner_dsn())
+    for n in range(batches):
+        jobs.submit("build_corpus", {"host": host.lower(), "limit": size, "batch": n})
+    print(f"queued {batches} batch(es) of {size} for {host}")
+
+
+@corpus_app.command("status")
+def corpus_status(host: str = "") -> None:
+    """how many of each site's documents are listed, indexed, failed or skipped"""
+    from .repositories.corpus import CorpusRepository
+    for site, counts in CorpusRepository(_owner_dsn()).summary(host.lower() or None).items():
+        print(site, " ".join(f"{k}={v:,}" for k, v in counts.items()))
+
+
 @source_app.command("add")
 def source_add(source_url: str, publisher: Annotated[str, typer.Option()], title: str = "",
-               jurisdiction: Annotated[Jurisdiction | None, typer.Option(
-                   help="asset owner whose commitments search this source; omit for the "
-                        "municipality's own")] = None) -> None:
+               jurisdiction: Annotated[str | None, typer.Option(
+                   help="asset owner (a code from the language profile's jurisdictions) whose "
+                        "commitments search this source; omit for the municipality's own")]
+               = None) -> None:
     """add or update a source"""
+    if jurisdiction is not None:
+        known = _jurisdiction_codes()
+        if jurisdiction not in known:
+            raise typer.BadParameter(f"{jurisdiction!r} isn't a jurisdiction in the stored "
+                                     f"language profiles: {', '.join(sorted(known)) or 'none'}")
     EvidenceRepository(_owner_dsn()).upsert_official_source(OfficialSource(
         url=source_url, publisher=publisher, title=title, jurisdiction=jurisdiction))
     source_list()
+
+
+def _jurisdiction_codes() -> set[str]:
+    """every jurisdiction code the stored language profiles name"""
+    from .ml.lang import LanguageProfile
+    with connect(_owner_dsn()) as conn:
+        rows = conn.execute("SELECT profile FROM language_profiles").fetchall()
+    return {code for r in rows
+            for code in LanguageProfile.from_dict(json.loads(r["profile"])).jurisdiction_codes}
 
 
 @source_app.command("list")

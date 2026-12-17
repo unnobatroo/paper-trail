@@ -7,6 +7,8 @@
 
 from datetime import date
 
+import pytest
+
 from paper_trail.domain.enums import CandidateType, ReviewStatus, Status
 from paper_trail.domain.models import Commitment, OfficialSource
 from paper_trail.ml.embeddings import HashingProvider
@@ -343,6 +345,42 @@ def test_an_unreachable_record_search_is_a_warning_not_a_failure(policy, evidenc
     assert any("record search couldn't be reached" in w for w in run.warnings)
 
 
+def test_a_failed_web_search_names_the_site_it_left_unsearched(policy, evidence, tmp_path):
+    from paper_trail.sources.web_search import SearchUnavailable
+
+    class _Dead:
+        def search(self, query, max_results=5):
+            raise SearchUnavailable("no engine answered: google")
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Dead()
+    registry = svc._repo.official_sources()
+    run = _Run()
+    svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    assert not run.answered  # nothing was searched: the commitment stays in To search
+    assert any("web search of rev8.hu failed" in w and "google" in w for w in run.warnings)
+
+
+def test_a_failed_search_s_warning_never_carries_the_server_s_address(policy, evidence,
+                                                                     tmp_path):
+    import requests
+
+    class _Leaky:
+        def search(self, query, max_results=5):
+            response = requests.Response()
+            response.status_code = 503
+            raise requests.HTTPError(
+                "503 for url: http://admin:hunter2@searx.local/search?q=x", response=response)
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Leaky()
+    registry = svc._repo.official_sources()
+    run = _Run()
+    svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    [warning] = [w for w in run.warnings if "web search" in w]
+    assert "HTTPError 503" in warning and "hunter2" not in warning and "searx" not in warning
+
+
 def test_a_site_without_the_record_api_does_not_count_as_searched(policy, evidence, tmp_path):
     from paper_trail.sources.site_records import RecordSearch
 
@@ -359,3 +397,125 @@ def test_a_site_without_the_record_api_does_not_count_as_searched(policy, eviden
     warnings: list[str] = []
     svc.find_evidence(com, warnings=warnings)
     assert policy.commitment(com.id).searched_at is None
+
+
+class _Judge:
+    def __init__(self, same, fail=False, checkable=0.9):
+        self.same, self.fail, self._checkable, self.asked = same, fail, checkable, 0
+
+    def checkable(self, title, quote):
+        from paper_trail.ml.judge import JudgeUnavailable
+        self.asked += 1
+        self.quote = quote
+        if self.fail:
+            raise JudgeUnavailable("503")
+        return self._checkable
+
+    def judge(self, title, quote, sources):
+        from paper_trail.ml.judge import Judgement, JudgeUnavailable
+        if self.fail:
+            raise JudgeUnavailable("503")
+        return [Judgement({"same_subject": self.same, "reports_done": 0.9,
+                           "decided": 0.1, "only_plan": 0.1}) for _ in sources]
+
+
+def test_the_judge_decides_the_relationship_and_says_why(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9))
+    (link,) = svc.find_evidence(com)
+    assert link.suggested_relationship == "direct_implementation"
+    assert any(r.startswith("Jev: same project 0.90") for r in link.reasons)
+
+
+def test_a_passage_the_judge_finds_unrelated_is_not_a_match(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.05))
+    assert svc.find_evidence(com) == []
+
+
+def test_without_the_judge_the_rules_decide_and_the_search_says_so(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9, fail=True))
+    warnings: list[str] = []
+    (link,) = svc.find_evidence(com, warnings=warnings)
+    assert not any(r.startswith("Jev:") for r in link.reasons)
+    assert any("judge couldn't be asked" in w for w in warnings)
+
+
+def test_the_sites_corpus_answers_when_the_web_finds_nothing(policy, evidence, tmp_path):
+    from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
+
+    class _Empty:
+        def search(self, query, max_results=5):
+            return []
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Empty()
+    read = FetchedPage("https://projekt.rev8.hu/fasor/", "Fasor a Népszínház utcában",
+                       "Utcafásítás: 40 fát ültettünk a Népszínház utcában. " * 10)
+    PostgresPageStore(evidence.dsn).put(read)
+    svc.index_page(read, lambda _m: None)
+    corpus = CorpusRepository(evidence.dsn)
+    corpus.add([CorpusItem(url=read.url, host="projekt.rev8.hu")])
+    (item,) = corpus.next_batch("projekt.rev8.hu", 1)
+    corpus.indexed(item.id, read.url, read.title)
+
+    links = svc.find_evidence(com)
+    assert read.url in {evidence.evidence(link.evidence_id).url for link in links}
+    assert policy.commitment(com.id).searched_at is not None
+
+
+def test_a_commitment_jev_reads_as_a_goal_is_not_searched(policy, evidence, tmp_path):
+    judge = _Judge(0.9, checkable=0.1)
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=judge)
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings) == []
+    assert any("wasn't searched" in w for w in warnings)
+    stored = policy.commitment(com.id)
+    assert stored.checkable == pytest.approx(0.1) and stored.searched_at is None
+    svc.find_evidence(stored)
+    assert judge.asked == 1  # asked once, kept with the commitment
+
+
+def test_a_checkable_or_unknown_commitment_is_searched(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9, checkable=0.5))
+    assert svc.find_evidence(com)  # not sure is searched
+    assert policy.commitment(com.id).checkable == pytest.approx(0.5)
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=_Judge(0.9, fail=True))
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings)  # can't ask: searched anyway
+    assert policy.commitment(com.id).checkable is None
+    assert any("searched anyway" in w for w in warnings)
+
+
+def test_jev_reads_the_strategys_own_words_not_the_extractors_summary(policy, evidence, tmp_path):
+    from paper_trail.domain.models import PolicyCandidate, SourceDocument
+
+    judge = _Judge(0.9, checkable=0.1)
+    svc, _ = _svc(tmp_path, evidence, policy, "fák " * 200, judge=judge)
+    doc = policy.add_document(SourceDocument(title="Klímastratégia", publisher="JK"))
+    cand = policy.add_candidate(PolicyCandidate(
+        document_id=doc, suggested_type=CandidateType.OBJECTIVE, text="A1.2. Közös zöld-értékünk",
+        normalized_title="A1.2. Közös zöld-értékünk", source_page=40,
+        source_excerpt="A1.2. Közös zöld - értékünk"))
+    cid = policy.add_commitment(Commitment(
+        candidate_id=cand, kind=CandidateType.OBJECTIVE, title="A1.2. Közös zöld-értékünk",
+        summary="A közösségi zöldérték kialakítása a kerületi környezetben."))
+    svc.find_evidence(policy.commitment(cid))
+    assert judge.quote == "A1.2. Közös zöld - értékünk"
+
+
+def test_the_corpus_and_the_fetched_pages_share_one_bounded_list(policy, evidence, tmp_path):
+    from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
+
+    reranker = _RecordingReranker()
+    svc, com = _svc(tmp_path, evidence, policy, "fák és zöldfelületek " * 400,
+                    reranker=reranker, candidates=6)
+    corpus = CorpusRepository(evidence.dsn)
+    for n in range(4):
+        read = FetchedPage(f"https://rev8.hu/fak-{n}/", f"Fák {n}", "fák és zöldfelületek " * 400)
+        PostgresPageStore(evidence.dsn).put(read)
+        svc.index_page(read, lambda _m: None)
+        corpus.add([CorpusItem(url=read.url, host="rev8.hu")])
+    for item in corpus.next_batch("rev8.hu", 10):
+        corpus.indexed(item.id, item.url, "t")
+    svc.find_evidence(com)
+    # both lists are full on their own, the reranker still reads at most the budget
+    assert reranker.seen and max(reranker.seen) == 6

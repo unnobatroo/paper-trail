@@ -1,0 +1,72 @@
+{
+  "code": "de",
+  "name": "German",
+  "stemmer": "german",
+  "ts_config": "german",
+  "search_stem": "snowball",
+  "currency": "EUR",
+  "currency_words": {
+    "EUR": "EUR",
+    "€": "EUR",
+    "Euro": "EUR"
+  },
+  "min_amount": 100,
+  "multiplier_words": {
+    "milliarden": 1000000000,
+    "milliarde": 1000000000,
+    "mrd.": 1000000000,
+    "mrd": 1000000000,
+    "millionen": 1000000,
+    "million": 1000000,
+    "mio.": 1000000,
+    "mio": 1000000,
+    "tausend": 1000,
+    "tsd.": 1000,
+    "tsd": 1000,
+    "t": 1000
+  },
+  "decimal_comma": true,
+  "budget_cues": {
+    "actual_expenditure": ["jahresabschluss", "rechnungsergebnis", "ist-ergebnis", "ist-ausgaben", "tatsächliche ausgaben", "tatsächlich verausgabt"],
+    "contracted_price": ["auftragssumme", "auftragswert", "vergabesumme", "zuschlag erteilt", "beauftragt zum preis"],
+    "amended_appropriation": ["nachtragshaushalt", "überplanmäßig", "außerplanmäßig", "mittelumschichtung", "mehrkosten"],
+    "initial_appropriation": ["haushaltsansatz", "ansatz", "im haushalt veranschlagt", "haushaltsmittel", "bereitgestellt", "veranschlagt"],
+    "reported_expenditure": ["ausgegeben", "investiert", "aufgewendet", "verausgabt"],
+    "estimated_cost": ["geschätzte kosten", "kostenschätzung", "kostenberechnung", "voraussichtliche kosten", "gesamtkosten von rund", "kosten von rund"]
+  },
+  "completion_certificate_cues": ["abnahmeprotokoll", "schlussabnahme", "bauabnahme", "fertigstellungsanzeige"],
+  "termination_cues": ["projekt wurde eingestellt", "projekt eingestellt", "arbeiten wurden eingestellt", "arbeiten eingestellt", "betrieb eingestellt", "ersatzlos eingestellt", "ersatzlos gestrichen", "ausschreibung aufgehoben", "ausschreibung wurde aufgehoben", "beschluss aufgehoben", "beschluss wurde aufgehoben", "gestoppt", "abgebrochen", "zurückgezogen", "gekündigt", "nicht weiterverfolgt"],
+  "amendment_cues": ["nachtragsvereinbarung", "nachtrag zum vertrag", "vertragsänderung", "verschoben", "verzögert sich", "umgeplant", "umfang reduziert", "leistungsumfang reduziert", "zeitverzug"],
+  "maintenance_cues": ["reparatur", "instandhaltung", "instandsetzung", "schlagloch", "wartung", "ausbesserung", "unterhaltung"],
+  "upgrade_cues": ["sanierung", "energetische sanierung", "dämmung", "photovoltaik", "solaranlage", "dachbegrünung", "fassadenbegrünung", "wärmepumpe", "neubau", "umbau", "modernisierung", "austausch", "erneuerung"],
+  "jurisdictions": [
+    {"code": "municipality", "label": "City", "cues": []}
+  ],
+  "place_drop_suffixes": [],
+  "report_cues": [".pdf", "bericht", "sachstandsbericht", "strategie", "konzept", "handlungsprogramm", "aktionsplan", "masterplan", "studie", "anlage", "entwurf", "vorlage", "programm 20"],
+  "status_rules": [
+    ["completed", ["abgeschlossen", "fertiggestellt", "eröffnet", "eingeweiht", "in betrieb genommen", "übergeben", "wurde umgesetzt", "wurden umgesetzt", "wurden gepflanzt", "installiert", "realisiert", "ist fertig"]],
+    ["in_implementation", ["im bau", "baubeginn", "bauarbeiten", "wird umgesetzt", "in umsetzung", "haben begonnen", "hat begonnen", "laufen derzeit", "wird derzeit"]],
+    ["in_preparation", ["in vorbereitung", "ausschreibung", "wird geplant", "planung läuft", "vergabe", "beauftragt", "baubeschluss"]],
+    ["announced", ["angekündigt", "beschlossen", "hat der rat beschlossen"]],
+    ["planned", ["geplant", "vorgesehen", "soll bis", "sollen bis", "beabsichtigt", "ist vorgesehen"]]
+  ],
+  "title_stopwords": ["-", "–", "der", "die", "das", "und", "für", "von", "zu", "zur", "zum", "im", "in", "mit", "des", "den", "dem", "ein", "eine", "auf", "an", "pdf", "download"],
+  "procurement_id_re": "\\b(?:ocds-[a-z0-9]{6}-[\\w-]+|\\d{4}/S \\d{3}-\\d{6})\\b",
+  "parcel_re": "\\bFlurstück(?:e|s)?\\s+(?:Nr\\.?\\s*)?(\\d{1,5}(?:/\\d{1,4})?)",
+  "record_types": [],
+  "form_labels": ["zeitraum", "zeitplan", "verantwortlich", "zuständigkeit", "kosten", "finanzierung", "priorität", "zielgruppe", "indikator", "status"],
+  "glossary": {
+    "Vorlage": "a council paper: a proposal or report put to the council or a committee, numbered like V/0770/2019",
+    "Beschluss": "a council or committee decision",
+    "Baubeschluss": "the council decision that lets a building project be built",
+    "Rat": "the city council",
+    "Ausschuss": "a council committee",
+    "Handlungsprogramm Klimaschutz 2030": "Münster's climate action programme to 2030",
+    "Klimaneutralität": "climate neutrality, net zero emissions",
+    "KWP": "kommunale Wärmeplanung, the municipal heat plan",
+    "Flurstück": "a land-registry parcel; its number identifies a plot",
+    "TED": "the EU's tenders journal; notice numbers look like 2024/S 123-456789",
+    "€": "euro, the currency (EUR)"
+  }
+}

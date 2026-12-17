@@ -108,21 +108,15 @@ def test_fit_vector_rejects_vectors_wider_than_the_column():
         fit_vector([0.1] * 1025)
 
 
-def test_lexical_side_uses_stored_lemmas_with_an_analyzer(dsn):
-    from types import SimpleNamespace
-
-    # fake lemmatizer: "ültetése" and "ültetés" both become "ültet"
-    def lemmatize(texts):
-        return [[w[:5] for w in text.lower().split()] for text in texts]
-
-    analyzer = SimpleNamespace(lemmatize=lemmatize, _model="fake")
+def test_lexical_side_matches_stems_in_the_profile_language(dsn):
     PostgresPageStore(dsn).put(PAGE)
-    index = PostgresVectorIndex(dsn, analyzer=analyzer)
-    index.put(PAGE, "lem", 2400, [("fák szakasz", [1.0, 0.0]),
-                                  ("ültetése szakasz", [0.9, 0.1]),
-                                  ("más szakasz", [0.0, 1.0])])
-    top = index.match([1.0, 0.0], "ültetés", "lem", 2400, [PAGE], k=2)
-    assert [t for _, t, _ in top] == ["ültetése szakasz", "fák szakasz"]
+    index = PostgresVectorIndex(dsn, ts_config="hungarian")
+    index.put(PAGE, "stem", 2400, [("fák szakasz", [1.0, 0.0]),
+                                   ("a fák ültetése", [0.0, 1.0]),
+                                   ("más szakasz", [0.1, 1.0])])
+    # "ültetése" and "ültetés" share a stem, so the lexical side lifts the dense ranking's last
+    top = index.match([1.0, 0.0], "ültetés", "stem", 2400, [PAGE], k=2)
+    assert [t for _, t, _ in top] == ["a fák ültetése", "fák szakasz"]
 
 
 def test_rerun_refreshes_entities_and_link_features(policy, evidence):
@@ -142,3 +136,44 @@ def test_rerun_refreshes_entities_and_link_features(policy, evidence):
     [link] = evidence.links()
     assert link.features.semantic_similarity == 0.9
     assert link.features.shared_organisations == ["RÉV8"]
+
+
+def _in_corpus(dsn, page, vectors, index, model="m"):
+    from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
+
+    PostgresPageStore(dsn).put(page)
+    index.put(page, model, 2400, vectors)
+    corpus = CorpusRepository(dsn)
+    host = page.url.split("/")[2]
+    corpus.add([CorpusItem(url=page.url, host=host)])
+    (item,) = [i for i in corpus.next_batch(host, 10) if i.url == page.url]
+    corpus.indexed(item.id, page.url, page.title)
+
+
+def test_the_corpus_is_searched_on_the_allowed_sites_and_their_subdomains(dsn):
+    index = PostgresVectorIndex(dsn, ts_config="hungarian")
+    near = [("fasor ültetés a Népszínház utcában", [1.0, 0.0])]
+    for url in ("https://rev8.hu/a/", "https://projekt.rev8.hu/b/", "https://notrev8.hu/c/"):
+        _in_corpus(dsn, FetchedPage(url, "t", url + " szöveg"), near, index)
+    # listed but never read: not in the corpus yet
+    PostgresPageStore(dsn).put(FetchedPage("https://rev8.hu/d/", "t", "d"))
+    index.put(FetchedPage("https://rev8.hu/d/", "t", "d"), "m", 2400, near)
+
+    found = index.match_corpus([1.0, 0.0], "fasor", "m", {"rev8.hu"}, k=10)
+    assert sorted(p.url for p, _, _ in found) == ["https://projekt.rev8.hu/b/", "https://rev8.hu/a/"]
+    assert found[0][0].title == "t" and found[0][1].startswith("fasor")
+    assert index.match_corpus([1.0, 0.0], "fasor", "other-model", {"rev8.hu"}, k=10) == []
+    assert index.match_corpus([1.0, 0.0], "fasor", "m", set(), k=10) == []
+
+
+def test_a_page_read_again_keeps_only_its_newest_vectors_per_model(dsn):
+    index = PostgresVectorIndex(dsn)
+    old = FetchedPage("https://rev8.hu/a/", "t", "old text")
+    _in_corpus(dsn, old, [("old text", [1.0, 0.0])], index)
+    index.put(old, "other", 2400, [("old text", [0.0, 1.0])])
+    new = FetchedPage(old.url, "t", "new text")
+    PostgresPageStore(dsn).put(new)
+    index.put(new, "m", 2400, [("new text", [1.0, 0.0])])
+    found = index.match_corpus([1.0, 0.0], "text", "m", {"rev8.hu"}, k=10)
+    assert [t for _, t, _ in found] == ["new text"]
+    assert index.get(old, "other", 2400)  # another model's vectors are its own business

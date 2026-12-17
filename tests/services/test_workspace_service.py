@@ -26,7 +26,8 @@ def link(commitment_id, status=ReviewStatus.UNREVIEWED, evidence=True):
 
 
 def trail_row(commitment_id, n_evidence):
-    return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), evidence=[1] * n_evidence)
+    return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), evidence=[1] * n_evidence,
+                           status="unknown", relationships=[])
 
 
 def test_same_title_and_kind_is_one_row_with_every_mention():
@@ -157,3 +158,62 @@ def test_rows_keep_their_place_by_their_earliest_page():
                        at(3, "Fák", "Fák: 500 fát ültetünk.", 5)], [], [], [])
     # the heading on page 1 still places its row first, though its page 10 wording is shown first
     assert [r.title for r in rows] == ["Zöld város", "Fák"]
+
+
+def test_a_commitment_jev_reads_as_a_goal_is_not_waiting_to_be_searched():
+    from datetime import datetime
+    acc = ReviewStatus.ACCEPTED
+    goal = Commitment(id=13, candidate_id=3, kind=CandidateType.MEASURE, title="x", checkable=0.1)
+    (row,) = build_rows([cand(3, "c", status=acc)], [goal], [], [])
+    assert row.stage == "done" and not row.searchable
+    # beside a searched sibling, the row is done too: the goal won't ever be searched
+    searched = Commitment(id=14, candidate_id=4, kind=CandidateType.MEASURE, title="x",
+                          searched_at=datetime(2026, 11, 29))
+    (row,) = build_rows([cand(3, "c", status=acc), cand(4, "c", status=acc)], [goal, searched],
+                        [], [])
+    assert row.stage == "done" and row.searchable
+    unsure = Commitment(id=15, candidate_id=5, kind=CandidateType.MEASURE, title="y", checkable=0.5)
+    assert build_rows([cand(5, "y", status=acc)], [unsure], [], [])[0].stage == "search"
+
+
+def test_the_verdict_counts_only_evidence_a_person_accepted():
+    from datetime import datetime
+
+    acc = ReviewStatus.ACCEPTED
+    searched = datetime(2026, 11, 29)
+
+    def one(stage_links=(), trail=(), **com):
+        c = Commitment(id=20, candidate_id=9, kind=CandidateType.MEASURE, title="x", **com)
+        return build_rows([cand(9, "x", status=acc)], [c], list(stage_links), list(trail))[0]
+
+    def trail(status, relationships=()):
+        return SimpleNamespace(commitment=SimpleNamespace(id=20), evidence=[1], status=status,
+                               relationships=list(relationships))
+
+    assert one(trail=[trail("completed")]).verdict == "done"
+    assert one(trail=[trail("planned")], searched_at=searched).verdict == "progress"
+    assert one(trail=[trail("unknown", ["budget"])], searched_at=searched).verdict == "progress"
+    # accepted, but only background or indirect: no sign the work is moving
+    background = trail("unknown", ["related_but_indirect"])
+    assert one(trail=[background], searched_at=searched).verdict == "gap"
+    # a suggested match is open work, not progress
+    assert one(stage_links=[link(20)]).verdict == "review"
+    assert one().verdict == "unsearched"
+    assert one(searched_at=searched).verdict == "gap"
+    assert one(checkable=0.1).verdict is None  # nothing to look for
+    assert build_rows([cand(5, "y")], [], [], [])[0].verdict is None  # still to confirm
+
+
+def test_search_coverage_is_its_own_fact_not_the_verdict():
+    from datetime import datetime
+
+    acc = ReviewStatus.ACCEPTED
+    searched = Commitment(id=30, candidate_id=7, kind=CandidateType.MEASURE, title="z",
+                          searched_at=datetime(2026, 11, 29))
+    unsearched = Commitment(id=31, candidate_id=8, kind=CandidateType.MEASURE, title="z")
+    # one commitment has a match to review, its sibling was never searched
+    (row,) = build_rows([cand(7, "z", status=acc), cand(8, "z", status=acc)],
+                        [searched, unsearched], [link(30)], [])
+    assert row.verdict == "review" and not row.searched
+    (row,) = build_rows([cand(7, "z", status=acc)], [searched], [link(30)], [])
+    assert row.verdict == "review" and row.searched

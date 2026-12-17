@@ -38,6 +38,8 @@ export function row(over: Partial<WorkspaceRow> = {}): WorkspaceRow {
     evidence: 0,
     searchable: true,
     heading: false,
+    verdict: null,
+    searched: false,
     ...over,
   } as WorkspaceRow
 }

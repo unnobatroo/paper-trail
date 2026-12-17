@@ -1,6 +1,6 @@
 import type { Schemas } from "@/api/client"
 import { ToneBadge } from "@/components/tone-badge"
-import { BUDGET_LABEL, FLAG_HELP, FLAG_LABEL, POLARITY_LABEL, huf } from "@/lib/labels"
+import { BUDGET_LABEL, FLAG_HELP, FLAG_LABEL, POLARITY_LABEL, money } from "@/lib/labels"
 
 /** Chips for an evidence item's polarity, flags and procurement ids. */
 export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
@@ -22,7 +22,8 @@ export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
 
 /** One budget figure as "kind · amount · year". */
 export function BudgetLine({ b }: { b: Schemas["BudgetRecord"] }) {
-  const amount = b.currency === "HUF" ? huf(b.amount_huf) : b.amount_raw
+  // as written in the source when it couldn't be read exactly
+  const amount = b.amount_native ? money(b.amount_native, b.currency) : b.amount_raw
   return (
     <p className="type-body">
       {[BUDGET_LABEL[b.kind], amount, b.fiscal_year ? String(b.fiscal_year) : ""].filter(Boolean).join(" · ")}

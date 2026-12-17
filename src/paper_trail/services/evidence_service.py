@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import hashlib
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from decimal import Decimal
@@ -28,18 +28,20 @@ from ..domain.models import (
 from ..ml import entities, matching
 from ..ml.accountability import PassageAuditor
 from ..ml.embeddings import EmbeddingProvider
+from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source, worth_searching
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
-from ..ml.queries import frame_words, keyword_queries
+from ..ml.queries import frame_words, keyword_queries, stemmer_for
 from ..ml.rerank import Reranker
-from ..repositories.index import PostgresPageStore, PostgresVectorIndex
+from ..repositories.index import PostgresPageStore, PostgresVectorIndex, reciprocal_rank_fusion
 from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
+from ..sources.office import DoclingMissing, UnsupportedFormat
 from ..sources.site_records import SiteRecords
-from ..sources.web_search import SearchProvider, allowed
+from ..sources.web_search import SearchProvider, SearchUnavailable, allowed
 from .gazetteer import PlaceResolver
 
 TOP_K = 5
@@ -116,21 +118,26 @@ class EvidenceService:
             parser=None,
             ner=None,
             records: SiteRecords | None = None,
+            judge: JevJudge | None = None,
     ):
         self._analyzer = analyzer
         self._records = records
+        self._judge = judge
         self._crawler = crawler
         self._fetch_workers = max(1, max_fetch_workers)  # scripts skip the settings bound
         self._repo = repo
         self._search = search
         self._embed = embedder
-        self._fetch = fetcher or (lambda url, domains: fetching.fetch(url, domains, parser=parser))
+        self._fetch = fetcher or (lambda url, domains, may=None: fetching.fetch(
+            url, domains, parser=parser, may=may))
         self._reranker = reranker
         self._candidates = candidates
         self._max_doc_chars = max_doc_chars
         self._baseline_year = baseline_year
         # locale cues all live in lang.py
         self._profile = profile or LanguageProfile.empty()
+        # site search's word stem, built once: frame_words caches by it
+        self._stem = stemmer_for(self._profile.search_stem, self._profile.stemmer)
         self._auditor = PassageAuditor(self._profile)
         self._places = PlaceResolver(repo, self._auditor)
         # bootstrap passes gliner, bare years otherwise
@@ -150,6 +157,10 @@ class EvidenceService:
         """run the search for one commitment. progress(msg) fires per stage so a cold run
         doesn't look frozen, warnings collect what the reviewer should know"""
         run = _Run(progress or (lambda _msg: None), [] if warnings is None else warnings)
+        if not worth_searching(self._checkable(commitment, run)):
+            run.warnings.append("Jev reads this as a goal, a theme or a heading, not something "
+                                "the municipality would do, so it wasn't searched.")
+            return []
         links = self._discover(commitment, run)
         if run.answered:
             # searched, even when nothing relevant turned up: that is an answer too
@@ -158,6 +169,26 @@ class EvidenceService:
             run.warnings.append("No search engine or source could be reached, so this "
                                 "commitment stays in To search to be tried again.")
         return links
+
+    def _quote(self, commitment: Commitment) -> str:
+        """what the judge reads as the commitment: the strategy's own words, as measured. the
+        summary is the extractor's paraphrase, at times in english, and it makes a heading
+        ("A1.2. Közös zöld-értékünk") sound like an action"""
+        return self._repo.strategy_quote(commitment.id) or commitment.summary
+
+    def _checkable(self, commitment: Commitment, run: _Run) -> float | None:
+        """asked once, kept with the commitment; unknown without a judge or when it can't be
+        asked, and an unknown commitment is searched"""
+        if commitment.checkable is not None or self._judge is None:
+            return commitment.checkable
+        try:
+            checkable = self._judge.checkable(commitment.title, self._quote(commitment))
+        except JudgeUnavailable as exc:
+            run.warnings.append(f"The judge couldn't be asked whether this can be checked "
+                                f"({exc}); it was searched anyway.")
+            return None
+        self._repo.set_checkable(commitment.id, checkable)
+        return checkable
 
     def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
         run.say("Finding official sources…")
@@ -184,30 +215,53 @@ class EvidenceService:
             ]
         run.answered = run.answered or bool(pages)
         run.say(f"Read {len(pages)} pages — indexing their text…")
-        if not pages:
-            return []
 
         self._places.refresh()
         links: list[EvidenceLink] = []
-        ranked = self._rank(commitment, pages, run)[:TOP_K]
+        ranked = self._rank(commitment, pages, domains, run)[:TOP_K]
+        # the corpus answers too, when the web didn't
+        run.answered = run.answered or bool(ranked)
         # the floor reads a 0-1 relevance, what rerank servers send by default; raw scores from
         # one configured otherwise would drop relevant passages, so then nothing is dropped
         floor = all(r[3] is None or 0.0 <= r[3] <= 1.0 for r in ranked)
         if not floor:
             run.warnings.append("The reranker's scores aren't 0-1 relevance, so weak matches "
                                 "weren't filtered out.")
-        for page, snippet, sim, relevance in ranked:
+        kept = []
+        for row in ranked:
             # best first: once one is irrelevant, the rest are too
-            if floor and relevance is not None and relevance < MIN_RELEVANCE:
+            if floor and row[3] is not None and row[3] < MIN_RELEVANCE:
                 break
             # a reviewer already decided on this source, hands off
-            if self._repo.reviewed_evidence_id(commitment.id, page.url) is not None:
-                continue
-            links.append(self._record(commitment, page, snippet, sim, registry, relevance))
+            if self._repo.reviewed_evidence_id(commitment.id, row[0].url) is None:
+                kept.append(row)
+        judgements = self._judged(commitment, kept, registry, run)
+        for (page, snippet, sim, relevance), judgement in zip(kept, judgements, strict=True):
+            if judgement is not None and judgement.unrelated:
+                continue  # clearly about something else: not worth a reviewer's time
+            links.append(self._record(commitment, page, snippet, sim, registry, relevance,
+                                      judgement))
         return links
 
+    def _judged(self, commitment: Commitment, kept: list, registry: list[OfficialSource],
+                run: _Run) -> list[Judgement | None]:
+        """the judge's reading of each kept passage, all in one request; Nones without a judge,
+        or when it can't be asked (the rules decide then, and the search says so)"""
+        if self._judge is None or not kept:
+            return [None] * len(kept)
+        sources = [Source(page.title, self._publisher(page.url, registry),
+                          str(page.published_on or ""), snippet)
+                   for page, snippet, _, _ in kept]
+        try:
+            return list(self._judge.judge(commitment.title, self._quote(commitment), sources))
+        except JudgeUnavailable as exc:
+            run.warnings.append(f"The judge couldn't be asked ({exc}); the rules suggested "
+                                "the relationship.")
+            return [None] * len(kept)
+
     def _record(self, commitment: Commitment, page: FetchedPage, snippet: str, sim: float,
-                registry: list[OfficialSource], relevance: float | None = None) -> EvidenceLink:
+                registry: list[OfficialSource], relevance: float | None = None,
+                judgement: Judgement | None = None) -> EvidenceLink:
         """one matched passage -> evidence row, money, artifacts, suggested link
 
         all of it reads the matched excerpt, a 100-page report has every cue somewhere
@@ -232,7 +286,10 @@ class EvidenceService:
             ))
         features = matching.compute_features(commitment, ev, sim, self._profile, self._ner)
         has_budget = bool(self._repo.budgets_for_evidence(ev.id))
-        rel, reasons = matching.suggest_relationship(features, has_budget)
+        if judgement is not None:
+            rel, reasons = judgement.relationship(has_budget), judgement.reasons()
+        else:
+            rel, reasons = matching.suggest_relationship(features, has_budget)
         rel, reasons = self._audited_hint(ev, artifacts, rel, reasons)
         if relevance is not None:
             reasons.append(f"relevance {relevance:.2f} by the reranker")
@@ -322,15 +379,17 @@ class EvidenceService:
         keywords = []
         if self._records is not None:
             stop = self._profile.title_stopwords
-            frame = frame_words(tuple(self._repo.strategy_titles()), frozenset(stop))
-            keywords = keyword_queries(commitment.title, stop, frame)
+            frame = frame_words(tuple(self._repo.strategy_titles()), frozenset(stop), self._stem)
+            keywords = keyword_queries(commitment.title, stop, frame, self._stem)
         for domain in sorted(domains):
             # owner's name narrows a big utility/city site down to the right asset
             q = f"{query} {owner_term}".strip() if domain in routed else query
             try:
                 hits = self._search.search(f"site:{domain} {q}", max_results=TOP_K)
                 run.answered = True
-            except Exception:
+            except Exception as exc:  # this site goes unsearched; the others still count
+                run.warnings.append(f"The web search of {domain} failed ({_safe_reason(exc)}); "
+                                    "it wasn't searched.")
                 hits = []
             urls.extend(h.url for h in hits)
             # the site's own record search reaches what a web search engine never indexed
@@ -360,7 +419,10 @@ class EvidenceService:
         cached = self._pages.get(url)
         if cached is not None:
             return cached
-        page = self._fetch(url, domains)
+        try:
+            page = self._fetch(url, domains)
+        except (UnsupportedFormat, DoclingMissing):  # a document we can't read is no page
+            return None
         if page is None:
             return None
         page = FetchedPage(url, self._better_title(url, page.title, registry),
@@ -407,25 +469,43 @@ class EvidenceService:
             found.setdefault((m.currency, m.amount_native, m.kind), m)
         return list(found.values())
 
+    @property
+    def baseline_year(self) -> int | None:
+        """the strategy's year: evidence from before it can only be context"""
+        return self._baseline_year
+
+    def read(self, url: str, domains: Collection[str],
+             may: Callable[[str], bool] | None = None) -> FetchedPage | None:
+        """one page, fetched now with this service's parser (not the page cache), so an html
+        page comes with the documents it links. `may(url)` is asked before any further request
+        the page leads to"""
+        return self._fetch(url, domains, may=may)
+
     def _index_page(self, page: FetchedPage, run: _Run) -> None:
-        """chunk + embed once per (page, model), re-runs never re-embed. truncation warns"""
+        self.index_page(page, run.warnings.append)
+
+    def index_page(self, page: FetchedPage, warn: Callable[[str], None]) -> int:
+        """store a page and chunk + embed it once per (page, model): re-runs never re-embed.
+        truncation warns. how many chunks it has; also how the corpus indexes what it reads"""
         if len(page.text) > self._max_doc_chars:
-            run.warnings.append(f"{page.title or page.url} is larger than the safety limit "
-                       f"({self._max_doc_chars:,} chars), only the first part was searched.")
+            warn(f"{page.title or page.url} is larger than the safety limit "
+                 f"({self._max_doc_chars:,} chars), only the first part was searched.")
         model = self._embed.model_name
         if self._index.has(page, model, _CHUNK):
-            return
+            return 0
         chunks = structure_chunks(page.text[:self._max_doc_chars], _CHUNK,
-                                  _CHUNK - _CHUNK_STRIDE, run.warnings.append)
+                                  _CHUNK - _CHUNK_STRIDE, warn)
         if chunks:
             self._pages.put(page)  # vectors hang off the stored page
             vectors = self._embed.embed(chunks)
             self._index.put(page, model, _CHUNK, list(zip(chunks, vectors, strict=True)))
+        return len(chunks)
 
-    def _rank(self, commitment: Commitment, pages: list[FetchedPage],
+    def _rank(self, commitment: Commitment, pages: list[FetchedPage], domains: set[str],
               run: _Run) -> list[tuple[FetchedPage, str, float, float | None]]:
-        """all chunks -> hybrid top-k -> rerank -> best per doc. each row: the page, the
-        passage, its retrieval similarity and the reranker's relevance (None without one)"""
+        """all chunks -> hybrid top-k, from the fetched pages and from the sites' corpus ->
+        rerank -> best per doc. each row: the page, the passage, its retrieval similarity and
+        the reranker's relevance (None without one)"""
         query_text = " ".join(
             [commitment.title, commitment.summary, commitment.code or ""]
         )
@@ -434,9 +514,15 @@ class EvidenceService:
         for i, page in enumerate(pages):
             run.say(f"Indexing page {i + 1}/{len(pages)} — {page.title[:60]}")
             self._index_page(page, run)
-        top = self._index.match(
+        fetched = self._index.match(
             q, query_text, self._embed.model_name, _CHUNK, pages,
             self._candidates)
+        corpus = self._from_corpus(q, query_text, domains, {(p.url, t) for p, t, _ in fetched})
+        # one list, no longer than either: fused by rank, so the reranker's load stays bounded
+        # and, without a reranker, the corpus's best still beats the fetched pages' weakest
+        both = fetched + corpus
+        fused = reciprocal_rank_fusion([range(len(fetched)), range(len(fetched), len(both))])
+        top = [both[i] for i in sorted(fused, key=lambda i: (-fused[i], i))[:self._candidates]]
         # a passage with next to no text (a menu, a cookie banner, "Loading...") says nothing,
         # yet the reranker can score it near 1: it never reaches the ranking
         top = [c for c in top if _substance(c[1]) >= MIN_PASSAGE_CHARS]
@@ -479,6 +565,17 @@ class EvidenceService:
             out.append(row)
         return out
 
+    def _from_corpus(self, query: list[float], query_text: str, domains: set[str],
+                     seen: set[tuple[str, str]]) -> list[tuple[FetchedPage, str, float]]:
+        """passages from the corpus the sites were read into ahead of time, beyond the pages
+        fetched for this search. the rules for fetched pages hold: a front page is never
+        evidence, and a strategy under audit is never evidence of itself"""
+        strategies = {_address(u) for u in self._repo.strategy_urls()}
+        return [c for c in self._index.match_corpus(query, query_text, self._embed.model_name,
+                                                    domains, self._candidates)
+                if (c[0].url, c[1]) not in seen and not _front_page(c[0].url)
+                and _address(c[0].url) not in strategies]
+
 
 # a "title" that's just a filename
 _FILENAME_RE = re.compile(
@@ -498,3 +595,13 @@ def _titles_same_doc(a: set[str], b: set[str]) -> bool:
     if ya != yb:
         return False
     return len(a & b) / len(a | b) >= 0.8
+
+
+def _safe_reason(exc: Exception) -> str:
+    """why a search failed, fit for a job result anyone can read: an exception's own text can
+    carry the search server's address and its credentials, so only the engine names, the error
+    type and an http status are kept"""
+    if isinstance(exc, SearchUnavailable):
+        return str(exc)
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return f"{type(exc).__name__} {status}" if status else type(exc).__name__

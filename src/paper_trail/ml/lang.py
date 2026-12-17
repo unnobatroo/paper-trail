@@ -8,7 +8,17 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, fields
 
-from ..domain.enums import BudgetKind, Jurisdiction, Status
+from ..domain.enums import BudgetKind, Status
+
+# the labels the app used for the Budapest owners, for profiles saved before jurisdictions
+# were data
+_LEGACY_LABELS = {
+    "district_municipality": "District municipality",
+    "metropolitan_municipality": "City government",
+    "public_utility_water": "Water utility",
+    "public_utility_heating": "District heating",
+    "national_government": "National government",
+}
 
 
 @dataclass(frozen=True)
@@ -41,9 +51,12 @@ class LanguageProfile:
     maintenance_cues: tuple[str, ...] = ()
     upgrade_cues: tuple[str, ...] = ()
 
-    # words that name an asset owner. where the owner publishes is deployment data,
-    # that lives in official_sources.jurisdiction
-    jurisdiction_cues: dict[Jurisdiction, tuple[str, ...]] = field(default_factory=dict)
+    # who can own the work a commitment promises, in this country: (code, label, cues). the
+    # first is the municipality that wrote the strategy, the default owner; the others are
+    # picked by the first whose cue is in the commitment's words. where each publishes is
+    # deployment data, in official_sources.jurisdiction
+    jurisdictions: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+        ("municipality", "Municipality", ()),)
 
     # places come from gliner, this just folds their inflections for matching
     place_drop_suffixes: tuple[str, ...] = ()  # inflections norm_place strips
@@ -52,6 +65,9 @@ class LanguageProfile:
     report_cues: tuple[str, ...] = ()
     status_rules: tuple[tuple[Status, tuple[str, ...]], ...] = ()
     title_stopwords: frozenset[str] = frozenset()
+    # how site search stems a title's words (ml/queries.py): "snowball" (the stemmer above) or
+    # "prefix:N". a profile without it keeps the cut tuned on Hungarian, "prefix:3"
+    search_stem: str = "prefix:3"
 
     # tender / eu project ids and land-registry numbers, both per country
     procurement_id_re: str = ""  # EKR\d{9,12}|…
@@ -87,8 +103,9 @@ class LanguageProfile:
             value = data[f.name]
             if f.name == "budget_cues":
                 value = {BudgetKind(k): tuple(v) for k, v in value.items()}
-            elif f.name == "jurisdiction_cues":
-                value = {Jurisdiction(k): tuple(v) for k, v in value.items()}
+            elif f.name == "jurisdictions":
+                value = tuple((j["code"], j.get("label") or j["code"], tuple(j.get("cues", ())))
+                              for j in value)
             elif f.name == "status_rules":
                 value = tuple((Status(s), tuple(cues)) for s, cues in value)
             elif f.name == "title_stopwords":
@@ -99,14 +116,45 @@ class LanguageProfile:
             elif isinstance(value, list):
                 value = tuple(value)
             kwargs[f.name] = value
-        return cls(**kwargs)
+        if "jurisdictions" not in data and "jurisdiction_cues" in data:
+            # a profile from before jurisdictions were data: Budapest's five owners, the
+            # district first, as the app used to know them. every one stays choosable, cued
+            # or not; a code the old profile added keeps its place after them
+            cues = {code: tuple(c) for code, c in data["jurisdiction_cues"].items()}
+            codes = [*_LEGACY_LABELS, *(c for c in cues if c not in _LEGACY_LABELS)]
+            kwargs["jurisdictions"] = tuple(
+                (code, _LEGACY_LABELS.get(code, code), () if n == 0 else cues.get(code, ()))
+                for n, code in enumerate(codes))
+        profile = cls(**kwargs)
+        profile._check_jurisdictions()
+        return profile
+
+    def _check_jurisdictions(self) -> None:
+        """the first owner is every commitment's default, and a reviewer can pick only a
+        named one: an empty list or a blank code can't be stored"""
+        if not self.jurisdictions:
+            raise ValueError("a profile needs at least one jurisdiction (its municipality)")
+        if any(not str(code).strip() for code, _, _ in self.jurisdictions):
+            raise ValueError("a jurisdiction code can't be blank")
+
+    @property
+    def default_jurisdiction(self) -> str:
+        """the municipality that wrote the strategy: who owns a commitment no cue names"""
+        return self.jurisdictions[0][0]
+
+    @property
+    def jurisdiction_codes(self) -> tuple[str, ...]:
+        return tuple(code for code, _, _ in self.jurisdictions)
 
     def to_dict(self) -> dict:
         out = {}
         for f in fields(self):
             value = getattr(self, f.name)
-            if f.name in ("budget_cues", "jurisdiction_cues"):
+            if f.name == "budget_cues":
                 value = {k.value: list(v) for k, v in value.items()}
+            elif f.name == "jurisdictions":
+                value = [{"code": c, "label": label, "cues": list(cues)}
+                         for c, label, cues in value]
             elif f.name == "status_rules":
                 value = [[s.value, list(cues)] for s, cues in value]
             elif f.name == "title_stopwords":

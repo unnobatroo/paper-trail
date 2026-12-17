@@ -6,6 +6,7 @@ import logging
 import sys
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from functools import cache
 from pathlib import Path
 
 from ..domain.models import DocumentPage
@@ -39,27 +40,32 @@ class PypdfDocumentParser(DocumentParser):
             {"parser": "pypdf", "ocr_pages": []})
 
 
+@cache
+def _pdf_converter():
+    """one Docling pdf converter for the process: building one loads its layout and ocr models"""
+    from docling.datamodel.accelerator_options import AcceleratorOptions
+    from docling.datamodel.base_models import InputFormat
+    from docling.datamodel.pipeline_options import ThreadedPdfPipelineOptions
+    from docling.document_converter import DocumentConverter, PdfFormatOption
+    options = ThreadedPdfPipelineOptions(
+        do_ocr=True, do_table_structure=True,
+        ocr_batch_size=1, layout_batch_size=1, table_batch_size=1,
+        # cpu on purpose: torch comes from the cpu index, the gpu belongs to goethe
+        accelerator_options=AcceleratorOptions(device="cpu", num_threads=4))
+    return DocumentConverter(format_options={
+        InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
+
+
 class DoclingDocumentParser(DocumentParser):
     def __init__(self, artifact_dir: Path | None = None):
         self.artifact_dir = artifact_dir
 
     @staticmethod
     def _convert(content: bytes, page_range: tuple[int, int] = (1, sys.maxsize)):
-        from docling.datamodel.accelerator_options import AcceleratorOptions
-        from docling.datamodel.base_models import InputFormat
-        from docling.datamodel.pipeline_options import ThreadedPdfPipelineOptions
-        from docling.document_converter import DocumentConverter, PdfFormatOption
         from docling_core.types.io import DocumentStream
-        options = ThreadedPdfPipelineOptions(
-            do_ocr=True, do_table_structure=True,
-            ocr_batch_size=1, layout_batch_size=1, table_batch_size=1,
-            # cpu on purpose: torch comes from the cpu index, the gpu belongs to goethe
-            accelerator_options=AcceleratorOptions(device="cpu", num_threads=4))
-        converter = DocumentConverter(format_options={
-            InputFormat.PDF: PdfFormatOption(pipeline_options=options)})
         stream = DocumentStream(name="source.pdf", stream=io.BytesIO(content))
         # page numbers in the result stay absolute inside a range
-        return converter.convert(stream, page_range=page_range).document
+        return _pdf_converter().convert(stream, page_range=page_range).document
 
     @staticmethod
     def _ocr(doc, pages: list[DocumentPage]) -> list[int]:
