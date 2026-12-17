@@ -45,3 +45,20 @@ def test_status_and_identifiers():
     assert re.findall(DE.procurement_id_re, "Bekanntmachung 2024/S 123-456789") == [
         "2024/S 123-456789"]
     assert DE.currency == "EUR" and DE.decimal_comma and DE.ts_config == "german"
+
+
+def test_budget_words_are_not_a_cancellation_and_in_progress_is_not_done():
+    from paper_trail.domain.enums import EvidencePolarity
+    from paper_trail.ml.accountability import PassageAuditor
+    audit = PassageAuditor(DE)
+    # money set aside, a restriction lifted, a supplementary budget, emissions cut: all
+    # affirmative
+    for affirmative in ("Für die Sanierung sind im Haushalt 500.000 Euro eingestellt.",
+                        "Die Sperrung der Straße wurde aufgehoben.",
+                        "Der Nachtragshaushalt sieht Mittel für Radwege vor.",
+                        "Die CO2-Emissionen wurden um 20 Prozent reduziert."):
+        assert audit.polarity(affirmative) is EvidencePolarity.AFFIRMATIVE, affirmative
+    assert audit.polarity("Das Projekt wurde eingestellt.") is EvidencePolarity.TERMINATION
+    assert audit.polarity("Die Ausschreibung wurde aufgehoben.") is EvidencePolarity.TERMINATION
+    assert classify_status("Die Maßnahme wird umgesetzt.", DE)[0] is Status.IN_IMPLEMENTATION
+    assert classify_status("Die Maßnahme wurde umgesetzt.", DE)[0] is Status.COMPLETED

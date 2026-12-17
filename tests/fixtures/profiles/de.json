@@ -35,8 +35,8 @@
     "estimated_cost": ["geschätzte kosten", "kostenschätzung", "kostenberechnung", "voraussichtliche kosten", "gesamtkosten von rund", "kosten von rund"]
   },
   "completion_certificate_cues": ["abnahmeprotokoll", "schlussabnahme", "bauabnahme", "fertigstellungsanzeige"],
-  "termination_cues": ["aufgehoben", "gestoppt", "abgebrochen", "eingestellt", "zurückgezogen", "gekündigt", "nicht weiterverfolgt"],
-  "amendment_cues": ["nachtrag", "vertragsänderung", "verschoben", "verzögert sich", "umgeplant", "reduziert", "zeitverzug"],
+  "termination_cues": ["projekt wurde eingestellt", "projekt eingestellt", "arbeiten wurden eingestellt", "arbeiten eingestellt", "betrieb eingestellt", "ersatzlos eingestellt", "ersatzlos gestrichen", "ausschreibung aufgehoben", "ausschreibung wurde aufgehoben", "beschluss aufgehoben", "beschluss wurde aufgehoben", "gestoppt", "abgebrochen", "zurückgezogen", "gekündigt", "nicht weiterverfolgt"],
+  "amendment_cues": ["nachtragsvereinbarung", "nachtrag zum vertrag", "vertragsänderung", "verschoben", "verzögert sich", "umgeplant", "umfang reduziert", "leistungsumfang reduziert", "zeitverzug"],
   "maintenance_cues": ["reparatur", "instandhaltung", "instandsetzung", "schlagloch", "wartung", "ausbesserung", "unterhaltung"],
   "upgrade_cues": ["sanierung", "energetische sanierung", "dämmung", "photovoltaik", "solaranlage", "dachbegrünung", "fassadenbegrünung", "wärmepumpe", "neubau", "umbau", "modernisierung", "austausch", "erneuerung"],
   "jurisdictions": [
@@ -45,7 +45,7 @@
   "place_drop_suffixes": [],
   "report_cues": [".pdf", "bericht", "sachstandsbericht", "strategie", "konzept", "handlungsprogramm", "aktionsplan", "masterplan", "studie", "anlage", "entwurf", "vorlage", "programm 20"],
   "status_rules": [
-    ["completed", ["abgeschlossen", "fertiggestellt", "eröffnet", "eingeweiht", "in betrieb genommen", "übergeben", "umgesetzt", "wurden gepflanzt", "installiert", "realisiert", "ist fertig"]],
+    ["completed", ["abgeschlossen", "fertiggestellt", "eröffnet", "eingeweiht", "in betrieb genommen", "übergeben", "wurde umgesetzt", "wurden umgesetzt", "wurden gepflanzt", "installiert", "realisiert", "ist fertig"]],
     ["in_implementation", ["im bau", "baubeginn", "bauarbeiten", "wird umgesetzt", "in umsetzung", "haben begonnen", "hat begonnen", "laufen derzeit", "wird derzeit"]],
     ["in_preparation", ["in vorbereitung", "ausschreibung", "wird geplant", "planung läuft", "vergabe", "beauftragt", "baubeschluss"]],
     ["announced", ["angekündigt", "beschlossen", "hat der rat beschlossen"]],
