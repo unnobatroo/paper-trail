@@ -24,17 +24,29 @@ class PagePrefilter:
     def __init__(self, spec: dict):
         # the name keys ingest checkpoints, so it has to change with anything that changes
         # which pages are kept: a digest of the whole spec, not just its label
-        digest = hashlib.sha256(json.dumps(spec, sort_keys=True).encode()).hexdigest()[:8]
+        # (not its language label, which keeps nothing in or out)
+        scored = {k: v for k, v in spec.items() if k != "language"}
+        digest = hashlib.sha256(json.dumps(scored, sort_keys=True).encode()).hexdigest()[:8]
         self.name = f"{spec['name']}-{digest}"
         self.threshold = float(spec["threshold"])
+        # the profile language its patterns and weights were trained on: they mean nothing in
+        # another one
+        self.language = spec.get("language", "")
         self._fields = [re.compile(p, re.I) for p in spec["fields"]]
         self._counts = [re.compile(p, re.I) for p in spec["counts"].values()]
         self._mean, self._scale = spec["mean"], spec["scale"]
         self._coef, self._bias = spec["coef"], float(spec["intercept"])
 
     @classmethod
-    def load(cls, path: str | Path) -> PagePrefilter:
-        return cls(json.loads(Path(path).read_text(encoding="utf-8")))
+    def load(cls, path: str | Path, language: str | None = None) -> PagePrefilter:
+        """the model file at path; with `language`, only one trained for that language: its
+        patterns are one language's words, so on another it would skip pages at random"""
+        model = cls(json.loads(Path(path).read_text(encoding="utf-8")))
+        if language is not None and model.language != language:
+            raise ValueError(f"page prefilter {path} is for language "
+                             f"{model.language or '(unnamed)'!r}, not {language!r}: unset "
+                             "PAGE_PREFILTER or train one for this language")
+        return model
 
     def features(self, text: str) -> list[float]:
         """field labels present, log(1 + matches) per count pattern, digit share, log length"""

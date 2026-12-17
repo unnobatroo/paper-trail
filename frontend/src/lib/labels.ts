@@ -135,14 +135,6 @@ export const POLARITY_LABEL: Record<string, string> = {
   termination: "Reports a cancellation",
 }
 
-export const JURISDICTION_LABEL: Record<string, string> = {
-  district_municipality: "District municipality",
-  metropolitan_municipality: "City government",
-  public_utility_water: "Water utility",
-  public_utility_heating: "District heating",
-  national_government: "National government",
-}
-
 /** Strip the Markdown characters and edge punctuation a model leaves in titles. */
 export function displayTitle(title: string | null | undefined): string {
   const text = (title ?? "").replace(/[*_#`>]+/g, "").replace(/\s+/g, " ").trim()
@@ -176,9 +168,27 @@ export function pageLink(docUrl: string | undefined, page: number): { text: stri
   return { text: `Strategy · page ${page}`, href: `${docUrl.split("#")[0]}#page=${page}` }
 }
 
-/** Forints with spaces between thousands. */
-export function huf(amount: number | null | undefined): string {
-  return amount == null ? "" : `${Math.round(amount).toLocaleString("en").replaceAll(",", " ")} Ft`
+/**
+ * An amount in its own currency, the way the reader's browser writes money (Intl.NumberFormat):
+ * "£2,500,000", "HUF 2,000,000". The API keeps the exact decimal; this only displays it.
+ */
+export function money(amount: string | null | undefined, currency: string, locale?: string): string {
+  if (amount == null || amount === "") return ""
+  const exact = amount.trim()
+  if (!/^-?\d+(\.\d+)?$/.test(exact) || !currency) return amount
+  // whole amounts without decimals, others with two: "1 500,50 €", never "1 500,5 €"
+  const digits = /^-?\d+(\.0+)?$/.test(exact) ? 0 : 2
+  try {
+    return new Intl.NumberFormat(locale, {
+      style: "currency",
+      currency,
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+      // the decimal string itself: Intl formats it exactly, a Number would round past 2^53
+    }).format(exact as Intl.StringNumericLiteral)
+  } catch {
+    return `${amount} ${currency}` // a code Intl doesn't know
+  }
 }
 
 const REPORT_CUES = /strateg|strategy|jelent|report|action.?plan|program/i

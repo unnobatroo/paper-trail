@@ -3,7 +3,7 @@ import { CircleDashedIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import type { Schemas, TrailRow } from "@/api/client"
-import { useReviewActions } from "@/api/hooks"
+import { useMeta, useReviewActions } from "@/api/hooks"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Receipt } from "@/components/receipt"
 import { SimpleSelect } from "@/components/simple-select"
@@ -14,7 +14,6 @@ import {
   BUCKET_ORDER,
   BUCKET_TONE,
   BUDGET_LABEL,
-  JURISDICTION_LABEL,
   STATUS_LABEL,
   STATUS_TONE,
   goal,
@@ -46,6 +45,7 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 /** A commitment's paper trail: the facts on record, the sources grouped by what they show, and what is still missing. */
 export function TrailDetail({ t }: { t: TrailRow }) {
   const { setJurisdiction } = useReviewActions()
+  const meta = useMeta()
   const canReview = useCanReview()
   const headingId = useId()
   const com = t.commitment
@@ -55,6 +55,12 @@ export function TrailDetail({ t }: { t: TrailRow }) {
   const buckets: Record<string, Schemas["EvidenceItem"][]> = Object.fromEntries(BUCKET_ORDER.map((b) => [b, []]))
   t.evidence.forEach((ev, i) => buckets[BUCKET[t.relationships[i] ?? ""] ?? "Supporting"].push(ev))
   const steps = BUCKET_ORDER.filter((name) => buckets[name].length > 0 || (name === "Budget" && t.budgets.length > 0))
+
+  // who can own the work here comes from the language profile; an owner it no longer names
+  // still shows, under its code
+  const owners = (meta.data?.jurisdictions ?? []).map((j) => ({ value: j.code, label: j.label }))
+  if (!owners.some((o) => o.value === com.asset_owner_jurisdiction))
+    owners.push({ value: com.asset_owner_jurisdiction, label: com.asset_owner_jurisdiction })
 
   return (
     <div className="flex flex-col gap-5">
@@ -66,11 +72,11 @@ export function TrailDetail({ t }: { t: TrailRow }) {
             value={com.asset_owner_jurisdiction}
             onChange={(v) =>
               setJurisdiction.mutate(
-                { id: com.id!, jurisdiction: v as Schemas["Jurisdiction"] },
+                { id: com.id!, jurisdiction: v },
                 { onSuccess: () => toast.success("Owner updated. The next evidence search covers their sites.") },
               )
             }
-            options={Object.entries(JURISDICTION_LABEL).map(([value, label]) => ({ value, label }))}
+            options={owners}
           />
         </Fact>
         {t.status !== "unknown" && (

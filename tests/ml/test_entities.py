@@ -2,7 +2,7 @@
 
 from paper_trail.domain.enums import BudgetKind, Status
 from paper_trail.ml import entities
-from tests.profiles import HU
+from tests.profiles import EN, HU
 
 
 def test_money_kinds_stay_distinct():
@@ -104,3 +104,47 @@ def test_no_ner_keeps_only_years():
     assert get_ner("none").find("A RÉV8 Zrt. 2024-ben").__dict__ == {
         "orgs": [], "places": [], "dates": ["2024"]}
     assert isinstance(get_ner("none"), NoNer)
+
+
+def test_a_currency_word_is_a_word_of_its_own():
+    # the "ft" of "soft" or "Kft" isn't forint
+    assert entities.extract_money("A soft 10000 darab", HU) == []
+    assert [m.amount_native for m in entities.extract_money("Kft 50000 forint", HU)] == ["50000"]
+
+
+def test_a_year_or_a_list_number_is_never_part_of_an_amount():
+    for text in ("A 2024. 500 000 Ft értékű", "1. 500 000 Ft a fákra"):
+        assert [m.amount_native for m in entities.extract_money(text, HU)] == ["500000"]
+    in_2023 = entities.extract_money("In 2023, 500,000 GBP", EN)
+    assert [m.amount_native for m in in_2023] == ["500000"]
+
+
+def test_each_language_writes_its_numbers_its_own_way():
+    hu = [m.amount_native for m in entities.extract_money("1 500,5 Ft és 300.000 Ft", HU)]
+    en = [m.amount_native for m in entities.extract_money("€1,500.50 and £2.5 million", EN)]
+    assert hu == ["1500.5", "300000"] and en == ["1500.50", "2500000.0"]
+
+
+def test_the_final_accounts_outrank_an_estimate_in_any_profile():
+    text = ("The final accounts show actual spend of £2.5 million against an estimated cost"
+            " of £3 million")
+    assert {m.kind for m in entities.extract_money(text, EN)} == {BudgetKind.ACTUAL_EXPENDITURE}
+
+
+def test_a_malformed_number_is_no_amount_and_a_cue_starts_a_word():
+    # "£123,5" isn't £123 with ",5" dropped; whole tokens or nothing
+    assert entities.extract_money("It cost £123,5 overall", EN) == []
+    assert [m.amount_native for m in entities.extract_money("£1,500.50, approved", EN)] == [
+        "1500.50"]
+    # "spent" in "unspent" names no spending
+    [m] = entities.extract_money("The estimated cost of the unspent allocation is £3 million.",
+                                 EN)
+    assert m.kind is BudgetKind.ESTIMATED_COST
+
+
+def test_a_space_grouped_malformed_number_is_no_amount_from_either_end():
+    assert entities.extract_money("It cost £12 34 in all", EN) == []
+    assert entities.extract_money("12 34 567 GBP", EN) == []
+    # a year that punctuation ends, then an amount, still reads
+    assert [m.amount_native for m in entities.extract_money("2024. 500 000 Ft", HU)] == [
+        "500000"]

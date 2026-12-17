@@ -19,6 +19,7 @@ import charset_normalizer
 import requests
 import trafilatura
 
+from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
 from .web_search import allowed
 
@@ -50,11 +51,30 @@ class FetchedPage:
     # read from an html page (not a document): only a page can be a near-empty shell
     html: bool = False
 
+    def __post_init__(self):
+        # postgres text can't hold a NUL, and a converted document sometimes carries one
+        self.title = self.title.replace("\x00", "")
+        self.text = self.text.replace("\x00", "")
+
+
+_GENERIC = ("", "application/octet-stream", "binary/octet-stream", "application/download",
+            "application/force-download")
+
+
+def _is_pdf(url: str, content_type: str, content: bytes, asked: str = "") -> bool:
+    """a pdf by its bytes (pypdf allows whitespace before the signature), its content type or
+    its final address; the address asked for counts when what came back doesn't say"""
+    kind = content_type.split(";", 1)[0].strip().lower()
+    return (content[:1024].lstrip().startswith(b"%PDF-") or kind == "application/pdf"
+            or urlsplit(url).path.lower().endswith(".pdf")
+            or (kind in _GENERIC and urlsplit(asked).path.lower().endswith(".pdf")))
+
 
 def fetch(url: str, allowed_domains: Collection[str], parser=None,
           may: Callable[[str], bool] | None = None) -> FetchedPage | None:
-    """fetch one allowlisted url, None if unreadable or off-list. a short page that shows one
-    document (a decision's page and its pdf) comes back as one page: its words, then the
+    """fetch one allowlisted url, None if unreadable or off-list; an office document this
+    deployment can't read raises office.UnsupportedFormat or DoclingMissing. a short page that
+    shows one document (a decision's page and its pdf) comes back as one page: its words, then the
     document's. `may(url)` is asked before that second request: a crawler's robots.txt rules and
     crawl delay hold for it too
     """
@@ -62,8 +82,12 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     if got is None:
         return None
     final_url, kind, encoding, content = got
-    if urlsplit(url).path.lower().endswith(".pdf") or kind.startswith("application/pdf"):
+    # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
+    if _is_pdf(final_url, kind, content, asked=url):
         return _read_pdf(url, content, parser)
+    if fmt := office_format(final_url, kind):
+        name = urlsplit(final_url).path.rsplit("/", 1)[-1]
+        return FetchedPage(url=url, title=unquote(name), text=read_office(content, fmt))
     markup = _decode(content, encoding)
     page = _read_html(url, markup)
     if page is not None and len(page.text) >= _COVER_CHARS:
@@ -78,7 +102,9 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     if may is not None and not may(doc_url):
         return page
     doc = _download(doc_url, allowed_domains, may)
-    document = _read_pdf(doc_url, doc[3], parser) if doc is not None else None
+    document = None
+    if doc is not None and _is_pdf(doc[0], doc[1], doc[3], asked=doc_url):
+        document = _read_pdf(doc_url, doc[3], parser)
     if document is None:
         return page
     if page is None:  # a cover with no text of its own: the document under the page's title

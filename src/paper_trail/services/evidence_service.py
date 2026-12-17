@@ -32,13 +32,14 @@ from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source, worth_sear
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
-from ..ml.queries import frame_words, keyword_queries
+from ..ml.queries import frame_words, keyword_queries, stemmer_for
 from ..ml.rerank import Reranker
 from ..repositories.index import PostgresPageStore, PostgresVectorIndex, reciprocal_rank_fusion
 from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
+from ..sources.office import DoclingMissing, UnsupportedFormat
 from ..sources.site_records import SiteRecords
 from ..sources.web_search import SearchProvider, allowed
 from .gazetteer import PlaceResolver
@@ -135,6 +136,8 @@ class EvidenceService:
         self._baseline_year = baseline_year
         # locale cues all live in lang.py
         self._profile = profile or LanguageProfile.empty()
+        # site search's word stem, built once: frame_words caches by it
+        self._stem = stemmer_for(self._profile.search_stem, self._profile.stemmer)
         self._auditor = PassageAuditor(self._profile)
         self._places = PlaceResolver(repo, self._auditor)
         # bootstrap passes gliner, bare years otherwise
@@ -156,7 +159,7 @@ class EvidenceService:
         run = _Run(progress or (lambda _msg: None), [] if warnings is None else warnings)
         if not worth_searching(self._checkable(commitment, run)):
             run.warnings.append("Jev reads this as a goal, a theme or a heading, not something "
-                                "the district would do, so it wasn't searched.")
+                                "the municipality would do, so it wasn't searched.")
             return []
         links = self._discover(commitment, run)
         if run.answered:
@@ -376,8 +379,8 @@ class EvidenceService:
         keywords = []
         if self._records is not None:
             stop = self._profile.title_stopwords
-            frame = frame_words(tuple(self._repo.strategy_titles()), frozenset(stop))
-            keywords = keyword_queries(commitment.title, stop, frame)
+            frame = frame_words(tuple(self._repo.strategy_titles()), frozenset(stop), self._stem)
+            keywords = keyword_queries(commitment.title, stop, frame, self._stem)
         for domain in sorted(domains):
             # owner's name narrows a big utility/city site down to the right asset
             q = f"{query} {owner_term}".strip() if domain in routed else query
@@ -416,7 +419,10 @@ class EvidenceService:
         cached = self._pages.get(url)
         if cached is not None:
             return cached
-        page = self._fetch(url, domains)
+        try:
+            page = self._fetch(url, domains)
+        except (UnsupportedFormat, DoclingMissing):  # a document we can't read is no page
+            return None
         if page is None:
             return None
         page = FetchedPage(url, self._better_title(url, page.title, registry),
