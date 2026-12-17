@@ -235,3 +235,13 @@ def test_a_page_that_only_links_documents_stays_as_it_is(monkeypatch):
                         lambda url, domains, may=None: (url, "text/html", "utf-8", html))
     page = fetching.fetch("https://x.hu/dontes/699/", ["x.hu"])
     assert page is not None and "Szigony" not in page.text
+
+
+def test_a_profile_chooses_how_site_search_stems_its_words():
+    from paper_trail.ml.queries import stemmer_for
+
+    snowball = stemmer_for("snowball", "german")
+    assert keyword_queries("Ausbau der Photovoltaikanlagen", {"der"}, stem=snowball) == [
+        "photovoltaikanlag ausbau", "photovoltaikanlag"]
+    # the cut tuned on Hungarian, which a profile without the setting keeps
+    assert stemmer_for("prefix:3", "hungarian")("kerékpáros") == "kerékpá"

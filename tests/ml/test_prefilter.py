@@ -62,3 +62,13 @@ def test_skipped_pages_are_checkpointed_but_never_sent_to_the_model(prefilter):
 
 def test_checkpoints_are_per_prefilter(prefilter):
     assert PrefilteredExtractor(Recorder(), prefilter).name == f"llm:test+{prefilter.name}"
+
+
+def test_a_prefilter_refuses_a_profile_in_another_language():
+    import pytest
+
+    from paper_trail.ml.prefilter import PagePrefilter
+    path = "src/paper_trail/ml/models/hu_pf1.json"
+    assert PagePrefilter.load(path, language="hu").language == "hu"
+    with pytest.raises(ValueError, match="'de'"):
+        PagePrefilter.load(path, language="de")

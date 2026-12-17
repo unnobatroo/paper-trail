@@ -65,6 +65,9 @@ class LanguageProfile:
     report_cues: tuple[str, ...] = ()
     status_rules: tuple[tuple[Status, tuple[str, ...]], ...] = ()
     title_stopwords: frozenset[str] = frozenset()
+    # how site search stems a title's words (ml/queries.py): "snowball" (the stemmer above) or
+    # "prefix:N". a profile without it keeps the cut tuned on Hungarian, "prefix:3"
+    search_stem: str = "prefix:3"
 
     # tender / eu project ids and land-registry numbers, both per country
     procurement_id_re: str = ""  # EKR\d{9,12}|…

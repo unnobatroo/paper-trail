@@ -126,7 +126,7 @@ def main() -> None:
 
     if args.export:
         scaler, clf = fit(np.vstack([x_r, x_s]), np.concatenate([y_r, y_s]))
-        spec = {**SPEC, "name": "pf1", "threshold": chosen,
+        spec = {**SPEC, "name": "pf1", "language": "hu", "threshold": chosen,
                 "intercept": float(clf.intercept_[0]), "coef": clf.coef_[0].tolist(),
                 "mean": scaler.mean_.tolist(), "scale": scaler.scale_.tolist(),
                 "trained_on": f"{len(rand)} random + {len(strat)} stratified Hungarian pages",

@@ -61,7 +61,7 @@ QUESTIONS = {
 # answer is a clear no keeps 48 of 50 checkable ones and skips 28 of 40 that aren't
 CHECKABLE = {
     "type": "noul",
-    "instructions": "Does `commitment` name something the district would do, build, fund or "
+    "instructions": "Does `commitment` name something the municipality would do, build, fund or "
                     "organise?",
     "criteria": {
         "true": "A concrete action or result, such as drawing up a heat alert plan, a grant for "
@@ -179,7 +179,7 @@ class JevJudge:
             raise JudgeUnavailable(f"unexpected answer: {exc}") from exc
 
     def checkable(self, title: str, quote: str) -> float:
-        """the probability that the commitment names something the district would do"""
+        """the probability that the commitment names something the municipality would do"""
         body = self._ask({"model": self.model,
                           "state": {"commitment": {"title": title, "quote_from_strategy": quote}},
                           "questions": {"checkable": CHECKABLE}})

@@ -76,17 +76,44 @@ def extraction_prompt(profile: LanguageProfile, pages: list[DocumentPage]) -> st
     return _PROMPT.format(language=profile.name, pages=body)
 
 
-# leading section code the prompt asks the model to keep: "M1.2", "Ks1", "Má-1"
-# or a dotted number ("1.01"); one dot minimum so a bare year isn't a code
+# leading section code the prompt asks the model to keep: "M1.2", "Ks1", "Má-1", "Ü-3"
+# or a dotted number ("1.01"); one dot minimum so a bare year isn't a code. letters of any
+# script ([^\W\d_]); their case is checked in lead_code, since re has no \p{Lu}
 _CODE = re.compile(
-    r"^(?:([A-ZÁÉÍÓÖŐÚÜŰ][a-záéíóöőúüű]{0,2}-?\d+(?:\.\d+)*)(?=[\s:.)\-]|$)"
-    # bare dotted number only before a capitalised heading: "1.01 Carbon", not "1.5 million"
-    r"|(\d+(?:\.\d+)+)(?=\s+[A-ZÁÉÍÓÖŐÚÜŰ]))")
+    r"^(?:(([^\W\d_]{1,4})(?:-| )?\d+(?:\.\d+)*)(?=[\s:.)\-]|$)"
+    # bare dotted number only before a heading: "1.01 Carbon", not "1.5 million"
+    r"|(\d+(?:\.\d+)+)(?=\s+([^\W\d_])))")
 
 
 def lead_code(title: str) -> str | None:
     m = _CODE.match(title.strip())
-    return (m.group(1) or m.group(2)).rstrip(".") if m else None
+    if not m:
+        return None
+    if m.group(1):
+        code, letters = m.group(1).rstrip("."), m.group(2)
+        if code[len(letters):].startswith(" "):
+            # spaced, as Münster writes them ("BS 1.3", "MOB 5", "AuW 4"): two capitals or
+            # more and a small number. "EU 2030" is a year, "Ab 3 Jahren" a phrase
+            number = code[len(letters):].strip()
+            capitals = sum(ch.isupper() for ch in letters)
+            if letters[0].isupper() and capitals >= 2 and len(number.split(".")[0]) <= 2:
+                return code
+            return None
+        # a cased first letter is a capital and later cased ones small: "Má-1" is a code,
+        # "MÁ1", "CO2" or "ma1" isn't. a script without case ("中1.2") has nothing to check
+        first, rest = letters[0], letters[1:]
+        if _cased(first) and not first.isupper():
+            return None
+        if any(_cased(ch) and not ch.islower() for ch in rest):
+            return None
+        return code
+    # the heading after a dotted number starts with a capital; a heading in a script without
+    # case can't be told from a quantity ("1.5 万棵树"), so it isn't taken for one
+    return m.group(3).rstrip(".") if m.group(4).isupper() else None
+
+
+def _cased(ch: str) -> bool:
+    return ch.lower() != ch.upper()
 
 
 def grounded_title(title: str, text: str, page_text: str) -> tuple[str, str | None]:

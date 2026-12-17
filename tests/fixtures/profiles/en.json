@@ -212,5 +212,6 @@
  ],
  "currency": "GBP",
  "min_amount": 100,
- "procurement_id_re": "\\b(?:ocds-[a-z0-9]{6}-[\\w-]+|CF-\\d{4}-\\d{6,})\\b"
+ "procurement_id_re": "\\b(?:ocds-[a-z0-9]{6}-[\\w-]+|CF-\\d{4}-\\d{6,})\\b",
+ "search_stem": "snowball"
 }
