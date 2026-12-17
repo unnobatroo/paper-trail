@@ -33,3 +33,32 @@ def test_profiles_in_the_db_with_the_old_regex_ner_keys_still_load():
                                    "ts_config": "hungarian", "months_re": "január",
                                    "org_suffixes_re": "Zrt", "intent_re": "cél"})
     assert p.code == "hu"
+
+
+def test_old_profiles_name_the_budapest_owners_as_before():
+    p = LanguageProfile.from_dict({"code": "hu", "name": "Hungarian", "stemmer": "hungarian",
+                                   "ts_config": "hungarian",
+                                   "jurisdiction_cues": {"public_utility_water": ["vízmű"]}})
+    assert p.default_jurisdiction == "district_municipality"
+    assert ("public_utility_water", "Water utility", ("vízmű",)) in p.jurisdictions
+    assert PassageAuditor(p).jurisdiction("a vízmű felújítja") == "public_utility_water"
+    # an owner the old profile gave no cues stays choosable
+    assert p.jurisdiction_codes == ("district_municipality", "metropolitan_municipality",
+                                    "public_utility_water", "public_utility_heating",
+                                    "national_government")
+
+
+def test_a_profile_needs_a_municipality_and_no_blank_codes():
+    import pytest
+    base = {"code": "x", "name": "X", "stemmer": "english", "ts_config": "simple"}
+    for bad in ([], [{"code": " ", "label": "Blank"}]):
+        with pytest.raises(ValueError, match="jurisdiction"):
+            LanguageProfile.from_dict({**base, "jurisdictions": bad})
+    # left out, the default single municipality holds
+    assert LanguageProfile.from_dict(base).jurisdiction_codes == ("municipality",)
+
+
+def test_an_english_council_owns_its_commitments_and_never_a_budapest_district():
+    assert EN.jurisdiction_codes == ("municipality",)
+    assert PassageAuditor(EN).jurisdiction("The council will plant 500 trees") == "municipality"
+    assert LanguageProfile.from_dict(EN.to_dict()).jurisdictions == EN.jurisdictions

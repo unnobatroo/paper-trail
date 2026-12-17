@@ -123,7 +123,7 @@ function Funnel({ summary }: { summary: Summary }) {
   const steps = [
     { label: "Read from the strategy", value: summary.read },
     { label: "Confirmed as commitments", value: summary.confirmed },
-    { label: "Searched for evidence", value: summary.searched },
+    { label: "Searched in full", value: summary.searched },
     { label: "With confirmed evidence", value: summary.evidenced },
   ]
   return (

@@ -1502,8 +1502,9 @@
             "title": "Source Page"
           },
           "asset_owner_jurisdiction": {
-            "$ref": "#/components/schemas/Jurisdiction",
-            "default": "district_municipality"
+            "type": "string",
+            "title": "Asset Owner Jurisdiction",
+            "default": ""
           },
           "searched_at": {
             "anyOf": [
@@ -1921,22 +1922,30 @@
         ],
         "title": "JobOut"
       },
-      "Jurisdiction": {
-        "type": "string",
-        "enum": [
-          "district_municipality",
-          "metropolitan_municipality",
-          "public_utility_water",
-          "public_utility_heating",
-          "national_government"
+      "JurisdictionOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
         ],
-        "title": "Jurisdiction",
-        "description": "who owns the asset, i.e. whose sites the evidence lives on"
+        "title": "JurisdictionOption"
       },
       "JurisdictionRequest": {
         "properties": {
           "jurisdiction": {
-            "$ref": "#/components/schemas/Jurisdiction"
+            "type": "string",
+            "minLength": 1,
+            "title": "Jurisdiction"
           }
         },
         "type": "object",
@@ -2101,6 +2110,18 @@
             },
             "type": "array",
             "title": "Glossary"
+          },
+          "jurisdictions": {
+            "items": {
+              "$ref": "#/components/schemas/JurisdictionOption"
+            },
+            "type": "array",
+            "title": "Jurisdictions"
+          },
+          "currency": {
+            "type": "string",
+            "title": "Currency",
+            "default": ""
           }
         },
         "type": "object",
@@ -2115,7 +2136,9 @@
           "translation",
           "language_profile_loaded",
           "language_name",
-          "glossary"
+          "glossary",
+          "jurisdictions",
+          "currency"
         ],
         "title": "MetaOut",
         "description": "what this deployment runs"
@@ -2552,6 +2575,11 @@
               }
             ],
             "title": "Verdict"
+          },
+          "searched": {
+            "type": "boolean",
+            "title": "Searched",
+            "default": false
           }
         },
         "type": "object",
@@ -2567,7 +2595,8 @@
           "evidence",
           "searchable",
           "heading",
-          "verdict"
+          "verdict",
+          "searched"
         ],
         "title": "WorkspaceRow",
         "description": "One commitment across the pipeline, as the review workspace shows it."

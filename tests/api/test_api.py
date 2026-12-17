@@ -338,3 +338,26 @@ def test_a_source_that_cannot_be_read_is_a_bad_gateway(client, state, monkeypatc
     _, cand_id = _strategy_with_a_quote(state)
     r = client.get(f"/api/candidates/{cand_id}/highlight")
     assert r.status_code == 502 and "private address" in r.json()["detail"]
+
+
+def test_jurisdictions_are_the_profiles_and_an_unknown_one_is_refused(client, state):
+    from paper_trail.domain.enums import CandidateType
+    from paper_trail.domain.models import PolicyCandidate, SourceDocument
+
+    meta = client.get("/api/meta").json()
+    assert meta["jurisdictions"][0] == {"code": "district_municipality",
+                                        "label": "District municipality"}
+    assert meta["currency"] == "HUF"
+    doc_id = state.policy.add_document(SourceDocument(title="t", publisher="p"))
+    cand_id = state.policy.add_candidate(PolicyCandidate(
+        document_id=doc_id, suggested_type=CandidateType.MEASURE, text="Fák",
+        normalized_title="Fák", source_page=1, source_excerpt="fák", excerpt_on_page=True))
+    com_id = client.post(f"/api/candidates/{cand_id}/accept", json={}).json()["commitment_id"]
+    assert client.get("/api/commitments").json()[0]["asset_owner_jurisdiction"] == (
+        "district_municipality")
+    url = f"/api/commitments/{com_id}/jurisdiction"
+    bad = client.post(url, json={"jurisdiction": "county_council"})
+    # the declared 422 shape, as for any invalid body
+    assert bad.status_code == 422 and bad.json()["detail"][0]["loc"] == ["body", "jurisdiction"]
+    r = client.post(url, json={"jurisdiction": "public_utility_water"})
+    assert r.status_code == 200 and r.json()["asset_owner_jurisdiction"] == "public_utility_water"
