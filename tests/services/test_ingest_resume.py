@@ -217,3 +217,100 @@ def test_giving_up_is_said_in_the_progress(policy):
     progress = []
     _ingest(policy, StubbornExtractor(), on_progress=progress.append)
     assert progress[-1] == "page 4/4, skipped unreadable pages [2]"
+
+
+def _llm(replies, name="m", window=1):
+    """the real extractor, its model call replaced: replies(page number) is the answer, None for
+    unusable json, or an exception to raise"""
+    from paper_trail.ml.extraction import LLMExtractor
+    from tests.profiles import HU
+    ex = LLMExtractor(None, name, HU, window=window, concurrency=1)
+
+    def ask(pages):
+        out = replies(pages[0].page_number) if len(pages) == 1 else None
+        if isinstance(out, Exception):
+            raise out
+        return out
+    ex._ask = ask
+    return ex
+
+
+def test_a_run_cut_short_counts_only_the_pages_answered_unusably(policy):
+    import openai
+
+    from paper_trail.ml.extraction import _Reply
+    def replies(page):  # page 2's answer is unusable, the server is gone by page 3
+        if page == 3:
+            return openai.APIConnectionError(request=None)
+        return None if page == 2 else _Reply(items=[])
+
+    with pytest.raises(openai.APIConnectionError):
+        _ingest(policy, _llm(replies))
+    [doc] = policy.documents()
+    digest = hashlib.sha256(b"pdf").hexdigest()
+    # page 3 met an outage and page 4 was never asked: neither says anything about the page
+    assert policy.page_misses(doc.id, "llm:m/2048/1", digest) == {2: 1}
+
+
+def test_a_lost_lease_counts_no_page_it_never_heard_back_on(policy):
+    from paper_trail.ml.extraction import _Reply
+
+    def lost(msg):
+        if msg.startswith("page 1/"):
+            raise RuntimeError("job lease lost")
+
+    with pytest.raises(RuntimeError, match="lease"):
+        _ingest(policy, _llm(lambda page: _Reply(items=[])), on_progress=lost)
+    [doc] = policy.documents()
+    assert policy.page_misses(doc.id, "llm:m/2048/1", hashlib.sha256(b"pdf").hexdigest()) == {}
+
+
+def test_a_prefiltered_extractor_keeps_the_inner_one_s_miss_accounting(policy):
+    import openai
+
+    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.prefilter import PrefilteredExtractor
+    def replies(page):
+        if page == 4:
+            return openai.APIConnectionError(request=None)
+        return None if page == 2 else _Reply(items=[])
+
+    keep_all = SimpleNamespace(name="pf1", keep=lambda _text: True)
+    extractor = PrefilteredExtractor(_llm(replies), keep_all)
+    assert extractor.miss_key == "llm:m+pf1/2048/1"
+    assert extractor.reports_unread
+    assert not PrefilteredExtractor(PageExtractor(), keep_all).reports_unread
+    with pytest.raises(openai.APIConnectionError):
+        _ingest(policy, extractor)
+    [doc] = policy.documents()
+    digest = hashlib.sha256(b"pdf").hexdigest()
+    assert policy.page_misses(doc.id, "llm:m+pf1/2048/1", digest) == {2: 1}
+    # a later run that reads page 2 clears its count, matched by the name's prefix
+    _ingest(policy, PrefilteredExtractor(_llm(lambda _p: _Reply(items=[])), keep_all))
+    assert policy.page_misses(doc.id, "llm:m+pf1/2048/1", digest) == {}
+
+
+def test_each_read_keeps_its_own_report_on_a_shared_extractor():
+    """in-process jobs share one extractor: one read's report never sees another's pages"""
+    from paper_trail.ml.extraction import ReadReport, _Reply
+    extractor = _llm(lambda page: None if page == 2 else _Reply(items=[]))
+    first, second = ReadReport(), ReadReport()
+    list(extractor.extract_windows(PAGES[:2], report=first))
+    list(extractor.extract_windows(PAGES[2:], report=second))
+    assert first.missed() == {2} and second.missed() == set()
+
+
+def test_a_page_answered_unusably_counts_even_when_the_next_page_s_request_fails(policy):
+    import openai
+
+    from paper_trail.ml.extraction import ReadReport
+    def replies(page):  # the window's answer is unusable, so pages go one by one
+        if page == 2:
+            return openai.APIConnectionError(request=None)
+        return None  # page 1 (and its halves) unusable
+
+    report = ReadReport()
+    with pytest.raises(openai.APIConnectionError):
+        list(_llm(replies, window=4).extract_windows(PAGES, report=report))
+    assert report.missed() == {1}
+
