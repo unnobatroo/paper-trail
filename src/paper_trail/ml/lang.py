@@ -115,11 +115,24 @@ class LanguageProfile:
             kwargs[f.name] = value
         if "jurisdictions" not in data and "jurisdiction_cues" in data:
             # a profile from before jurisdictions were data: Budapest's five owners, the
-            # district first, as the app used to know them
-            kwargs["jurisdictions"] = (("district_municipality", "District municipality", ()),
-                                       *((code, _LEGACY_LABELS.get(code, code), tuple(cues))
-                                         for code, cues in data["jurisdiction_cues"].items()))
-        return cls(**kwargs)
+            # district first, as the app used to know them. every one stays choosable, cued
+            # or not; a code the old profile added keeps its place after them
+            cues = {code: tuple(c) for code, c in data["jurisdiction_cues"].items()}
+            codes = [*_LEGACY_LABELS, *(c for c in cues if c not in _LEGACY_LABELS)]
+            kwargs["jurisdictions"] = tuple(
+                (code, _LEGACY_LABELS.get(code, code), () if n == 0 else cues.get(code, ()))
+                for n, code in enumerate(codes))
+        profile = cls(**kwargs)
+        profile._check_jurisdictions()
+        return profile
+
+    def _check_jurisdictions(self) -> None:
+        """the first owner is every commitment's default, and a reviewer can pick only a
+        named one: an empty list or a blank code can't be stored"""
+        if not self.jurisdictions:
+            raise ValueError("a profile needs at least one jurisdiction (its municipality)")
+        if any(not str(code).strip() for code, _, _ in self.jurisdictions):
+            raise ValueError("a jurisdiction code can't be blank")
 
     @property
     def default_jurisdiction(self) -> str:

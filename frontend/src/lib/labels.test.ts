@@ -37,6 +37,8 @@ describe("money and evidenceKind", () => {
     expect(plain(money("2500000.0", "GBP", "en-GB"))).toBe("£2,500,000")
     expect(plain(money("1500.50", "EUR", "de-DE"))).toBe("1.500,50 €")
     expect(money(null, "HUF")).toBe("")
+    // exact past a float's precision
+    expect(plain(money("9007199254740993", "EUR", "en-GB"))).toBe("€9,007,199,254,740,993")
   })
   it("tells planning documents from project pages", () => {
     expect(evidenceKind("https://x.hu/klimastrategia.pdf", "")).toBe("Strategy / report")

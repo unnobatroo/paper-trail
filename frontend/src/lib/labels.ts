@@ -174,17 +174,18 @@ export function pageLink(docUrl: string | undefined, page: number): { text: stri
  */
 export function money(amount: string | null | undefined, currency: string, locale?: string): string {
   if (amount == null || amount === "") return ""
-  const n = Number(amount)
-  if (!Number.isFinite(n) || !currency) return amount
+  const exact = amount.trim()
+  if (!/^-?\d+(\.\d+)?$/.test(exact) || !currency) return amount
   // whole amounts without decimals, others with two: "1 500,50 €", never "1 500,5 €"
-  const digits = Number.isInteger(n) ? 0 : 2
+  const digits = /^-?\d+(\.0+)?$/.test(exact) ? 0 : 2
   try {
     return new Intl.NumberFormat(locale, {
       style: "currency",
       currency,
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
-    }).format(n)
+      // the decimal string itself: Intl formats it exactly, a Number would round past 2^53
+    }).format(exact as Intl.StringNumericLiteral)
   } catch {
     return `${amount} ${currency}` // a code Intl doesn't know
   }

@@ -356,6 +356,8 @@ def test_jurisdictions_are_the_profiles_and_an_unknown_one_is_refused(client, st
     assert client.get("/api/commitments").json()[0]["asset_owner_jurisdiction"] == (
         "district_municipality")
     url = f"/api/commitments/{com_id}/jurisdiction"
-    assert client.post(url, json={"jurisdiction": "county_council"}).status_code == 422
+    bad = client.post(url, json={"jurisdiction": "county_council"})
+    # the declared 422 shape, as for any invalid body
+    assert bad.status_code == 422 and bad.json()["detail"][0]["loc"] == ["body", "jurisdiction"]
     r = client.post(url, json={"jurisdiction": "public_utility_water"})
     assert r.status_code == 200 and r.json()["asset_owner_jurisdiction"] == "public_utility_water"

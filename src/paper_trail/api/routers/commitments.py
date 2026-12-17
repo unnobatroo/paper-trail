@@ -38,7 +38,9 @@ def set_jurisdiction(commitment_id: int, req: JurisdictionRequest,
     try:
         state.review.set_jurisdiction(commitment_id, req.jurisdiction)
     except UnknownJurisdiction as exc:
-        raise HTTPException(422, str(exc)) from exc
+        # the shape the endpoint declares for a 422 (HTTPValidationError)
+        raise HTTPException(422, [{"loc": ["body", "jurisdiction"], "msg": str(exc),
+                                   "type": "value_error"}]) from exc
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
     return state.policy.commitment(commitment_id)

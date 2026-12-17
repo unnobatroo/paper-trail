@@ -40,8 +40,22 @@ def test_old_profiles_name_the_budapest_owners_as_before():
                                    "ts_config": "hungarian",
                                    "jurisdiction_cues": {"public_utility_water": ["vízmű"]}})
     assert p.default_jurisdiction == "district_municipality"
-    assert p.jurisdictions[1] == ("public_utility_water", "Water utility", ("vízmű",))
+    assert ("public_utility_water", "Water utility", ("vízmű",)) in p.jurisdictions
     assert PassageAuditor(p).jurisdiction("a vízmű felújítja") == "public_utility_water"
+    # an owner the old profile gave no cues stays choosable
+    assert p.jurisdiction_codes == ("district_municipality", "metropolitan_municipality",
+                                    "public_utility_water", "public_utility_heating",
+                                    "national_government")
+
+
+def test_a_profile_needs_a_municipality_and_no_blank_codes():
+    import pytest
+    base = {"code": "x", "name": "X", "stemmer": "english", "ts_config": "simple"}
+    for bad in ([], [{"code": " ", "label": "Blank"}]):
+        with pytest.raises(ValueError, match="jurisdiction"):
+            LanguageProfile.from_dict({**base, "jurisdictions": bad})
+    # left out, the default single municipality holds
+    assert LanguageProfile.from_dict(base).jurisdiction_codes == ("municipality",)
 
 
 def test_an_english_council_owns_its_commitments_and_never_a_budapest_district():
