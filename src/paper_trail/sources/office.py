@@ -69,8 +69,12 @@ def read_office(content: bytes, fmt: str) -> str:
         raise DoclingMissing(f"{fmt}: Docling isn't installed (the parsing extra)") from exc
     stream = DocumentStream(name=f"source.{fmt}", stream=io.BytesIO(content))
     try:
+        converter = _converter()
+    except ImportError as exc:  # half an install is no install: retried once it's whole
+        raise DoclingMissing(f"{fmt}: Docling's converter can't be imported ({exc})") from exc
+    try:
         with _LOCK:
-            text = _converter().convert(stream).document.export_to_markdown()
+            text = converter.convert(stream).document.export_to_markdown()
     except Exception as exc:  # docling raises many kinds; any of them means "can't read it"
         raise UnsupportedFormat(f"{fmt}: {type(exc).__name__}: {exc}"[:300]) from exc
     if not text.strip():

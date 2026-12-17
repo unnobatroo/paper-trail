@@ -57,10 +57,17 @@ class FetchedPage:
         self.text = self.text.replace("\x00", "")
 
 
-def _is_pdf(url: str, content_type: str, content: bytes) -> bool:
-    """a pdf by its bytes, its content type or its final address"""
-    return (content[:5] == b"%PDF-" or content_type.lower().startswith("application/pdf")
-            or urlsplit(url).path.lower().endswith(".pdf"))
+_GENERIC = ("", "application/octet-stream", "binary/octet-stream", "application/download",
+            "application/force-download")
+
+
+def _is_pdf(url: str, content_type: str, content: bytes, asked: str = "") -> bool:
+    """a pdf by its bytes (pypdf allows whitespace before the signature), its content type or
+    its final address; the address asked for counts when what came back doesn't say"""
+    kind = content_type.split(";", 1)[0].strip().lower()
+    return (content[:1024].lstrip().startswith(b"%PDF-") or kind == "application/pdf"
+            or urlsplit(url).path.lower().endswith(".pdf")
+            or (kind in _GENERIC and urlsplit(asked).path.lower().endswith(".pdf")))
 
 
 def fetch(url: str, allowed_domains: Collection[str], parser=None,
@@ -76,7 +83,7 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
         return None
     final_url, kind, encoding, content = got
     # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
-    if _is_pdf(final_url, kind, content):
+    if _is_pdf(final_url, kind, content, asked=url):
         return _read_pdf(url, content, parser)
     if fmt := office_format(final_url, kind):
         name = urlsplit(final_url).path.rsplit("/", 1)[-1]
@@ -96,7 +103,7 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
         return page
     doc = _download(doc_url, allowed_domains, may)
     document = None
-    if doc is not None and _is_pdf(doc[0], doc[1], doc[3]):
+    if doc is not None and _is_pdf(doc[0], doc[1], doc[3], asked=doc_url):
         document = _read_pdf(doc_url, doc[3], parser)
     if document is None:
         return page

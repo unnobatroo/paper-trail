@@ -65,8 +65,10 @@ def _date(text: str | None, url: str) -> date | None:
     if found and int(found.group(1)) <= today.year:
         return date(int(found.group(1)), int(found.group(2)), 1)
     year = _YEAR_IN_SLUG.search(path.rstrip("/").rsplit("/", 1)[-1])
-    # a round number in a name (/2000-trees/) is a count more often than a year
-    if year and int(year.group(1)) <= today.year and int(year.group(1)) % 100:
+    # a round number leading a name (/2000-trees/) is a count more often than a year; after a
+    # decision's number (/1-2000-rendelet/) it is the year
+    count = int(year.group(1)) % 100 == 0 and year.start(1) == 0 if year else False
+    if year and int(year.group(1)) <= today.year and not count:
         return date(int(year.group(1)), 1, 1)
     if text:
         try:

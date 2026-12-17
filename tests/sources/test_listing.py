@@ -100,6 +100,8 @@ def test_an_address_dates_a_page_before_its_lastmod_does():
     assert _date(moved, "https://x.hu/projekt/zold-ut/") == date(2023, 5, 1)
     # a round number is a count, not a year: 2,000 trees aren't from 2000
     assert _date(moved, "https://x.hu/hirek/2000-fa-ultetese/") == date(2023, 5, 1)
+    # after a decision's number it's the year
+    assert _date(moved, "https://x.hu/dontes/1-2000-rendelet/") == date(2000, 1, 1)
     # a year still to come is a deadline, not the page's date
     later = date.today().year + 1
     assert _date(moved, f"https://x.hu/palyazat/fasor-{later}/") == date(2023, 5, 1)

@@ -78,3 +78,24 @@ def test_docling_reads_a_word_document():
     with pytest.raises(UnsupportedFormat, match="docx"):
         read_office(b"not a zip at all", "docx")
     assert office._converter() is office._converter()  # built once
+
+
+def test_a_pdf_link_redirected_to_a_generic_download_is_still_a_pdf(monkeypatch):
+    _serve(monkeypatch, "https://x.hu/download/7", "application/octet-stream",
+           b"\n  %PDF-1.4 ...")
+    monkeypatch.setattr(fetching, "_read_pdf", lambda url, content, parser=None:
+                        fetching.FetchedPage(url, "7", "the report"))
+    assert fetching.fetch("https://x.hu/report.pdf", ["x.hu"]).text == "the report"
+    assert fetching._is_pdf("https://x.hu/d/7", "application/octet-stream", b"PK",
+                            asked="https://x.hu/report.pdf")
+    assert not fetching._is_pdf("https://x.hu/d/7", "text/html", b"<html>",
+                                asked="https://x.hu/report.pdf")
+
+
+def test_a_converter_that_cant_be_imported_is_docling_missing(monkeypatch):
+    pytest.importorskip("docling_core")
+    def broken():
+        raise ImportError("docling.document_converter")
+    monkeypatch.setattr(office, "_converter", broken)
+    with pytest.raises(DoclingMissing, match="can't be imported"):
+        read_office(b"PK", "docx")
