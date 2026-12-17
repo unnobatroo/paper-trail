@@ -1,5 +1,5 @@
 # same verbs in every repo of mine: setup, dev, test, check, fmt, clean
-.PHONY: setup dev frontend-dev frontend-build api-types test check fmt clean
+.PHONY: setup dev frontend-dev frontend-build api-types test check fmt clean gold-pull gold-push
 
 setup:
 	uv sync
@@ -32,6 +32,20 @@ check: test
 	npm --prefix frontend run lint
 	npm --prefix frontend test
 	npm --prefix frontend run build
+
+# the eval answer keys and their strategy pdfs: a private Hugging Face dataset, so every
+# evaluation names the revision it scored on. needs `hf auth login` with access to it.
+# data/eval/ is gitignored, nothing private reaches git
+GOLD_REPO ?= jismailov/paper-trail-gold
+GOLD_REV ?= main
+
+gold-pull:
+	hf download $(GOLD_REPO) --repo-type dataset --revision $(GOLD_REV) --local-dir data/eval \
+	  --exclude "README.md" --exclude ".gitattributes"
+
+gold-push:
+	hf upload $(GOLD_REPO) data/eval . --repo-type dataset --private \
+	  --include "gold-*.jsonl" --include "*.pdf" --commit-message "$${MSG:-Update the gold set}"
 
 fmt:
 	uvx pre-commit run --all-files || true
