@@ -14,7 +14,9 @@ of the strategy's own titles use them
 
 from __future__ import annotations
 
+import os
 import re
+import threading
 from collections import Counter
 from collections.abc import Callable, Collection
 from functools import lru_cache
@@ -37,13 +39,23 @@ def stem_prefix(word: str, trim: int = 3) -> str:
 
 def stemmer_for(search_stem: str, language: str) -> Callable[[str], str]:
     """the profile's word stem for site search: "prefix:N" cuts N characters off long words,
-    "snowball" uses the language's snowball stemmer (its stems are prefixes, so a substring
-    search still finds the other forms)"""
+    "snowball" uses the language's snowball stemmer, cut back to the part it shares with the
+    word, so a substring search still finds the other forms"""
     if search_stem.startswith("prefix:"):
         trim = int(search_stem.split(":", 1)[1])
         return lambda word: stem_prefix(word, trim)
     if search_stem == "snowball":
-        return snowballstemmer.stemmer(language).stemWord
+        stemmer, lock = snowballstemmer.stemmer(language), threading.Lock()
+
+        def stem(word: str) -> str:
+            # one stemmer, one buffer: evidence searches run on several threads
+            with lock:
+                stemmed = stemmer.stemWord(word)
+            # a substring search needs a prefix of the word: "policy" -> "polici" would miss
+            # "policy", so keep what the two share ("polic")
+            low = word.lower()
+            return os.path.commonprefix([low, stemmed.lower()]) or low
+        return stem
     raise ValueError(f"unknown search_stem {search_stem!r}: 'snowball' or 'prefix:N'")
 
 

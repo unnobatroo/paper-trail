@@ -202,3 +202,30 @@ def test_a_code_may_use_the_letters_of_any_language():
                                    "AuW 4 Dienstleistungen", "EU 2030 Ziele",
                                    "Ab 3 Jahren", "CO2 sparen", "KP5 Prüfung")] == [
         "BS 1.3", "MOB 5", "AuW 4", None, None, None, None]
+
+
+def test_a_code_in_any_script_with_its_digits_and_a_stem_that_stays_a_prefix():
+    from paper_trail.ml.extraction import lead_code
+    from paper_trail.ml.queries import stemmer_for
+    # non-ascii digits and a script without case
+    assert lead_code("M١ title") == "M١"
+    assert lead_code("Má١ title") == "Má١"
+    assert lead_code("中1.2 城市绿化") == "中1.2"
+    assert lead_code("MÁ1 x") is None and lead_code("ma1 x") is None
+    assert lead_code("1.5 万棵树") is None
+    # snowball's "polici" isn't in "policy": what the two share is
+    stem = stemmer_for("snowball", "english")
+    assert stem("policy") == "polic" and "policy".startswith(stem("policy"))
+    assert stem("Cities") == "citi"
+
+
+def test_one_snowball_stemmer_is_safe_across_threads():
+    from concurrent.futures import ThreadPoolExecutor
+
+    from paper_trail.ml.queries import stemmer_for
+    stem = stemmer_for("snowball", "english")
+    words = ["policy", "cities", "planting", "trees", "renovation"] * 400
+    with ThreadPoolExecutor(8) as pool:
+        stems = list(pool.map(stem, words))
+    alone = {w: stemmer_for("snowball", "english")(w) for w in set(words)}
+    assert stems == [alone[w] for w in words]
