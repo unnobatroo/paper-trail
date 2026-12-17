@@ -77,6 +77,13 @@ def test_robots_rules_and_a_site_without_robots_txt():
     assert rules.crawl_delay("paper-trail") == 3
     read, _ = _site({})
     assert robots_rules("x.hu", read).can_fetch("paper-trail", "https://x.hu/anything")
+    # wildcards, as stadt-muenster.de writes them
+    read, _ = _site({"https://x.hu/robots.txt":
+                     b"User-agent: *\nDisallow: /suche*\nDisallow: /*?sessionid=\n"})
+    rules = robots_rules("x.hu", read)
+    assert not rules.can_fetch("paper-trail", "https://x.hu/suche?q=klima")
+    assert not rules.can_fetch("paper-trail", "https://x.hu/rat/vorlage?sessionid=7")
+    assert rules.can_fetch("paper-trail", "https://x.hu/klimaschutz/")
     # an older site serves its robots.txt over plain http only
     read, asked = _site({"http://x.hu/robots.txt": robots})
     assert not robots_rules("x.hu", read).can_fetch("paper-trail", "https://x.hu/admin/x")
@@ -178,3 +185,12 @@ def test_a_redirect_is_followed_only_where_robots_txt_allows(monkeypatch):
         fetch.safe_get("https://x.hu/dontes/1/", {"x.hu"}, may)
     # the first url is the caller's to check; the redirect is asked about and never requested
     assert asked == ["https://x.hu/private/titok.pdf"] and got == ["https://x.hu/dontes/1/"]
+
+
+def test_a_sitemap_s_kind_from_its_name_or_typo3_s_query():
+    from paper_trail.sources.sitemaps import _kind
+    assert _kind("https://x.de/wp-sitemap-posts-post-1.xml") == "post"
+    assert _kind("https://x.de/news_sitemap.xml") == "news"
+    assert _kind("https://x.de/startseite/sitemap.xml?sitemap=pages&cHash=d1") == "pages"
+    assert _kind("https://x.de/startseite/sitemap.xml?page=1&sitemap=news&cHash=a9") == "news"
+    assert _kind("https://x.de/sitemap.xml") == ""

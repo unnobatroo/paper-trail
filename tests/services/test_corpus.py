@@ -2,7 +2,6 @@
 documents listed in turn; offline"""
 
 from datetime import date
-from urllib.robotparser import RobotFileParser
 
 from paper_trail.ml.embeddings import HashingProvider
 from paper_trail.repositories.corpus import CorpusItem, CorpusRepository
@@ -10,7 +9,7 @@ from paper_trail.services.corpus_service import CorpusService, canonical
 from paper_trail.services.evidence_service import EvidenceService
 from paper_trail.sources.fetch import FetchedPage
 from paper_trail.sources.office import DoclingMissing, UnsupportedFormat
-from paper_trail.sources.sitemaps import Entry
+from paper_trail.sources.sitemaps import Entry, RobotsRules
 from tests.profiles import HU
 
 TEXT = ("Az önkormányzat 2025-ben 100 fát ültetett a Bérkocsis utcában, "
@@ -18,8 +17,7 @@ TEXT = ("Az önkormányzat 2025-ben 100 fát ültetett a Bérkocsis utcában, "
 
 
 def _robots(lines=()):
-    rules = RobotFileParser()
-    rules.parse(list(lines))
+    rules = RobotsRules("\n".join(lines))
     return lambda host: rules
 
 
@@ -35,7 +33,7 @@ def _service(evidence, pages, entries=(), robots=(), sleep=lambda _s: None):
     svc = EvidenceService(evidence, None, HashingProvider(), fetcher=fetch, profile=HU,
                           allowed_domains=("x.hu",))
     corpus = CorpusService(CorpusRepository(evidence.dsn), svc,
-                           list_site=lambda host: iter(entries),
+                           list_site=lambda host, since=None: iter(entries),
                            robots=_robots(robots), sleep=sleep)
     return corpus, CorpusRepository(evidence.dsn)
 
@@ -220,3 +218,39 @@ def test_without_docling_an_office_document_fails_so_it_is_read_once_docling_is_
     corpus.list_source("x.hu")
     assert corpus.build("x.hu", 10)["failed"] == 1
     assert repo.summary("x.hu") == {"x.hu": {"failed": 1}}
+
+
+def test_a_listed_name_beats_the_file_s_own(evidence):
+    url = "https://x.hu/files/00593978.pdf"
+    pdf = FetchedPage(url, "00593978.pdf", TEXT)
+    corpus, repo = _service(evidence, {url: pdf}, [Entry(
+        url, "document", date(2025, 1, 1), "Baubeschluss Fasor (V/0534/2025)")])
+    corpus.list_source("x.hu")
+    assert corpus.build("x.hu", 10)["indexed"] == 1
+    from paper_trail.repositories.index import PostgresPageStore
+    assert PostgresPageStore(evidence.dsn).get(url).title == "Baubeschluss Fasor (V/0534/2025)"
+
+
+def test_a_listed_name_reaches_a_page_whose_text_was_indexed_already(evidence):
+    from paper_trail.repositories.index import PostgresPageStore
+    url = "https://x.hu/files/00593978.pdf"
+    pdf = FetchedPage(url, "00593978.pdf", TEXT)
+    corpus, _ = _service(evidence, {url: pdf}, [Entry(url, "document", date(2025, 1, 1))])
+    corpus.list_source("x.hu")
+    corpus.build("x.hu", 10)  # indexed under the file's name first
+    corpus._corpus.retitle_page(url, "Baubeschluss Fasor (V/0534/2025)")
+    assert PostgresPageStore(evidence.dsn).get(url).title == "Baubeschluss Fasor (V/0534/2025)"
+
+
+def test_a_listing_that_fails_part_way_keeps_what_it_listed(evidence):
+    import pytest
+
+    def listing(host, since=None):
+        yield Entry("https://x.hu/a/", "page", date(2025, 1, 1))
+        raise RuntimeError("couldn't read page 2")
+    corpus = CorpusService(CorpusRepository(evidence.dsn), None, list_site=listing,
+                           robots=_robots(), sleep=lambda _s: None)
+    with pytest.raises(RuntimeError, match="page 2"):
+        corpus.list_source("x.hu")
+    assert CorpusRepository(evidence.dsn).summary("x.hu") == {"x.hu": {"listed": 1}}
+

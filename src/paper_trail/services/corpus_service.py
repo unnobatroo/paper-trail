@@ -15,7 +15,7 @@ from datetime import date
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ..repositories.corpus import CorpusItem, CorpusRepository
-from ..sources import sitemaps
+from ..sources import oparl, sitemaps
 from ..sources.office import UnsupportedFormat
 from ..sources.sitemaps import Entry
 from .evidence_service import EvidenceService
@@ -35,7 +35,15 @@ MAX_DOCUMENT_CHARS = 300_000
 MIN_PAGE_CHARS = 400
 # what any site publishes as content, whatever its language: posts, pages, the documents pages
 # link and feeds carry, and sitemaps that don't say ("sitemap.xml" lists everything as "")
-CONTENT_KINDS = ("", "post", "posts", "page", "pages", "document", "feed")
+CONTENT_KINDS = ("", "post", "posts", "page", "pages", "news", "document", "feed")
+
+
+def list_any(host: str, since: date | None = None) -> Iterator[Entry]:
+    """what a source lists: an OParl endpoint's papers (a German council's decisions and
+    reports, with their names and dates), else the site's sitemaps"""
+    if oparl.system(host) is not None:
+        return oparl.list_papers(host, since)
+    return sitemaps.list_site(host)
 
 
 def canonical(url: str) -> str:
@@ -52,7 +60,7 @@ def _on(url: str, host: str) -> bool:
 
 class CorpusService:
     def __init__(self, corpus: CorpusRepository, evidence: EvidenceService,
-                 list_site: Callable[[str], Iterator[Entry]] = sitemaps.list_site,
+                 list_site: Callable[[str, date | None], Iterator[Entry]] = list_any,
                  robots=sitemaps.robots_rules, pause: float = 1.0, sleep=time.sleep,
                  max_chars: int = MAX_DOCUMENT_CHARS):
         self._corpus = corpus
@@ -63,17 +71,25 @@ class CorpusService:
         self._sleep = sleep
         self._max_chars = max_chars
 
-    def list_source(self, host: str, say: Callable[[str], None] = lambda _m: None) -> int:
-        """list every url the site's sitemaps name; how many were new"""
+    def list_source(self, host: str, say: Callable[[str], None] = lambda _m: None,
+                    since: date | None = None) -> int:
+        """list every url the site's sitemaps (or OParl papers) name; how many were new.
+        `since` spares a listing that can ask for it (OParl) the years nobody will read"""
         added, batch = 0, []
-        for n, entry in enumerate(self._list_site(host), 1):
-            batch.append(CorpusItem(url=canonical(entry.url), host=host, kind=entry.kind,
-                                    listed_on=entry.listed_on, found_on="sitemap"))
-            if len(batch) >= _INSERT_BATCH:
-                added += self._corpus.add(batch)
-                batch = []
-                say(f"Listed {n:,} pages of {host}…")
-        return added + self._corpus.add(batch)
+        try:
+            for n, entry in enumerate(self._list_site(host, since), 1):
+                batch.append(CorpusItem(url=canonical(entry.url), host=host, kind=entry.kind,
+                                        title=entry.title, listed_on=entry.listed_on,
+                                        found_on="sitemap"))
+                if len(batch) >= _INSERT_BATCH:
+                    added += self._corpus.add(batch)
+                    batch = []
+                    say(f"Listed {n:,} pages of {host}…")
+        finally:
+            # a listing that fails part way (an OParl read, its page limit) keeps what it
+            # listed; the error still reaches the job, so it isn't reported as done
+            added += self._corpus.add(batch)
+        return added
 
     def build(self, host: str, limit: int, since: date | None = None,
               kinds: list[str] | None = None,
@@ -129,6 +145,11 @@ class CorpusService:
                 self._corpus.skipped(item.id, "too little text to be evidence")
                 counts["skipped"] += 1
                 continue
+            if item.title:  # the listing's name for it (an OParl paper's) beats a file name
+                page = replace(page, title=item.title)
+                # the text may be indexed already (the same pdf at another address): its
+                # stored page keeps the name too, without embedding anything again
+                self._corpus.retitle_page(page.url, item.title)
             if len(page.text) > self._max_chars:
                 page = replace(page, text=page.text[:self._max_chars])
                 counts["cut short"] += 1

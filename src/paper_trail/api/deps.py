@@ -60,8 +60,12 @@ def _handlers():
         return {"links": len(links), "warnings": warnings}
 
     def list_corpus(payload: dict, progress) -> dict:
-        """every url an official site's sitemaps list, into the corpus queue"""
-        return {"listed": get_state().corpus.list_source(payload["host"], progress)}
+        """every url an official site's sitemaps (or OParl papers) list, into the corpus queue.
+        nothing older than the strategy is read, so an OParl listing doesn't ask for it"""
+        state = get_state()
+        year = state.evidence_svc.baseline_year
+        return {"listed": state.corpus.list_source(
+            payload["host"], progress, date(year, 1, 1) if year else None)}
 
     def build_corpus(payload: dict, progress) -> dict:
         """read and index the next batch of a site's listed documents; batches stay small so

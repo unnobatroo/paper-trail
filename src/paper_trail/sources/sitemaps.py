@@ -8,11 +8,11 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import urljoin, urlsplit
-from urllib.robotparser import RobotFileParser
+from urllib.parse import parse_qsl, urljoin, urlsplit
 from xml.parsers import expat
 
 import requests
+from protego import Protego
 
 from ..domain.models import OfficialSource
 from .fetch import read_capped, safe_get
@@ -23,7 +23,7 @@ _USUAL = ("wp-sitemap.xml", "sitemap_index.xml", "sitemap.xml")
 _SITEMAP_LINE = re.compile(r"(?im)^\s*sitemap:\s*(\S+)")
 # a sitemap's file name says what it lists: wp-sitemap-posts-dontesek-3.xml -> "dontesek",
 # post-sitemap2.xml -> "post"
-_KIND = re.compile(r"^(?:wp-sitemap-(?:posts|taxonomies|users)-)?(.+?)(?:-sitemap)?-?\d*\.xml$",
+_KIND = re.compile(r"^(?:wp-sitemap-(?:posts|taxonomies|users)-)?(.+?)(?:[-_]sitemap)?-?\d*\.xml$",
                    re.I)
 _DATE_IN_PATH = re.compile(r"/((?:19|20)\d\d)/(0[1-9]|1[0-2])/")
 # a year inside the last part of the address: /dontes/699-2025-budapest-…/ was decided in 2025
@@ -39,6 +39,8 @@ class Entry:
     url: str
     kind: str = ""
     listed_on: date | None = None
+    # a name the listing gives it (an OParl paper's), better than a file's own
+    title: str = ""
 
 
 def _read(url: str, domains: Collection[str]) -> bytes | None:
@@ -83,9 +85,12 @@ def _host(url: str) -> str:
 
 
 def _kind(sitemap_url: str) -> str:
-    name = urlsplit(sitemap_url).path.rsplit("/", 1)[-1]
-    found = _KIND.match(name)
-    return found.group(1).lower() if found else ""
+    parts = urlsplit(sitemap_url)
+    found = _KIND.match(parts.path.rsplit("/", 1)[-1])
+    kind = found.group(1).lower() if found else ""
+    if kind == "sitemap":  # TYPO3 names the kind in the query: sitemap.xml?sitemap=pages
+        kind = dict(parse_qsl(parts.query)).get("sitemap", "").lower()
+    return kind
 
 
 def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
@@ -175,13 +180,26 @@ def _robots(host: str, read: Callable[[str, Collection[str]], bytes | None]) -> 
     return read(f"https://{host}/robots.txt", {host}) or read(f"http://{host}/robots.txt", {host})
 
 
+class RobotsRules:
+    """a site's robots.txt as the corpus asks it. Protego, not the standard library's parser:
+    that one matches rules as plain prefixes, so "Disallow: /suche*" or "/*?sessionid=" (both
+    on stadt-muenster.de) never match anything"""
+
+    def __init__(self, content: str):
+        self._rules = Protego.parse(content)
+
+    def can_fetch(self, agent: str, url: str) -> bool:
+        return self._rules.can_fetch(url, agent)
+
+    def crawl_delay(self, agent: str) -> float | None:
+        return self._rules.crawl_delay(agent)
+
+
 def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
-                 ) -> RobotFileParser:
+                 ) -> RobotsRules:
     """what a site's robots.txt allows; a site without one allows everything"""
-    rules = RobotFileParser()
     content = _robots(host, read)
-    rules.parse(content.decode("utf-8", "replace").splitlines() if content else [])
-    return rules
+    return RobotsRules(content.decode("utf-8", "replace") if content else "")
 
 
 def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
