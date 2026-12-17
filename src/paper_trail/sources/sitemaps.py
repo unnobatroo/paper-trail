@@ -65,7 +65,10 @@ def _date(text: str | None, url: str) -> date | None:
     if found and int(found.group(1)) <= today.year:
         return date(int(found.group(1)), int(found.group(2)), 1)
     year = _YEAR_IN_SLUG.search(path.rstrip("/").rsplit("/", 1)[-1])
-    if year and int(year.group(1)) <= today.year:
+    # a round number leading a name (/2000-trees/) is a count more often than a year; after a
+    # decision's number (/1-2000-rendelet/) it is the year
+    count = int(year.group(1)) % 100 == 0 and year.start(1) == 0 if year else False
+    if year and int(year.group(1)) <= today.year and not count:
         return date(int(year.group(1)), 1, 1)
     if text:
         try:
@@ -167,11 +170,16 @@ def _feed_item(node, base: str) -> list[Entry]:
     return found
 
 
+def _robots(host: str, read: Callable[[str, Collection[str]], bytes | None]) -> bytes | None:
+    """a site's robots.txt, over https, else over http (an older site serves it only there)"""
+    return read(f"https://{host}/robots.txt", {host}) or read(f"http://{host}/robots.txt", {host})
+
+
 def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
                  ) -> RobotFileParser:
     """what a site's robots.txt allows; a site without one allows everything"""
     rules = RobotFileParser()
-    content = read(f"https://{host}/robots.txt", {host})
+    content = _robots(host, read)
     rules.parse(content.decode("utf-8", "replace").splitlines() if content else [])
     return rules
 
@@ -179,7 +187,7 @@ def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None]
 def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
                 ) -> list[str]:
     """the sitemaps robots.txt names, else the usual places"""
-    robots = read(f"https://{host}/robots.txt", {host})
+    robots = _robots(host, read)
     named = _SITEMAP_LINE.findall(robots.decode("utf-8", "replace")) if robots else []
     return named or [f"https://{host}/{name}" for name in _USUAL]
 

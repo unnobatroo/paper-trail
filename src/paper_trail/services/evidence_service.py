@@ -39,6 +39,7 @@ from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
+from ..sources.office import DoclingMissing, UnsupportedFormat
 from ..sources.site_records import SiteRecords
 from ..sources.web_search import SearchProvider, allowed
 from .gazetteer import PlaceResolver
@@ -416,7 +417,10 @@ class EvidenceService:
         cached = self._pages.get(url)
         if cached is not None:
             return cached
-        page = self._fetch(url, domains)
+        try:
+            page = self._fetch(url, domains)
+        except (UnsupportedFormat, DoclingMissing):  # a document we can't read is no page
+            return None
         if page is None:
             return None
         page = FetchedPage(url, self._better_title(url, page.title, registry),

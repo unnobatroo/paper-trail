@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ..repositories.corpus import CorpusItem, CorpusRepository
 from ..sources import sitemaps
+from ..sources.office import UnsupportedFormat
 from ..sources.sitemaps import Entry
 from .evidence_service import EvidenceService
 
@@ -100,6 +101,11 @@ class CorpusService:
 
             try:
                 page = self._evidence.read(item.url, {host}, may=may)
+            except UnsupportedFormat as exc:  # not this deployment's to read: never retried
+                self._sleep(pause)
+                self._corpus.skipped(item.id, str(exc))
+                counts["skipped"] += 1
+                continue
             except Exception as exc:  # one bad document must not end the batch
                 page, error = None, f"{type(exc).__name__}: {exc}"
             else:
