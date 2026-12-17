@@ -129,3 +129,14 @@ def test_the_final_accounts_outrank_an_estimate_in_any_profile():
     text = ("The final accounts show actual spend of £2.5 million against an estimated cost"
             " of £3 million")
     assert {m.kind for m in entities.extract_money(text, EN)} == {BudgetKind.ACTUAL_EXPENDITURE}
+
+
+def test_a_malformed_number_is_no_amount_and_a_cue_starts_a_word():
+    # "£123,5" isn't £123 with ",5" dropped; whole tokens or nothing
+    assert entities.extract_money("It cost £123,5 overall", EN) == []
+    assert [m.amount_native for m in entities.extract_money("£1,500.50, approved", EN)] == [
+        "1500.50"]
+    # "spent" in "unspent" names no spending
+    [m] = entities.extract_money("The estimated cost of the unspent allocation is £3 million.",
+                                 EN)
+    assert m.kind is BudgetKind.ESTIMATED_COST

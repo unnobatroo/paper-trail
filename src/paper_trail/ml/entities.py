@@ -33,7 +33,7 @@ def _number(profile: LanguageProfile) -> str:
         group, decimal = r"[ .  ]", ","
     else:
         group, decimal = r"[ ,  ]", r"\."
-    return rf"(?<![\d.,])(?:\d{{1,3}}(?:{group}\d{{3}})+|\d+)(?:{decimal}\d+)?(?!\d)"
+    return rf"(?<![\d.,])(?:\d{{1,3}}(?:{group}\d{{3}})+|\d+)(?:{decimal}\d+)?(?![.,]?\d)"
 
 
 @lru_cache(maxsize=8)
@@ -93,7 +93,14 @@ def _budget_kind(sentence: str, profile: LanguageProfile) -> BudgetKind | None:
     waits for labelled sentences to show it helps"""
     low = sentence.lower()
     return next((k for k in BUDGET_PRECEDENCE
-                 if any(c in low for c in profile.budget_cues.get(k, ()))), None)
+                 if any(_cue_at_word_start(c, low) for c in profile.budget_cues.get(k, ()))),
+                None)
+
+
+def _cue_at_word_start(cue: str, low: str) -> bool:
+    """a cue begins a word: "spent" isn't in "unspent", while a stem cue still matches its
+    endings ("elkölt" in "elköltött")"""
+    return re.search(r"(?<!\w)" + re.escape(cue), low) is not None
 
 
 def extract_money(text: str, profile: LanguageProfile) -> list[BudgetMention]:
