@@ -8,8 +8,10 @@ from __future__ import annotations
 
 import logging
 import re
+import threading
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
 from difflib import SequenceMatcher
 
 import openai
@@ -190,6 +192,28 @@ def dedupe(cands: list[PolicyCandidate]) -> list[PolicyCandidate]:
     return out
 
 
+@dataclass
+class ReadReport:
+    """what one read of a document learned about its pages, for ingest's miss count. one per
+    ingest call: in-process jobs share the extractor, so the report can't live on it"""
+    unread: set[int] = field(default_factory=set)  # answered, unusably
+    api_failed: set[int] = field(default_factory=set)  # a request failed: nothing known
+    _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
+
+    def answered_unusably(self, page: int) -> None:
+        with self._lock:
+            self.unread.add(page)
+
+    def request_failed(self, page: int) -> None:
+        with self._lock:
+            self.api_failed.add(page)
+
+    def missed(self) -> set[int]:
+        """pages that count toward giving up: answered unusably, never for want of a server"""
+        with self._lock:
+            return self.unread - self.api_failed
+
+
 class LLMExtractor:
     """any openai-style /chat/completions endpoint, json-schema constrained"""
 
@@ -207,26 +231,20 @@ class LLMExtractor:
         self.name = f"llm:{model}"
         # what ingest counts unread runs by: a new max_tokens or window deserves a fresh try
         self.miss_key = f"{self.name}/{max_tokens}/{self._window}"
-        # pages left unread by a failed request, not by an answer we couldn't use
-        self._api_failed: set[int] = set()
-        # pages a finished request answered unusably: bad json even split in halves
-        self._unread: set[int] = set()
 
-    def drain_unread(self) -> set[int]:
-        """pages answered unusably since the last call: what ingest counts toward giving a page
-        up. a page a request failed on (a server outage) or never sent (a crash, a lost lease)
-        isn't one: nothing about the page itself is known yet"""
-        unread = self._unread - self._api_failed
-        self._unread, self._api_failed = set(), set()
-        return unread
+    # extract_windows fills a ReadReport: which pages came back unusable, which a server
+    # failure left unread. ingest counts only the first toward giving a page up
+    reports_unread = True
 
     def _ask(self, pages: list[DocumentPage]) -> _Reply | None:
         return ask_json(self._client, self._model, extraction_prompt(self._profile, pages),
                         _Reply, "policy_candidates", self._max_tokens)
 
-    def _ask_window(self, window: list[DocumentPage]) -> list[tuple[list[DocumentPage],
-                                                                    _Reply | None]]:
-        """a window, or page by page when it fails, one bad answer can't lose four pages"""
+    def _ask_window(self, window: list[DocumentPage], report: ReadReport
+                    ) -> list[tuple[list[DocumentPage], _Reply | None]]:
+        """a window, or page by page when it fails, one bad answer can't lose four pages. a
+        page's unusable answer goes into the report the moment it's final, so a later page's
+        outage can't erase it"""
         try:
             reply = self._ask(window)
         except openai.APIError as exc:
@@ -235,13 +253,22 @@ class LLMExtractor:
             log.warning("llm window failed (%s), retrying per page", exc)
             reply = None
         if reply is None and len(window) > 1:
-            return [([p], self._ask_page(p)) for p in window]
+            answers = []
+            for p in window:
+                answer = self._ask_page(p, report=report)
+                if answer is None:
+                    report.answered_unusably(p.page_number)
+                answers.append(([p], answer))
+            return answers
         if reply is None:
-            return [(window, self._ask_page(window[0], failed=True))]
+            answer = self._ask_page(window[0], failed=True, report=report)
+            if answer is None:
+                report.answered_unusably(window[0].page_number)
+            return [(window, answer)]
         return [(window, reply)]
 
-    def _ask_page(self, page: DocumentPage, depth: int = 2,
-                  failed: bool = False) -> _Reply | None:
+    def _ask_page(self, page: DocumentPage, depth: int = 2, failed: bool = False,
+                  report: ReadReport | None = None) -> _Reply | None:
         """one page; bad json is nearly always a dense page blowing max_tokens mid-object,
         so ask about each half instead. receipts still get checked against the whole page"""
         reply = None if failed else self._ask([page])
@@ -249,22 +276,25 @@ class LLMExtractor:
         if reply is not None or depth == 0 or len(lines) < 2:
             return reply
         mid = len(lines) // 2
-        halves = [self._ask_half(page.model_copy(update={"text": "\n".join(part)}), depth - 1)
+        halves = [self._ask_half(page.model_copy(update={"text": "\n".join(part)}), depth - 1,
+                                 report)
                   for part in (lines[:mid], lines[mid:])]
         if not all(halves):
             return None  # a half we couldn't read means the page isn't done, so it is retried
         return _Reply(items=[i for h in halves for i in h.items])
 
-    def _ask_half(self, half: DocumentPage, depth: int) -> _Reply | None:
+    def _ask_half(self, half: DocumentPage, depth: int,
+                  report: ReadReport | None) -> _Reply | None:
         # one failed half shouldn't sink the whole document: it leaves just this page unread
         try:
-            return self._ask_page(half, depth)
+            return self._ask_page(half, depth, report=report)
         except openai.APIError as exc:
-            self._api_failed.add(half.page_number)
+            if report is not None:
+                report.request_failed(half.page_number)
             log.warning("llm failed on half of page %s (%s), skipped", half.page_number, exc)
             return None
 
-    def extract_windows(self, pages: list[DocumentPage]
+    def extract_windows(self, pages: list[DocumentPage], report: ReadReport | None = None
                         ) -> Iterator[tuple[list[DocumentPage], list[PolicyCandidate]]]:
         """(pages finished, their candidates) as each window completes, `concurrency` of them
         in flight the whole time, so ingest can checkpoint pages while the gpu stays busy.
@@ -272,14 +302,13 @@ class LLMExtractor:
         out, so it isn't checkpointed and the next run reads it again; a valid empty answer
         is finished. http errors re-raise; once the caller stops listening the windows not
         yet sent are dropped"""
+        report = report if report is not None else ReadReport()
         windows = [pages[i:i + self._window] for i in range(0, len(pages), self._window)]
         pool = ThreadPoolExecutor(self._concurrency)
         try:
-            sent = {pool.submit(self._ask_window, w): w for w in windows}
+            sent = {pool.submit(self._ask_window, w, report): w for w in windows}
             for done in as_completed(sent):
                 answers = done.result()
-                self._unread.update(p.page_number for scope, reply in answers
-                                    if reply is None for p in scope)
                 finished = [p for scope, reply in answers if reply is not None for p in scope]
                 if finished:
                     yield finished, self._candidates(answers, sent[done])

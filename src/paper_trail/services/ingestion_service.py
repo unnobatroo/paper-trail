@@ -9,7 +9,7 @@ from contextlib import closing
 from pathlib import Path
 
 from ..domain.models import SourceDocument
-from ..ml.extraction import LLMExtractor, NoExtractor
+from ..ml.extraction import LLMExtractor, NoExtractor, ReadReport
 from ..repositories.store import PolicyRepository
 from ..sources.parsers import PypdfDocumentParser
 
@@ -60,9 +60,13 @@ class IngestionService:
         asked = {p.page_number for p in todo}
         say(f"page {finished}/{len(pages)}")
         n = 0
+        # this call's own report: in-process jobs share the extractor
+        report = ReadReport() if getattr(self._extractor, "reports_unread", False) else None
         # closing: a raise here (lost lease) cancels the windows not yet sent to the model
         try:
-            with closing(self._extractor.extract_windows(todo)) as windows:
+            reading = (self._extractor.extract_windows(todo, report=report) if report is not None
+                       else self._extractor.extract_windows(todo))
+            with closing(reading) as windows:
                 for window, cands in windows:
                     # receipts only count on the window's own pages, the ones it checkpoints
                     page_text = {p.page_number: p.text for p in window}
@@ -82,9 +86,8 @@ class IngestionService:
             # a page answered unusably counts as a miss, in a finally so a later window's crash
             # doesn't drop it. an extractor that says which pages those were is believed;
             # otherwise every page asked and not finished, less those a server failure left
-            unread = getattr(self._extractor, "drain_unread", None)
-            if unread is not None:
-                missed = unread() & asked
+            if report is not None:
+                missed = report.missed() & asked
             else:
                 missed = asked - getattr(self._extractor, "drain_api_failures", set)()
             self._repo.add_page_misses(doc_id, miss_key, digest, sorted(missed))

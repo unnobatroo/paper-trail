@@ -80,17 +80,24 @@ class PrefilteredExtractor:
         inner_key = getattr(inner, "miss_key", inner.name)
         self.miss_key = self.name + inner_key.removeprefix(inner.name)
 
+    @property
+    def reports_unread(self) -> bool:
+        return getattr(self._inner, "reports_unread", False)
+
     def __getattr__(self, attr: str):
-        # what the inner extractor knows about its pages (drain_unread, drain_api_failures)
+        # what the inner extractor knows about its pages (drain_api_failures)
         if attr.startswith("drain_"):
             return getattr(self._inner, attr)
         raise AttributeError(attr)
 
-    def extract_windows(self, pages: list[DocumentPage]
+    def extract_windows(self, pages: list[DocumentPage], report=None
                         ) -> Iterator[tuple[list[DocumentPage], list[PolicyCandidate]]]:
         kept, skipped = [], []
         for page in pages:
             (kept if self._filter.keep(page.text) else skipped).append(page)
         for page in skipped:
             yield [page], []
-        yield from self._inner.extract_windows(kept)
+        if report is not None:  # only asked for when the inner extractor fills one
+            yield from self._inner.extract_windows(kept, report=report)
+        else:
+            yield from self._inner.extract_windows(kept)
