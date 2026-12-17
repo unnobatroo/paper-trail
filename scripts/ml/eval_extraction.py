@@ -15,9 +15,11 @@ the number that matters is macro recall on holdout docs: a model that only learn
 one city's layout scores high on train and falls over there
 
 the keys and their pdfs live in the private dataset jismailov/paper-trail-gold: `make
-gold-pull` puts them in data/eval/ (GOLD_REV=<commit> for the revision a score names)
+gold-pull` puts them in data/eval/gold-main/ (GOLD_REV=<commit> for the revision a score
+names, in data/eval/gold-<commit>/)
 
-  uv run python scripts/ml/eval_extraction.py --gold data/eval/gold-v2.jsonl --docs data/eval \\
+  uv run python scripts/ml/eval_extraction.py --gold data/eval/gold-main/gold-v2.jsonl \\
+    --docs data/eval/gold-main \\
     --base-url https://localhost:8443/v1 --model M --key-file K --ca CRT
 """
 

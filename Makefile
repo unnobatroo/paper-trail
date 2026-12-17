@@ -38,10 +38,21 @@ check: test
 # data/eval/ is gitignored, nothing private reaches git
 GOLD_REPO ?= jismailov/paper-trail-gold
 GOLD_REV ?= main
+GOLD_DIR = data/eval/gold-$(GOLD_REV)
+GOLD_STAGING = data/eval/.gold-staging
 
+# each revision in a folder of its own, replaced whole only once a download succeeded: a
+# failed refresh can't leave stale files looking current, nor one revision another's.
+# your own files in data/eval/ are never touched
 gold-pull:
-	hf download $(GOLD_REPO) --repo-type dataset --revision $(GOLD_REV) --local-dir data/eval \
-	  --exclude "README.md" --exclude ".gitattributes"
+	rm -rf $(GOLD_STAGING)
+	hf download $(GOLD_REPO) --repo-type dataset --revision $(GOLD_REV) \
+	  --local-dir $(GOLD_STAGING) --exclude "README.md" --exclude ".gitattributes"
+	@ls $(GOLD_STAGING)/gold-*.jsonl >/dev/null 2>&1 || \
+	  { echo "no gold-*.jsonl in $(GOLD_REPO)@$(GOLD_REV), nothing pulled"; exit 1; }
+	rm -rf $(GOLD_STAGING)/.cache $(GOLD_DIR)
+	mv $(GOLD_STAGING) $(GOLD_DIR)
+	@echo "the gold set at $(GOLD_REV) is in $(GOLD_DIR)"
 
 gold-push:
 	hf upload $(GOLD_REPO) data/eval . --repo-type dataset --private \
