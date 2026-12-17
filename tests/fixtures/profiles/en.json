@@ -24,13 +24,6 @@
  },
  "decimal_comma": false,
  "budget_cues": {
-  "estimated_cost": [
-   "estimated cost",
-   "expected cost",
-   "planned cost",
-   "projected cost",
-   "budgeted"
-  ],
   "actual_expenditure": [
    "final accounts",
    "outturn",
@@ -68,6 +61,13 @@
    "disbursed",
    "cost incurred",
    "spent to date"
+  ],
+  "estimated_cost": [
+   "estimated cost",
+   "expected cost",
+   "planned cost",
+   "projected cost",
+   "budgeted"
   ]
  },
  "completion_certificate_cues": [
@@ -109,7 +109,9 @@
   "new pipe",
   "replacement"
  ],
- "jurisdiction_cues": {},
+ "jurisdictions": [
+  {"code": "municipality", "label": "Council", "cues": []}
+ ],
  "place_drop_suffixes": [],
  "report_cues": [
   ".pdf",
@@ -210,5 +212,6 @@
  ],
  "currency": "GBP",
  "min_amount": 100,
- "procurement_id_re": "\\b(?:ocds-[a-z0-9]{6}-[\\w-]+|CF-\\d{4}-\\d{6,})\\b"
+ "procurement_id_re": "\\b(?:ocds-[a-z0-9]{6}-[\\w-]+|CF-\\d{4}-\\d{6,})\\b",
+ "search_stem": "snowball"
 }

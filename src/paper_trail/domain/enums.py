@@ -78,16 +78,6 @@ class EvidenceFlag(StrEnum):
     MAINTENANCE_ONLY_SUSPECT = "maintenance_only_suspect"
 
 
-class Jurisdiction(StrEnum):
-    """who owns the asset, i.e. whose sites the evidence lives on"""
-
-    DISTRICT_MUNICIPALITY = "district_municipality"
-    METROPOLITAN_MUNICIPALITY = "metropolitan_municipality"
-    PUBLIC_UTILITY_WATER = "public_utility_water"
-    PUBLIC_UTILITY_HEATING = "public_utility_heating"
-    NATIONAL_GOVERNMENT = "national_government"
-
-
 class ArtifactStatus(StrEnum):
     """contract/project lifecycle, only ever escalates"""
 

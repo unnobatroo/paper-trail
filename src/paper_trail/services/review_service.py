@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ..domain.enums import CandidateType, Jurisdiction, RelationshipType, ReviewStatus
+from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
 from ..domain.models import Commitment, PolicyCandidate
 from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
@@ -18,6 +18,10 @@ def _same_commitment(title: str, kind: CandidateType) -> tuple[str, str]:
     """what makes two commitments one: the title as shown (any case, any spacing) and the kind,
     the same key the workspace groups mentions into rows by"""
     return " ".join(display_title(title).lower().split()), kind.value
+
+
+class UnknownJurisdiction(ValueError):
+    """a code the language profile doesn't have"""
 
 
 class ReviewService:
@@ -78,8 +82,12 @@ class ReviewService:
     def queue(self) -> list[PolicyCandidate]:
         return self._policy.candidates(ReviewStatus.UNREVIEWED)
 
-    def set_jurisdiction(self, commitment_id: int, jurisdiction: Jurisdiction) -> None:
+    def set_jurisdiction(self, commitment_id: int, jurisdiction: str) -> None:
         """reviewer fixes who owns the asset, that changes where evidence gets searched"""
+        if jurisdiction not in self._auditor.jurisdiction_codes:
+            raise UnknownJurisdiction(
+                f"unknown jurisdiction {jurisdiction!r}: the language profile has "
+                f"{', '.join(self._auditor.jurisdiction_codes)}")
         if self._policy.commitment(commitment_id) is None:
             raise ValueError(f"unknown commitment {commitment_id}")
         self._policy.set_commitment_jurisdiction(commitment_id, jurisdiction)
