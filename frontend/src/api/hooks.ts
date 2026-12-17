@@ -122,7 +122,7 @@ export function useReviewActions() {
     bulkLinks: useAction(async (v: { accept: number[]; reject: number[] }) =>
       unwrap(await api.POST("/api/links/bulk", { body: { ...v, relationships: {} } })),
     ),
-    setJurisdiction: useAction(async (v: { id: number; jurisdiction: Schemas["Jurisdiction"] }) =>
+    setJurisdiction: useAction(async (v: { id: number; jurisdiction: string }) =>
       unwrap(
         await api.POST("/api/commitments/{commitment_id}/jurisdiction", {
           params: { path: { commitment_id: v.id } },

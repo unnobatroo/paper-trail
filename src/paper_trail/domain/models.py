@@ -15,7 +15,6 @@ from .enums import (
     CandidateType,
     EvidenceFlag,
     EvidencePolarity,
-    Jurisdiction,
     RelationshipType,
     ReviewStatus,
     Status,
@@ -60,7 +59,7 @@ class OfficialSource(DomainModel):
     publisher: str = ""
     sort_order: int = 0
     # whose asset this source covers, None = searched for everything
-    jurisdiction: Jurisdiction | None = None
+    jurisdiction: str | None = None  # a code from the language profile's jurisdictions
 
 
 class DocumentPage(DomainModel):
@@ -106,7 +105,8 @@ class Commitment(DomainModel):
     target_value: float | None = None
     source_page: int | None = None
     # guessed from the wording on accept, reviewer can change it
-    asset_owner_jurisdiction: Jurisdiction = Jurisdiction.DISTRICT_MUNICIPALITY
+    # a code from the language profile's jurisdictions; confirming sets it, from the wording
+    asset_owner_jurisdiction: str = ""
     # when the evidence search last finished for it; None = never searched
     searched_at: datetime | None = None
     # Jev's probability that it names something the district would do (ml/judge.py);

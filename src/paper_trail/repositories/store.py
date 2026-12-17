@@ -14,7 +14,6 @@ from ..domain.enums import (
     ArtifactStatus,
     CandidateType,
     EvidencePolarity,
-    Jurisdiction,
     RelationshipType,
     ReviewStatus,
 )
@@ -227,12 +226,12 @@ class PolicyRepository(Repo):
                     "candidate_id", "parent_id", "title", "summary", "code", "responsible_org",
                     "timeframe", "deadline_year", "unit", "target_value", "source_page"}),
                  "kind": com.kind.value,
-                 "jurisdiction": com.asset_owner_jurisdiction.value}).scalar_one()
+                 "jurisdiction": com.asset_owner_jurisdiction}).scalar_one()
 
     def set_commitment_jurisdiction(self, commitment_id: int,
-                                    jurisdiction: Jurisdiction) -> None:
+                                    jurisdiction: str) -> None:
         self._exec("UPDATE commitments SET asset_owner_jurisdiction=:j WHERE id=:id",
-                   j=jurisdiction.value, id=commitment_id)
+                   j=jurisdiction, id=commitment_id)
 
     def language_profile(self, code: str) -> dict | None:
         row = self._one("SELECT profile FROM language_profiles WHERE code=:c", c=code)
@@ -312,7 +311,7 @@ class EvidenceRepository(Repo):
                    " jurisdiction=COALESCE(excluded.jurisdiction, official_sources.jurisdiction)",
                    url=src.url, title=src.title, publisher=src.publisher,
                    sort_order=src.sort_order,
-                   j=src.jurisdiction.value if src.jurisdiction else None)
+                   j=src.jurisdiction or None)
 
     def reviewed_evidence_id(self, commitment_id: int, url: str) -> int | None:
         """evidence a reviewer already decided on, if any"""

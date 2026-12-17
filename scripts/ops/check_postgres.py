@@ -117,7 +117,7 @@ def main():
         else:
             raise AssertionError("worker rewrote reviewed evidence")
     # 010: artifacts, polarity, gazetteer, jurisdiction stay on the right side of the wall
-    from paper_trail.domain.enums import ArtifactStatus, EvidencePolarity, Jurisdiction
+    from paper_trail.domain.enums import ArtifactStatus, EvidencePolarity
     from paper_trail.ml.accountability import PassageAuditor
     worker_evidence.link_artifact("EKR001234562021", ev_id, EvidencePolarity.AFFIRMATIVE)
     cancel_id = worker_evidence.add_evidence(EvidenceItem(
@@ -157,9 +157,9 @@ def main():
             raise AssertionError("worker wrote a note")
     with refused("worker changed a commitment's jurisdiction"):
         PolicyRepository(worker_url).set_commitment_jurisdiction(
-            com_id, Jurisdiction.PUBLIC_UTILITY_WATER)
-    policy.set_commitment_jurisdiction(com_id, Jurisdiction.PUBLIC_UTILITY_WATER)
-    assert policy.commitment(com_id).asset_owner_jurisdiction == Jurisdiction.PUBLIC_UTILITY_WATER
+            com_id, "public_utility_water")
+    policy.set_commitment_jurisdiction(com_id, "public_utility_water")
+    assert policy.commitment(com_id).asset_owner_jurisdiction == "public_utility_water"
     page = FetchedPage(url=ev.url, title="test", text="climate trees budget")
     pages, index = PostgresPageStore(worker_url), PostgresVectorIndex(worker_url)
     pages.put(page)
