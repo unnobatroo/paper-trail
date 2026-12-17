@@ -41,7 +41,7 @@ from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
 from ..sources.office import DoclingMissing, UnsupportedFormat
 from ..sources.site_records import SiteRecords
-from ..sources.web_search import SearchProvider, allowed
+from ..sources.web_search import SearchProvider, SearchUnavailable, allowed
 from .gazetteer import PlaceResolver
 
 TOP_K = 5
@@ -388,8 +388,8 @@ class EvidenceService:
                 hits = self._search.search(f"site:{domain} {q}", max_results=TOP_K)
                 run.answered = True
             except Exception as exc:  # this site goes unsearched; the others still count
-                run.warnings.append(f"The web search of {domain} failed ({type(exc).__name__}: "
-                                    f"{exc}"[:200] + "); it wasn't searched.")
+                run.warnings.append(f"The web search of {domain} failed ({_safe_reason(exc)}); "
+                                    "it wasn't searched.")
                 hits = []
             urls.extend(h.url for h in hits)
             # the site's own record search reaches what a web search engine never indexed
@@ -595,3 +595,13 @@ def _titles_same_doc(a: set[str], b: set[str]) -> bool:
     if ya != yb:
         return False
     return len(a & b) / len(a | b) >= 0.8
+
+
+def _safe_reason(exc: Exception) -> str:
+    """why a search failed, fit for a job result anyone can read: an exception's own text can
+    carry the search server's address and its credentials, so only the engine names, the error
+    type and an http status are kept"""
+    if isinstance(exc, SearchUnavailable):
+        return str(exc)
+    status = getattr(getattr(exc, "response", None), "status_code", None)
+    return f"{type(exc).__name__} {status}" if status else type(exc).__name__

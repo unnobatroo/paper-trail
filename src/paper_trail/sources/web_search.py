@@ -15,7 +15,13 @@ from typing import Protocol
 from urllib.parse import urlparse
 
 import requests
-from tenacity import retry, stop_after_attempt, wait_incrementing
+from tenacity import (
+    Retrying,
+    retry,
+    retry_if_exception_type,
+    stop_after_attempt,
+    wait_incrementing,
+)
 
 
 @dataclass
@@ -123,24 +129,25 @@ class SearxngSearchProvider:
         search, not an empty one; with one always-blocked engine and the rest answering, an
         empty result is still an answer. an instance that won't say its engines gets the
         benefit of the doubt"""
-        for attempt in range(1, self.attempts + 1):
-            try:
-                response = requests.get(self.base_url + "/search", params={
-                    "q": f"site:{domain} {terms}", "format": "json"}, timeout=self.timeout)
-                response.raise_for_status()
-                body = response.json()
-                results = body.get("results") or []
-                down = body.get("unresponsive_engines") or []
-                names = {e[0] if isinstance(e, list | tuple) else str(e) for e in down}
-                engines = self._engines() if not results and names else None
-                if engines and engines <= names:
-                    raise SearchUnavailable(f"no engine answered: {', '.join(sorted(names))}")
-                return results
-            except (requests.RequestException, ValueError, SearchUnavailable):
-                if attempt == self.attempts:
-                    raise
-                self._sleep(1.5 * attempt)
-        return []
+        retrying = Retrying(
+            stop=stop_after_attempt(self.attempts),
+            wait=wait_incrementing(start=1.5, increment=1.5), sleep=self._sleep, reraise=True,
+            retry=retry_if_exception_type((requests.RequestException, ValueError,
+                                           SearchUnavailable)))
+        return retrying(self._query, domain, terms)
+
+    def _query(self, domain: str, terms: str) -> list[dict]:
+        response = requests.get(self.base_url + "/search", params={
+            "q": f"site:{domain} {terms}", "format": "json"}, timeout=self.timeout)
+        response.raise_for_status()
+        body = response.json()
+        results = body.get("results") or []
+        down = body.get("unresponsive_engines") or []
+        names = {e[0] if isinstance(e, list | tuple) else str(e) for e in down}
+        engines = self._engines() if not results and names else None
+        if engines and engines <= names:
+            raise SearchUnavailable(f"no engine answered: {', '.join(sorted(names))}")
+        return results
 
     def search(self, query: str, max_results: int = 5) -> list[SearchHit]:
         scope = re.match(r"\s*site:(\S+)", query)

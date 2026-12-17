@@ -361,6 +361,26 @@ def test_a_failed_web_search_names_the_site_it_left_unsearched(policy, evidence,
     assert any("web search of rev8.hu failed" in w and "google" in w for w in run.warnings)
 
 
+def test_a_failed_search_s_warning_never_carries_the_server_s_address(policy, evidence,
+                                                                     tmp_path):
+    import requests
+
+    class _Leaky:
+        def search(self, query, max_results=5):
+            response = requests.Response()
+            response.status_code = 503
+            raise requests.HTTPError(
+                "503 for url: http://admin:hunter2@searx.local/search?q=x", response=response)
+
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Leaky()
+    registry = svc._repo.official_sources()
+    run = _Run()
+    svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    [warning] = [w for w in run.warnings if "web search" in w]
+    assert "HTTPError 503" in warning and "hunter2" not in warning and "searx" not in warning
+
+
 def test_a_site_without_the_record_api_does_not_count_as_searched(policy, evidence, tmp_path):
     from paper_trail.sources.site_records import RecordSearch
 
