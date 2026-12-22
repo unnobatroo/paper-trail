@@ -235,7 +235,7 @@ function Funnel({ summary }: { summary: Summary }) {
 function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | null; onOnly: (v: Verdict | null) => void }) {
   const parts = VERDICTS.filter((v) => summary.counts[v.key] > 0)
   return (
-    <div className="flex flex-col gap-4" data-tour="split">
+    <div className="flex flex-col gap-4 rounded-lg" data-tour="split">
       {/* each part answers for itself; its count stands in the list too, so nothing is only on hover */}
       <div role="group" aria-label="What the sources say, as parts of a whole" className="flex gap-0.5">
         {parts.map((p) => (

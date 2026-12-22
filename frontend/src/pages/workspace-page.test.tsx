@@ -189,12 +189,10 @@ describe("WorkspacePage", () => {
     expect(scroller().scrollTop).toBe(0)
   })
 
-  it("asks the server for every kind, and offers no kind choice when there is only one", async () => {
+  it("asks the server for every kind, whatever the list shows", async () => {
     const calls = stubApi()
     renderPage()
     await screen.findByRole("button", { name: "Fák ültetése" })
-    // both rows are measures: "All" plus one kind is no choice, so there is no kind filter
-    expect(screen.queryByRole("tablist", { name: "Filter by type" })).not.toBeInTheDocument()
     // the kind filter lives in the client, so the server is always asked for all kinds
     expect(calls.filter((c) => c.path === "/api/workspace").every((c) => c.query.includes("type=all"))).toBe(true)
   })
@@ -267,7 +265,7 @@ describe("WorkspacePage, the review without a stage in its address", () => {
     expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "To search 1" })).toHaveAttribute("aria-selected", "true")
     await userEvent.click(screen.getByRole("tab", { name: "To confirm 0" }))
-    expect(await screen.findByText("Nothing matches these filters.")).toBeInTheDocument()
+    expect(await screen.findByText("Nothing to show here.")).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "To confirm 0" })).toHaveAttribute("aria-selected", "true")
   })
 })

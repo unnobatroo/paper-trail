@@ -23,15 +23,20 @@ describe("KindFilter", () => {
     expect(onKind).toHaveBeenLastCalledWith("measure")
   })
 
-  it("says nothing when there is only one kind to choose from, but still shows what is passed in", () => {
-    const { container } = render(<KindFilter counts={{ measure: 4 }} kind="all" onKind={vi.fn()} />)
+  it("is already there for a single kind, so a selection adds no line above the list", () => {
+    render(<KindFilter counts={{ measure: 4 }} kind="all" onKind={vi.fn()} />)
+    expect(screen.getByRole("combobox", { name: "Filter by type" })).toBeInTheDocument()
+  })
+
+  it("shows nothing for an empty list, except what is passed in", () => {
+    const { container, rerender } = render(<KindFilter counts={{}} kind="all" onKind={vi.fn()} />)
     expect(container).toBeEmptyDOMElement()
-    render(
-      <KindFilter counts={{ measure: 4 }} kind="all" onKind={vi.fn()}>
-        <span>2 selected</span>
+    rerender(
+      <KindFilter counts={{}} kind="all" onKind={vi.fn()}>
+        <span>Show 12 headings</span>
       </KindFilter>,
     )
-    expect(screen.getByText("2 selected")).toBeInTheDocument()
+    expect(screen.getByText("Show 12 headings")).toBeInTheDocument()
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
   })
 })

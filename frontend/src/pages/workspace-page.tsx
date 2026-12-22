@@ -368,15 +368,17 @@ export function WorkspacePage() {
 
   const listed = reviewing ? items.length : rows.length
   const table = (
-    <div className="flex flex-col">
+    <div className="@container flex flex-col">
       {/* a search or a filter changes the list without moving focus: say what it left */}
       <p role="status" className="sr-only">
         {ws.data && !ws.isPlaceholderData && `${listed} ${reviewing ? (listed === 1 ? "match" : "matches") : listed === 1 ? "commitment" : "commitments"} listed`}
       </p>
       <KindFilter counts={kindCounts} kind={kind} onKind={(k) => setParam("type", k, "all")}>
         {selected.size > 0 && (
-          <div role="region" aria-label="Bulk actions" className="layer-surface flex flex-wrap items-center gap-2 px-2 py-0.5">
-            <span className="type-label px-1">{selected.size} selected</span>
+          <div role="region" aria-label="Bulk actions" className="layer-surface flex min-w-0 items-center gap-x-1 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] @xl:gap-x-2 @xl:px-2 pointer-coarse:py-0">
+            <span className="type-label shrink-0 px-1">{selected.size} selected</span>
+            {/* right by the count: a long bar scrolls sideways, and this must stay in sight */}
+            <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
             {mentions.length > 0 && (
               <>
                 <Button size="sm" disabled={!canReview} onClick={() => askMentions("accept")}>
@@ -407,7 +409,6 @@ export function WorkspacePage() {
                 </Button>
               </>
             )}
-            <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
           </div>
         )}
         {selected.size === 0 && stage === "search" && rows.length > 0 && (
@@ -416,12 +417,12 @@ export function WorkspacePage() {
             Find evidence for all {rows.length}
           </Button>
         )}
-        {hiddenHeadings > 0 && (
+        {selected.size === 0 && hiddenHeadings > 0 && (
           <Button size="sm" variant="ghost" onClick={() => setParam("headings", "1")}>
             Show {hiddenHeadings} {hiddenHeadings === 1 ? "heading" : "headings"}
           </Button>
         )}
-        {headings && (
+        {selected.size === 0 && headings && (
           <Button size="sm" variant="ghost" onClick={() => setParam("headings", null)}>
             Hide headings
           </Button>
@@ -443,6 +444,7 @@ export function WorkspacePage() {
         ) : (
         <Ledger
           rows={rows}
+          filtered={q !== "" || kind !== "all"}
           showStage={stage === "all" || stage === "rejected"}
           cursor={cursor}
           selected={selected}
@@ -563,7 +565,8 @@ export function WorkspacePage() {
                 {/* keyed: what comes next starts at its top, not where the last one was left. the fade
                     keeps a line from being cut in half at the panel's edge */}
                 <div key={detailId} className="scroll-fade-t h-full overflow-y-auto [--scroll-fade-size:1.25rem] [scrollbar-gutter:stable]">
-                  {detail ?? <Card className="m-5"><p className="text-muted-foreground">Select a commitment to see its detail.</p></Card>}
+                  {/* a list with something in it opens its first item by itself */}
+                  {detail || (ws.data && listed === 0 && <Card className="m-5"><p className="type-secondary">Nothing to open.</p></Card>)}
                 </div>
               </aside>
             </ResizablePanel>

@@ -19,20 +19,21 @@ export function KindFilter({ counts, kind, onKind, children }: Props) {
     KIND_ORDER.filter((k) => counts[k]).map((k) => ({ value: k, label: KIND_SECTION[k], count: counts[k] })),
   )
 
-  // "All" plus a single kind is no choice at all; but a kind that is already chosen can always be undone
-  const choosable = facets.length > 2 || kind !== "all"
+  // shown for a single kind too: a toolbar that only appears with a selection pushes the list down
+  const choosable = total > 0 || kind !== "all"
   // children come as `cond && <X />`: false ones are nothing, not a toolbar
   const actions = Children.toArray(children).length > 0
   if (!choosable && !actions) return null
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-3 pb-2">
+    <div className="group flex min-h-13 items-center justify-between gap-x-4 px-5 pt-3 pb-2">
       {choosable && (
         <SimpleSelect
           label="Filter by type"
           value={kind}
           onChange={onKind}
-          className="h-8 min-w-40"
+          // in a narrow list the bulk actions take its place, so the list below stays where it is
+          className="h-8 min-w-0 @xl:min-w-40 @max-xl:group-has-[[role=region]]:hidden"
           options={facets.map((f) => ({ value: f.value, label: `${f.label} (${f.count})` }))}
         />
       )}
