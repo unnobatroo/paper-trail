@@ -1,0 +1,44 @@
+# the reader for scanned pages and office documents (Docling), for real: about 900 MB of packages
+# and models, so only when something it depends on changes
+name: Scans
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - src/paper_trail/sources/parsers.py
+      - src/paper_trail/sources/office.py
+      - tests/sources/test_scans.py
+      - uv.lock
+      - .github/workflows/scans.yml
+  pull_request:
+    paths:
+      - src/paper_trail/sources/parsers.py
+      - src/paper_trail/sources/office.py
+      - tests/sources/test_scans.py
+      - uv.lock
+      - .github/workflows/scans.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: scans-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  docling:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      # the layout and table models. the text recognition model comes inside its package
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: docling-models-${{ hashFiles('uv.lock') }}
+          restore-keys: docling-models-
+      - run: uv sync --extra parsing
+      # -m also takes the tests a plain run leaves out (pyproject's addopts)
+      - run: uv run pytest -q -rs -m "models or not models" tests/sources/test_scans.py tests/sources/test_formats.py
