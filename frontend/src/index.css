@@ -308,6 +308,14 @@
   }
 }
 
+/* WebKit fills an empty date field with today's date, as if a day were picked. Only WebKit knows
+   this font; other browsers show the format to type, which says enough. */
+@supports (font: -apple-system-body) {
+  input[type="date"][data-empty]:not(:focus-within)::-webkit-datetime-edit {
+    opacity: 0;
+  }
+}
+
 /* switching between Overview and Review cross-fades (view transitions); still when asked */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
@@ -321,6 +329,8 @@
 [data-tour-active] {
   outline: 2px solid var(--ring);
   outline-offset: 4px;
+  /* room for the outline when the tour scrolls to it */
+  scroll-margin: 8px;
   /* the list fills its pane, which would cut off an outline around it */
   &[data-tour="list"] {
     outline-offset: -2px;

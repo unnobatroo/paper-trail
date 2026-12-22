@@ -75,22 +75,32 @@ describe("match comparison", () => {
     expect(screen.getByRole("radio", { name: /evidence it happened/ })).toBeChecked()
   })
 
-  it("holds the quote's place until the detail brings it, and brings Why matched into view", async () => {
+  it("waits for the quote before anything can be judged, and brings Why matched into view", async () => {
     const listed = match(12, 0.9, "Source")
     listed.evidence!.status_excerpt = null
     const detail = { ...listed, evidence: { ...listed.evidence!, snippet: "The trees were planted." } }
     let answer!: (response: Response) => void
     const waiting = new Promise<Response>((resolve) => (answer = resolve))
-    vi.stubGlobal("fetch", (request: Request) =>
-      request.url.includes("/api/links/") ? waiting : Promise.resolve(new Response("{}", { status: 404 })),
-    )
+    const asked: string[] = []
+    vi.stubGlobal("fetch", (request: Request) => {
+      asked.push(request.method)
+      // no review key needed: anyone may decide
+      return request.url.includes("/api/links/") ? waiting : Promise.resolve(new Response("{}", { headers: { "content-type": "application/json" } }))
+    })
     const scrolled = vi.fn()
     Element.prototype.scrollIntoView = scrolled // jsdom has none
-    const { container } = render(wrap(<MatchCompare item={{ row: trees, match: listed }} />))
-    expect(container.querySelector("[data-slot=skeleton]")).toBeInTheDocument()
+    render(wrap(<MatchCompare item={{ row: trees, match: listed }} />))
+    expect(screen.getByRole("status", { name: "Loading the quote" })).toBeInTheDocument()
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Confirm match" })).toBeDisabled()
+    await userEvent.keyboard("1cr")
+    expect(asked).not.toContain("POST")
+
     answer(new Response(JSON.stringify(detail), { headers: { "content-type": "application/json" } }))
     expect(await screen.findByText("The trees were planted.", { exact: false })).toBeInTheDocument()
-    expect(container.querySelector("[data-slot=skeleton]")).not.toBeInTheDocument()
+    expect(screen.queryByRole("status", { name: "Loading the quote" })).not.toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /supporting evidence/ })).toBeChecked() // the 1 was ignored
+    expect(screen.getByRole("button", { name: "Confirm match" })).toBeEnabled()
     await userEvent.click(screen.getByRole("button", { name: "Why matched" }))
     expect(scrolled.mock.contexts).toEqual([screen.getByRole("region", { name: "Why matched" })])
     delete (Element.prototype as Partial<Element>).scrollIntoView

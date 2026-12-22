@@ -44,6 +44,9 @@ export function MatchCompare({ item, onDecided }: Props) {
   const link = lv.link
   const ev = lv.evidence
   const quote = ev?.status_excerpt || ev?.snippet
+  // the quote comes with the detail; nobody should judge a match before it is there, and what
+  // stands below it would be pushed away by it
+  const waiting = detail.isPending && !quote
   const canReview = useCanReview()
   const { decide, pending } = useMatchDecision()
   const [relationship, setRelationship] = useState<Relationship>(link.suggested_relationship)
@@ -59,7 +62,7 @@ export function MatchCompare({ item, onDecided }: Props) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!isShortcut(e)) return
+      if (waiting || !isShortcut(e)) return
       const n = Number(e.key)
       if (n >= 1 && n <= RELATIONSHIPS.length) setRelationship(RELATIONSHIPS[n - 1])
       else if (e.key === "c") judge("accept")
@@ -95,14 +98,13 @@ export function MatchCompare({ item, onDecided }: Props) {
             </a>
           )}
           {ev && <p className="type-secondary">{STATUS_SENTENCE[ev.status_hint]}</p>}
-          {/* the quote comes with the detail: until then a long one's place is held (six lines and
-              "Show all", as in Receipt), so the choices below stay put */}
-          {quote ? <Receipt>{quote}</Receipt> : detail.isPending && <Skeleton aria-hidden="true" className="h-[12.075rem] rounded-xl pointer-coarse:h-54" />}
+          {quote && <Receipt>{quote}</Receipt>}
+          {waiting && <Skeleton role="status" aria-label="Loading the quote" className="h-32 rounded-xl" />}
           {ev && <EvidenceWarnings ev={ev} />}
         </Card>
       </div>
 
-      <Card>
+      {!waiting && <Card>
         <FieldSet>
           <FieldLegend variant="label" className="flex w-full items-baseline justify-between gap-2">
             How does it relate?
@@ -131,9 +133,9 @@ export function MatchCompare({ item, onDecided }: Props) {
             ))}
           </RadioGroup>
         </FieldSet>
-      </Card>
+      </Card>}
 
-      {why && (
+      {why && !waiting && (
         <Card ref={bringIntoView} aria-label="Why matched" className="scroll-mb-20 gap-2">
           <p className="type-body">{link.reasons.join("; ") || "No matching explanation stored."}</p>
           {ev?.flags.map((flag) => (
@@ -152,19 +154,19 @@ export function MatchCompare({ item, onDecided }: Props) {
         </Card>
       )}
 
-      <NoteCard note={lv.note} />
+      {!waiting && <NoteCard note={lv.note} />}
 
       {/* the decision stays in reach however long the quotes are */}
       <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-popover px-5 py-3">
-        <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending} onClick={() => judge("accept")}>
+        <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending || waiting} onClick={() => judge("accept")}>
           <CheckIcon data-icon="inline-start" />
           Confirm match
         </Button>
-        <Button variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={() => judge("reject")}>
+        <Button variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending || waiting} onClick={() => judge("reject")}>
           <XIcon data-icon="inline-start" />
           Reject
         </Button>
-        <Button variant="ghost" className="ml-auto" title="Why matched" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
+        <Button variant="ghost" className="ml-auto" title="Why matched" aria-expanded={why} disabled={waiting} onClick={() => setWhy((v) => !v)}>
           <InfoIcon data-icon="inline-start" />
           <span className="@max-md:sr-only">Why matched</span>
         </Button>

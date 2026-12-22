@@ -137,7 +137,7 @@ export function Overview({ onOpen, onReview }: Props) {
               <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
             </Card>
 
-            <div data-tour="dates" className="grid flex-1 gap-5 @xl:grid-cols-2 print:hidden">
+            <div data-tour="dates" className="grid flex-1 gap-5 rounded-xl @xl:grid-cols-2 print:hidden">
               <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
               <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
             </div>
@@ -377,7 +377,7 @@ function Changes({ rows, since, onSince }: ChangesProps) {
       <Field>
         <FieldLabel htmlFor="ov-since-day">Evidence confirmed on or after</FieldLabel>
         <div className="flex items-center gap-2">
-          <Input id="ov-since-day" type="date" className="max-w-44" value={since} onChange={(e) => onSince(e.target.value || null)} />
+          <Input id="ov-since-day" type="date" data-empty={since ? undefined : ""} className="max-w-44" value={since} onChange={(e) => onSince(e.target.value || null)} />
           {since && (
             <Button size="sm" variant="ghost" onClick={() => onSince(null)}>
               <XIcon data-icon="inline-start" />
@@ -419,12 +419,21 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
         <TableRow>
           <TableHead scope="col">Commitment</TableHead>
           <TableHead scope="col" className="max-md:hidden">Type</TableHead>
-          <TableHead scope="col">The record</TableHead>
+          <TableHead scope="col" className="max-md:hidden">The record</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((row) => {
           const verdict = VERDICTS.find((v) => v.key === verdictOf(row))!
+          const record = (
+            <span className="flex flex-wrap gap-1.5">
+              <ToneBadge tone={verdict.tone} title={verdict.hint}>
+                <verdict.icon aria-hidden="true" />
+                {verdict.label}
+              </ToneBadge>
+              <DeadlineBadge row={row} />
+            </span>
+          )
           return (
             <TableRow key={row.id}>
               <TableHead scope="row" className="h-auto py-2 font-normal whitespace-normal text-foreground">
@@ -441,17 +450,11 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
                     {since && `, ${newSources(row, since)} new`}
                   </span>
                 )}
+                {/* a phone has no room for a second column */}
+                <span className="mt-1 block md:hidden">{record}</span>
               </TableHead>
               <TableCell className="type-secondary max-md:hidden"><KindLabel kind={row.kind} /></TableCell>
-              <TableCell>
-                <span className="flex flex-wrap gap-1.5">
-                  <ToneBadge tone={verdict.tone} title={verdict.hint}>
-                    <verdict.icon aria-hidden="true" />
-                    {verdict.label}
-                  </ToneBadge>
-                  <DeadlineBadge row={row} />
-                </span>
-              </TableCell>
+              <TableCell className="max-md:hidden">{record}</TableCell>
             </TableRow>
           )
         })}
