@@ -3,9 +3,10 @@ import { ArrowRightIcon, ListChecksIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useWorkspace } from "@/api/hooks"
+import { SourceText } from "@/components/bilingual"
 import { ToneBadge, ToneDot } from "@/components/tone-badge"
 import { Button } from "@/components/ui/button"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { KIND_LABEL } from "@/lib/labels"
 import { VERDICTS, percent, summarise, verdictOf, type Overview as Summary, type Verdict } from "@/lib/overview"
@@ -46,7 +47,7 @@ export function Overview({ onOpen, onReview }: Props) {
   if (!ws.data) return <p role="status" data-tour-pending="" className="p-6 text-muted-foreground">Loading…</p>
 
   return (
-    <div className="@container flex flex-col gap-8 p-5 md:p-8">
+    <div className="@container mx-auto flex max-w-7xl flex-col gap-8 p-5 md:p-8">
       <header className="enter flex flex-col gap-2" style={{ "--i": 0 } as React.CSSProperties}>
         <h2 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
           Is the strategy being delivered?
@@ -129,17 +130,18 @@ function Funnel({ summary }: { summary: Summary }) {
   return (
     <div className="layer-surface p-5" data-tour="funnel">
       <h3 className="type-label mb-3">From promise to proof</h3>
-      <ul className="flex flex-col gap-3">
+      {/* one grid for all steps, so every bar has the same length to be compared on */}
+      <ul className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-4 gap-y-3 @md:grid-cols-[12rem_minmax(0,1fr)_max-content]">
         {steps.map((s) => (
-          <li key={s.label} className="grid grid-cols-[minmax(0,1fr)_max-content] items-center gap-x-4 gap-y-1 @md:grid-cols-[12rem_minmax(0,1fr)_max-content]">
+          <li key={s.label} className="col-span-full grid grid-cols-subgrid items-center gap-y-1">
             <span className="type-body">{s.label}</span>
-            <span className="col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-brand/15 @md:col-span-1 @md:row-start-1 @md:col-start-2">
+            <span className="keep-color col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-brand/15 @md:col-span-1 @md:row-start-1 @md:col-start-2">
               <span
-                className="meter-fill block h-full rounded-full bg-brand"
+                className="keep-color meter-fill block h-full rounded-full bg-brand"
                 style={{ width: summary.read ? `${(s.value / summary.read) * 100}%` : "0%" }}
               />
             </span>
-            <span className="type-num text-right">
+            <span className="type-body type-num text-right">
               {s.value.toLocaleString()} <span className="text-muted-foreground">· {percent(s.value, summary.read)}</span>
             </span>
           </li>
@@ -163,7 +165,7 @@ function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | nu
           <Tooltip key={p.key}>
             <TooltipTrigger
               render={<span />}
-              className={cn("bar-grow h-full rounded-full first:rounded-l-full", BAR[p.key])}
+              className={cn("keep-color bar-grow h-full rounded-full first:rounded-l-full", BAR[p.key])}
               style={{ flexGrow: summary.counts[p.key], flexBasis: 0, minWidth: "0.5rem" }}
             />
             <TooltipContent>
@@ -185,12 +187,12 @@ function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | nu
                 onClick={() => onOnly(active ? null : v.key)}
                 className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-start gap-x-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
               >
-                <span aria-hidden="true" className={cn("mt-1.5 size-2.5 rounded-full", BAR[v.key])} />
+                <span aria-hidden="true" className={cn("keep-color mt-1.5 size-2.5 rounded-full", BAR[v.key])} />
                 <span className="flex flex-col">
                   <span className="type-body font-medium">{v.label}</span>
                   <span className="type-secondary">{v.hint}</span>
                 </span>
-                <span className="type-num">
+                <span className="type-body type-num">
                   {n} <span className="text-muted-foreground">· {percent(n, summary.tracked)}</span>
                 </span>
               </button>
@@ -207,12 +209,13 @@ function Commitments({ rows, onOpen }: { rows: WorkspaceRow[]; onOpen: (row: Wor
   if (!rows.length) return <p className="type-secondary">None.</p>
   return (
     <Table>
+      <TableCaption className="sr-only">Tracked commitments and what the record says about each</TableCaption>
       <TableHeader>
         <TableRow>
-          <TableHead>Commitment</TableHead>
-          <TableHead className="max-md:hidden">Type</TableHead>
-          <TableHead>The record</TableHead>
-          <TableHead className="text-right">
+          <TableHead scope="col">Commitment</TableHead>
+          <TableHead scope="col" className="max-md:hidden">Type</TableHead>
+          <TableHead scope="col">The record</TableHead>
+          <TableHead scope="col" className="text-right print:hidden">
             <span className="sr-only">Open</span>
           </TableHead>
         </TableRow>
@@ -222,14 +225,14 @@ function Commitments({ rows, onOpen }: { rows: WorkspaceRow[]; onOpen: (row: Wor
           const verdict = VERDICTS.find((v) => v.key === verdictOf(row))!
           return (
             <TableRow key={row.id}>
-              <TableCell className="whitespace-normal">
-                <span className="type-body">{rowCleanTitle(row)}</span>
+              <TableHead scope="row" className="h-auto py-2 font-normal whitespace-normal text-foreground">
+                <SourceText className="type-body">{rowCleanTitle(row)}</SourceText>
                 {row.evidence > 0 && (
                   <span className="type-secondary block">
                     {row.evidence} confirmed {row.evidence === 1 ? "source" : "sources"}
                   </span>
                 )}
-              </TableCell>
+              </TableHead>
               <TableCell className="type-secondary max-md:hidden">{KIND_LABEL[row.kind] ?? row.kind}</TableCell>
               <TableCell>
                 <ToneBadge tone={verdict.tone} title={verdict.hint}>
@@ -237,11 +240,11 @@ function Commitments({ rows, onOpen }: { rows: WorkspaceRow[]; onOpen: (row: Wor
                   {verdict.label}
                 </ToneBadge>
               </TableCell>
-              <TableCell className="text-right">
+              <TableCell className="text-right print:hidden">
                 <Button size="sm" variant="ghost" onClick={() => onOpen(row)}>
                   Open
                   <ArrowRightIcon data-icon="inline-end" />
-                  <span className="sr-only">{rowCleanTitle(row)}</span>
+                  <SourceText className="sr-only">{rowCleanTitle(row)}</SourceText>
                 </Button>
               </TableCell>
             </TableRow>

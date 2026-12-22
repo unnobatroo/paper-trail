@@ -1,12 +1,21 @@
+import type { ComponentProps } from "react"
+
 import type { Schemas } from "@/api/client"
+import { useMeta } from "@/api/hooks"
 import { ToneBadge } from "@/components/tone-badge"
 import { usePrefs } from "@/lib/prefs"
+
+/** Words from the strategy or its sources, marked with their language so a screen reader pronounces them right. */
+export function SourceText(props: ComponentProps<"span">) {
+  const meta = useMeta()
+  return <span lang={meta.data?.language_code || undefined} {...props} />
+}
 
 /** The original text and its plain-English reading aid, the English always labelled as AI-written. */
 export function Bilingual({ text, en, className }: { text: string; en?: string | null; className?: string }) {
   const { lang } = usePrefs()
   // no English yet: the original on its own, without a note under every title saying so
-  if (lang === "orig" || !en) return <span className={className}>{text}</span>
+  if (lang === "orig" || !en) return <SourceText className={className}>{text}</SourceText>
   return (
     <span className="flex flex-col gap-0.5">
       <span className="flex flex-wrap items-center gap-1.5">
@@ -15,7 +24,7 @@ export function Bilingual({ text, en, className }: { text: string; en?: string |
       </span>
       <span className="type-secondary font-normal">
         <span className="sr-only">Original: </span>
-        {text}
+        <SourceText>{text}</SourceText>
       </span>
     </span>
   )

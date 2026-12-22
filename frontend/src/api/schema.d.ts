@@ -819,6 +819,11 @@ export interface components {
              * @default
              */
             language_name: string;
+            /**
+             * Language Code
+             * @default
+             */
+            language_code: string;
             /** Glossary */
             glossary: components["schemas"]["GlossaryTerm"][];
             /** Jurisdictions */

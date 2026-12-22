@@ -1,8 +1,9 @@
 import { useEffect } from "react"
 
 import type { LinkView, WorkspaceRow } from "@/api/client"
+import { SourceText } from "@/components/bilingual"
 import { HEAD, folio } from "@/components/ledger"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { REL_LABEL, REL_TONE } from "@/lib/labels"
 import { ToneDot } from "@/components/tone-badge"
 import { rowCleanTitle } from "@/lib/rows"
@@ -34,6 +35,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
 
   return (
     <Table containerClassName="overflow-visible" className="border-separate border-spacing-0">
+      <TableCaption className="sr-only">Matches to review, under the commitment each was found for</TableCaption>
       <TableHeader>
         <TableRow className="border-0 hover:bg-transparent">
           <TableHead scope="col" className={cn(HEAD, "pl-5")}>Source</TableHead>
@@ -51,7 +53,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
             first && (
               <TableRow key={`c${row.id}`} className="hover:bg-transparent">
                 <TableCell colSpan={3} className="type-label border-b bg-surface pt-3 pl-5 whitespace-normal wrap-anywhere">
-                  {rowCleanTitle(row)} · {folio(row)}
+                  <SourceText>{rowCleanTitle(row)}</SourceText> · {folio(row)}
                 </TableCell>
               </TableRow>
             ),
@@ -70,7 +72,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
                   className="type-body text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   aria-current={isCursor ? "true" : undefined}
                 >
-                  {ev?.title || ev?.url || "Source"}
+                  {ev?.title ? <SourceText>{ev.title}</SourceText> : ev?.url || "Source"}
                 </button>
                 <p className="type-label">{[ev?.publisher, ev?.published_on].filter(Boolean).join(" · ")}</p>
               </TableCell>

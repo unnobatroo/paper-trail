@@ -3,7 +3,7 @@ import { CheckIcon, ExternalLinkIcon, FileTextIcon, GlobeIcon, InfoIcon, XIcon }
 
 import type { Schemas } from "@/api/client"
 import { useLinkDetail } from "@/api/hooks"
-import { NoteCard } from "@/components/bilingual"
+import { NoteCard, SourceText } from "@/components/bilingual"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Receipt } from "@/components/receipt"
 import type { ReviewItem } from "@/components/review-queue"
@@ -66,11 +66,11 @@ export function MatchCompare({ item, onDecided }: Props) {
     <div className="@container flex min-h-full flex-col gap-5 p-5 pb-0">
       <div className="grid items-start gap-3 @3xl:grid-cols-2">
         <section aria-labelledby="promised" className="layer-surface flex min-w-0 flex-col gap-2 p-4">
-          <h2 id="promised" className="type-label flex items-center gap-1.5">
+          <h2 id="promised" data-detail-title tabIndex={-1} className="type-label flex items-center gap-1.5 outline-none">
             <FileTextIcon className="size-3.5" aria-hidden="true" />
             The strategy promised · p. {mention.source_page}
           </h2>
-          <p className="type-title">{promised}</p>
+          <p className="type-title"><SourceText>{promised}</SourceText></p>
           {quoted && <Receipt>{quoted}</Receipt>}
         </section>
 
@@ -81,7 +81,7 @@ export function MatchCompare({ item, onDecided }: Props) {
           </h2>
           {ev && (
             <a href={ev.url} target="_blank" rel="noreferrer" className="type-title inline-flex items-start gap-1.5 underline-offset-4 hover:underline">
-              {ev.title || ev.url}
+              {ev.title ? <SourceText>{ev.title}</SourceText> : ev.url}
               <ExternalLinkIcon className="mt-1.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>

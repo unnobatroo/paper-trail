@@ -4,6 +4,7 @@ import { toast } from "sonner"
 
 import type { Schemas, TrailRow } from "@/api/client"
 import { useMeta, useReviewActions } from "@/api/hooks"
+import { SourceText } from "@/components/bilingual"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Receipt } from "@/components/receipt"
 import { SimpleSelect } from "@/components/simple-select"
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils"
 function Step({ title, tone, children }: { title: string; tone: Tone; children: ReactNode }) {
   return (
     <li className="relative flex flex-col gap-2 border-l pb-5 pl-5 last:border-l-transparent last:pb-0">
-      <span aria-hidden="true" className={cn("absolute top-1.5 -left-[5px] size-2.5 rounded-full", TONE_DOT[tone])} />
+      <span aria-hidden="true" className={cn("absolute top-1.5 -left-[5px] keep-color size-2.5 rounded-full", TONE_DOT[tone])} />
       <h4 className="type-body font-medium">{title}</h4>
       {children}
     </li>
@@ -106,7 +107,7 @@ export function TrailDetail({ t }: { t: TrailRow }) {
                 {buckets[name].map((ev) => (
                   <div key={ev.id} className="flex flex-col gap-1">
                     <a href={ev.url} target="_blank" rel="noreferrer" className="type-body underline-offset-4 hover:underline">
-                      {ev.title || ev.url}
+                      {ev.title ? <SourceText>{ev.title}</SourceText> : ev.url}
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
                     <EvidenceWarnings ev={ev} />

@@ -5,10 +5,10 @@ import { useSearchParams } from "react-router"
 import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
-import { useActiveJobs, usePrefetchSourcePages, useReviewActions, useWorkspace } from "@/api/hooks"
+import { useActiveJobs, useMeta, usePrefetchSourcePages, useReviewActions, useWorkspace } from "@/api/hooks"
 import { AppHeader, type View } from "@/components/app-header"
 import { DetailPane } from "@/components/detail-pane"
-import { GlossaryDialog, IngestDialog, SettingsDialog, ShortcutsDialog } from "@/components/dialogs"
+import { ConfirmDialog, GlossaryDialog, IngestDialog, SettingsDialog, ShortcutsDialog, type Question } from "@/components/dialogs"
 import { Intro } from "@/components/intro"
 import { Overview } from "@/components/overview"
 import { Tour } from "@/components/tour"
@@ -22,7 +22,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useCanReview } from "@/lib/can-review"
-import { type Stage } from "@/lib/labels"
+import { STAGE_INFO, type Stage } from "@/lib/labels"
 import { firstPage, rowCleanTitle, shown } from "@/lib/rows"
 import { introSeen } from "@/lib/intro"
 import { isShortcut } from "@/lib/shortcuts"
@@ -107,12 +107,20 @@ export function WorkspacePage() {
 
   const [selected, setSelected] = useState<Set<number>>(new Set())
   const [dialog, setDialog] = useState<"settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null>(() => (introSeen() ? null : "intro"))
+  const [question, setQuestion] = useState<Question | null>(null)
   const [touring, setTouring] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
   const isMobile = useIsMobile()
   // a phone pays for its data: it only fetches what is opened
   usePrefetchSourcePages(isMobile ? [] : upcoming)
   const canReview = useCanReview()
+
+  // the tab, the history and a screen reader tell the pages apart by their title
+  const deployment = useMeta().data?.deployment
+  useEffect(() => {
+    const place = view === "overview" ? "Overview" : `${STAGE_INFO[stage as Stage]?.label ?? "All commitments"} · Review`
+    document.title = [place, deployment, "Paper Trail"].filter(Boolean).join(" · ")
+  }, [view, stage, deployment])
 
   // the stage goes into the address with the row, so a row address without one stays an old link
   const open = useCallback(
@@ -153,10 +161,20 @@ export function WorkspacePage() {
     },
     [setParams],
   )
+  // the control that made a decision goes away with it: focus moves to what comes next, so a
+  // keyboard or screen reader user goes on from there and not from the top of the page
+  const decided = useRef(false)
+  const detailId = reviewing ? currentItem?.match.link.id : current?.id
+  useEffect(() => {
+    if (!decided.current) return
+    decided.current = false
+    ;(document.querySelector<HTMLElement>("[data-detail-title]") ?? document.getElementById("main"))?.focus({ preventScroll: true })
+  }, [detailId])
   /** After a decision on a row, the next one (or the one before, at the end) takes its place. */
   const moveOnFrom = useCallback(
     (id: number) => {
       const i = rows.findIndex((r) => r.id === id)
+      decided.current = true
       open((rows[i + 1] ?? rows[i - 1])?.id ?? null)
     },
     [rows, open],
@@ -165,6 +183,7 @@ export function WorkspacePage() {
   const moveOnFromMatch = useCallback(
     (id: number) => {
       const i = items.findIndex((it) => it.match.link.id === id)
+      decided.current = true
       openMatch((items[i + 1] ?? items[i - 1])?.match.link.id ?? null)
     },
     [items, openMatch],
@@ -258,25 +277,72 @@ export function WorkspacePage() {
   const searchIds = byStage("search").flatMap((r) => r.commitments.map((m) => m.id!))
   const clear = () => setSelected(new Set())
 
+  const askMentions = (decision: "accept" | "reject") => {
+    const n = mentionIds.length
+    const mentions = `${n} source ${n === 1 ? "mention" : "mentions"}`
+    const unfound = byStage("confirm").flatMap((r) => r.group).filter((c) => c.review_status === "unreviewed" && c.excerpt_on_page === false).length
+    const accept = decision === "accept"
+    setQuestion({
+      title: accept ? `Confirm ${mentions}?` : `Reject ${mentions}?`,
+      body: [
+        accept ? "Each becomes a commitment, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
+        accept && unfound > 0 && `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that couldn't be re-found on its page.`,
+        "This can't be undone here.",
+      ].filter(Boolean).join(" "),
+      action: accept ? `Confirm ${n}` : `Reject ${n}`,
+      reject: !accept,
+      onConfirm: () =>
+        bulkCandidates.mutate(accept ? { accept: mentionIds, reject: [] } : { accept: [], reject: mentionIds }, {
+          onSuccess: () => {
+            toast.success(`${mentions} ${accept ? "confirmed" : "rejected"}.`)
+            clear()
+          },
+        }),
+    })
+  }
+  const askMatches = (decision: "accept" | "reject") => {
+    const n = matchIds.length
+    const matches = `${n} ${n === 1 ? "match" : "matches"}`
+    const accept = decision === "accept"
+    setQuestion({
+      title: accept ? `Confirm ${matches}?` : `Reject ${matches}?`,
+      body: `${accept ? "Each counts as evidence, with the relationship suggested for it." : "They won't count as evidence."} This can't be undone here.`,
+      action: accept ? `Confirm ${n}` : `Reject ${n}`,
+      reject: !accept,
+      onConfirm: () =>
+        bulkLinks.mutate(accept ? { accept: matchIds, reject: [] } : { accept: [], reject: matchIds }, {
+          onSuccess: () => {
+            toast.success(`${matches} ${accept ? "confirmed" : "rejected"}.`)
+            clear()
+          },
+        }),
+    })
+  }
+
   const progress = ingestJobs[0]
     ? ingestJobs[0].progress || "Reading strategy…"
     : searching
       ? `Finding evidence (${searchJobs.length} ${searchJobs.length === 1 ? "job" : "jobs"})`
       : null
 
+  const listed = reviewing ? items.length : rows.length
   const table = (
     <div className="flex flex-col">
+      {/* a search or a filter changes the list without moving focus: say what it left */}
+      <p role="status" className="sr-only">
+        {ws.data && !ws.isPlaceholderData && `${listed} ${reviewing ? (listed === 1 ? "match" : "matches") : listed === 1 ? "commitment" : "commitments"} listed`}
+      </p>
       <KindFilter counts={kindCounts} kind={kind} onKind={(k) => setParam("type", k, "all")}>
         {selected.size > 0 && (
           <div role="region" aria-label="Bulk actions" className="layer-surface flex flex-wrap items-center gap-2 px-2 py-1">
             <span className="type-label px-1">{selected.size} selected</span>
             {mentionIds.length > 0 && (
               <>
-                <Button size="sm" disabled={!canReview} onClick={() => bulkCandidates.mutate({ accept: mentionIds, reject: [] }, { onSuccess: () => { toast.success(`${mentionIds.length} source mentions confirmed.`); clear() } })}>
+                <Button size="sm" disabled={!canReview} onClick={() => askMentions("accept")}>
                   <CheckIcon data-icon="inline-start" />
                   Confirm {byStage("confirm").length}
                 </Button>
-                <Button size="sm" variant="ghost" disabled={!canReview} onClick={() => bulkCandidates.mutate({ accept: [], reject: mentionIds }, { onSuccess: () => { toast.success(`${mentionIds.length} source mentions rejected.`); clear() } })}>
+                <Button size="sm" variant="ghost" disabled={!canReview} onClick={() => askMentions("reject")}>
                   <XIcon data-icon="inline-start" />
                   Reject
                 </Button>
@@ -290,11 +356,11 @@ export function WorkspacePage() {
             )}
             {matchIds.length > 0 && (
               <>
-                <Button size="sm" disabled={!canReview} onClick={() => bulkLinks.mutate({ accept: matchIds, reject: [] }, { onSuccess: () => { toast.success("Matches confirmed."); clear() } })}>
+                <Button size="sm" disabled={!canReview} onClick={() => askMatches("accept")}>
                   <CheckIcon data-icon="inline-start" />
                   Confirm matches
                 </Button>
-                <Button size="sm" variant="ghost" disabled={!canReview} onClick={() => bulkLinks.mutate({ accept: [], reject: matchIds }, { onSuccess: () => { toast.success("Matches rejected."); clear() } })}>
+                <Button size="sm" variant="ghost" disabled={!canReview} onClick={() => askMatches("reject")}>
                   <XIcon data-icon="inline-start" />
                   Reject
                 </Button>
@@ -368,12 +434,12 @@ export function WorkspacePage() {
   )
 
   return (
-    <div className="flex h-svh flex-col gap-2 p-2 md:gap-3 md:p-3">
+    <div className="flex h-svh flex-col gap-2 p-2 md:gap-3 md:p-3 print:block print:h-auto print:p-0">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring"
       >
-        Skip to commitments
+        Skip to main content
       </a>
       <AppHeader
         view={view}
@@ -394,7 +460,7 @@ export function WorkspacePage() {
         onSettings={() => setDialog("settings")}
       />
       {view === "overview" ? (
-        <main id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none">
+        <main id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none motion-safe:scroll-smooth print:overflow-visible print:border-0 print:shadow-none">
           <Overview
             onOpen={(row) => {
               // filters left over from an earlier visit could hide the row asked for
@@ -429,9 +495,9 @@ export function WorkspacePage() {
         </main>
       ) : isMobile ? (
         <>
-          <div id="main" tabIndex={-1} data-tour="list" className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</div>
+          <main id="main" tabIndex={-1} data-tour="list" className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</main>
           <Sheet open={!!detail} onOpenChange={(o) => !o && (reviewing ? openMatch(null) : open(null))}>
-            <SheetContent className="w-full overflow-y-auto sm:max-w-lg">
+            <SheetContent className="overflow-y-auto data-[side=right]:w-full sm:max-w-lg">
               <SheetHeader>
                 <SheetTitle className="sr-only">{current ? rowCleanTitle(current) : "Details"}</SheetTitle>
                 <SheetDescription className="sr-only">Details of the selected commitment</SheetDescription>
@@ -444,7 +510,7 @@ export function WorkspacePage() {
         <>
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
             <ResizablePanel defaultSize="55%" minSize="30%">
-              <div id="main" tabIndex={-1} data-tour="list" className="layer-panel h-full scroll-pt-9 overflow-y-auto outline-none">{table}</div>
+              <main id="main" tabIndex={-1} data-tour="list" className="layer-panel h-full scroll-pt-9 overflow-y-auto outline-none">{table}</main>
             </ResizablePanel>
             <ResizableHandle className="mx-1 w-2 rounded-full bg-transparent transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10" />
             <ResizablePanel defaultSize="45%" minSize="28%">
@@ -456,6 +522,7 @@ export function WorkspacePage() {
         </>
       )}
 
+      <ConfirmDialog question={question} onClose={() => setQuestion(null)} />
       <SettingsDialog open={dialog === "settings"} onOpenChange={(o) => setDialog(o ? "settings" : null)} />
       <IngestDialog open={dialog === "ingest"} onOpenChange={(o) => setDialog(o ? "ingest" : null)} />
       <ShortcutsDialog open={dialog === "shortcuts"} onOpenChange={(o) => setDialog(o ? "shortcuts" : null)} />

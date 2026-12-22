@@ -38,6 +38,7 @@ function stubApi(meta: object = META) {
       const asked = url.searchParams.get("headings") === "true"
       return json({ ...workspace(rows), rows: shownRows, hidden_headings: asked ? {} : { objective: 2 } })
     }
+    if (url.pathname === "/api/candidates/bulk") return json({ accepted: 1, rejected: 0 })
     if (url.pathname.endsWith("/accept")) return json({ commitment_id: 10 })
     return json({ detail: "not stubbed" }, 404)
   })
@@ -98,7 +99,32 @@ describe("WorkspacePage", () => {
     expect(await screen.findByRole("heading", { name: /Fák ültetése/ })).toBeInTheDocument()
     await userEvent.keyboard("c")
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/api/candidates/1/accept")).toBe(true))
-    expect(await screen.findByRole("heading", { name: /Napelemek/ })).toBeInTheDocument()
+    const next = await screen.findByRole("heading", { name: /Napelemek/ })
+    // and takes focus there, since the control that decided is gone
+    await waitFor(() => expect(next).toHaveFocus())
+  })
+
+  it("asks before a bulk decision, and decides nothing when it is cancelled", async () => {
+    const calls = stubApi()
+    renderPage()
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Select Fák ültetése" }))
+    const bulk = within(screen.getByRole("region", { name: "Bulk actions" }))
+    await userEvent.click(bulk.getByRole("button", { name: "Reject" }))
+    let ask = await screen.findByRole("dialog", { name: "Reject 1 source mention?" })
+    await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }))
+    expect(calls.some((c) => c.path === "/api/candidates/bulk")).toBe(false)
+    await userEvent.click(screen.getByRole("button", { name: "Confirm 1", hidden: true }))
+    ask = await screen.findByRole("dialog", { name: "Confirm 1 source mention?" })
+    await userEvent.click(within(ask).getByRole("button", { name: "Confirm 1" }))
+    await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/api/candidates/bulk")).toBe(true))
+  })
+
+  it("names the page and says how many rows are listed", async () => {
+    stubApi()
+    renderPage("/?view=review&stage=search")
+    await screen.findByRole("button", { name: "Napelemek" })
+    expect(document.title).toBe("To search · Review · test · Paper Trail")
+    expect(screen.getByText("1 commitment listed")).toHaveAttribute("role", "status")
   })
 
   it("moves down with j", async () => {

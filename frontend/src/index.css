@@ -3,7 +3,14 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
-@custom-variant dark (&:is(.dark *));
+/* paper is light: printing always uses the light colours */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -87,7 +94,8 @@
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.514 0.222 16.94);
     --border: oklch(0.18 0.02 270 / 10%);
-    --input: oklch(0.922 0 0);
+    /* the edge of a field or a box is what shows it is one: 3:1 on the page (WCAG 1.4.11) */
+    --input: oklch(0.63 0.02 270);
     --ring: var(--brand-line);
     --radius: 0.75rem;
     --brand: oklch(0.36 0.09 258);
@@ -117,7 +125,8 @@
     --destructive-ink: oklch(0.48 0.19 20);
 }
 
-.dark {
+@media screen {
+  .dark {
     --background: oklch(0.16 0.015 270);
     --foreground: oklch(0.97 0.005 270);
     --card: oklch(0.205 0 0);
@@ -132,7 +141,7 @@
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.712 0.194 13.43);
     --border: oklch(1 0 0 / 9%);
-    --input: oklch(1 0 0 / 15%);
+    --input: oklch(0.55 0.015 270);
     --brand: oklch(0.76 0.09 252);
     --brand-foreground: oklch(0.18 0.03 258);
     --brand-line: oklch(0.68 0.1 252);
@@ -158,6 +167,7 @@
     --review-foreground: oklch(0.18 0.05 296);
     --review-ink: oklch(0.8 0.11 296);
     --destructive-ink: oklch(0.78 0.15 20);
+  }
 }
 
 @layer base {
@@ -187,6 +197,24 @@
   html {
     @apply font-sans;
     }
+  /* a fingertip needs more room than a mouse pointer: 44px on touch screens */
+  @media (pointer: coarse) {
+    :where([data-slot="button"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a) {
+      min-block-size: 2.75rem;
+    }
+    :where([data-slot="button"], [data-slot="dropdown-menu-trigger"]) {
+      min-inline-size: 2.75rem;
+    }
+  }
+}
+
+/* forced colours drop fills and shadows, so what is current or chosen gets an outline.
+   outside the layers, so a component's own outline-none doesn't win */
+@media (forced-colors: active) {
+  [data-slot="tabs-trigger"][data-active], nav a[aria-current="page"], tr[data-cursor], button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 /*
@@ -219,6 +247,12 @@
   }
 }
 
+/* a fill that carries data (bars, dots) keeps its colour in forced colours and on paper */
+@utility keep-color {
+  forced-color-adjust: none;
+  print-color-adjust: exact;
+}
+
 /* Five type roles; nothing in the app sets its own size. Named type-*, not text-*, so tailwind-merge keeps them. */
 @utility type-title {
   @apply text-lg/snug font-semibold tracking-tight;
@@ -245,11 +279,13 @@
   --bar-purple: var(--review);
   --bar-grey: color-mix(in oklch, var(--muted-foreground) 50%, var(--card));
 }
-.dark {
-  --bar-green: oklch(0.66 0.15 152);
-  --bar-blue: oklch(0.66 0.11 238);
-  --bar-amber: oklch(0.66 0.13 78);
-  --bar-purple: oklch(0.66 0.14 296);
+@media screen {
+  .dark {
+    --bar-green: oklch(0.66 0.15 152);
+    --bar-blue: oklch(0.66 0.11 238);
+    --bar-amber: oklch(0.66 0.13 78);
+    --bar-purple: oklch(0.66 0.14 296);
+  }
 }
 
 /* entrances: the static state is the default, motion is opted into. only opacity and transform

@@ -45,6 +45,7 @@ def meta(state: AppState = Depends(get_state)) -> MetaOut:
         "translation": s.translation,
         "language_profile_loaded": bool(state.profile.status_rules),
         "language_name": state.profile.name if state.profile.status_rules else "",
+        "language_code": state.profile.code if state.profile.status_rules else "",
         "glossary": [{"term": t, "meaning": m} for t, m in state.profile.glossary.items()],
         "jurisdictions": [{"code": c, "label": label}
                           for c, label, _ in state.profile.jurisdictions],

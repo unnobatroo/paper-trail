@@ -111,6 +111,7 @@ class MetaOut(DomainModel):
     # false until `maintenance profile import`, the rules find nothing without one
     language_profile_loaded: bool
     language_name: str = ""  # "Hungarian", labels the original-language toggle
+    language_code: str = ""  # "hu", marks source text so screen readers pronounce it right
     # source-language words and codes explained in plain english, from the profile
     glossary: list[GlossaryTerm] = Field(default_factory=list)
     # who can own a commitment's work here, from the profile; the first is the municipality

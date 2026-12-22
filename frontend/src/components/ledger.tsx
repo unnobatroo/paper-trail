@@ -2,13 +2,14 @@ import { useEffect } from "react"
 import { InboxIcon, Loader2Icon, SearchIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
+import { SourceText } from "@/components/bilingual"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, type Tone } from "@/lib/labels"
 import { TONE_INK } from "@/components/tone-badge"
 import { usePrefs } from "@/lib/prefs"
-import { pagesOf, quoteOf, rowQuote, rowTitle } from "@/lib/rows"
+import { pagesOf, quoteOf, rowCleanTitle, rowQuote, rowTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -102,6 +103,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
   return (
     // overflow-visible: the page's scroll area is what the sticky header sticks to
     <Table containerClassName="overflow-visible" className="table-fixed border-separate border-spacing-0">
+      <TableCaption className="sr-only">Commitments, in the order of the strategy</TableCaption>
       <TableHeader>
         <TableRow className="border-0 hover:bg-transparent">
           <TableHead className={cn(HEAD, "w-11 pl-5")}>
@@ -116,7 +118,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
           <TableHead scope="col" className={HEAD}>Commitment</TableHead>
           {trailing && (
             <TableHead scope="col" className={cn(HEAD, "hidden w-32 pr-5 text-right lg:table-cell")}>
-              {showStage ? "Stage" : "To do"}
+              {showStage ? "Stage" : rows.every((r) => r.stage === "done") ? "Result" : "To do"}
             </TableHead>
           )}
         </TableRow>
@@ -126,6 +128,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
           // the title and the quote under it come from the same mention
           const quote = quoteOf(r)
           const said = rowQuote(r, quote)
+          const en = lang === "en" ? quote.note?.title_en : null
           const isCursor = cursor === r.id
           const left = showStage ? STAGE_INFO[r.stage].label : pending(r)
           const busy = r.commitments.some((m) => searching?.has(m.id!))
@@ -136,7 +139,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
               data-cursor={isCursor ? "" : undefined}
               onClick={() => onOpen(r.id)}
               className={cn(
-                "group/row scroll-mt-9 cursor-pointer transition-colors [&>td]:py-2 [&>td]:align-top",
+                "scroll-mt-9 cursor-pointer transition-colors [&>td]:border-b [&>td]:py-2 [&>td]:align-top",
                 isCursor ? "layer-raised hover:bg-raised" : "hover:bg-accent",
                 selected.has(r.id) && !isCursor && "bg-surface",
               )}
@@ -151,7 +154,6 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
               >
                 <Checkbox
                   aria-label={`Select ${rowTitle(r, false, quote)}`}
-                  className={cn("transition-opacity", !selected.has(r.id) && !isCursor && "opacity-30 group-hover/row:opacity-100")}
                   checked={selected.has(r.id)}
                   onCheckedChange={(on) => onSelectMany([r.id], on)}
                 />
@@ -165,25 +167,30 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                   className="type-body line-clamp-2 text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   aria-current={isCursor ? "true" : undefined}
                 >
-                  {rowTitle(r, lang === "en", quote)}
+                  {en && `${en} · `}
+                  <SourceText>{rowCleanTitle(r, quote)}</SourceText>
                 </button>
                 <Folio row={r} className="type-label type-num block sm:hidden" />
                 {/* below desktop width the last column is gone: its word goes under the title */}
                 {busy ? (
                   <p className="type-label inline-flex items-center gap-1.5 text-info-ink lg:hidden">
-                    <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                    <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
                     Searching…
                   </p>
                 ) : (
                   left && <p className={cn("type-label lg:hidden", TONE_INK[statusTone(r, showStage)])}>{left}</p>
                 )}
-                {said && <p className="type-secondary line-clamp-2">{said}</p>}
+                {said && (
+                  <p className="type-secondary line-clamp-2">
+                    <SourceText>{said}</SourceText>
+                  </p>
+                )}
               </TableCell>
               {trailing && (
                 <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
                   {busy ? (
                     <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
-                      <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
+                      <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
                       Searching…
                     </span>
                   ) : onSearch && r.stage === "search" && !showStage ? (

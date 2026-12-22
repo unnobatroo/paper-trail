@@ -56,7 +56,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
         )}
       </p>
 
-      <h2 className="type-title -mt-2">
+      <h2 data-detail-title tabIndex={-1} className="type-title -mt-2 outline-none">
         <Bilingual text={rowCleanTitle(row, c)} en={c.note?.title_en} />
       </h2>
 

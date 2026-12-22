@@ -2104,6 +2104,11 @@
             "title": "Language Name",
             "default": ""
           },
+          "language_code": {
+            "type": "string",
+            "title": "Language Code",
+            "default": ""
+          },
           "glossary": {
             "items": {
               "$ref": "#/components/schemas/GlossaryTerm"
@@ -2136,6 +2141,7 @@
           "translation",
           "language_profile_loaded",
           "language_name",
+          "language_code",
           "glossary",
           "jurisdictions",
           "currency"

@@ -189,6 +189,11 @@ def test_notes_ride_along_but_never_decide(client, state, tmp_path):
     assert cand["review_status"] == "unreviewed"
 
 
+def test_meta_names_the_source_language_of_the_profile(client):
+    meta = client.get("/api/meta").json()
+    assert (meta["language_name"], meta["language_code"]) == ("Hungarian", "hu")
+
+
 def test_meta_glossary_comes_from_the_profile(client):
     glossary = client.get("/api/meta").json()["glossary"]
     assert {"term": "M", "meaning": "mitigation: cutting greenhouse gas emissions"} in glossary
