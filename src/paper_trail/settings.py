@@ -82,7 +82,7 @@ class Settings(BaseSettings):
         default=4, ge=1, le=16, validation_alias="LLM_WINDOW")
     # calls in flight, match the model server's max-conc
     llm_concurrency: int = Field(
-        default=1, ge=1, le=8, validation_alias="LLM_CONCURRENCY")
+        default=1, ge=1, le=64, validation_alias="LLM_CONCURRENCY")
     # model file of a page prefilter (src/paper_trail/ml/models/); unset = read every page
     page_prefilter: Path | None = Field(default=None, validation_alias="PAGE_PREFILTER")
     # passages per /rerank call, a gpu box eats the whole top-k at once
