@@ -71,7 +71,10 @@ def main() -> None:
         json.loads((PROFILES / f"{args.lang}.json").read_text(encoding="utf-8")))
     extractor = LLMExtractor(model_client(args.base_url, args.key), args.model, profile,
                              window=1, concurrency=args.concurrency)
-    report = {"model": args.model, **score(extractor, read_pages(args.pdf))}
+    pages = read_pages(args.pdf)
+    if not pages:
+        raise SystemExit(f"{args.pdf} has no pages")
+    report = {"model": args.model, **score(extractor, pages)}
     print(json.dumps({k: v for k, v in report.items() if k != "missed"}))
     if args.out:
         args.out.write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")

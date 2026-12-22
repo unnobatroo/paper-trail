@@ -16,12 +16,23 @@ WORK=${WORK_DIR:-/workspace/paper-trail-gpu}  # runpod keeps /workspace while a 
 export HF_HOME=${HF_HOME:-$WORK/huggingface}
 export VLLM_API_KEY=${MODEL_API_KEY:-local}
 
+# what still runs of a server: vllm's engine is a child that can outlive its parent, so the
+# whole group setsid made counts. by name, because a pod restart reuses the pids
+running() { pgrep -i -r D,R,S -g "$1" -f vllm > /dev/null; }
+
 stop() {
-  local pidfile
+  local pidfile pid try
   for pidfile in "$WORK"/*.pid; do
     [ -e "$pidfile" ] || continue
-    # the whole session setsid made: vllm's engine is a child that outlives its parent
-    kill -- "-$(cat "$pidfile")" 2>/dev/null || true
+    pid=$(cat "$pidfile")
+    # the next model needs this one's memory, so wait until it is really gone
+    for try in {1..60}; do
+      running "$pid" || break
+      if [ "$try" = 1 ]; then kill -- "-$pid" || true; fi
+      if [ "$try" = 45 ]; then kill -9 -- "-$pid" || true; fi
+      sleep 1
+    done
+    if running "$pid"; then echo "could not stop $pidfile" >&2; return 1; fi
     rm -f "$pidfile"
   done
 }
@@ -29,14 +40,22 @@ stop() {
 start() {  # name port model flags...
   local name=$1 port=$2 model=$3
   shift 3
+  if (exec 3<> "/dev/tcp/127.0.0.1/$port") 2> /dev/null; then
+    echo "$name: something else already listens on port $port" >&2
+    exit 1
+  fi
   setsid "$WORK/venv/bin/vllm" serve "$model" --host 127.0.0.1 --port "$port" "$@" \
     > "$WORK/$name.log" 2>&1 < /dev/null &
-  local pid=$!
+  local pid=$! deadline=$((SECONDS + ${START_TIMEOUT:-3600}))  # the first start downloads it
   echo "$pid" > "$WORK/$name.pid"
   echo "$name: loading $model (log: $WORK/$name.log)"
-  # one after the other: each takes its share of what is free when it starts
-  until curl -sf -o /dev/null "http://127.0.0.1:$port/health"; do
-    kill -0 "$pid" 2>/dev/null || { tail -n 30 "$WORK/$name.log" >&2; stop; exit 1; }
+  # one after the other: vllm measures the gpu's free memory while it starts
+  until curl -sf -o /dev/null --max-time 5 "http://127.0.0.1:$port/health"; do
+    if ! kill -0 "$pid" 2> /dev/null || [ "$SECONDS" -ge "$deadline" ]; then
+      echo "$name: did not start, the end of its log:" >&2
+      tail -n 30 "$WORK/$name.log" >&2
+      exit 1
+    fi
     sleep 5
   done
   echo "$name: ready on port $port"
@@ -52,6 +71,8 @@ case "${1:-start}" in
       uv pip install -q --python "$WORK/venv/bin/python" vllm==0.35.0
     fi
     stop
+    trap stop EXIT  # a failed or interrupted start leaves nothing running
+    # the shares are of the gpu's total memory
     start embed 8002 "$EMBED" --runner pooling --max-model-len 2048 --gpu-memory-utilization 0.08
     start rerank 8003 "$RERANK" --runner pooling --max-model-len 2048 --gpu-memory-utilization 0.08
     # thinking off for any model: the answer budget is 2,048 tokens and it would eat them.
@@ -60,6 +81,7 @@ case "${1:-start}" in
     start llm 8001 "$LLM" --max-model-len 16384 --max-num-seqs 16 \
       --gpu-memory-utilization "${LLM_GPU_SHARE:-0.76}" \
       --default-chat-template-kwargs '{"enable_thinking": false}' ${LLM_FLAGS:-}
+    trap - EXIT
     ;;
   *) echo 'usage: serve.sh [start|stop]' >&2; exit 2 ;;
 esac
