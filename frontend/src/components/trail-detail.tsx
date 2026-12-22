@@ -9,6 +9,7 @@ import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Receipt } from "@/components/receipt"
 import { SimpleSelect } from "@/components/simple-select"
 import { TONE_DOT, ToneBadge } from "@/components/tone-badge"
+import { Card } from "@/components/ui/card"
 import { useCanReview } from "@/lib/can-review"
 import {
   BUCKET,
@@ -86,23 +87,25 @@ export function TrailDetail({ t }: { t: TrailRow }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <Facts>
-        <Fact label="Asset owner">
-          <SimpleSelect
-            label="Asset owner"
-            disabled={!canReview}
-            value={com.asset_owner_jurisdiction}
-            onChange={(v) =>
-              setJurisdiction.mutate(
-                { id: com.id!, jurisdiction: v },
-                { onSuccess: () => toast.success("Owner updated. The next evidence search covers their sites.") },
-              )
-            }
-            options={owners}
-          />
-        </Fact>
-        <TrailFacts t={t} />
-      </Facts>
+      <Card aria-label="On record">
+        <Facts>
+          <Fact label="Asset owner">
+            <SimpleSelect
+              label="Asset owner"
+              disabled={!canReview}
+              value={com.asset_owner_jurisdiction}
+              onChange={(v) =>
+                setJurisdiction.mutate(
+                  { id: com.id!, jurisdiction: v },
+                  { onSuccess: () => toast.success("Owner updated. The next evidence search covers their sites.") },
+                )
+              }
+              options={owners}
+            />
+          </Fact>
+          <TrailFacts t={t} />
+        </Facts>
+      </Card>
       <PaperTrail t={t} />
     </div>
   )
@@ -132,7 +135,7 @@ export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
 
   return (
     <>
-      <section aria-labelledby={headingId} className="flex flex-col gap-3">
+      <Card aria-labelledby={headingId} className="gap-3">
         <h3 id={headingId} className="type-body font-medium">
           Paper trail <span className="type-num text-muted-foreground">{t.evidence.length}</span>
         </h3>
@@ -173,10 +176,10 @@ export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
         ) : (
           <p className="type-secondary">No sources yet.</p>
         )}
-      </section>
+      </Card>
 
       {t.gaps.length > 0 && (
-        <section aria-label="Still missing" className="layer-surface flex flex-col gap-2 p-4">
+        <Card aria-label="Still missing" className="gap-2">
           <h3 className="type-label">Still missing</h3>
           <ul className="flex flex-col gap-1.5">
             {t.gaps.map((x) => (
@@ -186,7 +189,7 @@ export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
               </li>
             ))}
           </ul>
-        </section>
+        </Card>
       )}
     </>
   )

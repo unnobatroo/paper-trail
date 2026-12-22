@@ -62,7 +62,7 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
         </div>
       </section>
       {!highlight.data.found && (
-        <p role="note" className="type-label">
+        <p role="note" className="layer-surface type-label px-4 py-3">
           The words of this quote aren't in the page's text, so none are marked.
         </p>
       )}

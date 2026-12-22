@@ -8,6 +8,7 @@ import { SourceText } from "@/components/bilingual"
 import { DeadlineBadge } from "@/components/deadline-badge"
 import { TONE_DOT, ToneBadge, ToneDot } from "@/components/tone-badge"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -77,12 +78,12 @@ export function Overview({ onOpen, onReview }: Props) {
   if (due) listed.sort((a, b) => a.deadline_year! - b.deadline_year!)
   const narrowedTo = [only?.label, due?.label, since && `New evidence since ${day(since)}`].filter(Boolean)
 
-  if (ws.isError) return <p role="alert" className="p-6 text-destructive">Could not load the overview: {(ws.error as Error).message}</p>
-  if (!ws.data) return <p role="status" data-tour-pending="" className="p-6 text-muted-foreground">Loading…</p>
+  if (ws.isError) return <Card className="m-5"><p role="alert" className="text-destructive">Could not load the overview: {(ws.error as Error).message}</p></Card>
+  if (!ws.data) return <Card className="m-5"><p role="status" data-tour-pending="" className="text-muted-foreground">Loading…</p></Card>
 
   return (
-    <div className="@container mx-auto flex max-w-7xl flex-col gap-8 p-5 md:p-8">
-      <header className="enter flex flex-col gap-2" style={{ "--i": 0 } as React.CSSProperties}>
+    <div className="@container mx-auto flex max-w-7xl flex-col gap-5 p-3 md:p-5">
+      <Card className="enter gap-2" style={{ "--i": 0 } as React.CSSProperties}>
         <h2 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
           Is the strategy being delivered?
         </h2>
@@ -90,18 +91,18 @@ export function Overview({ onOpen, onReview }: Props) {
           Every promise read from the strategy, checked against what the municipality and its partners publish. A
           person confirms each promise and each piece of evidence: nothing here is a guess.
         </p>
-      </header>
+      </Card>
 
       {summary.confirmed === 0 ? (
         <NothingConfirmed read={summary.read} onReview={onReview} />
       ) : (
         <>
-          <section aria-labelledby="ov-headline" className="enter grid gap-6 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" style={{ "--i": 1 } as React.CSSProperties}>
+          <section aria-labelledby="ov-headline" className="enter grid gap-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" style={{ "--i": 1 } as React.CSSProperties}>
             <Headline summary={summary} />
             <Funnel summary={summary} />
           </section>
 
-          <section aria-labelledby="ov-split" className="enter layer-surface flex flex-col gap-4 p-5" style={{ "--i": 2 } as React.CSSProperties}>
+          <Card aria-labelledby="ov-split" className="enter" style={{ "--i": 2 } as React.CSSProperties}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 id="ov-split" className="type-title">What the sources say</h3>
               <p className="type-secondary">
@@ -115,14 +116,14 @@ export function Overview({ onOpen, onReview }: Props) {
                 confirmed, but there is no action to look for.
               </p>
             )}
-          </section>
+          </Card>
 
-          <div className="enter grid items-start gap-6 @3xl:grid-cols-2 print:hidden" style={{ "--i": 3 } as React.CSSProperties}>
+          <div className="enter grid items-start gap-5 @3xl:grid-cols-2 print:hidden" style={{ "--i": 3 } as React.CSSProperties}>
             <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
             <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
           </div>
 
-          <section aria-labelledby="ov-list" className="enter flex flex-col gap-3" style={{ "--i": 4 } as React.CSSProperties}>
+          <Card aria-labelledby="ov-list" className="enter gap-3" style={{ "--i": 4 } as React.CSSProperties}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 id="ov-list" className="type-title">
                 {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
@@ -137,7 +138,7 @@ export function Overview({ onOpen, onReview }: Props) {
             {/* the filters sit above the list: say what a change left in it */}
             <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
             <Commitments rows={listed} since={since} onOpen={onOpen} />
-          </section>
+          </Card>
         </>
       )}
     </div>
@@ -147,7 +148,7 @@ export function Overview({ onOpen, onReview }: Props) {
 /** The one number the page leads with: how many tracked commitments have confirmed evidence. */
 function Headline({ summary }: { summary: Summary }) {
   return (
-    <div className="layer-surface flex flex-col gap-2 p-5">
+    <Card className="gap-2">
       <h3 id="ov-headline" className="type-label">Commitments with a paper trail</h3>
       <p className="text-6xl font-semibold tracking-tight">
         {summary.evidenced}
@@ -156,7 +157,7 @@ function Headline({ summary }: { summary: Summary }) {
       <p className="type-secondary max-w-sm text-pretty">
         tracked commitments have evidence, confirmed by a person, that they are planned, funded, under way or done.
       </p>
-    </div>
+    </Card>
   )
 }
 
@@ -169,8 +170,8 @@ function Funnel({ summary }: { summary: Summary }) {
     { label: "With confirmed evidence", value: summary.evidenced },
   ]
   return (
-    <div className="layer-surface p-5" data-tour="funnel">
-      <h3 className="type-label mb-3">From promise to proof</h3>
+    <Card className="gap-3" data-tour="funnel">
+      <h3 className="type-label">From promise to proof</h3>
       {/* one grid for all steps, so every bar has the same length to be compared on */}
       <ul className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-4 gap-y-3 @md:grid-cols-[12rem_minmax(0,1fr)_max-content]">
         {steps.map((s) => (
@@ -188,7 +189,7 @@ function Funnel({ summary }: { summary: Summary }) {
           </li>
         ))}
       </ul>
-    </div>
+    </Card>
   )
 }
 
@@ -281,7 +282,7 @@ type DeadlinesProps = {
 function Deadlines({ rows, due, onDue }: DeadlinesProps) {
   const undated = rows.filter((r) => !r.deadline_year).length
   return (
-    <section aria-labelledby="ov-due" className="layer-surface flex flex-col gap-4 p-5">
+    <Card aria-labelledby="ov-due">
       <h3 id="ov-due" className="type-title">Deadlines</h3>
       <ul className="flex flex-col gap-1">
         {DEADLINES.map((d) => {
@@ -300,7 +301,7 @@ function Deadlines({ rows, due, onDue }: DeadlinesProps) {
           For {undated} more, no year was found in the strategy's wording.
         </p>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -318,7 +319,7 @@ function Changes({ rows, since, onSince }: ChangesProps) {
   // confirmed before the date was kept: neither new nor old can be claimed for them
   const undated = rows.flatMap((r) => r.trail.flatMap((t) => t.confirmed_at)).filter((at) => at === null).length
   return (
-    <section aria-labelledby="ov-since" className="layer-surface flex flex-col gap-4 p-5">
+    <Card aria-labelledby="ov-since">
       <h3 id="ov-since" className="type-title">What changed since</h3>
       <Field>
         <FieldLabel htmlFor="ov-since-day">Evidence confirmed on or after</FieldLabel>
@@ -345,7 +346,7 @@ function Changes({ rows, since, onSince }: ChangesProps) {
           {undated === 1 ? "it isn't" : "they aren't"} counted here.
         </p>
       )}
-    </section>
+    </Card>
   )
 }
 
@@ -410,7 +411,7 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
 /** Before anything is confirmed there is nothing to report, and the page says why. */
 function NothingConfirmed({ read, onReview }: { read: number; onReview: () => void }) {
   return (
-    <section className="enter layer-surface flex flex-col items-start gap-3 p-6" style={{ "--i": 1 } as React.CSSProperties}>
+    <Card className="enter items-start gap-3" style={{ "--i": 1 } as React.CSSProperties}>
       <ListChecksIcon className="size-6 text-brand-ink" aria-hidden="true" />
       <h3 className="type-title">Nothing confirmed yet</h3>
       <p className="type-body max-w-prose text-pretty">
@@ -421,6 +422,6 @@ function NothingConfirmed({ read, onReview }: { read: number; onReview: () => vo
         Start reviewing
         <ArrowRightIcon data-icon="inline-end" />
       </Button>
-    </section>
+    </Card>
   )
 }

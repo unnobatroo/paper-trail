@@ -18,6 +18,7 @@ import { Ledger } from "@/components/ledger"
 import { MatchCompare } from "@/components/match-compare"
 import { ReviewQueue, reviewItems } from "@/components/review-queue"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useMentionDecision } from "@/hooks/use-mention-decision"
@@ -425,14 +426,14 @@ export function WorkspacePage() {
       </KindFilter>
 
       {ws.isError ? (
-        <p role="alert" className="p-5 text-destructive">Could not load the workspace: {(ws.error as Error).message}</p>
+        <Card className="m-5"><p role="alert" className="text-destructive">Could not load the workspace: {(ws.error as Error).message}</p></Card>
       ) : !ws.data ? (
-        <p className="p-5 text-muted-foreground" role="status">Loading…</p>
+        <Card className="m-5"><p className="text-muted-foreground" role="status">Loading…</p></Card>
       ) : (counts.confirm ?? 0) + (counts.search ?? 0) + (counts.review ?? 0) + (counts.done ?? 0) + (counts.rejected ?? 0) === 0 ? (
-        <div className="flex flex-col items-center gap-2 p-12 text-center">
+        <Card className="m-5 items-center gap-2 text-center">
           <p className="type-title">Nothing extracted yet</p>
           <p className="text-muted-foreground">Use Ingest at the top to read a strategy PDF.</p>
-        </div>
+        </Card>
       ) : (
         reviewing ? (
           <ReviewQueue items={items} cursor={matchCursor} onOpen={openMatch} />
@@ -523,15 +524,15 @@ export function WorkspacePage() {
               onReview={() => openInReview(published)}
             />
           ) : ws.isError ? (
-            <p role="alert" className="p-6 text-destructive">Could not load the commitment: {(ws.error as Error).message}</p>
+            <Card className="m-5"><p role="alert" className="text-destructive">Could not load the commitment: {(ws.error as Error).message}</p></Card>
           ) : !ws.data || ws.isPlaceholderData ? (
-            <p role="status" className="p-6 text-muted-foreground">Loading…</p>
+            <Card className="m-5"><p role="status" className="text-muted-foreground">Loading…</p></Card>
           ) : (
-            <div className="flex flex-col items-start gap-3 p-6">
+            <Card className="m-5 items-start gap-3">
               <h2 className="type-title">No confirmed commitment here</h2>
               <p className="type-secondary max-w-prose">Nobody has confirmed this promise, or it was rejected since the link was made.</p>
               <Button onClick={() => leaveCommitment("overview")}>See all commitments</Button>
-            </div>
+            </Card>
           )}
         </main>
       ) : isMobile ? (
@@ -556,7 +557,7 @@ export function WorkspacePage() {
             <ResizableHandle className="mx-1 w-2 rounded-full bg-transparent transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10" />
             <ResizablePanel defaultSize="45%" minSize="28%">
               <aside aria-label="Details" className="layer-panel h-full overflow-y-auto">
-                {detail ?? <p className="p-6 text-muted-foreground">Select a commitment to see its detail.</p>}
+                {detail ?? <Card className="m-5"><p className="text-muted-foreground">Select a commitment to see its detail.</p></Card>}
               </aside>
             </ResizablePanel>
           </ResizablePanelGroup>

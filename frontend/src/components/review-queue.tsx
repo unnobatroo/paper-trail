@@ -2,6 +2,7 @@ import { useEffect } from "react"
 
 import type { LinkView, WorkspaceRow } from "@/api/client"
 import { SourceText } from "@/components/bilingual"
+import { Card } from "@/components/ui/card"
 import { HEAD, folio } from "@/components/ledger"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { REL_LABEL, REL_TONE } from "@/lib/labels"
@@ -31,7 +32,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
   useEffect(() => {
     document.querySelector("tr[data-cursor]")?.scrollIntoView?.({ block: "nearest" })
   }, [cursor])
-  if (!items.length) return <p className="type-secondary p-6">No matches are waiting for review.</p>
+  if (!items.length) return <Card className="m-5"><p className="type-secondary">No matches are waiting for review.</p></Card>
 
   return (
     <Table containerClassName="overflow-visible" className="border-separate border-spacing-0">

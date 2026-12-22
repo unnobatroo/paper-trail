@@ -7,6 +7,7 @@ import { CandidateDetail } from "@/components/candidate-detail"
 import { SimpleSelect } from "@/components/simple-select"
 import { TrailDetail } from "@/components/trail-detail"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { KIND_LABEL, pageLink } from "@/lib/labels"
 import { useCanReview } from "@/lib/can-review"
 import { rowCleanTitle, shown } from "@/lib/rows"
@@ -43,44 +44,46 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
 
   return (
     <div className="flex min-h-full flex-col gap-4 p-5">
-      <p className="type-label flex flex-wrap items-center gap-x-2">
-        <span>{KIND_LABEL[row.kind]}</span>
-        <span aria-hidden="true">·</span>
-        {page.href ? (
-          <a href={page.href} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
-            {page.text}
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
-        ) : (
-          <span>{page.text}</span>
-        )}
-      </p>
-
-      <h2 data-detail-title tabIndex={-1} className="type-title -mt-2 outline-none">
-        <Bilingual text={rowCleanTitle(row, c)} en={c.note?.title_en} />
-      </h2>
-
-      {!canReview && (
-        <p role="note" className="type-secondary flex items-start gap-1.5 text-info-ink">
-          <LockIcon className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
-          Read-only. You can browse everything; deciding needs the review key, which you add in Settings.
+      <Card className="gap-3">
+        <p className="type-label flex flex-wrap items-center gap-x-2">
+          <span>{KIND_LABEL[row.kind]}</span>
+          <span aria-hidden="true">·</span>
+          {page.href ? (
+            <a href={page.href} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
+              {page.text}
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            <span>{page.text}</span>
+          )}
         </p>
-      )}
 
-      {row.group.length > 1 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="type-label">{row.group.length} mentions; showing</span>
-          <SimpleSelect
-            label="Which mention to show"
-            value={String(c.id)}
-            onChange={(v) => setPicked(Number(v))}
-            options={row.group.map((m) => ({
-              value: String(m.id),
-              label: `Page ${m.source_page} · ${MENTION_STATUS[m.review_status] ?? "to confirm"}`,
-            }))}
-          />
-        </div>
-      )}
+        <h2 data-detail-title tabIndex={-1} className="type-title -mt-2 outline-none">
+          <Bilingual text={rowCleanTitle(row, c)} en={c.note?.title_en} />
+        </h2>
+
+        {!canReview && (
+          <p role="note" className="type-secondary flex items-start gap-1.5 text-info-ink">
+            <LockIcon className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
+            Read-only. You can browse everything; deciding needs the review key, which you add in Settings.
+          </p>
+        )}
+
+        {row.group.length > 1 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="type-label">{row.group.length} mentions; showing</span>
+            <SimpleSelect
+              label="Which mention to show"
+              value={String(c.id)}
+              onChange={(v) => setPicked(Number(v))}
+              options={row.group.map((m) => ({
+                value: String(m.id),
+                label: `Page ${m.source_page} · ${MENTION_STATUS[m.review_status] ?? "to confirm"}`,
+              }))}
+            />
+          </div>
+        )}
+      </Card>
 
       {row.stage === "confirm" ? (
         <CandidateDetail key={c.id} c={c} commitments={commitments} pdfUrl={documents[String(c.document_id)]} onDecided={onDecided} />
@@ -102,7 +105,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
               )}
             </div>
           )}
-          {trail ? <TrailDetail key={trail.commitment.id} t={trail} /> : <p className="type-secondary">Nothing recorded for this commitment.</p>}
+          {trail ? <TrailDetail key={trail.commitment.id} t={trail} /> : <Card><p className="type-secondary">Nothing recorded for this commitment.</p></Card>}
         </>
       )}
     </div>

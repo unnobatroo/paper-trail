@@ -3,6 +3,7 @@ import type { ComponentProps } from "react"
 import type { Schemas } from "@/api/client"
 import { useMeta } from "@/api/hooks"
 import { ToneBadge } from "@/components/tone-badge"
+import { Card } from "@/components/ui/card"
 import { usePrefs } from "@/lib/prefs"
 
 /** Words from the strategy or its sources, marked with their language so a screen reader pronounces them right. */
@@ -34,13 +35,13 @@ export function Bilingual({ text, en, className }: { text: string; en?: string |
 export function NoteCard({ note }: { note?: Schemas["Note"] | null }) {
   if (!note) return null
   return (
-    <div className="layer-surface flex flex-col gap-1.5 p-3">
+    <Card className="gap-1.5">
       <h3 className="type-label" title={`Written by ${note.author}. A suggestion only, you decide.`}>
         AI suggests: {note.suggestion}
         <span className="sr-only">. Written by {note.author}. A suggestion only, you decide.</span>
       </h3>
       <p className="type-body">{note.summary_en}</p>
       {note.reason_en && <p className="type-secondary">{note.reason_en}</p>}
-    </div>
+    </Card>
   )
 }

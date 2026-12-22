@@ -5,6 +5,7 @@ import type { Candidate, Commitment, Schemas } from "@/api/client"
 import { NoteCard } from "@/components/bilingual"
 import { SimpleSelect } from "@/components/simple-select"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { SourcePage } from "@/components/source-page"
 import { Receipt } from "@/components/receipt"
 import { Input } from "@/components/ui/input"
@@ -48,12 +49,14 @@ export function CandidateDetail({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {!open && (
-        <p className="type-label">{c.review_status === "accepted" ? "Confirmed as a commitment" : "Rejected"}</p>
+        <Card><p className="type-label">{c.review_status === "accepted" ? "Confirmed as a commitment" : "Rejected"}</p></Card>
       )}
       {open && c.excerpt_on_page === false && (
-        <p className="type-secondary text-destructive" role="note">
-          We couldn't re-find this quote on the page. It's worth a closer look.
-        </p>
+        <Card>
+          <p className="type-secondary text-destructive" role="note">
+            We couldn't re-find this quote on the page. It's worth a closer look.
+          </p>
+        </Card>
       )}
 
       <Receipt>{c.source_excerpt}</Receipt>

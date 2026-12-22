@@ -5,6 +5,7 @@ import type { WorkspaceRow } from "@/api/client"
 import { SourceText } from "@/components/bilingual"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { Card } from "@/components/ui/card"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, type Tone } from "@/lib/labels"
 import { TONE_INK } from "@/components/tone-badge"
@@ -87,10 +88,10 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
   }, [cursor])
   if (!rows.length) {
     return (
-      <div className="type-secondary flex flex-col items-center gap-2 p-10 text-center">
+      <Card className="type-secondary m-5 items-center gap-2 text-center">
         <InboxIcon className="size-8 text-muted-foreground/60" aria-hidden="true" />
         Nothing matches these filters.
-      </div>
+      </Card>
     )
   }
 

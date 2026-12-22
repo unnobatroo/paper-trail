@@ -9,6 +9,7 @@ import { DeadlineBadge } from "@/components/deadline-badge"
 import { ToneBadge, ToneDot } from "@/components/tone-badge"
 import { Fact, Facts, PaperTrail, TrailFacts } from "@/components/trail-detail"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { commitmentPath, inApp } from "@/lib/in-app"
 import { KIND_LABEL, day, pageLink } from "@/lib/labels"
 import { VERDICTS, verdictOf } from "@/lib/overview"
@@ -45,8 +46,8 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
   }
 
   return (
-    <article aria-labelledby="commitment-title" className="@container mx-auto flex max-w-7xl flex-col gap-6 p-5 md:p-8">
-      <header className="flex flex-col items-start gap-3">
+    <article aria-labelledby="commitment-title" className="@container mx-auto flex max-w-7xl flex-col gap-5 p-3 md:p-5">
+      <Card className="items-start gap-3">
         <a
           href="?view=overview"
           onClick={inApp(onOverview)}
@@ -79,11 +80,11 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
             Open in Review
           </Button>
         </div>
-      </header>
+      </Card>
 
-      <div className="grid gap-8 @4xl:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-6">
-          <section aria-labelledby="commitment-promise" className="flex flex-col gap-3">
+      <div className="grid items-start gap-5 @4xl:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-5">
+          <Card aria-labelledby="commitment-promise" className="gap-3">
             <h3 id="commitment-promise" className="type-body font-medium">The promise</h3>
             {promises.map((m) => {
               const page = pageLink(documents[String(m.document_id)], m.source_page)
@@ -103,36 +104,42 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
                 </div>
               )
             })}
-          </section>
+          </Card>
 
           {row.trail.map((t) => (
             <div key={t.commitment.id} className="flex flex-col gap-5">
-              <Facts>
-                {row.deadline_year && <Fact label="Promised by">{row.deadline_year}</Fact>}
-                <TrailFacts t={t} />
-                {verdict && <Fact label="Sources searched">{searched ? day(searched) : "Not in full yet"}</Fact>}
-              </Facts>
+              <Card aria-label="On record">
+                <Facts>
+                  {row.deadline_year && <Fact label="Promised by">{row.deadline_year}</Fact>}
+                  <TrailFacts t={t} />
+                  {verdict && <Fact label="Sources searched">{searched ? day(searched) : "Not in full yet"}</Fact>}
+                </Facts>
+              </Card>
               <PaperTrail t={t} quotes />
             </div>
           ))}
           {row.pending.length > 0 && (
-            <p className="type-secondary">
-              {row.pending.length} possible {row.pending.length === 1 ? "source waits" : "sources wait"} for a person to judge, and{" "}
-              {row.pending.length === 1 ? "isn't" : "aren't"} counted as evidence.
-            </p>
+            <Card>
+              <p className="type-secondary">
+                {row.pending.length} possible {row.pending.length === 1 ? "source waits" : "sources wait"} for a person to judge, and{" "}
+                {row.pending.length === 1 ? "isn't" : "aren't"} counted as evidence.
+              </p>
+            </Card>
           )}
         </div>
 
-        <section aria-labelledby="commitment-source" className="flex h-[80svh] min-w-0 flex-col gap-3 print:hidden">
+        <Card aria-labelledby="commitment-source" className="h-[80svh] gap-3 print:hidden">
           <h3 id="commitment-source" className="type-body font-medium">Where the strategy says it</h3>
           <SourcePage key={first.id} candidateId={first.id!} pdfUrl={documents[String(first.document_id)]} page={first.source_page} />
-        </section>
+        </Card>
       </div>
 
-      <footer className="type-secondary max-w-prose text-pretty">
+      <Card>
+        <p className="type-secondary max-w-prose text-pretty">
         Only official sources are searched, and a person confirmed the promise and every source above. That nothing was
         found doesn't prove that nothing was done.
-      </footer>
+        </p>
+      </Card>
     </article>
   )
 }
