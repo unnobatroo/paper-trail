@@ -1,19 +1,19 @@
 import * as React from "react"
 
-const MOBILE_BREAKPOINT = 768
+// the same as the `compact` variant in index.css. in rem, so it also holds for larger text
+const COMPACT = "(width < 48rem), (height < 31.25rem)"
 
+/** A phone, upright or on its side, or a page zoomed in as far: no room for a list and a detail side by side. */
 export function useIsMobile() {
   // read the viewport now, not after the first effect: until then a phone would count as a
   // desktop, and prefetching or opening a row would already have started
-  const [isMobile, setIsMobile] = React.useState(() => window.innerWidth < MOBILE_BREAKPOINT)
+  const [isMobile, setIsMobile] = React.useState(() => window.matchMedia(COMPACT).matches)
 
   React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
+    const mql = window.matchMedia(COMPACT)
+    const onChange = () => setIsMobile(mql.matches)
     mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
+    onChange()
     return () => mql.removeEventListener("change", onChange)
   }, [])
 

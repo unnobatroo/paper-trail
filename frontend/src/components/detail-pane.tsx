@@ -51,7 +51,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
           <KindLabel kind={row.kind} />
           <span aria-hidden="true">·</span>
           {page.href ? (
-            <a href={page.href} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
+            <a href={page.href} target="_blank" rel="noreferrer" className="inline-flex min-h-6 items-center underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11">
               {page.text}
               <span className="sr-only"> (opens in a new tab)</span>
             </a>

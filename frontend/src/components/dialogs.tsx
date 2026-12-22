@@ -3,6 +3,7 @@ import { useTheme } from "next-themes"
 import { toast } from "sonner"
 
 import { useAvailableDocuments, useMeta, useReviewActions } from "@/api/hooks"
+import { InfoTip } from "@/components/info-tip"
 import { SimpleSelect } from "@/components/simple-select"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { usePrefs } from "@/lib/prefs"
 
@@ -24,7 +25,7 @@ function Choice({ value, id, children }: { value: string; id: string; children: 
   return (
     <Field orientation="horizontal">
       <RadioGroupItem value={value} id={id} />
-      <FieldLabel htmlFor={id} className="font-normal">{children}</FieldLabel>
+      <FieldLabel htmlFor={id} className="font-normal pointer-coarse:py-3">{children}</FieldLabel>
     </Field>
   )
 }
@@ -62,6 +63,8 @@ export function ConfirmDialog({ question, onClose }: { question: Question | null
   )
 }
 
+const REVIEW_KEY_HELP = "Confirming or rejecting anything needs this key. Reading needs nothing."
+
 /** Review key, reading language and colour scheme, all kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
   const { lang, setLang, reviewKey, setReviewKey } = usePrefs()
@@ -87,10 +90,11 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
               }}
             >
               <Field>
-                <FieldLabel htmlFor="review-key">Review key</FieldLabel>
-                <FieldDescription id="review-key-hint">
-                  Confirming or rejecting anything needs this key. Reading needs nothing.
-                </FieldDescription>
+                <div className="flex items-center gap-1">
+                  <FieldLabel htmlFor="review-key">Review key</FieldLabel>
+                  <InfoTip about="Review key">{REVIEW_KEY_HELP}</InfoTip>
+                </div>
+                <span id="review-key-hint" className="sr-only">{REVIEW_KEY_HELP}</span>
                 <div className="flex gap-2">
                   <Input
                     id="review-key"
@@ -242,19 +246,22 @@ export function GlossaryDialog({ open, onOpenChange }: DialogProps) {
   const meta = useMeta()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>Glossary</DialogTitle>
           <DialogDescription>Words and codes you will meet in the strategy.</DialogDescription>
         </DialogHeader>
-        <dl className="scroll-fade grid max-h-[60dvh] grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 overflow-y-auto pr-4 type-body [--scroll-fade-size:1.25rem]">
-          {meta.data?.glossary.map((g) => (
-            <div key={g.term} className="contents">
-              <dt className="font-medium">{g.term}</dt>
-              <dd>{g.meaning}</dd>
-            </div>
-          ))}
-        </dl>
+        {/* focusable, so it can be scrolled from the keyboard in every browser */}
+        <section aria-label="Terms" tabIndex={0} className="scroll-fade max-h-[60dvh] overflow-y-auto rounded-md pr-4 outline-none focus-visible:ring-2 focus-visible:ring-ring [--scroll-fade-size:1.25rem]">
+          <dl className="grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-2 type-body">
+            {meta.data?.glossary.map((g) => (
+              <div key={g.term} className="contents">
+                <dt className="font-medium">{g.term}</dt>
+                <dd>{g.meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
         <DialogFooter showCloseButton />
       </DialogContent>
     </Dialog>

@@ -137,33 +137,36 @@ export function Overview({ onOpen, onReview }: Props) {
               <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
             </Card>
 
-            <div data-tour="dates" className="grid flex-1 gap-5 @xl:grid-cols-2 print:hidden">
+            <div data-tour="dates" className="grid flex-1 gap-5 rounded-xl @xl:grid-cols-2 print:hidden">
               <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
               <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
             </div>
           </div>
 
           <div className="relative min-w-0">
-            <Card aria-labelledby="ov-list" className="gap-3 @5xl:absolute @5xl:inset-0 print:static!">
-              <CardTitle
-                id="ov-list"
-                icon={ListChecksIcon}
-                aside={
-                  narrowedTo.length > 0 && (
-                    <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
-                      <XIcon data-icon="inline-start" />
-                      Show all
-                    </Button>
-                  )
-                }
-              >
-                {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
-                <span className="type-num text-muted-foreground">{listed.length}</span>
-              </CardTitle>
-              {/* the filters sit above the list: say what a change left in it */}
-              <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
-              <Commitments rows={listed} since={since} onOpen={onOpen} />
-            </Card>
+            {/* never taller than the window, and in view while the numbers scroll past it */}
+            <div className="@5xl:absolute @5xl:inset-0 print:static!">
+              <Card aria-labelledby="ov-list" className="gap-3 @5xl:sticky @5xl:top-5 @5xl:h-full @5xl:max-h-[calc(100svh-12rem)] @5xl:compact:max-h-[calc(100svh-2.5rem)] print:static! print:h-auto! print:max-h-none!">
+                <CardTitle
+                  id="ov-list"
+                  icon={ListChecksIcon}
+                  aside={
+                    narrowedTo.length > 0 && (
+                      <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
+                        <XIcon data-icon="inline-start" />
+                        Show all
+                      </Button>
+                    )
+                  }
+                >
+                  {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
+                  <span className="type-num text-muted-foreground">{listed.length}</span>
+                </CardTitle>
+                {/* the filters sit above the list: say what a change left in it */}
+                <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
+                <Commitments rows={listed} since={since} onOpen={onOpen} />
+              </Card>
+            </div>
           </div>
         </div>
       )}
@@ -297,7 +300,7 @@ function Pick({ icon: Icon, tone, label, hint, active, disabled, onPick, childre
         disabled={disabled}
         aria-pressed={active}
         onClick={onPick}
-        className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-x-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
+        className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-x-3 rounded-md px-2 py-1.5 text-left pointer-coarse:min-h-11 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
       >
         <Icon aria-hidden="true" className={cn("size-4", TONE_INK[tone])} />
         <span className="type-body font-medium">{label}</span>
@@ -377,7 +380,7 @@ function Changes({ rows, since, onSince }: ChangesProps) {
       <Field>
         <FieldLabel htmlFor="ov-since-day">Evidence confirmed on or after</FieldLabel>
         <div className="flex items-center gap-2">
-          <Input id="ov-since-day" type="date" className="max-w-44" value={since} onChange={(e) => onSince(e.target.value || null)} />
+          <Input id="ov-since-day" type="date" data-empty={since ? undefined : ""} className="max-w-44" value={since} onChange={(e) => onSince(e.target.value || null)} />
           {since && (
             <Button size="sm" variant="ghost" onClick={() => onSince(null)}>
               <XIcon data-icon="inline-start" />
@@ -419,19 +422,28 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
         <TableRow>
           <TableHead scope="col">Commitment</TableHead>
           <TableHead scope="col" className="max-md:hidden">Type</TableHead>
-          <TableHead scope="col">The record</TableHead>
+          <TableHead scope="col" className="max-md:hidden">The record</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((row) => {
           const verdict = VERDICTS.find((v) => v.key === verdictOf(row))!
+          const record = (
+            <span className="flex flex-wrap gap-1.5">
+              <ToneBadge tone={verdict.tone} title={verdict.hint}>
+                <verdict.icon aria-hidden="true" />
+                {verdict.label}
+              </ToneBadge>
+              <DeadlineBadge row={row} />
+            </span>
+          )
           return (
             <TableRow key={row.id}>
               <TableHead scope="row" className="h-auto py-2 font-normal whitespace-normal text-foreground">
                 <a
                   href={commitmentPath(row.id)}
                   onClick={inApp(() => onOpen(row))}
-                  className="type-body inline-block rounded-sm py-0.5 underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="type-body relative inline-block rounded-sm py-0.5 underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <SourceText>{rowCleanTitle(row, confirmed(row))}</SourceText>
                 </a>
@@ -441,17 +453,11 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
                     {since && `, ${newSources(row, since)} new`}
                   </span>
                 )}
+                {/* a phone has no room for a second column */}
+                <span className="mt-1 block md:hidden">{record}</span>
               </TableHead>
               <TableCell className="type-secondary max-md:hidden"><KindLabel kind={row.kind} /></TableCell>
-              <TableCell>
-                <span className="flex flex-wrap gap-1.5">
-                  <ToneBadge tone={verdict.tone} title={verdict.hint}>
-                    <verdict.icon aria-hidden="true" />
-                    {verdict.label}
-                  </ToneBadge>
-                  <DeadlineBadge row={row} />
-                </span>
-              </TableCell>
+              <TableCell className="max-md:hidden">{record}</TableCell>
             </TableRow>
           )
         })}

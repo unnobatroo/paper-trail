@@ -185,7 +185,7 @@ export function Ledger({ rows, filtered, showStage, cursor, selected, onOpen, on
                   left && <p className={cn("type-label lg:hidden", TONE_INK[statusTone(r, showStage)])}>{left}</p>
                 )}
                 {said && (
-                  <p className="type-secondary line-clamp-2">
+                  <p className="type-secondary line-clamp-2 max-w-4xl">
                     <SourceText>{said}</SourceText>
                   </p>
                 )}

@@ -72,7 +72,38 @@ describe("match comparison", () => {
     expect(screen.getByText("The trees were planted.", { exact: false })).toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /supporting evidence/ })).toBeChecked() // the suggestion
     await userEvent.keyboard("1")
-    expect(screen.getByRole("radio", { name: /evidence it happened/ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /direct evidence/ })).toBeChecked()
+  })
+
+  it("waits for the quote before anything can be judged, and brings Why matched into view", async () => {
+    const listed = match(12, 0.9, "Source")
+    listed.evidence!.status_excerpt = null
+    const detail = { ...listed, evidence: { ...listed.evidence!, snippet: "The trees were planted." } }
+    let answer!: (response: Response) => void
+    const waiting = new Promise<Response>((resolve) => (answer = resolve))
+    const asked: string[] = []
+    vi.stubGlobal("fetch", (request: Request) => {
+      asked.push(request.method)
+      // no review key needed: anyone may decide
+      return request.url.includes("/api/links/") ? waiting : Promise.resolve(new Response("{}", { headers: { "content-type": "application/json" } }))
+    })
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled // jsdom has none
+    render(wrap(<MatchCompare item={{ row: trees, match: listed }} />))
+    expect(screen.getByRole("status", { name: "Loading the quote" })).toBeInTheDocument()
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Confirm match" })).toBeDisabled()
+    await userEvent.keyboard("1cr")
+    expect(asked).not.toContain("POST")
+
+    answer(new Response(JSON.stringify(detail), { headers: { "content-type": "application/json" } }))
+    expect(await screen.findByText("The trees were planted.", { exact: false })).toBeInTheDocument()
+    expect(screen.queryByRole("status", { name: "Loading the quote" })).not.toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /supporting evidence/ })).toBeChecked() // the 1 was ignored
+    expect(screen.getByRole("button", { name: "Confirm match" })).toBeEnabled()
+    await userEvent.click(screen.getByRole("button", { name: "Why matched" }))
+    expect(scrolled.mock.contexts).toEqual([screen.getByRole("region", { name: "Why matched" })])
+    delete (Element.prototype as Partial<Element>).scrollIntoView
   })
 })
 
@@ -83,6 +114,12 @@ describe("quotes", () => {
 
   it("leave out the marks the parser put between pages", () => {
     expect(readableQuote("<!-- page 6 -->\nA stratégia <!-- image --> célja")).toBe("A stratégia célja")
+  })
+
+  it("leave out the marks of a heading, and keep a # inside a line", () => {
+    expect(readableQuote("<!-- page 6 -->## 2. Bevezető háttér\n\n### Célok\nA #klíma és a 2 # jel")).toBe(
+      "2. Bevezető háttér Célok A #klíma és a 2 # jel",
+    )
   })
 })
 

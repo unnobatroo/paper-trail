@@ -156,9 +156,11 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
   const last = at === STEPS.length - 1
   // where neither side of the target has room (a list that fills a phone, a phone on its side)
   // the card lies over the target, whole, instead of running off the window
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
   const cramped =
-    window.innerHeight < 500 ||
-    (!!target && target.offsetWidth > window.innerWidth * 0.8 && target.offsetHeight > window.innerHeight / 2)
+    !!target &&
+    target.offsetHeight > window.innerHeight - 32 * rem && // the card is up to 16rem high
+    target.offsetWidth > window.innerWidth - 24 * rem // and 22rem wide
   return (
     <Popover
       open={!!target}
@@ -178,7 +180,7 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
         sideOffset={12}
         initialFocus={nextRef}
         finalFocus={false}
-        className="w-[min(22rem,calc(100dvw-2rem))] gap-3 p-4"
+        className="max-h-[calc(100dvh-1rem)] w-[min(22rem,calc(100dvw-2rem))] gap-3 overflow-y-auto p-4"
       >
         <div className="flex items-center justify-between gap-3">
           <PopoverHeader>

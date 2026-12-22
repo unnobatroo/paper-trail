@@ -38,7 +38,7 @@ import {
 import { cn } from "@/lib/utils"
 
 const STEP_ICON: Record<string, LucideIcon> = {
-  Implementation: HammerIcon,
+  "Direct evidence": HammerIcon,
   Supporting: FileTextIcon,
   Budget: CoinsIcon,
   "Probably unrelated": CircleSlashIcon,
@@ -61,7 +61,7 @@ function Step({ title, icon: Icon, tone, children }: { title: string; icon: Luci
 export function Facts({ children }: { children: ReactNode }) {
   return (
     <div className="@container">
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2 @xl:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]">
+      <dl className="grid items-center gap-x-4 gap-y-2 @xs:grid-cols-[max-content_minmax(0,1fr)] @xl:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]">
         {children}
       </dl>
     </div>
@@ -174,7 +174,7 @@ export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
           <ol className="flex flex-col">
             {steps.map((name) => (
               <Step key={name} title={name} icon={STEP_ICON[name]} tone={BUCKET_TONE[name]}>
-                {!quotes && name === "Implementation" && t.status_excerpt && <Receipt>{t.status_excerpt}</Receipt>}
+                {!quotes && name === "Direct evidence" && t.status_excerpt && <Receipt>{t.status_excerpt}</Receipt>}
                 {buckets[name].map((ev) => (
                   <div key={ev.id} className="flex flex-col gap-1">
                     <a href={ev.url} target="_blank" rel="noreferrer" className="type-body underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground">

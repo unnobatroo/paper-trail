@@ -181,9 +181,9 @@ export function WorkspacePage() {
           <BulkActions bulk={bulk} onFindEvidence={async () => { if (await startSearch(bulk.searchIds)) bulk.clear() }} />
         )}
         {bulk.selected.size === 0 && stage === "search" && rows.length > 0 && (
-          <Button size="sm" disabled={!canReview || searching} onClick={() => void startSearch(rows.flatMap((r) => r.commitments.map((m) => m.id!)))}>
+          <Button size="sm" className="@max-xs:px-2 @max-xs:[&_svg]:hidden" disabled={!canReview || searching} onClick={() => void startSearch(rows.flatMap((r) => r.commitments.map((m) => m.id!)))}>
             <SearchIcon data-icon="inline-start" />
-            Find evidence for all {rows.length}
+            <span>Find evidence <span className="@max-sm:sr-only">for all </span>{rows.length}</span>
           </Button>
         )}
         {bulk.selected.size === 0 && hiddenHeadings > 0 && (
@@ -246,7 +246,7 @@ export function WorkspacePage() {
   )
 
   return (
-    <div className="flex h-svh flex-col gap-2 p-2 md:gap-3 md:p-3 print:block print:h-auto print:p-0">
+    <div className="flex h-svh flex-col gap-2 p-2 md:gap-3 md:p-3 compact:h-auto compact:min-h-svh print:block print:h-auto print:p-0">
       <a
         href="#main"
         className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:bg-background focus:px-3 focus:py-2 focus:ring-2 focus:ring-ring"
@@ -272,14 +272,14 @@ export function WorkspacePage() {
         onSettings={() => setDialog("settings")}
       />
       {view === "overview" ? (
-        <main key="overview" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] outline-none motion-safe:scroll-smooth print:overflow-visible print:border-0 print:shadow-none">
+        <main key="overview" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] outline-none motion-safe:scroll-smooth compact:overflow-visible compact:backdrop-blur-none print:overflow-visible print:border-0 print:shadow-none">
           <Overview
             onOpen={address.openCommitment}
             onReview={address.startReview}
           />
         </main>
       ) : view === "commitment" ? (
-        <main key="commitment" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] outline-none print:overflow-visible print:border-0 print:shadow-none">
+        <main key="commitment" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] outline-none compact:overflow-visible compact:backdrop-blur-none print:overflow-visible print:border-0 print:shadow-none">
           {published ? (
             <CommitmentPage
               row={published}
@@ -301,14 +301,14 @@ export function WorkspacePage() {
         </main>
       ) : isMobile ? (
         <>
-          <main key={stage} id="main" tabIndex={-1} data-tour="list" className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</main>
+          <main key={stage} id="main" tabIndex={-1} data-tour="list" className="layer-panel flex-1 outline-none backdrop-blur-none">{table}</main>
           <Sheet open={!!detail} onOpenChange={(o) => !o && (reviewing ? openMatch(null) : openRow(null))}>
-            <SheetContent className="gap-0 data-[side=right]:w-full sm:max-w-lg">
+            <SheetContent className="gap-0 data-[side=right]:w-full data-[side=right]:sm:max-w-lg">
               <SheetHeader>
                 <SheetTitle className="sr-only">{current ? rowCleanTitle(current) : "Details"}</SheetTitle>
                 <SheetDescription className="sr-only">Details of the selected commitment</SheetDescription>
               </SheetHeader>
-              <div key={detailId} className="scroll-fade-t min-h-0 flex-1 overflow-y-auto [--scroll-fade-size:1.25rem]">{detail}</div>
+              <div key={detailId} className="scroll-fade-t min-h-0 flex-1 scroll-pb-20 overflow-y-auto [--scroll-fade-size:1.25rem]">{detail}</div>
             </SheetContent>
           </Sheet>
         </>
@@ -322,8 +322,9 @@ export function WorkspacePage() {
             <ResizablePanel defaultSize="45%" minSize="28%">
               <aside aria-label="Details" className="layer-panel h-full overflow-hidden">
                 {/* keyed: what comes next starts at its top, not where the last one was left. the fade
-                    keeps a line from being cut in half at the panel's edge */}
-                <div key={detailId} className="scroll-fade-t h-full overflow-y-auto [--scroll-fade-size:1.25rem] [scrollbar-gutter:stable]">
+                    keeps a line from being cut in half at the panel's edge, the padding what has focus
+                    out from under a match's decision bar */}
+                <div key={detailId} className="scroll-fade-t h-full scroll-pb-20 overflow-y-auto [--scroll-fade-size:1.25rem] [scrollbar-gutter:stable]">
                   {/* a list with something in it opens its first item by itself */}
                   {detail || (ws.data && listed === 0 && <Card className="m-5"><p className="type-secondary">Nothing to open.</p></Card>)}
                 </div>

@@ -87,7 +87,7 @@ function ViewLink({ view, current, onView, children }: { view: View; current: Vi
       aria-current={here ? "page" : undefined}
       onClick={inApp(() => onView(view))}
       className={cn(
-        "inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        "inline-flex items-center rounded-full whitespace-nowrap px-3.5 max-sm:px-3 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
         "aria-[current=page]:layer-raised aria-[current=page]:text-foreground",
       )}
     >
@@ -110,13 +110,13 @@ export function AppHeader({
   const stageList = useRef<HTMLDivElement>(null)
   useEffect(() => {
     stageList.current?.querySelector("[aria-selected=true]")?.scrollIntoView?.({ block: "nearest", inline: "center" })
-  }, [stage, view, stages.length])
+  }, [stage, view, counts]) // the counts make the tabs wider when they arrive
 
   return (
-    <header className="layer-panel relative z-20 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 max-md:gap-x-3 max-md:gap-y-2 print:hidden">
-      <div className="flex items-baseline gap-2 max-md:mr-auto">
+    <header className="layer-panel relative z-20 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 max-md:gap-x-2 max-md:gap-y-2 max-md:px-3 print:hidden">
+      <div className="flex items-baseline gap-2 max-md:mr-auto max-md:pl-2">
         <h1 className="type-title">Paper Trail</h1>
-        {meta.data?.deployment && <span className="type-label max-sm:hidden">{meta.data.deployment}</span>}
+        {meta.data?.deployment && <span className="type-label max-lg:hidden">{meta.data.deployment}</span>}
       </div>
 
       <nav aria-label="Views" data-tour="views" className="max-md:order-2 flex items-center gap-1 rounded-full bg-foreground/5 p-1">
@@ -183,7 +183,7 @@ export function AppHeader({
       {view === "review" && (
         <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="w-full max-md:order-5">
           <div data-tour="stages" className="rounded-xl md:w-fit">
-            <TabsList ref={stageList} aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
+            <TabsList ref={stageList} aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:scroll-fade-e max-md:[--scroll-fade-size:2rem] max-md:[--scroll-fade-reveal:2rem]">
               {stages.map((s) => {
                 const Icon = STAGE_ICON[s]
                 return (

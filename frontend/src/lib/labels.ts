@@ -66,7 +66,7 @@ export const STATUS_TONE: Record<string, Tone> = {
 }
 
 export const REL_LABEL: Record<string, string> = {
-  direct_implementation: "evidence it happened",
+  direct_implementation: "direct evidence",
   supporting: "supporting evidence",
   budget: "budget information",
   related_but_indirect: "related, but indirect",
@@ -96,13 +96,13 @@ export const REL_HELP: Record<string, string> = {
 
 /** Which trail group a relationship belongs to; anything unknown counts as supporting. */
 export const BUCKET: Record<string, string> = {
-  direct_implementation: "Implementation",
+  direct_implementation: "Direct evidence",
   budget: "Budget",
   probably_unrelated: "Probably unrelated",
 }
-export const BUCKET_ORDER = ["Implementation", "Supporting", "Budget", "Probably unrelated"]
+export const BUCKET_ORDER = ["Direct evidence", "Supporting", "Budget", "Probably unrelated"]
 export const BUCKET_TONE: Record<string, Tone> = {
-  Implementation: "green",
+  "Direct evidence": "green",
   Supporting: "blue",
   Budget: "blue",
   "Probably unrelated": "grey",
@@ -144,11 +144,11 @@ export function displayTitle(title: string | null | undefined): string {
 /**
  * A quote as it should read on screen: one line of text, and the private-use glyphs a PDF's
  * symbol fonts leave behind (U+F0B7 is a bullet) shown as bullets instead of empty boxes, and
- * the parser's own marks ("<!-- page 6 -->") left out. The stored quote stays exactly as the page
+ * the parser's own marks ("<!-- page 6 -->", a heading's "##") left out. The stored quote stays exactly as the page
  * had it, since receipts are checked against it.
  */
 export function readableQuote(text: string): string {
-  return text.replace(/<!--.*?-->/gs, " ").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
+  return text.replace(/<!--.*?-->/gs, " ").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
 }
 
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
