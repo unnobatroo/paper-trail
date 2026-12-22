@@ -12,7 +12,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
-from urllib.parse import urlsplit
+from urllib.parse import urljoin, urlsplit
 
 import requests
 from tenacity import (
@@ -32,14 +32,30 @@ class SearchHit:
 
 
 def host_of(url: str) -> str:
-    """the url's host, lowercase, without a port or credentials; "" when it has none"""
-    return (urlsplit(url).hostname or "").lower()
+    """the url's host, lowercase, without a port or credentials; "" when it has none, or when the
+    url is malformed"""
+    try:
+        return (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return ""
+
+
+def full_address(base: str, link: str) -> str | None:
+    """a link found on the page at `base` as a whole url. None when it's malformed
+    ("http://[x/a.pdf"): sites have such links, and one mustn't cost the page"""
+    try:
+        return urljoin(base, link)
+    except ValueError:
+        return None
 
 
 def allowed(url: str, domains: Collection[str]) -> bool:
-    """url on an allowed domain (or subdomain)?"""
+    """url on an allowed domain (or subdomain)? a malformed one isn't"""
+    try:
+        parsed = urlsplit(url)
+    except ValueError:
+        return False
     # hostname not netloc, "user@evil.test" / ":443" must not sneak through
-    parsed = urlsplit(url)
     if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password:
         return False
     host = host_of(url)

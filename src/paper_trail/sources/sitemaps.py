@@ -8,7 +8,7 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import parse_qsl, urljoin, urlsplit
+from urllib.parse import parse_qsl, urlsplit
 from xml.parsers import expat
 
 import requests
@@ -16,7 +16,7 @@ from protego import Protego
 
 from ..domain.models import OfficialSource
 from .fetch import read_capped, safe_get
-from .web_search import allowed, host_of
+from .web_search import allowed, full_address, host_of
 
 # where sites keep their sitemap when robots.txt doesn't say (wordpress core, yoast, the default)
 _USUAL = ("wp-sitemap.xml", "sitemap_index.xml", "sitemap.xml")
@@ -131,7 +131,9 @@ def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
             continue
         if not loc:
             continue
-        loc = urljoin(base, loc)
+        loc = full_address(base, loc)
+        if loc is None:
+            continue
         (maps.append(loc) if is_index else entries.append(Entry(loc, kind, _date(when, loc))))
     return maps, entries
 
@@ -176,10 +178,12 @@ def _feed_item(node: ET.Element, base: str) -> list[Entry]:
     enclosure = fields.get("enclosure")  # rss
     if enclosure is not None and enclosure.get("url"):
         documents.append(enclosure.get("url"))
-    found = [Entry(urljoin(base, page), "feed", _date(when, page))] if page else []
+    found = []
+    if page and (url := full_address(base, page)):
+        found.append(Entry(url, "feed", _date(when, page)))
     for href in documents:
-        url = urljoin(base, href)
-        found.append(Entry(url, "document", _date(when, url)))
+        if url := full_address(base, href):
+            found.append(Entry(url, "document", _date(when, url)))
     return found
 
 

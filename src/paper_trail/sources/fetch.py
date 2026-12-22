@@ -14,7 +14,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import date
 from typing import NamedTuple
-from urllib.parse import unquote, urljoin, urlsplit
+from urllib.parse import unquote, urlsplit
 
 import charset_normalizer
 import lxml.html
@@ -24,7 +24,7 @@ from lxml import etree
 
 from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
-from .web_search import allowed
+from .web_search import allowed, full_address
 
 _HEADERS = {"User-Agent": "paper-trail/0.1 (municipal evidence research)"}
 _TIMEOUT = 30
@@ -114,8 +114,8 @@ def _shown_document(markup: str, base: str, allowed_domains: Collection[str], pa
     or this one can't be had"""
     # a viewer's own url carries the document as file=…; the document keeps its own query (a
     # token, a version)
-    shown = {urljoin(base, html.unescape(unquote(m)).split("file=", 1)[-1])
-             for m in _SHOWN_DOCUMENT.findall(markup)}
+    shown = {full_address(base, html.unescape(unquote(m)).split("file=", 1)[-1])
+             for m in _SHOWN_DOCUMENT.findall(markup)} - {None}
     if len(shown) != 1:
         return None
     url = shown.pop()
@@ -251,7 +251,8 @@ _DOCUMENT = re.compile(r"\.(pdf|docx?|xlsx?|odt|ods|rtf)$", re.I)
 def linked_documents(markup: str, base: str) -> tuple[str, ...]:
     """the documents a page links, each once, in page order"""
     # a fragment (report.pdf#page=2) points into the document, not at another one
-    urls = (urljoin(base, href.strip()).split("#", 1)[0] for href in _tree(markup).xpath("//@href"))
+    links = (full_address(base, href.strip()) for href in _tree(markup).xpath("//@href"))
+    urls = (link.split("#", 1)[0] for link in links if link)
     return tuple(dict.fromkeys(u for u in urls if _DOCUMENT.search(urlsplit(u).path)))
 
 
@@ -275,8 +276,10 @@ def safe_get(url: str, domains: Collection[str],
         response = requests.get(url, headers=_HEADERS, timeout=_TIMEOUT,
                                 stream=True, allow_redirects=False)
         if response.is_redirect or response.is_permanent_redirect:
-            following = urljoin(url, response.headers.get("Location", ""))
+            following = full_address(url, response.headers.get("Location", ""))
             response.close()
+            if following is None:
+                raise requests.RequestException("malformed redirect")
             url = following
         else:
             return response

@@ -284,3 +284,66 @@ def test_a_sitemap_s_kind_from_its_name_or_typo3_s_query():
     assert _kind("https://x.de/startseite/sitemap.xml?sitemap=pages&cHash=d1") == "pages"
     assert _kind("https://x.de/startseite/sitemap.xml?page=1&sitemap=news&cHash=a9") == "news"
     assert _kind("https://x.de/sitemap.xml") == ""
+
+
+# a mistyped address a site can carry: python refuses to read it as a url
+BAD = "http://[x/a.pdf"
+
+
+def test_a_malformed_link_costs_only_itself_not_the_page():
+    from paper_trail.sources.fetch import _read_html
+
+    text = "<p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p>"
+    page = _read_html("https://x.hu/a/", f"<html><body><main>{text}<a href='{BAD}'>1</a>"
+                                         "<a href='/b.pdf'>2</a></main></body></html>")
+    assert "száz fát" in page.text and page.documents == ("https://x.hu/b.pdf",)
+
+
+def test_a_malformed_viewer_address_leaves_the_page_as_it_is(monkeypatch):
+    from paper_trail.sources import fetch
+
+    html = f"<html><body><main><p>A döntés.</p><iframe src='{BAD}'></iframe></main></body></html>"
+    monkeypatch.setattr(fetch, "_download", lambda url, domains, may=None:
+                        fetch.Download(url, "text/html", "utf-8", html.encode()))
+    assert "A döntés." in fetch.fetch("https://x.hu/a/", ["x.hu"]).text
+
+
+@pytest.mark.parametrize("listing", [
+    f"<urlset><url><loc>{BAD}</loc></url><url><loc>https://x.hu/b</loc></url></urlset>",
+    f"<rss><channel><item><link>{BAD}</link></item>"
+    "<item><link>https://x.hu/b</link></item></channel></rss>",
+    f"<rss><channel><item><link>https://x.hu/b</link><enclosure url='{BAD}'/></item>"
+    "</channel></rss>",
+])
+def test_a_malformed_address_in_a_sitemap_or_feed_leaves_the_rest(listing):
+    _, entries = parse(listing.encode(), "https://x.hu/list.xml")
+    assert [e.url for e in entries] == ["https://x.hu/b"]
+
+
+def test_a_malformed_sitemap_address_leaves_the_other_sitemaps():
+    def read(url, domains):
+        if url.endswith("robots.txt"):
+            return f"Sitemap: {BAD}\nSitemap: https://x.hu/index.xml".encode()
+        if url.endswith("index.xml"):
+            return (f"<sitemapindex><sitemap><loc>{BAD}</loc></sitemap><sitemap>"
+                    "<loc>https://x.hu/s.xml</loc></sitemap></sitemapindex>").encode()
+        return b"<urlset><url><loc>https://x.hu/b</loc></url></urlset>"
+    assert [e.url for e in list_site("x.hu", read, read)] == ["https://x.hu/b"]
+
+
+def test_a_malformed_address_is_on_no_site():
+    from paper_trail.sources.web_search import allowed, host_of
+
+    # a search result or a council paper's file: it's left out, the others still count
+    assert not allowed(BAD, ["x.hu"]) and host_of(BAD) == ""
+
+
+def test_a_redirect_to_a_malformed_address_is_a_failed_download(monkeypatch):
+    from paper_trail.sources import fetch
+
+    answer = SimpleNamespace(is_redirect=True, is_permanent_redirect=False,
+                             headers={"Location": BAD}, close=lambda: None)
+    monkeypatch.setattr(fetch.socket, "getaddrinfo",
+                        lambda host, port: [(0, 0, 0, "", ("1.1.1.1", 0))])
+    monkeypatch.setattr(fetch.requests, "get", lambda url, **kw: answer)
+    assert fetch.fetch("https://x.hu/a/", ["x.hu"]) is None
