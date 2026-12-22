@@ -1,20 +1,32 @@
 import { useMemo } from "react"
-import { ArrowRightIcon, ListChecksIcon, XIcon } from "lucide-react"
+import {
+  ArrowRightIcon,
+  BadgeCheckIcon,
+  CalendarClockIcon,
+  ChartNoAxesColumnIcon,
+  HistoryIcon,
+  LandmarkIcon,
+  ListChecksIcon,
+  RouteIcon,
+  XIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { useSearchParams } from "react-router"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useWorkspace } from "@/api/hooks"
 import { SourceText } from "@/components/bilingual"
 import { DeadlineBadge } from "@/components/deadline-badge"
-import { TONE_DOT, ToneBadge, ToneDot } from "@/components/tone-badge"
+import { Explained, InfoTip } from "@/components/info-tip"
+import { KindLabel } from "@/components/kind-label"
+import { TONE_INK, ToneBadge } from "@/components/tone-badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { Card, CardTitle } from "@/components/ui/card"
 import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { commitmentPath, inApp } from "@/lib/in-app"
-import { KIND_LABEL, day } from "@/lib/labels"
+import { day, type Tone } from "@/lib/labels"
 import {
   DEADLINES,
   VERDICTS,
@@ -87,9 +99,13 @@ export function Overview({ onOpen, onReview }: Props) {
         <h2 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
           Is the strategy being delivered?
         </h2>
-        <p className="type-secondary max-w-prose text-pretty">
-          Every promise read from the strategy, checked against what the municipality and its partners publish. A
-          person confirms each promise and each piece of evidence: nothing here is a guess.
+        <p className="type-secondary flex items-center gap-1.5">
+          <LandmarkIcon className="size-4 shrink-0" aria-hidden="true" />
+          Every promise, checked against official sources
+          <InfoTip about="How this is checked">
+            Each promise is read from the strategy, then compared with what the municipality and its partners publish. A
+            person confirms every promise and every piece of evidence: nothing here is a guess.
+          </InfoTip>
         </p>
       </Card>
 
@@ -103,19 +119,20 @@ export function Overview({ onOpen, onReview }: Props) {
           </section>
 
           <Card aria-labelledby="ov-split" className="enter" style={{ "--i": 2 } as React.CSSProperties}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id="ov-split" className="type-title">What the sources say</h3>
-              <p className="type-secondary">
-                {summary.tracked} {summary.tracked === 1 ? "commitment" : "commitments"} with something to look for
-              </p>
-            </div>
+            <CardTitle
+              id="ov-split"
+              icon={ChartNoAxesColumnIcon}
+              aside={<p className="type-secondary">{summary.tracked} tracked</p>}
+              info={
+                <InfoTip about="What is counted">
+                  Confirmed commitments with an action to look for.
+                  {summary.untrackable > 0 && ` ${summary.untrackable} more are left out: goals, indicators and headings, which name no action.`}
+                </InfoTip>
+              }
+            >
+              What the sources say
+            </CardTitle>
             <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
-            {summary.untrackable > 0 && (
-              <p className="type-secondary">
-                {summary.untrackable} more {summary.untrackable === 1 ? "is a goal, an indicator or a heading" : "are goals, indicators or headings"}:
-                confirmed, but there is no action to look for.
-              </p>
-            )}
           </Card>
 
           <div className="enter grid items-start gap-5 @3xl:grid-cols-2 print:hidden" style={{ "--i": 3 } as React.CSSProperties}>
@@ -124,17 +141,21 @@ export function Overview({ onOpen, onReview }: Props) {
           </div>
 
           <Card aria-labelledby="ov-list" className="enter gap-3" style={{ "--i": 4 } as React.CSSProperties}>
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id="ov-list" className="type-title">
-                {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
-                <span className="type-num text-muted-foreground">{listed.length}</span>
-              </h3>
-              {narrowedTo.length > 0 && (
-                <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
-                  Show all
-                </Button>
-              )}
-            </div>
+            <CardTitle
+              id="ov-list"
+              icon={ListChecksIcon}
+              aside={
+                narrowedTo.length > 0 && (
+                  <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
+                    <XIcon data-icon="inline-start" />
+                    Show all
+                  </Button>
+                )
+              }
+            >
+              {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
+              <span className="type-num text-muted-foreground">{listed.length}</span>
+            </CardTitle>
             {/* the filters sit above the list: say what a change left in it */}
             <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
             <Commitments rows={listed} since={since} onOpen={onOpen} />
@@ -148,15 +169,23 @@ export function Overview({ onOpen, onReview }: Props) {
 /** The one number the page leads with: how many tracked commitments have confirmed evidence. */
 function Headline({ summary }: { summary: Summary }) {
   return (
-    <Card className="gap-2">
-      <h3 id="ov-headline" className="type-label">Commitments with a paper trail</h3>
+    <Card>
+      <CardTitle
+        id="ov-headline"
+        icon={BadgeCheckIcon}
+        info={
+          <InfoTip about="With a paper trail">
+            Tracked commitments with evidence, confirmed by a person, that they are planned, funded, under way or done.
+          </InfoTip>
+        }
+      >
+        With a paper trail
+      </CardTitle>
       <p className="text-6xl font-semibold tracking-tight">
         {summary.evidenced}
         <span className="text-2xl font-medium text-muted-foreground"> of {summary.tracked}</span>
       </p>
-      <p className="type-secondary max-w-sm text-pretty">
-        tracked commitments have evidence, confirmed by a person, that they are planned, funded, under way or done.
-      </p>
+      <p className="type-secondary">tracked commitments</p>
     </Card>
   )
 }
@@ -164,25 +193,32 @@ function Headline({ summary }: { summary: Summary }) {
 /** From what the strategy promises to what the record shows, each step a share of the promises read. */
 function Funnel({ summary }: { summary: Summary }) {
   const steps = [
-    { label: "Read from the strategy", value: summary.read },
-    { label: "Confirmed as commitments", value: summary.confirmed },
-    { label: "Searched in full", value: summary.searched },
-    { label: "With confirmed evidence", value: summary.evidenced },
+    { label: "Read from the strategy", hint: "Possible promises found in the strategy's text", value: summary.read },
+    { label: "Confirmed as commitments", hint: "A person checked each against the page it came from", value: summary.confirmed },
+    { label: "Searched in full", hint: "The official sources were searched for every part of it", value: summary.searched },
+    { label: "With confirmed evidence", hint: "A person confirmed a source showing it planned, funded, under way or done", value: summary.evidenced },
   ]
   return (
-    <Card className="gap-3" data-tour="funnel">
-      <h3 className="type-label">From promise to proof</h3>
+    <Card data-tour="funnel">
+      <CardTitle icon={RouteIcon}>From promise to proof</CardTitle>
       {/* one grid for all steps, so every bar has the same length to be compared on */}
       <ul className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-4 gap-y-3 @md:grid-cols-[12rem_minmax(0,1fr)_max-content]">
         {steps.map((s) => (
           <li key={s.label} className="col-span-full grid grid-cols-subgrid items-center gap-y-1">
             <span className="type-body">{s.label}</span>
-            <span className="keep-color col-span-2 row-start-2 h-2 overflow-hidden rounded-full bg-brand/15 @md:col-span-1 @md:row-start-1 @md:col-start-2">
-              <span
-                className="keep-color meter-fill block h-full rounded-full bg-brand"
-                style={{ width: summary.read ? `${(s.value / summary.read) * 100}%` : "0%" }}
-              />
-            </span>
+            <Explained
+              about={s.label}
+              info={`${s.value.toLocaleString()} of ${summary.read.toLocaleString()}. ${s.hint}.`}
+              aria-label={`About: ${s.label}`}
+              className="group col-span-2 row-start-2 flex h-6 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none @md:col-span-1 @md:row-start-1 @md:col-start-2"
+            >
+              <span className="keep-color h-2 w-full overflow-hidden rounded-full bg-brand/15 transition-[height] group-hover:h-3 group-aria-expanded:h-3">
+                <span
+                  className="keep-color meter-fill block h-full rounded-full bg-brand"
+                  style={{ width: summary.read ? `${(s.value / summary.read) * 100}%` : "0%" }}
+                />
+              </span>
+            </Explained>
             <span className="type-body type-num text-right">
               {s.value.toLocaleString()} <span className="text-muted-foreground">· {percent(s.value, summary.read)}</span>
             </span>
@@ -199,21 +235,21 @@ function Funnel({ summary }: { summary: Summary }) {
  */
 function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | null; onOnly: (v: Verdict | null) => void }) {
   const parts = VERDICTS.filter((v) => summary.counts[v.key] > 0)
-  const label = parts.map((p) => `${p.label} ${summary.counts[p.key]}`).join(", ")
   return (
     <div className="flex flex-col gap-4" data-tour="split">
-      <div role="img" aria-label={`What the sources say: ${label}`} className="flex h-2 gap-0.5">
+      {/* each part answers for itself; its count stands in the list too, so nothing is only on hover */}
+      <div role="group" aria-label="What the sources say, as parts of a whole" className="flex gap-0.5">
         {parts.map((p) => (
-          <Tooltip key={p.key}>
-            <TooltipTrigger
-              render={<span />}
-              className={cn("keep-color bar-grow h-full rounded-full first:rounded-l-full", BAR[p.key])}
-              style={{ flexGrow: summary.counts[p.key], flexBasis: 0, minWidth: "0.5rem" }}
-            />
-            <TooltipContent>
-              {p.label}: {summary.counts[p.key]} ({percent(summary.counts[p.key], summary.tracked)})
-            </TooltipContent>
-          </Tooltip>
+          <Explained
+            key={p.key}
+            about={p.label}
+            info={`${summary.counts[p.key]} of ${summary.tracked} commitments (${percent(summary.counts[p.key], summary.tracked)}). ${p.hint}.`}
+            aria-label={`${p.label}: ${summary.counts[p.key]}`}
+            className="group flex h-6 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            style={{ flexGrow: summary.counts[p.key], flexBasis: 0, minWidth: "1.5rem" }}
+          >
+            <span className={cn("keep-color bar-grow h-2 w-full rounded-full transition-[height] group-hover:h-3 group-aria-expanded:h-3", BAR[p.key])} />
+          </Explained>
         ))}
       </div>
       <ul className="grid gap-1 @2xl:grid-cols-2">
@@ -223,7 +259,8 @@ function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | nu
           return (
             <li key={v.key}>
               <Pick
-                dot={BAR[v.key]}
+                icon={v.icon}
+                tone={v.tone}
                 label={v.label}
                 hint={v.hint}
                 disabled={n === 0}
@@ -241,8 +278,8 @@ function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | nu
 }
 
 type PickProps = {
-  /** The colour it goes by, as a background class. */
-  dot: string
+  icon: LucideIcon
+  tone: Tone
   label: string
   hint: string
   active: boolean
@@ -253,22 +290,22 @@ type PickProps = {
 }
 
 /** A line that narrows the list below to what it counts; pressed again, it lets go. */
-function Pick({ dot, label, hint, active, disabled, onPick, children }: PickProps) {
+function Pick({ icon: Icon, tone, label, hint, active, disabled, onPick, children }: PickProps) {
   return (
-    <button
-      type="button"
-      disabled={disabled}
-      aria-pressed={active}
-      onClick={onPick}
-      className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-start gap-x-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
-    >
-      <span aria-hidden="true" className={cn("keep-color mt-1.5 size-2.5 rounded-full", dot)} />
-      <span className="flex flex-col">
+    <div className="flex items-center gap-1">
+      <button
+        type="button"
+        disabled={disabled}
+        aria-pressed={active}
+        onClick={onPick}
+        className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-x-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
+      >
+        <Icon aria-hidden="true" className={cn("size-4", TONE_INK[tone])} />
         <span className="type-body font-medium">{label}</span>
-        <span className="type-secondary">{hint}</span>
-      </span>
-      <span className="type-body type-num">{children}</span>
-    </button>
+        <span className="type-body type-num">{children}</span>
+      </button>
+      <InfoTip about={label}>{hint}.</InfoTip>
+    </div>
   )
 }
 
@@ -283,24 +320,30 @@ function Deadlines({ rows, due, onDue }: DeadlinesProps) {
   const undated = rows.filter((r) => !r.deadline_year).length
   return (
     <Card aria-labelledby="ov-due">
-      <h3 id="ov-due" className="type-title">Deadlines</h3>
+      <CardTitle
+        id="ov-due"
+        icon={CalendarClockIcon}
+        info={
+          <InfoTip about="Where the years come from">
+            From the strategy's own wording. When a promise names several years, the last one counts.
+            {undated > 0 && ` For ${undated} of ${rows.length}, no year was found.`}
+          </InfoTip>
+        }
+      >
+        Deadlines
+      </CardTitle>
       <ul className="flex flex-col gap-1">
         {DEADLINES.map((d) => {
           const n = rows.filter((r) => r.deadline === d.key).length
           return (
             <li key={d.key}>
-              <Pick dot={TONE_DOT[d.tone]} label={d.label} hint={d.hint} disabled={n === 0} active={due === d.key} onPick={() => onDue(due === d.key ? null : d.key)}>
+              <Pick icon={d.icon} tone={d.tone} label={d.label} hint={d.hint} disabled={n === 0} active={due === d.key} onPick={() => onDue(due === d.key ? null : d.key)}>
                 {n}
               </Pick>
             </li>
           )
         })}
       </ul>
-      {undated > 0 && (
-        <p className="type-secondary">
-          For {undated} more, no year was found in the strategy's wording.
-        </p>
-      )}
     </Card>
   )
 }
@@ -320,7 +363,18 @@ function Changes({ rows, since, onSince }: ChangesProps) {
   const undated = rows.flatMap((r) => r.trail.flatMap((t) => t.confirmed_at)).filter((at) => at === null).length
   return (
     <Card aria-labelledby="ov-since">
-      <h3 id="ov-since" className="type-title">What changed since</h3>
+      <CardTitle
+        id="ov-since"
+        icon={HistoryIcon}
+        info={
+          <InfoTip about="What counts as a change">
+            Evidence a person confirmed on or after the day you pick. Sources confirmed before dates were kept are never
+            counted.
+          </InfoTip>
+        }
+      >
+        What changed since
+      </CardTitle>
       <Field>
         <FieldLabel htmlFor="ov-since-day">Evidence confirmed on or after</FieldLabel>
         <div className="flex items-center gap-2">
@@ -334,7 +388,7 @@ function Changes({ rows, since, onSince }: ChangesProps) {
         </div>
         <FieldDescription>
           {!since
-            ? "Pick a day to list the commitments that gained evidence."
+            ? "No day picked"
             : gained.length === 0
               ? "No commitment gained evidence since then."
               : `${gained.length} ${gained.length === 1 ? "commitment" : "commitments"} gained ${sources} confirmed ${sources === 1 ? "source" : "sources"}.`}
@@ -342,8 +396,7 @@ function Changes({ rows, since, onSince }: ChangesProps) {
       </Field>
       {since && undated > 0 && (
         <p className="type-secondary">
-          {undated} confirmed {undated === 1 ? "source has" : "sources have"} no confirmation date on record, so{" "}
-          {undated === 1 ? "it isn't" : "they aren't"} counted here.
+          {undated} more {undated === 1 ? "source has" : "sources have"} no confirmation date
         </p>
       )}
     </Card>
@@ -390,11 +443,11 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
                   </span>
                 )}
               </TableHead>
-              <TableCell className="type-secondary max-md:hidden">{KIND_LABEL[row.kind] ?? row.kind}</TableCell>
+              <TableCell className="type-secondary max-md:hidden"><KindLabel kind={row.kind} /></TableCell>
               <TableCell>
                 <span className="flex flex-wrap gap-1.5">
                   <ToneBadge tone={verdict.tone} title={verdict.hint}>
-                    <ToneDot tone={verdict.tone} />
+                    <verdict.icon aria-hidden="true" />
                     {verdict.label}
                   </ToneBadge>
                   <DeadlineBadge row={row} />

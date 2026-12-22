@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react"
+import { SparklesIcon } from "lucide-react"
 
 import type { Schemas } from "@/api/client"
 import { useMeta } from "@/api/hooks"
@@ -36,7 +37,8 @@ export function NoteCard({ note }: { note?: Schemas["Note"] | null }) {
   if (!note) return null
   return (
     <Card className="gap-1.5">
-      <h3 className="type-label" title={`Written by ${note.author}. A suggestion only, you decide.`}>
+      <h3 className="type-label flex items-center gap-1.5" title={`Written by ${note.author}. A suggestion only, you decide.`}>
+        <SparklesIcon className="size-3.5 shrink-0" aria-hidden="true" />
         AI suggests: {note.suggestion}
         <span className="sr-only">. Written by {note.author}. A suggestion only, you decide.</span>
       </h3>

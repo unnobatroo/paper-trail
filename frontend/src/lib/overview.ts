@@ -1,3 +1,5 @@
+import { CalendarClockIcon, CalendarX2Icon, CircleCheckIcon, HourglassIcon, ScaleIcon, SearchXIcon, TrendingUpIcon, type LucideIcon } from "lucide-react"
+
 import type { WorkspaceRow } from "@/api/client"
 import type { Tone } from "@/lib/labels"
 
@@ -5,12 +7,12 @@ import type { Tone } from "@/lib/labels"
 export type Verdict = NonNullable<WorkspaceRow["verdict"]>
 
 /** In the order the overview's bar draws them: settled first, then what is still open. */
-export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone }[] = [
-  { key: "done", label: "Done, with evidence", hint: "A confirmed source says the work was completed", tone: "green" },
-  { key: "progress", label: "Evidence of progress", hint: "Confirmed sources show it planned, funded or under way", tone: "blue" },
-  { key: "gap", label: "Searched, no progress found", hint: "The official sources were searched and show nothing planned, funded or under way", tone: "amber" },
-  { key: "review", label: "Matches to review", hint: "The search found possible sources; a person hasn't judged them yet", tone: "purple" },
-  { key: "unsearched", label: "Waiting for a search", hint: "Confirmed; its evidence search hasn't run yet, or hasn't finished for all of it", tone: "grey" },
+export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone; icon: LucideIcon }[] = [
+  { key: "done", label: "Done, with evidence", hint: "A confirmed source says the work was completed", tone: "green", icon: CircleCheckIcon },
+  { key: "progress", label: "Evidence of progress", hint: "Confirmed sources show it planned, funded or under way", tone: "blue", icon: TrendingUpIcon },
+  { key: "gap", label: "Searched, no progress found", hint: "The official sources were searched and show nothing planned, funded or under way", tone: "amber", icon: SearchXIcon },
+  { key: "review", label: "Matches to review", hint: "The search found possible sources; a person hasn't judged them yet", tone: "purple", icon: ScaleIcon },
+  { key: "unsearched", label: "Waiting for a search", hint: "Confirmed; its evidence search hasn't run yet, or hasn't finished for all of it", tone: "grey", icon: HourglassIcon },
 ]
 
 /** A row's verdict, or null when it isn't a tracked commitment (the API's `verdict`). */
@@ -73,9 +75,9 @@ export function percent(part: number, whole: number): string {
 export type Deadline = NonNullable<WorkspaceRow["deadline"]>
 
 /** The deadlines worth a look; a "later" one only shows its year. */
-export const DEADLINES: { key: Exclude<Deadline, "later">; label: string; hint: string; tone: Tone }[] = [
-  { key: "passed", label: "Deadline passed", hint: "Its year is over and no confirmed source says it was completed", tone: "amber" },
-  { key: "soon", label: "Due this year or next", hint: "Not shown as completed yet", tone: "blue" },
+export const DEADLINES: { key: Exclude<Deadline, "later">; label: string; hint: string; tone: Tone; icon: LucideIcon }[] = [
+  { key: "passed", label: "Deadline passed", hint: "Its year is over and no confirmed source says it was completed", tone: "amber", icon: CalendarX2Icon },
+  { key: "soon", label: "Due this year or next", hint: "No confirmed source says it was completed yet", tone: "blue", icon: CalendarClockIcon },
 ]
 
 /** How many of a row's sources a person confirmed on or after a day ("2026-12-01"), in the reader's time zone. */

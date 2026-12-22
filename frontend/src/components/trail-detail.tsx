@@ -1,5 +1,18 @@
 import { useId, type ReactNode } from "react"
-import { CircleDashedIcon } from "lucide-react"
+import {
+  BuildingIcon,
+  CircleDashedIcon,
+  CircleSlashIcon,
+  CoinsIcon,
+  FileTextIcon,
+  HammerIcon,
+  MegaphoneIcon,
+  RouteIcon,
+  TargetIcon,
+  TriangleAlertIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react"
 import { toast } from "sonner"
 
 import type { Schemas, TrailRow } from "@/api/client"
@@ -8,8 +21,8 @@ import { SourceText } from "@/components/bilingual"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Receipt } from "@/components/receipt"
 import { SimpleSelect } from "@/components/simple-select"
-import { TONE_DOT, ToneBadge } from "@/components/tone-badge"
-import { Card } from "@/components/ui/card"
+import { TONE_INK, ToneBadge } from "@/components/tone-badge"
+import { Card, CardTitle } from "@/components/ui/card"
 import { useCanReview } from "@/lib/can-review"
 import {
   BUCKET,
@@ -24,11 +37,20 @@ import {
 } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
+const STEP_ICON: Record<string, LucideIcon> = {
+  Implementation: HammerIcon,
+  Supporting: FileTextIcon,
+  Budget: CoinsIcon,
+  "Probably unrelated": CircleSlashIcon,
+}
+
 /** One step of the trail: a node on the line, what it is, and what backs it. */
-function Step({ title, tone, children }: { title: string; tone: Tone; children: ReactNode }) {
+function Step({ title, icon: Icon, tone, children }: { title: string; icon: LucideIcon; tone: Tone; children: ReactNode }) {
   return (
-    <li className="relative flex flex-col gap-2 border-l pb-5 pl-5 last:border-l-transparent last:pb-0">
-      <span aria-hidden="true" className={cn("absolute top-1.5 -left-[5px] keep-color size-2.5 rounded-full", TONE_DOT[tone])} />
+    <li className="relative flex flex-col gap-2 border-l ml-3 pb-5 pl-6 last:border-l-transparent last:pb-0">
+      <span aria-hidden="true" className={cn("layer-raised absolute -left-3 flex size-6 items-center justify-center rounded-full", TONE_INK[tone])}>
+        <Icon className="size-3.5" />
+      </span>
       <h4 className="type-body font-medium">{title}</h4>
       {children}
     </li>
@@ -41,10 +63,13 @@ export function Facts({ children }: { children: ReactNode }) {
 }
 
 /** A label and its value: one line of the facts list. */
-export function Fact({ label, children }: { label: string; children: ReactNode }) {
+export function Fact({ icon: Icon, label, children }: { icon: LucideIcon; label: string; children: ReactNode }) {
   return (
     <>
-      <dt className="type-label">{label}</dt>
+      <dt className="type-label flex items-center gap-2">
+        <Icon className="size-4 shrink-0" aria-hidden="true" />
+        {label}
+      </dt>
       <dd className="type-body min-w-0">{children}</dd>
     </>
   )
@@ -56,14 +81,14 @@ export function TrailFacts({ t }: { t: TrailRow }) {
   return (
     <>
       {t.status !== "unknown" && (
-        <Fact label="Sources say">
+        <Fact icon={MegaphoneIcon} label="Sources say">
           <ToneBadge tone={STATUS_TONE[t.status] ?? "grey"}>{STATUS_LABEL[t.status]}</ToneBadge>
         </Fact>
       )}
-      {target !== "–" && <Fact label="Goal">{target}</Fact>}
-      {t.commitment.responsible_org && <Fact label="Responsible">{t.commitment.responsible_org}</Fact>}
+      {target !== "–" && <Fact icon={TargetIcon} label="Goal">{target}</Fact>}
+      {t.commitment.responsible_org && <Fact icon={UsersIcon} label="Responsible">{t.commitment.responsible_org}</Fact>}
       {t.financial_states.length > 0 && (
-        <Fact label="Money">
+        <Fact icon={CoinsIcon} label="Money">
           {t.financial_states.map((s) => BUDGET_LABEL[s]).join(" → ")} ·{" "}
           {t.financially_executed ? "spending confirmed" : "spending not confirmed"}
         </Fact>
@@ -89,7 +114,7 @@ export function TrailDetail({ t }: { t: TrailRow }) {
     <div className="flex flex-col gap-5">
       <Card aria-label="On record">
         <Facts>
-          <Fact label="Asset owner">
+          <Fact icon={BuildingIcon} label="Asset owner">
             <SimpleSelect
               label="Asset owner"
               disabled={!canReview}
@@ -136,13 +161,13 @@ export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
   return (
     <>
       <Card aria-labelledby={headingId} className="gap-3">
-        <h3 id={headingId} className="type-body font-medium">
+        <CardTitle id={headingId} icon={RouteIcon}>
           Paper trail <span className="type-num text-muted-foreground">{t.evidence.length}</span>
-        </h3>
+        </CardTitle>
         {steps.length > 0 || t.findings.length > 0 ? (
           <ol className="flex flex-col">
             {steps.map((name) => (
-              <Step key={name} title={name} tone={BUCKET_TONE[name]}>
+              <Step key={name} title={name} icon={STEP_ICON[name]} tone={BUCKET_TONE[name]}>
                 {!quotes && name === "Implementation" && t.status_excerpt && <Receipt>{t.status_excerpt}</Receipt>}
                 {buckets[name].map((ev) => (
                   <div key={ev.id} className="flex flex-col gap-1">
@@ -166,7 +191,7 @@ export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
               </Step>
             ))}
             {t.findings.length > 0 && (
-              <Step title="Audit findings" tone="red">
+              <Step title="Audit findings" icon={TriangleAlertIcon} tone="red">
                 {t.findings.map((x) => (
                   <p key={x} className="type-body">{x}</p>
                 ))}
@@ -180,7 +205,7 @@ export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
 
       {t.gaps.length > 0 && (
         <Card aria-label="Still missing" className="gap-2">
-          <h3 className="type-label">Still missing</h3>
+          <CardTitle icon={CircleDashedIcon}>Still missing</CardTitle>
           <ul className="flex flex-col gap-1.5">
             {t.gaps.map((x) => (
               <li key={x} className="type-secondary flex items-start gap-2">

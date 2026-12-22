@@ -1,17 +1,19 @@
-import { ArrowLeftIcon, ClipboardCheckIcon, LinkIcon } from "lucide-react"
+import { ArrowLeftIcon, CalendarIcon, ClipboardCheckIcon, FileTextIcon, LinkIcon, QuoteIcon, ScaleIcon, ScanSearchIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
 import { Bilingual } from "@/components/bilingual"
+import { BADGE_TRIGGER, Explained, InfoTip } from "@/components/info-tip"
+import { KindLabel } from "@/components/kind-label"
 import { Receipt } from "@/components/receipt"
 import { SourcePage } from "@/components/source-page"
 import { DeadlineBadge } from "@/components/deadline-badge"
-import { ToneBadge, ToneDot } from "@/components/tone-badge"
+import { ToneBadge } from "@/components/tone-badge"
 import { Fact, Facts, PaperTrail, TrailFacts } from "@/components/trail-detail"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
+import { Card, CardTitle } from "@/components/ui/card"
 import { commitmentPath, inApp } from "@/lib/in-app"
-import { KIND_LABEL, day, pageLink } from "@/lib/labels"
+import { day, pageLink } from "@/lib/labels"
 import { VERDICTS, verdictOf } from "@/lib/overview"
 import { rowCleanTitle } from "@/lib/rows"
 
@@ -56,20 +58,25 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
           <ArrowLeftIcon className="size-4" aria-hidden="true" />
           All commitments
         </a>
-        <p className="type-label">{KIND_LABEL[row.kind] ?? row.kind}</p>
+        <p className="type-label"><KindLabel kind={row.kind} /></p>
         <h2 id="commitment-title" tabIndex={-1} className="max-w-4xl text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
           <Bilingual text={rowCleanTitle(row, first)} en={first.note?.title_en} />
         </h2>
         <div className="flex flex-wrap items-center gap-2">
           {verdict && (
-            <ToneBadge tone={verdict.tone}>
-              <ToneDot tone={verdict.tone} />
-              {verdict.label}
-            </ToneBadge>
+            <Explained
+              about={verdict.label}
+              info={`${verdict.hint}. Only official sources are searched, and a person confirmed the promise and every source shown.`}
+              className={BADGE_TRIGGER}
+            >
+              <ToneBadge tone={verdict.tone}>
+                <verdict.icon aria-hidden="true" />
+                {verdict.label}
+              </ToneBadge>
+            </Explained>
           )}
-          <DeadlineBadge row={row} />
+          <DeadlineBadge row={row} explained />
         </div>
-        {verdict && <p className="type-secondary max-w-prose text-pretty">{verdict.hint}.</p>}
         <div className="flex flex-wrap gap-2 print:hidden">
           <Button size="sm" variant="outline" onClick={() => void copyLink()}>
             <LinkIcon data-icon="inline-start" />
@@ -85,7 +92,7 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
       <div className="grid items-start gap-5 @4xl:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-5">
           <Card aria-labelledby="commitment-promise" className="gap-3">
-            <h3 id="commitment-promise" className="type-body font-medium">The promise</h3>
+            <CardTitle id="commitment-promise" icon={QuoteIcon}>The promise</CardTitle>
             {promises.map((m) => {
               const page = pageLink(documents[String(m.document_id)], m.source_page)
               return (
@@ -110,9 +117,9 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
             <div key={t.commitment.id} className="flex flex-col gap-5">
               <Card aria-label="On record">
                 <Facts>
-                  {row.deadline_year && <Fact label="Promised by">{row.deadline_year}</Fact>}
+                  {row.deadline_year && <Fact icon={CalendarIcon} label="Promised by">{row.deadline_year}</Fact>}
                   <TrailFacts t={t} />
-                  {verdict && <Fact label="Sources searched">{searched ? day(searched) : "Not in full yet"}</Fact>}
+                  {verdict && <Fact icon={ScanSearchIcon} label="Sources searched">{searched ? day(searched) : "Not in full yet"}</Fact>}
                 </Facts>
               </Card>
               <PaperTrail t={t} quotes />
@@ -120,25 +127,23 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
           ))}
           {row.pending.length > 0 && (
             <Card>
-              <p className="type-secondary">
-                {row.pending.length} possible {row.pending.length === 1 ? "source waits" : "sources wait"} for a person to judge, and{" "}
-                {row.pending.length === 1 ? "isn't" : "aren't"} counted as evidence.
+              <p className="type-secondary flex items-center gap-2">
+                <ScaleIcon className="size-4 shrink-0 text-review-ink" aria-hidden="true" />
+                {row.pending.length} possible {row.pending.length === 1 ? "source" : "sources"} still to judge
+                <InfoTip about="Possible sources">Found by the search. They count as evidence only once a person confirms them.</InfoTip>
               </p>
             </Card>
           )}
         </div>
 
         <Card aria-labelledby="commitment-source" className="h-[80svh] gap-3 print:hidden">
-          <h3 id="commitment-source" className="type-body font-medium">Where the strategy says it</h3>
+          <CardTitle id="commitment-source" icon={FileTextIcon}>In the strategy</CardTitle>
           <SourcePage key={first.id} candidateId={first.id!} pdfUrl={documents[String(first.document_id)]} page={first.source_page} />
         </Card>
       </div>
 
       <Card>
-        <p className="type-secondary max-w-prose text-pretty">
-        Only official sources are searched, and a person confirmed the promise and every source above. That nothing was
-        found doesn't prove that nothing was done.
-        </p>
+        <p className="type-secondary">No evidence found doesn't prove that nothing was done.</p>
       </Card>
     </article>
   )

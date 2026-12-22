@@ -5,12 +5,13 @@ import type { Schemas } from "@/api/client"
 import { useLinkDetail } from "@/api/hooks"
 import { NoteCard, SourceText } from "@/components/bilingual"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
+import { InfoTip } from "@/components/info-tip"
 import { Receipt } from "@/components/receipt"
 import type { ReviewItem } from "@/components/review-queue"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
+import { Field, FieldContent, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
@@ -111,8 +112,9 @@ export function MatchCompare({ item, onDecided }: Props) {
                       {REL_LABEL[value]}
                       {value === link.suggested_relationship && <Badge variant="secondary">Suggested</Badge>}
                     </FieldTitle>
-                    <FieldDescription id={`${helpId}-${value}`}>{REL_HELP[value]}</FieldDescription>
+                    <span id={`${helpId}-${value}`} className="sr-only">{REL_HELP[value]}</span>
                   </FieldContent>
+                  <InfoTip about={REL_LABEL[value]}>{REL_HELP[value]}</InfoTip>
                   <kbd aria-hidden="true" className="type-label rounded border px-1.5">{i + 1}</kbd>
                 </Field>
               </FieldLabel>

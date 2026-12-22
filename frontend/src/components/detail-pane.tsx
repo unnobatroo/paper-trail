@@ -4,11 +4,13 @@ import { ClipboardCheckIcon, LockIcon, SearchIcon } from "lucide-react"
 import type { Commitment, WorkspaceRow } from "@/api/client"
 import { Bilingual } from "@/components/bilingual"
 import { CandidateDetail } from "@/components/candidate-detail"
+import { InfoTip } from "@/components/info-tip"
+import { KindLabel } from "@/components/kind-label"
 import { SimpleSelect } from "@/components/simple-select"
 import { TrailDetail } from "@/components/trail-detail"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
-import { KIND_LABEL, pageLink } from "@/lib/labels"
+import { pageLink } from "@/lib/labels"
 import { useCanReview } from "@/lib/can-review"
 import { rowCleanTitle, shown } from "@/lib/rows"
 
@@ -46,7 +48,7 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
     <div className="flex min-h-full flex-col gap-4 p-5">
       <Card className="gap-3">
         <p className="type-label flex flex-wrap items-center gap-x-2">
-          <span>{KIND_LABEL[row.kind]}</span>
+          <KindLabel kind={row.kind} />
           <span aria-hidden="true">·</span>
           {page.href ? (
             <a href={page.href} target="_blank" rel="noreferrer" className="underline-offset-4 hover:text-foreground hover:underline">
@@ -58,14 +60,15 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
           )}
         </p>
 
-        <h2 data-detail-title tabIndex={-1} className="type-title -mt-2 outline-none">
+        <h2 data-detail-title tabIndex={-1} className="-mt-2 text-xl font-semibold tracking-tight text-balance outline-none">
           <Bilingual text={rowCleanTitle(row, c)} en={c.note?.title_en} />
         </h2>
 
         {!canReview && (
-          <p role="note" className="type-secondary flex items-start gap-1.5 text-info-ink">
-            <LockIcon className="mt-1 size-3.5 shrink-0" aria-hidden="true" />
-            Read-only. You can browse everything; deciding needs the review key, which you add in Settings.
+          <p role="note" className="type-secondary flex items-center gap-1.5 text-info-ink">
+            <LockIcon className="size-3.5 shrink-0" aria-hidden="true" />
+            Read-only
+            <InfoTip about="Read-only">You can browse everything. Deciding needs the review key, which you add in Settings.</InfoTip>
           </p>
         )}
 

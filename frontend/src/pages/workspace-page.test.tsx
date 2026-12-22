@@ -177,7 +177,7 @@ describe("WorkspacePage", () => {
   it("is read-only until the review key is saved, when the deployment asks for one", async () => {
     const calls = stubApi({ ...META, review_required: true })
     renderPage()
-    expect(await screen.findByText(/Read-only\. You can browse everything/)).toBeInTheDocument()
+    expect(await screen.findByText("Read-only")).toBeInTheDocument()
     // the first row opens by itself, with its decision buttons switched off
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()
@@ -227,7 +227,7 @@ describe("WorkspacePage, the first time and the overview", () => {
     renderPage("/")
     expect(await screen.findByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page")
     expect(await screen.findByRole("heading", { name: "Is the strategy being delivered?" })).toBeInTheDocument()
-    expect(await screen.findByRole("heading", { name: "Commitments with a paper trail" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "With a paper trail" })).toBeInTheDocument()
     await userEvent.click(screen.getByRole("link", { name: "Review" }))
     expect(await screen.findByRole("tab", { name: "To confirm 1" })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page")
@@ -261,6 +261,13 @@ describe("a commitment to follow", () => {
   it("narrows the overview by deadline and by what changed, and opens the commitment's page", async () => {
     stubApi(META, [late, soon])
     renderPage("/?view=overview")
+    // a part of the bar explains itself, from the keyboard as well as on hover
+    const part = await screen.findByRole("button", { name: "Evidence of progress: 2" })
+    part.focus()
+    await userEvent.keyboard("{Enter}")
+    expect(await screen.findByRole("dialog", { name: "Evidence of progress" })).toHaveTextContent("2 of 2 commitments")
+    await userEvent.keyboard("{Escape}")
+
     await userEvent.click(await screen.findByRole("button", { name: /^Due this year or next/ }))
     expect(screen.getByRole("link", { name: "Kerékpárút építése" })).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Fasor telepítése" })).toBeNull()
@@ -269,7 +276,7 @@ describe("a commitment to follow", () => {
     fireEvent.change(screen.getByLabelText("Evidence confirmed on or after"), { target: { value: "2026-12-01" } })
     expect(await screen.findByText("1 commitment gained 1 confirmed source.")).toBeInTheDocument()
     // the one confirmed before dates were kept is said to be uncounted, not taken for old
-    expect(screen.getByText(/1 confirmed source has no confirmation date/)).toBeInTheDocument()
+    expect(screen.getByText("1 more source has no confirmation date")).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Kerékpárút építése" })).toBeNull()
 
     await userEvent.click(screen.getByRole("link", { name: "Fasor telepítése" }))
