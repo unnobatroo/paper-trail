@@ -13,6 +13,7 @@ from ...domain.models import BudgetRecord, Commitment, EvidenceItem, EvidenceLin
 from ...ml import entities, matching
 from ...ml.accountability import PassageAuditor
 from ...ml.judge import Judgement
+from ...ml.labelling import label_match
 from ...ml.lang import LanguageProfile
 from ...ml.ner import NoNer
 from ...repositories.evidence import EvidenceRepository
@@ -65,10 +66,7 @@ class MatchRecorder:
         features = matching.compute_features(commitment, evidence, passage.similarity,
                                              self._profile, self._ner)
         has_budget = bool(self._repo.budgets_for_evidence(evidence.id))
-        if judgement is not None:
-            relationship, reasons = judgement.relationship(has_budget), judgement.reasons()
-        else:
-            relationship, reasons = matching.suggest_relationship(features, has_budget)
+        relationship, reasons = label_match(judgement, features, has_budget)
         relationship, reasons = self._be_careful(evidence, contracts, relationship, reasons)
         if passage.relevance is not None:
             reasons.append(f"relevance {passage.relevance:.2f} by the reranker")

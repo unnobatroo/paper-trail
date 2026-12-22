@@ -5,12 +5,11 @@
           + 0.15 * shared places (cap 2)
           + 0.10 * shared years (cap 2)
 
-the relationship hint is a small rule set over that. a person still decides
+what the match means for the commitment is suggested in labelling.py. a person still decides
 """
 
 from __future__ import annotations
 
-from ..domain.enums import RelationshipType
 from ..domain.models import Commitment, EvidenceItem, MatchFeatures
 from .entities import norm_place
 from .lang import LanguageProfile
@@ -20,12 +19,6 @@ W_SIMILARITY = 0.60
 W_ORG = 0.15
 W_LOCATION = 0.15
 W_DATE = 0.10
-
-# tuned on the default fastembed: real evidence ~0.4-0.6, noise ~0.33. bigger models
-# spread wider and still pass
-DIRECT_SIMILARITY = 0.58
-SUPPORTING_SIMILARITY = 0.48
-INDIRECT_SIMILARITY = 0.40
 
 
 def _norm(names: list[str]) -> set[str]:
@@ -76,38 +69,3 @@ def score(features: MatchFeatures) -> float:
         + W_DATE * min(len(features.shared_dates), 2) / 2,
         4,
     ))
-
-
-def suggest_relationship(features: MatchFeatures,
-                         has_budget: bool) -> tuple[RelationshipType, list[str]]:
-    reasons: list[str] = []
-    sim = features.semantic_similarity
-
-    if sim >= DIRECT_SIMILARITY:
-        reasons.append("the text is a close match")
-    elif sim >= SUPPORTING_SIMILARITY:
-        reasons.append("the text is fairly similar")
-    elif sim >= INDIRECT_SIMILARITY:
-        reasons.append("some text overlap")
-    else:
-        reasons.append("little text in common")
-
-    if features.shared_organisations:
-        reasons.append("names the same organisation: "
-                       + ", ".join(features.shared_organisations))
-    if features.shared_locations:
-        reasons.append("same place: " + ", ".join(features.shared_locations))
-    if features.shared_dates:
-        reasons.append("same year: " + ", ".join(features.shared_dates))
-    if has_budget:
-        reasons.append("the page mentions a money figure")
-
-    if sim >= DIRECT_SIMILARITY and (features.shared_organisations or features.shared_locations):
-        return RelationshipType.DIRECT_IMPLEMENTATION, reasons
-    if has_budget and sim >= INDIRECT_SIMILARITY:
-        return RelationshipType.BUDGET, reasons
-    if sim >= SUPPORTING_SIMILARITY:
-        return RelationshipType.SUPPORTING, reasons
-    if sim >= INDIRECT_SIMILARITY:
-        return RelationshipType.INDIRECT, reasons
-    return RelationshipType.UNRELATED, reasons

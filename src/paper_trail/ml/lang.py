@@ -40,7 +40,8 @@ class LanguageProfile:
     min_amount: int = 0  # local-currency amounts under this are noise
     multiplier_words: dict[str, int] = field(default_factory=dict)
     decimal_comma: bool = False  # "2,5" = 2.5
-    # first kind whose cue is in the sentence wins, so later budget states go first
+    # the words that name each budget state. when a sentence names several, entities.py's
+    # BUDGET_PRECEDENCE decides, not the order here
     budget_cues: dict[BudgetKind, tuple[str, ...]] = field(
         default_factory=dict)
     # signed handover record, proof of done that isn't money
