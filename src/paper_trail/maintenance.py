@@ -9,9 +9,12 @@ can't delete)
 import json
 import os
 import sys
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated
 
+import psycopg
 import typer
 
 from .domain.models import OfficialSource
@@ -36,6 +39,18 @@ def _owner_dsn() -> str:
     if not url:
         raise typer.BadParameter("DATABASE_URL is not set")
     return url
+
+
+@contextmanager
+def _transaction(url: str, *, yes: bool) -> Iterator[psycopg.Connection]:
+    """all or nothing: committed with `yes`, else rolled back, which makes it a dry run"""
+    with connect(url) as conn:
+        yield conn
+        # committed in here, so a commit that fails still closes the connection
+        if yes:
+            conn.commit()
+        else:
+            conn.rollback()
 
 
 def _local_repo():
@@ -107,14 +122,9 @@ def reset(url: str, *, cache: bool, everything: bool, yes: bool) -> dict[str, in
     steps = ([(t, f"DELETE FROM {t}") for t in EVERYTHING] if everything
              else GENERATED + (CACHE if cache else []))
     counts = {}
-    with connect(url) as conn:
-        # one transaction: dry run rolls back, real run is all or nothing
+    with _transaction(url, yes=yes) as conn:
         for table, sql in steps:
             counts[table] = counts.get(table, 0) + conn.execute(sql).rowcount
-        if yes:
-            conn.commit()
-        else:
-            conn.rollback()
     return counts
 
 
@@ -125,7 +135,7 @@ def merge_duplicates(url: str, *, yes: bool) -> dict[str, int]:
     same source keep one match, with a reviewer's decision if either had one"""
     counts = {"commitments merged": 0, "matches moved": 0, "repeated matches dropped": 0,
               "decisions carried over": 0, "conflicting decisions (kept the more cautious)": 0}
-    with connect(url) as conn:
+    with _transaction(url, yes=yes) as conn:
         rows = conn.execute(
             "SELECT c.id, c.title, c.kind, (SELECT count(*) FROM links l"
             " WHERE l.commitment_id = c.id AND l.review_status <> 'unreviewed') AS decided"
@@ -141,10 +151,6 @@ def merge_duplicates(url: str, *, yes: bool) -> dict[str, int]:
             for copy in (r["id"] for r in group if r["id"] != keeper):
                 _merge_into(conn, keeper, copy, counts)
                 counts["commitments merged"] += 1
-        if yes:
-            conn.commit()
-        else:
-            conn.rollback()
     return counts
 
 
@@ -317,7 +323,7 @@ def profile_import(file: Path) -> None:
     """load a profile json into the db"""
     from .ml.lang import LanguageProfile
     # round-trip through the dataclass so a typo'd field or enum fails here, not at boot
-    data = LanguageProfile.from_dict(json.loads(file.read_text())).to_dict()
+    data = LanguageProfile.load(file).to_dict()
     _local_repo()[1].put_language_profile(data["code"], data)
     print(f"imported {data['code']}")
 

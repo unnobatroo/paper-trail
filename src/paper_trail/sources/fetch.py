@@ -152,12 +152,12 @@ def _decode(content: bytes, declared: str | None) -> str:
     return str(best) if best is not None else content.decode("utf-8", errors="replace")
 
 
-def read_capped(resp: requests.Response) -> bytes | None:
-    """body up to _MAX_BYTES, None past it, a runaway download shouldn't pin a worker"""
+def read_capped(resp: requests.Response, limit: int = _MAX_BYTES) -> bytes | None:
+    """body up to `limit` bytes, None past it, a runaway download shouldn't pin a worker"""
     buf = bytearray()
     for chunk in resp.iter_content(64 * 1024):
         buf += chunk
-        if len(buf) > _MAX_BYTES:
+        if len(buf) > limit:
             resp.close()
             return None
     return bytes(buf)

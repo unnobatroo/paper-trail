@@ -1,14 +1,9 @@
-import importlib.util
 import json
 import sys
-from pathlib import Path
+
+import check_gold
 
 from paper_trail.domain.models import DocumentPage
-
-_spec = importlib.util.spec_from_file_location(
-    "check_gold", Path(__file__).resolve().parents[2] / "scripts" / "ml" / "check_gold.py")
-check_gold = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(check_gold)
 
 
 def test_only_verbatim_quotes_and_clean_empty_pages_survive(tmp_path, monkeypatch, capsys):

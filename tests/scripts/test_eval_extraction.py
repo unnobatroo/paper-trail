@@ -1,15 +1,10 @@
-import importlib.util
 from pathlib import Path
+
+import eval_extraction
 
 from paper_trail.domain.models import DocumentPage
 from paper_trail.ml.extraction import LLMExtractor, _Item, _Reply
 from tests.profiles import HU
-
-_spec = importlib.util.spec_from_file_location(
-    "eval_extraction",
-    Path(__file__).resolve().parents[2] / "scripts" / "ml" / "eval_extraction.py")
-eval_extraction = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(eval_extraction)
 
 
 def test_score_doc_counts_hits_and_misses_per_page(monkeypatch):

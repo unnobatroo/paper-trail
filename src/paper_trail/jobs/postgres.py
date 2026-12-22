@@ -6,6 +6,7 @@ import os
 import socket
 import threading
 import uuid
+from collections.abc import Mapping
 
 import httpx
 import openai
@@ -13,7 +14,7 @@ import requests
 from sqlalchemy import text
 
 from ..repositories.store import Repo
-from . import Job, dedupe_key
+from . import Handler, Job, dedupe_key
 
 log = logging.getLogger(__name__)
 
@@ -25,14 +26,14 @@ _RETRYABLE = (TimeoutError, ConnectionError, httpx.TimeoutException, httpx.Netwo
               openai.APIConnectionError, openai.RateLimitError, openai.InternalServerError)
 
 
-def _job(row) -> Job:
+def _job(row: Mapping) -> Job:
     return Job(id=row["id"], kind=row["kind"], payload=row["payload"], status=row["status"],
                progress=row["progress"], result=row["result"], error=row["error"],
                created_at=row["created_at"].isoformat())
 
 
 class PostgresJobRunner(Repo):
-    def submit(self, kind, payload=None):
+    def submit(self, kind: str, payload: dict | None = None) -> Job:
         payload = payload or {}
         key = dedupe_key(kind, payload)
         with self._engine.begin() as conn:
@@ -48,16 +49,16 @@ class PostgresJobRunner(Repo):
                  "key": key}).mappings().first()
         return _job(row)
 
-    def get(self, job_id):
+    def get(self, job_id: str) -> Job | None:
         row = self._one("SELECT * FROM jobs WHERE id=:id", id=job_id)
         return _job(row) if row else None
 
-    def active(self, kind):
+    def active(self, kind: str) -> list[Job]:
         return [_job(r) for r in self._all(
             "SELECT * FROM jobs WHERE kind=:kind AND status IN ('queued','running')"
             " ORDER BY created_at LIMIT 200", kind=kind)]
 
-    def shutdown(self):
+    def shutdown(self) -> None:
         pass
 
 
@@ -69,13 +70,13 @@ class PostgresWorker(Repo):
     # phase swap, where 2^n s gave up after 30 s. same formula for crashes and errors
     BACKOFF = "now() + make_interval(secs => least(300, 15 * power(2, attempts - 1)))"
 
-    def __init__(self, database_url, handlers):
+    def __init__(self, database_url: str, handlers: dict[str, Handler]):
         super().__init__(database_url)
         self.handlers = handlers
         self.worker_id = f"{socket.gethostname()}-{os.getpid()}-{uuid.uuid4().hex[:8]}"
         self.stop = threading.Event()
 
-    def recover(self):
+    def recover(self) -> None:
         self._exec(
             "UPDATE jobs SET status=CASE WHEN attempts >= :max THEN 'failed' ELSE 'queued' END,"
             f" error='worker lease expired', available_at={self.BACKOFF},"
@@ -84,7 +85,7 @@ class PostgresWorker(Repo):
             " < now() - make_interval(secs => :lease)",
             max=self.MAX_ATTEMPTS, lease=self.LEASE_SECONDS)
 
-    def claim(self):
+    def claim(self) -> Mapping | None:
         return self._one(
             "WITH next AS (SELECT id FROM jobs WHERE status='queued' AND available_at<=now()"
             " ORDER BY available_at, created_at, id FOR UPDATE SKIP LOCKED LIMIT 1)"
@@ -93,13 +94,13 @@ class PostgresWorker(Repo):
             " attempts=attempts+1 FROM next WHERE j.id=next.id RETURNING j.*",
             me=self.worker_id, token=uuid.uuid4().hex)
 
-    def _owned(self, row, sql, **params):
+    def _owned(self, row: Mapping, sql: str, **params) -> int:
         """touch the job only while we hold its lease, 0 rows = someone else has it now"""
         return self._exec(
             sql + " WHERE id=:id AND status='running' AND worker_id=:me AND lease_token=:token",
             **params, id=row["id"], me=self.worker_id, token=row["lease_token"])
 
-    def run_once(self):
+    def run_once(self) -> bool:
         self.recover()
         row = self.claim()
         if not row:
@@ -139,7 +140,7 @@ class PostgresWorker(Repo):
             thread.join(timeout=2)
         return True
 
-    def run(self):
+    def run(self) -> None:
         while not self.stop.is_set():
             try:
                 if not self.run_once():

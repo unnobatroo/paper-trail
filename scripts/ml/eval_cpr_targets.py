@@ -27,13 +27,13 @@ from pathlib import Path
 
 import pandas as pd
 from binary_metrics import prf
+from common import PROFILES, read_jsonl
 
 from paper_trail.domain.models import DocumentPage
 from paper_trail.ml.client import model_client
 from paper_trail.ml.extraction import LLMExtractor
 from paper_trail.ml.lang import LanguageProfile
 
-PROFILES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "profiles"
 LABELS = ("annotation_NZT", "annotation_Reduction", "annotation_Other")
 YEAR = re.compile(r"\b(19|20)\d{2}\b")
 QUANT = re.compile(
@@ -92,13 +92,13 @@ def predict(d: pd.DataFrame, args) -> dict[int, bool | None]:
              for i, t in zip(d.id, d.text, strict=True)}
     cache = {}
     if args.cache.exists():
-        for row in map(json.loads, args.cache.read_text().splitlines()):
+        for row in read_jsonl(args.cache):
             if stamp.get(row["id"]) == row.get("stamp"):
                 cache[row["id"]] = row["kept"]
     todo = d[~d.id.isin(cache)]
     if len(todo):
         client = model_client(args.base_url, args.key)
-        profile = LanguageProfile.from_dict(json.loads((PROFILES / "en.json").read_text()))
+        profile = LanguageProfile.load(PROFILES / "en.json")
         ex = LLMExtractor(client, args.model, profile, window=1, concurrency=args.concurrency)
         with args.cache.open("a") as f:
             for start in range(0, len(todo), 40):

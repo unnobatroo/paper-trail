@@ -7,7 +7,7 @@ import json
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Protocol
 
 Handler = Callable[[dict, Callable[[str], None]], Any]
 
@@ -25,6 +25,20 @@ class Job:
     error: str | None = None
     created_at: str = field(
         default_factory=lambda: datetime.now(UTC).isoformat())
+
+
+class JobQueue(Protocol):
+    """what the api needs of a queue: local.JobRunner in dev, postgres.PostgresJobRunner in prod"""
+
+    def submit(self, kind: str, payload: dict | None = None) -> Job:
+        """a new job, or the one already waiting or running with the same kind and payload"""
+        ...
+
+    def get(self, job_id: str) -> Job | None: ...
+
+    def active(self, kind: str) -> list[Job]: ...
+
+    def shutdown(self) -> None: ...
 
 
 def dedupe_key(kind: str, payload: dict) -> str:

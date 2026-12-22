@@ -17,6 +17,8 @@ import json
 import random
 from pathlib import Path
 
+from common import read_jsonl
+
 from paper_trail.ml.extraction import squash
 from paper_trail.sources.pdf import read_pages
 
@@ -29,8 +31,7 @@ def main() -> None:
     ap.add_argument("--out", type=Path, required=True)
     ap.add_argument("--sample", type=int, default=0)
     args = ap.parse_args()
-    rows = [json.loads(line) for f in args.files for line in f.read_text().splitlines()
-            if line.strip()]
+    rows = [row for f in args.files for row in read_jsonl(f)]
     pages: dict[str, list[str]] = {}
     kept, failed = [], []
     for row in rows:

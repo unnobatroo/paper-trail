@@ -16,6 +16,7 @@ from ..domain.models import (
     Note,
     PolicyCandidate,
 )
+from ..jobs import Job
 from ..services.metrics_service import TrailRow
 
 
@@ -129,6 +130,10 @@ class JobOut(DomainModel):
     result: object | None = None
     error: str | None = None
     created_at: str
+
+    @classmethod
+    def of(cls, job: Job) -> JobOut:
+        return cls(**vars(job))
 
 
 class WorkspaceRow(DomainModel):

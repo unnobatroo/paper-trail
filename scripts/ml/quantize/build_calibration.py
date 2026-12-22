@@ -21,7 +21,7 @@ def main(export_dir: str, out: str) -> None:
     texts = {r["text"].strip() for r in rows if len(r["text"].strip()) >= MIN_CHARS}
     # stable spread across documents without a random seed to keep around
     ordered = sorted(texts, key=lambda t: hashlib.sha256(t.encode()).hexdigest())
-    with open(out, "w") as f:
+    with Path(out).open("w") as f:
         for text in ordered[:SAMPLES]:
             f.write(json.dumps({"text": text}, ensure_ascii=False) + "\n")
     print(f"{min(SAMPLES, len(ordered))} of {len(ordered)} chunks -> {out}")

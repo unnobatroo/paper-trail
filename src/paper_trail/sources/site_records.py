@@ -17,18 +17,18 @@ import re
 from collections.abc import Collection
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
+from itertools import chain
 from threading import Lock
 from urllib.parse import urlencode
 
 import requests
 
+from ..domain.ranking import reciprocal_rank_fusion
 from .fetch import read_capped, safe_get
 from .web_search import SearchHit
 
 _ROUTE = re.compile(r"/wp/v2/([a-z0-9_-]+)")
 _TAGS = re.compile(r"<[^>]+>")
-# reciprocal rank fusion's damping constant, the usual 60
-_RRF_K = 60
 # a lone word matching more records than this names nothing in particular ("program",
 # "önkormányzat"): the site's own count says how specific a word is there
 _GENERIC = 40
@@ -75,13 +75,11 @@ class RecordSearch:
 
 
 def fuse(rankings: list[list[SearchHit]]) -> list[SearchHit]:
-    """reciprocal rank fusion: a record high in several lists beats one top of a single list"""
-    scores: dict[str, float] = {}
+    """one ranking, each record once, as the first list to name it has it"""
+    scores = reciprocal_rank_fusion([hit.url for hit in ranking] for ranking in rankings)
     first: dict[str, SearchHit] = {}
-    for ranking in rankings:
-        for rank, hit in enumerate(ranking):
-            scores[hit.url] = scores.get(hit.url, 0.0) + 1.0 / (_RRF_K + rank + 1)
-            first.setdefault(hit.url, hit)
+    for hit in chain.from_iterable(rankings):
+        first.setdefault(hit.url, hit)
     return [first[url] for url in sorted(scores, key=lambda u: -scores[u])]
 
 

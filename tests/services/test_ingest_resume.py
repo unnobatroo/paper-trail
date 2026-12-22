@@ -22,10 +22,11 @@ class PageExtractor:
     """one window per page, one candidate quoting it. records which pages it was asked"""
 
     def __init__(self, name="llm:stub", crash_on=None, on_call=lambda: None):
-        self.name, self.crash_on, self.on_call = name, crash_on, on_call
+        self.name = self.miss_key = name
+        self.crash_on, self.on_call = crash_on, on_call
         self.calls: list[list[int]] = []
 
-    def extract_windows(self, pages):
+    def extract_windows(self, pages, report=None):
         for p in pages:
             self.calls.append([p.page_number])
             self.on_call()
@@ -156,10 +157,14 @@ def test_checkpoints_from_before_content_versioning_still_count(policy):
 class StubbornExtractor(PageExtractor):
     """page 2 never comes back readable: it is left out of every window"""
 
-    def extract_windows(self, pages):
+    def extract_windows(self, pages, report=None):
         yield from super().extract_windows([p for p in pages if p.page_number != 2])
         if any(p.page_number == 2 for p in pages):
             self.calls.append([2])
+            self.unread(report)
+
+    def unread(self, report):
+        report.answered_unusably(2)
 
 
 def test_a_page_that_never_reads_is_given_up_on_after_the_cap(policy):
@@ -180,8 +185,8 @@ def test_a_page_that_never_reads_is_given_up_on_after_the_cap(policy):
 
 def test_a_server_outage_does_not_count_toward_giving_a_page_up(policy):
     class Flaky(StubbornExtractor):
-        def drain_api_failures(self):
-            return {2}  # page 2 was left unread because requests failed, not its answer
+        def unread(self, report):
+            report.request_failed(2)  # its requests failed, that says nothing about the page
 
     for _ in range(MAX_PAGE_MISSES + 1):
         extractor = Flaky()
@@ -201,8 +206,8 @@ def test_a_page_that_reads_again_starts_its_count_over(policy):
 
 def test_misses_before_a_crash_are_still_counted(policy):
     class Crashy(StubbornExtractor):
-        def extract_windows(self, pages):
-            yield from super().extract_windows(pages)
+        def extract_windows(self, pages, report=None):
+            yield from super().extract_windows(pages, report)
             raise RuntimeError("server died")
 
     with pytest.raises(RuntimeError):
@@ -278,8 +283,6 @@ def test_a_prefiltered_extractor_keeps_the_inner_one_s_miss_accounting(policy):
     keep_all = SimpleNamespace(name="pf1", keep=lambda _text: True)
     extractor = PrefilteredExtractor(_llm(replies), keep_all)
     assert extractor.miss_key == "llm:m+pf1/2048/1"
-    assert extractor.reports_unread
-    assert not PrefilteredExtractor(PageExtractor(), keep_all).reports_unread
     with pytest.raises(openai.APIConnectionError):
         _ingest(policy, extractor)
     [doc] = policy.documents()

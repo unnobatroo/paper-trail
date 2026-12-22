@@ -9,9 +9,9 @@ from contextlib import closing
 from pathlib import Path
 
 from ..domain.models import SourceDocument
-from ..ml.extraction import LLMExtractor, NoExtractor, ReadReport
+from ..ml.extraction import Extractor, ReadReport
 from ..repositories.store import PolicyRepository
-from ..sources.parsers import PypdfDocumentParser
+from ..sources.parsers import DocumentParser, PypdfDocumentParser
 
 log = logging.getLogger(__name__)
 
@@ -20,7 +20,8 @@ MAX_PAGE_MISSES = 3
 
 
 class IngestionService:
-    def __init__(self, repo: PolicyRepository, extractor: LLMExtractor | NoExtractor, parser=None):
+    def __init__(self, repo: PolicyRepository, extractor: Extractor,
+                 parser: DocumentParser | None = None):
         self._repo = repo
         self._extractor = extractor
         self._parser = parser or PypdfDocumentParser()
@@ -46,7 +47,7 @@ class IngestionService:
         # a page with no text is never sent or checkpointed: if its ocr failed, a later run
         # with working ocr must still be able to read it, and checking a blank costs nothing
         # unread runs are counted per extractor config, so raising max_tokens gets a fresh try
-        miss_key = getattr(self._extractor, "miss_key", key)
+        miss_key = self._extractor.miss_key
         misses = self._repo.page_misses(doc_id, miss_key, digest)
         todo = [p for p in pages if p.page_number not in done and p.text.strip()]
         # a page that came back unread MAX_PAGE_MISSES times is given up on, not retried forever
@@ -61,12 +62,10 @@ class IngestionService:
         say(f"page {finished}/{len(pages)}")
         n = 0
         # this call's own report: in-process jobs share the extractor
-        report = ReadReport() if getattr(self._extractor, "reports_unread", False) else None
+        report = ReadReport()
         # closing: a raise here (lost lease) cancels the windows not yet sent to the model
         try:
-            reading = (self._extractor.extract_windows(todo, report=report) if report is not None
-                       else self._extractor.extract_windows(todo))
-            with closing(reading) as windows:
+            with closing(self._extractor.extract_windows(todo, report)) as windows:
                 for window, cands in windows:
                     # receipts only count on the window's own pages, the ones it checkpoints
                     page_text = {p.page_number: p.text for p in window}
@@ -84,13 +83,8 @@ class IngestionService:
                     say(f"page {finished}/{len(pages)}")
         finally:
             # a page answered unusably counts as a miss, in a finally so a later window's crash
-            # doesn't drop it. an extractor that says which pages those were is believed;
-            # otherwise every page asked and not finished, less those a server failure left
-            if report is not None:
-                missed = report.missed() & asked
-            else:
-                missed = asked - getattr(self._extractor, "drain_api_failures", set)()
-            self._repo.add_page_misses(doc_id, miss_key, digest, sorted(missed))
+            # doesn't drop it
+            self._repo.add_page_misses(doc_id, miss_key, digest, sorted(report.missed() & asked))
         if given_up:
             say(f"page {len(pages)}/{len(pages)}, skipped unreadable pages "
                 f"{[p.page_number for p in given_up]}")
