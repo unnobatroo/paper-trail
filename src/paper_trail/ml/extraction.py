@@ -119,7 +119,7 @@ class LLMExtractor:
                 finished = [p for answer in answers if answer.reply is not None
                             for p in answer.pages]
                 if finished:
-                    yield finished, self._checker.candidates(answers, sent[done])
+                    yield finished, self._checker.candidates(answers, sent[done], report)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 

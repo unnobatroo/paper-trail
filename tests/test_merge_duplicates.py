@@ -31,8 +31,9 @@ def test_confirming_a_repeated_passage_makes_one_commitment(policy, evidence):
     assert policy.candidate(again).review_status == ACCEPTED
 
 
-def _commitment(policy, title=TITLE):
-    return policy.add_commitment(Commitment(kind=CandidateType.OBJECTIVE, title=title))
+def _commitment(policy, title=TITLE, parent=None):
+    return policy.add_commitment(
+        Commitment(kind=CandidateType.OBJECTIVE, title=title, parent_id=parent))
 
 
 def _match(evidence, cid, url, status=None, relationship=None):
@@ -93,3 +94,27 @@ def test_the_kept_commitment_takes_the_latest_search(policy, evidence):
     merge_duplicates(evidence.dsn, yes=True)
     assert [c.id for c in policy.commitments()] == [keeper]
     assert policy.commitment(keeper).searched_at is not None
+
+
+def _parents(policy):
+    return {c.id: c.parent_id for c in policy.commitments()}
+
+
+def test_a_commitment_kept_from_under_its_own_copy_takes_the_copys_place(policy, evidence):
+    top = _commitment(policy, "Top")
+    copy = _commitment(policy, parent=top)
+    keeper = _commitment(policy, parent=copy)
+    child = _commitment(policy, "Child", parent=copy)
+    _match(evidence, keeper, "https://x.hu/a", ACCEPTED)  # more decisions: kept
+    merge_duplicates(evidence.dsn, yes=True)
+    # what was part of the copy is part of the kept one, which isn't part of itself
+    assert _parents(policy) == {top: None, keeper: top, child: keeper}
+
+
+def test_merging_makes_no_circle_through_another_commitment(policy, evidence):
+    copy = _commitment(policy)
+    between = _commitment(policy, "Between", parent=copy)
+    keeper = _commitment(policy, parent=between)
+    _match(evidence, keeper, "https://x.hu/a", ACCEPTED)
+    merge_duplicates(evidence.dsn, yes=True)
+    assert _parents(policy) == {keeper: None, between: keeper}

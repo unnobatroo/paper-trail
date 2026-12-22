@@ -44,6 +44,13 @@ def _has(text: str, cues: Iterable[str]) -> bool:
     return any(c in low for c in cues)
 
 
+def _word_starts_with(text: str, cues: Iterable[str]) -> bool:
+    """a cue at the start of a word, any ending: "kormány" is in "kormányrendelet", but the
+    one inside "önkormányzat" (municipality) isn't the government"""
+    low = text.lower()
+    return any(re.search(rf"(?<!\w){re.escape(c)}", low) for c in cues)
+
+
 @dataclass(frozen=True)
 class PassageAudit:
     """what one passage says about the work it describes"""
@@ -89,7 +96,7 @@ class PassageAuditor:
         order: utilities before the city before the state, in Hungary); else the
         municipality"""
         for code, _, cues in self._profile.jurisdictions[1:]:
-            if _has(text, cues):
+            if _word_starts_with(text, cues):
                 return code
         return self._profile.default_jurisdiction
 

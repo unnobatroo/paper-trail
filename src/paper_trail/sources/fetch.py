@@ -13,7 +13,8 @@ import socket
 from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import unquote, urljoin, urlsplit
+from typing import NamedTuple
+from urllib.parse import unquote, urlsplit
 
 import charset_normalizer
 import lxml.html
@@ -23,7 +24,7 @@ from lxml import etree
 
 from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
-from .web_search import allowed
+from .web_search import allowed, full_address
 
 _HEADERS = {"User-Agent": "paper-trail/0.1 (municipal evidence research)"}
 _TIMEOUT = 30
@@ -59,6 +60,14 @@ class FetchedPage:
         self.text = self.text.replace("\x00", "")
 
 
+class Download(NamedTuple):
+    """what came back for a url"""
+    url: str  # the final one, after redirects
+    content_type: str
+    charset: str | None  # as declared, which may be wrong or missing
+    content: bytes
+
+
 _GENERIC = ("", "application/octet-stream", "binary/octet-stream", "application/download",
             "application/force-download")
 
@@ -83,32 +92,44 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     got = _download(url, allowed_domains, may)
     if got is None:
         return None
-    final_url, kind, encoding, content = got
     # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
-    if _is_pdf(final_url, kind, content, asked=url):
-        return _read_pdf(url, content, parser)
-    if fmt := office_format(final_url, kind):
-        name = urlsplit(final_url).path.rsplit("/", 1)[-1]
-        return FetchedPage(url=url, title=unquote(name), text=read_office(content, fmt))
-    markup = _decode(content, encoding)
+    if _is_pdf(got.url, got.content_type, got.content, asked=url):
+        return _read_pdf(url, got.content, parser)
+    if fmt := office_format(got.url, got.content_type):
+        name = urlsplit(got.url).path.rsplit("/", 1)[-1]
+        return FetchedPage(url=url, title=unquote(name), text=read_office(got.content, fmt))
+    markup = _decode(got.content, got.charset)
     page = _read_html(url, markup)
     if page is not None and len(page.text) >= _COVER_CHARS:
         return page
-    # a viewer's own url carries the document as file=…; the document keeps its own query (a
-    # token, a version)
-    shown = {urljoin(final_url, html.unescape(unquote(m)).split("file=", 1)[-1])
-             for m in _SHOWN_DOCUMENT.findall(markup)}
-    if len(shown) != 1:
-        return page
-    doc_url = shown.pop()
-    if may is not None and not may(doc_url):
-        return page
-    doc = _download(doc_url, allowed_domains, may)
-    document = None
-    if doc is not None and _is_pdf(doc[0], doc[1], doc[3], asked=doc_url):
-        document = _read_pdf(doc_url, doc[3], parser)
+    document = _shown_document(markup, got.url, allowed_domains, parser, may)
     if document is None:
         return page
+    return _cover_with_document(url, markup, page, document)
+
+
+def _shown_document(markup: str, base: str, allowed_domains: Collection[str], parser,
+                    may: Callable[[str], bool] | None) -> FetchedPage | None:
+    """the pdf a page shows in a viewer, downloaded and read. None when it shows none, or several,
+    or this one can't be had"""
+    # a viewer's own url carries the document as file=…; the document keeps its own query (a
+    # token, a version)
+    shown = {full_address(base, html.unescape(unquote(m)).split("file=", 1)[-1])
+             for m in _SHOWN_DOCUMENT.findall(markup)} - {None}
+    if len(shown) != 1:
+        return None
+    url = shown.pop()
+    if may is not None and not may(url):
+        return None
+    got = _download(url, allowed_domains, may)
+    if got is None or not _is_pdf(got.url, got.content_type, got.content, asked=url):
+        return None
+    return _read_pdf(url, got.content, parser)
+
+
+def _cover_with_document(url: str, markup: str, page: FetchedPage | None,
+                         document: FetchedPage) -> FetchedPage:
+    """one page: the cover's words, then the document's"""
     if page is None:  # a cover with no text of its own: the document under the page's title
         found = _TITLE.search(markup)
         title = html.unescape(found.group(1)).strip() if found else ""
@@ -118,10 +139,8 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
 
 
 def _download(url: str, allowed_domains: Collection[str],
-              may: Callable[[str], bool] | None = None
-              ) -> tuple[str, str, str | None, bytes] | None:
-    """(final url, content type, declared charset, body) of an allowlisted url; None if it's
-    off-list or unreadable"""
+              may: Callable[[str], bool] | None = None) -> Download | None:
+    """an allowlisted url; None if it's off-list or unreadable"""
     if not allowed(url, allowed_domains):
         return None
     try:
@@ -138,7 +157,7 @@ def _download(url: str, allowed_domains: Collection[str],
     # redirects get followed, so recheck the allowlist on the final url
     if content is None or not allowed(resp.url, allowed_domains):
         return None
-    return resp.url, resp.headers.get("content-type", ""), resp.encoding, content
+    return Download(resp.url, resp.headers.get("content-type", ""), resp.encoding, content)
 
 
 def _decode(content: bytes, declared: str | None) -> str:
@@ -232,7 +251,8 @@ _DOCUMENT = re.compile(r"\.(pdf|docx?|xlsx?|odt|ods|rtf)$", re.I)
 def linked_documents(markup: str, base: str) -> tuple[str, ...]:
     """the documents a page links, each once, in page order"""
     # a fragment (report.pdf#page=2) points into the document, not at another one
-    urls = (urljoin(base, href.strip()).split("#", 1)[0] for href in _tree(markup).xpath("//@href"))
+    links = (full_address(base, href.strip()) for href in _tree(markup).xpath("//@href"))
+    urls = (link.split("#", 1)[0] for link in links if link)
     return tuple(dict.fromkeys(u for u in urls if _DOCUMENT.search(urlsplit(u).path)))
 
 
@@ -249,15 +269,17 @@ def safe_get(url: str, domains: Collection[str],
         host = urlsplit(url).hostname
         try:
             addresses = socket.getaddrinfo(host, None)
-        except OSError as exc:
+        except (OSError, UnicodeError) as exc:  # unicode: not a possible name ("a..x.hu")
             raise requests.RequestException("source DNS failed") from exc
         if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
             raise requests.RequestException("source resolves to a private address")
         response = requests.get(url, headers=_HEADERS, timeout=_TIMEOUT,
                                 stream=True, allow_redirects=False)
         if response.is_redirect or response.is_permanent_redirect:
-            following = urljoin(url, response.headers.get("Location", ""))
+            following = full_address(url, response.headers.get("Location", ""))
             response.close()
+            if following is None:
+                raise requests.RequestException("malformed redirect")
             url = following
         else:
             return response

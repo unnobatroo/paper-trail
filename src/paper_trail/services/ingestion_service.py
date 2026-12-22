@@ -8,7 +8,7 @@ from collections.abc import Callable
 from contextlib import closing
 from pathlib import Path
 
-from ..domain.models import SourceDocument
+from ..domain.models import DocumentPage, PolicyCandidate, SourceDocument
 from ..ml.asking import ReadReport
 from ..ml.extraction import Extractor
 from ..repositories.policy import PolicyRepository
@@ -37,61 +37,115 @@ class IngestionService:
         window: the job queue passes progress(), which raises once the lease is lost. warnings
         collects what the reviewer should know
         """
+        say = on_progress or (lambda _msg: None)
         doc_id = self._repo.add_document(SourceDocument(
             title=title, publisher=publisher, url=url,
         ))
         content = pdf if isinstance(pdf, bytes) else Path(pdf).read_bytes()
         pages = self._parser.pages(content)
-        blank = [p.page_number for p in pages if not p.text.strip()]
-        if blank and warnings is not None:
-            warnings.append(f"No text could be read on these pages: {', '.join(map(str, blank))}. "
-                            "If they are scans, any commitments on them are missing.")
-        key = self._extractor.name
-        # checkpoints belong to these bytes: the same url may serve a revised pdf next time
-        digest = hashlib.sha256(content).hexdigest()
-        done = self._repo.ingested_pages(doc_id, key, digest)
-        # a page with no text is never sent or checkpointed: if its ocr failed, a later run
-        # with working ocr must still be able to read it, and checking a blank costs nothing
-        # unread runs are counted per extractor config, so raising max_tokens gets a fresh try
-        miss_key = self._extractor.miss_key
-        misses = self._repo.page_misses(doc_id, miss_key, digest)
-        todo = [p for p in pages if p.page_number not in done and p.text.strip()]
-        # a page that came back unread MAX_PAGE_MISSES times is given up on, not retried forever
-        given_up = [p for p in todo if misses.get(p.page_number, 0) >= MAX_PAGE_MISSES]
+        if warnings is not None:
+            warnings.extend(_blank_page_warnings(pages))
+        record = PageRecord(self._repo, self._extractor, doc_id, content)
+        to_ask, given_up = _pages_to_ask(pages, record)
         if given_up:
             log.warning("giving up on pages %s of %r: unread in %d runs",
-                        [p.page_number for p in given_up], title, MAX_PAGE_MISSES)
-        todo = [p for p in todo if p not in given_up]
-        say = on_progress or (lambda _msg: None)
-        finished = len(pages) - len(todo)
-        asked = {p.page_number for p in todo}
-        say(f"page {finished}/{len(pages)}")
-        n = 0
+                        given_up, title, MAX_PAGE_MISSES)
         # this call's own report: in-process jobs share the extractor
         report = ReadReport()
+        added = self._read_and_save(to_ask, len(pages), record, report, say)
+        if warnings is not None:
+            warnings.extend(_empty_item_warnings(report))
+        if given_up:
+            say(f"page {len(pages)}/{len(pages)}, skipped unreadable pages {given_up}")
+        return doc_id, added
+
+    def _read_and_save(self, to_ask: list[DocumentPage], total: int, record: PageRecord,
+                       report: ReadReport, say: Callable[[str], None]) -> int:
+        """ask the model for these pages and save each window as it comes back. gives how many
+        candidates are new"""
+        finished = total - len(to_ask)
+        unsaved = {p.page_number for p in to_ask}
+        say(f"page {finished}/{total}")
+        added = 0
         # closing: a raise here (lost lease) cancels the windows not yet sent to the model
         try:
-            with closing(self._extractor.extract_windows(todo, report)) as windows:
+            with closing(self._extractor.extract_windows(to_ask, report)) as windows:
                 for window, cands in windows:
-                    # receipts only count on the window's own pages, the ones it checkpoints
-                    page_text = {p.page_number: p.text for p in window}
-                    kept = []
-                    for c in cands:
-                        c.document_id = doc_id
-                        c.excerpt_on_page = bool(c.source_excerpt.strip()) and (
-                            c.source_excerpt in page_text.get(c.source_page, ""))
-                        if c.excerpt_on_page:
-                            kept.append(c)
-                    n += self._repo.add_page_candidates(doc_id, key, digest,
-                                                          list(page_text), kept)
+                    added += record.save(window, _quoted_from(window, cands))
                     finished += len(window)
-                    asked -= set(page_text)
-                    say(f"page {finished}/{len(pages)}")
+                    unsaved -= {p.page_number for p in window}
+                    say(f"page {finished}/{total}")
         finally:
             # a page answered unusably counts as a miss, in a finally so a later window's crash
             # doesn't drop it
-            self._repo.add_page_misses(doc_id, miss_key, digest, sorted(report.missed() & asked))
-        if given_up:
-            say(f"page {len(pages)}/{len(pages)}, skipped unreadable pages "
-                f"{[p.page_number for p in given_up]}")
-        return doc_id, n
+            record.add_misses(report.missed() & unsaved)
+        return added
+
+
+class PageRecord:
+    """what the database remembers about one pdf's pages: which were read, which came back unread"""
+
+    def __init__(self, repo: PolicyRepository, extractor: Extractor, doc_id: int, content: bytes):
+        self._repo = repo
+        self._doc_id = doc_id
+        self._key = extractor.name
+        # unread runs are counted per extractor config, so raising max_tokens gets a fresh try
+        self._miss_key = extractor.miss_key
+        # checkpoints belong to these bytes: the same url may serve a revised pdf next time
+        self._digest = hashlib.sha256(content).hexdigest()
+
+    def read(self) -> set[int]:
+        return self._repo.ingested_pages(self._doc_id, self._key, self._digest)
+
+    def misses(self) -> dict[int, int]:
+        return self._repo.page_misses(self._doc_id, self._miss_key, self._digest)
+
+    def save(self, window: list[DocumentPage], cands: list[PolicyCandidate]) -> int:
+        """store the candidates and mark their pages as read. gives how many are new"""
+        for c in cands:
+            c.document_id = self._doc_id
+        return self._repo.add_page_candidates(self._doc_id, self._key, self._digest,
+                                              [p.page_number for p in window], cands)
+
+    def add_misses(self, pages: set[int]) -> None:
+        self._repo.add_page_misses(self._doc_id, self._miss_key, self._digest, sorted(pages))
+
+
+def _blank_page_warnings(pages: list[DocumentPage]) -> list[str]:
+    blank = [str(p.page_number) for p in pages if not p.text.strip()]
+    if not blank:
+        return []
+    return [f"No text could be read on these pages: {', '.join(blank)}. "
+            "If they are scans, any commitments on them are missing."]
+
+
+def _empty_item_warnings(report: ReadReport) -> list[str]:
+    if not report.empty_items:
+        return []
+    counts = ", ".join(f"{n} on page {page}" for page, n in sorted(report.empty_items.items()))
+    return [f"The model gave some items without a title or text, and they were left out: {counts}. "
+            "Check those pages for missing commitments."]
+
+
+def _pages_to_ask(pages: list[DocumentPage],
+                  record: PageRecord) -> tuple[list[DocumentPage], list[int]]:
+    """(the pages the model should read now, the page numbers given up on)"""
+    done, misses = record.read(), record.misses()
+    # a page with no text is never sent or checkpointed: if its ocr failed, a later run
+    # with working ocr must still be able to read it, and checking a blank costs nothing
+    unread = [p for p in pages if p.page_number not in done and p.text.strip()]
+    # a page that came back unread MAX_PAGE_MISSES times is given up on, not retried forever
+    to_ask = [p for p in unread if misses.get(p.page_number, 0) < MAX_PAGE_MISSES]
+    given_up = [p.page_number for p in unread if misses.get(p.page_number, 0) >= MAX_PAGE_MISSES]
+    return to_ask, given_up
+
+
+def _quoted_from(window: list[DocumentPage],
+                 cands: list[PolicyCandidate]) -> list[PolicyCandidate]:
+    """the candidates whose quote really is on the page they name. only the window's own pages
+    count, the ones it checkpoints"""
+    page_text = {p.page_number: p.text for p in window}
+    for c in cands:
+        c.excerpt_on_page = bool(c.source_excerpt.strip()) and (
+            c.source_excerpt in page_text.get(c.source_page, ""))
+    return [c for c in cands if c.excerpt_on_page]
