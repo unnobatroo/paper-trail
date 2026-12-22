@@ -67,8 +67,9 @@ class _Run:
     explicitly, the service is shared by parallel jobs"""
     say: Callable[[str], None] = lambda _msg: None
     warnings: list[str] = field(default_factory=list)
-    # whether any source answered: a search engine, or a page that could be read. a run where
-    # none did found nothing because it couldn't look, which isn't "nothing found"
+    # whether any source answered: a search engine that found no pages, or a page that could be
+    # read. a run where none did found nothing because it couldn't look, which isn't
+    # "nothing found"
     answered: bool = False
 
 
@@ -164,8 +165,8 @@ class EvidenceService:
             # searched, even when nothing relevant turned up: that is an answer too
             self._repo.mark_searched(commitment.id)
         else:
-            run.warnings.append("No search engine or source could be reached, so this "
-                                "commitment stays in To search to be tried again.")
+            run.warnings.append("No source could be read, so this commitment stays in To search "
+                                "to be tried again.")
         return links
 
     def _quote(self, commitment: Commitment) -> str:
@@ -214,7 +215,11 @@ class EvidenceService:
                     lambda u: self._fetch_page(u, registry, domains),
                     urls) if p
             ]
-        run.answered = run.answered or bool(pages)
+        if len(pages) < len(urls):
+            run.warnings.append(f"{len(urls) - len(pages)} of the {len(urls)} pages found couldn't "
+                                "be read, so this search may have missed something.")
+        # pages were found but none could be read: no answer, even if the search engine was up
+        run.answered = bool(pages) or (run.answered and not urls)
         run.say(f"Read {len(pages)} pages — indexing their text…")
 
         ranked = self._rank(commitment, pages, domains, run)[:TOP_K]

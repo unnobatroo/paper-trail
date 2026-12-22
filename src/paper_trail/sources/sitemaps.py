@@ -43,18 +43,22 @@ class Entry:
     title: str = ""
 
 
-def _read(url: str, domains: Collection[str]) -> bytes | None:
-    try:
-        response = safe_get(url, domains)
-    except (requests.RequestException, OSError):
-        return None
+def _download(url: str, domains: Collection[str]) -> bytes | None:
+    """the file at this address; raises when the site doesn't give it"""
+    response = safe_get(url, domains)
     try:
         response.raise_for_status()
         return read_capped(response)
-    except (requests.RequestException, OSError):
-        return None
     finally:  # streamed: close it, or a 404 leaks the socket
         getattr(response, "close", lambda: None)()
+
+
+def _read(url: str, domains: Collection[str]) -> bytes | None:
+    """the file at this address, or None when it can't be had, whatever the reason"""
+    try:
+        return _download(url, domains)
+    except (requests.RequestException, OSError):
+        return None
 
 
 def _date(text: str | None, url: str) -> date | None:
@@ -177,8 +181,32 @@ def _feed_item(node: ET.Element, base: str) -> list[Entry]:
 
 
 def _robots(host: str, read: Callable[[str, Collection[str]], bytes | None]) -> bytes | None:
-    """a site's robots.txt, over https, else over http (an older site serves it only there)"""
-    return read(f"https://{host}/robots.txt", {host}) or read(f"http://{host}/robots.txt", {host})
+    """a site's robots.txt, over https, else over http (an older site serves it only there).
+    None when the site says it has none; raises when it couldn't be asked"""
+    has_none, failure = False, None
+    for scheme in ("https", "http"):
+        try:
+            content = read(f"{scheme}://{host}/robots.txt", {host})
+        except (requests.RequestException, OSError) as exc:
+            if _says_no_such_file(exc):
+                has_none = True
+            else:
+                failure = exc
+            continue
+        if content:
+            return content
+        has_none = True
+    if has_none:
+        return None
+    # a connection error, so the job queue tries again later
+    raise requests.ConnectionError(f"{host}'s robots.txt couldn't be read, so nothing on the site "
+                                   f"was read ({type(failure).__name__})") from failure
+
+
+def _says_no_such_file(exc: Exception) -> bool:
+    """a 4xx answer means there is no robots.txt (RFC 9309), except 429, which asks us to wait"""
+    status = getattr(getattr(exc, "response", None), "status_code", 0)
+    return 400 <= status < 500 and status != 429
 
 
 class RobotsRules:
@@ -196,9 +224,10 @@ class RobotsRules:
         return self._rules.crawl_delay(agent)
 
 
-def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
+def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _download
                  ) -> RobotsRules:
-    """what a site's robots.txt allows; a site without one allows everything"""
+    """what a site's robots.txt allows. a site without one allows everything; one whose
+    robots.txt can't be read right now allows nothing, so this raises"""
     content = _robots(host, read)
     return RobotsRules(content.decode("utf-8", "replace") if content else "")
 

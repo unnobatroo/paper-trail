@@ -281,6 +281,35 @@ def test_a_search_that_looked_and_found_nothing_is_marked_searched(policy, evide
     assert policy.commitment(com.id).searched_at is not None
 
 
+class _Finds:
+    """a search engine that finds these pages"""
+
+    def __init__(self, *urls):
+        self._urls = urls
+
+    def search(self, query, max_results=5):
+        return [SearchHit(url=u, title="t", snippet="s") for u in self._urls]
+
+
+def test_found_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)  # its fetcher reads nothing
+    svc._search = _Finds("https://rev8.hu/a.pdf", "https://rev8.hu/b.pdf")
+    warnings: list[str] = []
+    assert svc.find_evidence(com, warnings=warnings) == []
+    assert policy.commitment(com.id).searched_at is None
+    assert any("2 of the 2 pages" in w for w in warnings)
+    assert any("stays in To search" in w for w in warnings)
+
+
+def test_a_search_that_read_only_some_pages_says_so(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
+    svc._search = _Finds(URL, "https://rev8.hu/b.pdf")
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert policy.commitment(com.id).searched_at is not None
+    assert any("1 of the 2 pages" in w for w in warnings)
+
+
 def test_registry_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, tmp_path):
     class _Down:
         def search(self, query, max_results=5):

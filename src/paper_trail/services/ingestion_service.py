@@ -27,19 +27,24 @@ class IngestionService:
         self._parser = parser or PypdfDocumentParser()
 
     def ingest(self, pdf: str | Path | bytes, title: str, publisher: str,
-               url: str = "", on_progress: Callable[[str], None] | None = None
-               ) -> tuple[int, int]:
+               url: str = "", on_progress: Callable[[str], None] | None = None,
+               warnings: list[str] | None = None) -> tuple[int, int]:
         """gives (document_id, candidates stored by this call). pdf is a path or raw bytes.
 
         each window of pages lands with its candidates in one transaction as soon as the
         model finishes it, so a retried job skips what's done. on_progress runs after every
-        window: the job queue passes progress(), which raises once the lease is lost
+        window: the job queue passes progress(), which raises once the lease is lost. warnings
+        collects what the reviewer should know
         """
         doc_id = self._repo.add_document(SourceDocument(
             title=title, publisher=publisher, url=url,
         ))
         content = pdf if isinstance(pdf, bytes) else Path(pdf).read_bytes()
         pages = self._parser.pages(content)
+        blank = [p.page_number for p in pages if not p.text.strip()]
+        if blank and warnings is not None:
+            warnings.append(f"No text could be read on these pages: {', '.join(map(str, blank))}. "
+                            "If they are scans, any commitments on them are missing.")
         key = self._extractor.name
         # checkpoints belong to these bytes: the same url may serve a revised pdf next time
         digest = hashlib.sha256(content).hexdigest()

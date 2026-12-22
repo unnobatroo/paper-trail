@@ -72,21 +72,20 @@ def job_handlers() -> dict[str, Handler]:
         pdf = state.docs.read(payload["name"])
         if pdf is None:
             raise LookupError(f"{payload['name']} is not in the document store")
+        warnings: list[str] = []
         doc_id, n = state.ingestion.ingest(
             pdf,
             payload["title"],
             payload["publisher"],
             payload.get("url", ""),
             on_progress=progress,
+            warnings=warnings,
         )
-        result: dict = {"document_id": doc_id, "candidates": n}
         if n == 0:
             # zero candidates looks like a bug, so say why
-            result["warnings"] = [
-                "no commitments were extracted. is an llm configured (LLM_*) and serving, "
-                "and did its quotes match the pdf text?",
-            ]
-        return result
+            warnings.append("no commitments were extracted. is an llm configured (LLM_*) and "
+                            "serving, and did its quotes match the pdf text?")
+        return {"document_id": doc_id, "candidates": n, "warnings": warnings}
 
     def find_evidence(payload: dict, progress) -> dict:
         state = get_state()
