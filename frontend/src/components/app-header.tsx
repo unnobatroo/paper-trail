@@ -88,7 +88,7 @@ function ViewLink({ view, current, onView, children }: { view: View; current: Vi
       onClick={inApp(() => onView(view))}
       className={cn(
         "inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-        "aria-[current=page]:layer-raised aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
+        "aria-[current=page]:layer-raised aria-[current=page]:text-foreground",
       )}
     >
       {children}

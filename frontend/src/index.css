@@ -83,7 +83,7 @@
     --foreground: oklch(0.18 0.02 270);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(0.99 0.004 270 / 0.9);
+    --popover: oklch(0.995 0.002 270);
     --popover-foreground: oklch(0.145 0 0);
     --primary: var(--brand);
     --primary-foreground: var(--brand-foreground);
@@ -135,7 +135,7 @@
     --foreground: oklch(0.97 0.005 270);
     --card: oklch(0.205 0 0);
     --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.2 0.015 270 / 0.88);
+    --popover: oklch(0.235 0.015 270);
     --popover-foreground: oklch(0.985 0 0);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
@@ -180,6 +180,9 @@
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    /* thin, on no track of its own: the thumb is 3:1 on the page, like a field's edge */
+    scrollbar-width: thin;
+    scrollbar-color: var(--input) transparent;
     }
   body {
     @apply bg-background text-foreground;
@@ -230,14 +233,14 @@
 }
 
 /*
- * Layers, back to front. The panels and the overlays blur. A card doesn't: it lies on a
+ * Layers, back to front. The panels blur. A card doesn't: it lies on a
  * panel that already did, so its own blur would cost much and show nothing.
  *   canvas  the body and its colour wash
  *   panel   header and the two panes: frosted glass
  *   glass   a card on a panel: a clearer pane with a lit edge
  *   surface a quiet inset inside a panel (tab tracks, quotes, notes, the PDF frame)
  *   raised  what lifts off a surface (the active tab, the cursor row, search, outline buttons)
- *   overlay dialogs and popups
+ *   overlay dialogs and popups: solid, because what they cover is text and text shows through glass
  */
 @utility layer-panel {
   @apply rounded-2xl border border-(--panel-edge) bg-(--panel) shadow-panel backdrop-blur-2xl backdrop-saturate-150;
@@ -261,10 +264,7 @@
   @apply bg-raised shadow-raised;
 }
 @utility layer-overlay {
-  @apply rounded-2xl border border-(--panel-edge) bg-popover shadow-overlay backdrop-blur-2xl;
-  @media (prefers-reduced-transparency: reduce) {
-    @apply bg-background backdrop-blur-none;
-  }
+  @apply rounded-2xl border border-(--panel-edge) bg-popover shadow-overlay;
 }
 
 /* a fill that carries data (bars, dots) keeps its colour in forced colours and on paper */
@@ -305,37 +305,6 @@
     --bar-blue: oklch(0.66 0.11 238);
     --bar-amber: oklch(0.66 0.13 78);
     --bar-purple: oklch(0.66 0.14 296);
-  }
-}
-
-/* entrances: the static state is the default, motion is opted into. only opacity and transform
-   move, and sections come in one after another (--i) */
-@utility enter {
-  @media (prefers-reduced-motion: no-preference) {
-    transition: opacity 0.4s ease-out, translate 0.4s ease-out;
-    transition-delay: calc(var(--i, 0) * 70ms);
-    @starting-style {
-      opacity: 0;
-      translate: 0 0.5rem;
-    }
-  }
-}
-@utility meter-fill {
-  transform-origin: left center;
-  @media (prefers-reduced-motion: no-preference) {
-    transition: scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.2s;
-    @starting-style {
-      scale: 0 1;
-    }
-  }
-}
-@utility bar-grow {
-  transform-origin: left center;
-  @media (prefers-reduced-motion: no-preference) {
-    transition: scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) 0.3s;
-    @starting-style {
-      scale: 0 1;
-    }
   }
 }
 

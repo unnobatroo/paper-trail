@@ -178,6 +178,17 @@ describe("WorkspacePage", () => {
     expect(await screen.findByRole("heading", { name: /Napelemek/ })).toBeInTheDocument()
   })
 
+  it("shows the next row from its top, however far down the last one was read", async () => {
+    stubApi()
+    renderPage()
+    await screen.findByRole("heading", { name: /Fák ültetése/ })
+    const scroller = () => screen.getByRole("complementary", { name: "Details" }).firstElementChild!
+    scroller().scrollTop = 300
+    await userEvent.keyboard("j")
+    await screen.findByRole("heading", { name: /Napelemek/ })
+    expect(scroller().scrollTop).toBe(0)
+  })
+
   it("asks the server for every kind, and offers no kind choice when there is only one", async () => {
     const calls = stubApi()
     renderPage()

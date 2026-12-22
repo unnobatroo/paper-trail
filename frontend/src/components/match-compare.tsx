@@ -11,7 +11,7 @@ import type { ReviewItem } from "@/components/review-queue"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Field, FieldContent, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
+import { Field, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
@@ -106,16 +106,14 @@ export function MatchCompare({ item, onDecided }: Props) {
               <FieldLabel key={value} className="cursor-pointer">
                 <Field orientation="horizontal">
                   <RadioGroupItem value={value} aria-describedby={`${helpId}-${value}`} />
-                  <FieldContent>
-                    <FieldTitle>
-                      <ToneDot tone={REL_TONE[value] ?? "grey"} />
-                      {REL_LABEL[value]}
-                      {value === link.suggested_relationship && <Badge variant="secondary">Suggested</Badge>}
-                    </FieldTitle>
-                    <span id={`${helpId}-${value}`} className="sr-only">{REL_HELP[value]}</span>
-                  </FieldContent>
+                  <FieldTitle>
+                    <ToneDot tone={REL_TONE[value] ?? "grey"} />
+                    {REL_LABEL[value]}
+                    {value === link.suggested_relationship && <Badge variant="outline">Suggested</Badge>}
+                  </FieldTitle>
+                  <span id={`${helpId}-${value}`} className="sr-only">{REL_HELP[value]}</span>
                   <InfoTip about={REL_LABEL[value]}>{REL_HELP[value]}</InfoTip>
-                  <kbd aria-hidden="true" className="type-label rounded border px-1.5">{i + 1}</kbd>
+                  <kbd aria-hidden="true" className="type-label w-6 rounded-md border text-center pointer-coarse:hidden">{i + 1}</kbd>
                 </Field>
               </FieldLabel>
             ))}
@@ -145,7 +143,7 @@ export function MatchCompare({ item, onDecided }: Props) {
       <NoteCard note={lv.note} />
 
       {/* the decision stays in reach however long the quotes are */}
-      <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-background/85 px-5 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-popover px-5 py-3">
         <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending} onClick={() => judge("accept")}>
           <CheckIcon data-icon="inline-start" />
           Confirm match
@@ -154,9 +152,9 @@ export function MatchCompare({ item, onDecided }: Props) {
           <XIcon data-icon="inline-start" />
           Reject
         </Button>
-        <Button variant="ghost" className="ml-auto" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
+        <Button variant="ghost" className="ml-auto" title="Why matched" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
           <InfoIcon data-icon="inline-start" />
-          Why matched
+          <span className="@max-md:sr-only">Why matched</span>
         </Button>
       </div>
     </div>

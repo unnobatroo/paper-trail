@@ -19,10 +19,10 @@ type ExplainedProps = Omit<ComponentProps<typeof PopoverTrigger>, "children"> & 
 export function Explained({ about, info, children, ...props }: ExplainedProps) {
   return (
     <Popover>
-      <PopoverTrigger openOnHover delay={150} {...props}>
+      <PopoverTrigger openOnHover delay={300} {...props}>
         {children}
       </PopoverTrigger>
-      <PopoverContent className="layer-overlay gap-1 p-3 text-pretty ring-0">
+      <PopoverContent className="gap-1 p-3 text-pretty">
         <PopoverTitle>{about}</PopoverTitle>
         <PopoverDescription>{info}</PopoverDescription>
       </PopoverContent>
