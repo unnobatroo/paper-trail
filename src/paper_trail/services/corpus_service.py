@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from ..repositories.corpus import CorpusItem, CorpusRepository
 from ..sources import oparl, sitemaps
+from ..sources.fetch import FetchedPage
 from ..sources.office import UnsupportedFormat
 from ..sources.sitemaps import Entry
 from ..sources.web_search import host_of
@@ -97,70 +98,116 @@ class CorpusService:
               say: Callable[[str], None] = lambda _m: None) -> dict[str, int]:
         """read and index the next `limit` listed items of a site, of the kinds given (a site's
         staff pages, vehicles and office hours are listed but aren't evidence of anything)"""
-        rules = self._robots(host)
-        pause = max(self._pause, float(rules.crawl_delay(_AGENT) or 0))
-        counts = {"indexed": 0, "failed": 0, "skipped": 0, "chunks": 0, "documents listed": 0,
-                  "cut short": 0}
+        reading = SiteReading(host, self._robots(host), self._corpus, self._reader,
+                              self._pause, self._sleep, self._max_chars)
         batch = self._corpus.next_batch(host, limit, since, kinds)
         for n, item in enumerate(batch, 1):
             say(f"Reading {n}/{len(batch)} of {host} — {item.url[:80]}")
-            if not rules.can_fetch(_AGENT, item.url):
-                self._corpus.skipped(item.id, "robots.txt disallows it")
-                counts["skipped"] += 1
-                continue
-            def may(url: str) -> bool:
-                """a further request (a cover's pdf, a redirect): on this site itself, where these
-                robots.txt rules hold (a subdomain has its own), allowed, after the delay"""
-                if not _on(url, host) or not rules.can_fetch(_AGENT, url):
-                    return False
-                self._sleep(pause)
-                return True
+            reading.read(item)
+        return reading.counts
 
-            try:
-                page = self._reader.read(item.url, {host}, may=may)
-            except UnsupportedFormat as exc:  # not this deployment's to read: never retried
-                self._sleep(pause)
-                self._corpus.skipped(item.id, str(exc))
-                counts["skipped"] += 1
-                continue
-            except Exception as exc:  # one bad document must not end the batch
-                page, error = None, f"{type(exc).__name__}: {exc}"
-            else:
-                error = "unreadable or empty"
-            self._sleep(pause)
-            if page is None:
-                self._corpus.failed(item.id, error)
-                counts["failed"] += 1
-                continue
-            documents = [CorpusItem(url=canonical(d), host=host, kind="document",
-                                    listed_on=item.listed_on, found_on=item.url)
-                         for d in page.documents if _on(d, host)]
-            counts["documents listed"] += self._corpus.add(documents)
-            if page.navigation:
-                # a site map or an index: its documents are listed, the page isn't evidence
-                self._corpus.skipped(item.id, "mostly links: navigation, not content")
-                counts["skipped"] += 1
-                continue
-            if page.html and len(page.text.strip()) < MIN_PAGE_CHARS:
-                # its documents are listed above: a call whose substance is its pdf still counts
-                self._corpus.skipped(item.id, "too little text to be evidence")
-                counts["skipped"] += 1
-                continue
-            if item.title:  # the listing's name for it (an OParl paper's) beats a file name
-                page = replace(page, title=item.title)
-                # the text may be indexed already (the same pdf at another address): its
-                # stored page keeps the name too, without embedding anything again
-                self._corpus.retitle_page(page.url, item.title)
-            if len(page.text) > self._max_chars:
-                page = replace(page, text=page.text[:self._max_chars])
-                counts["cut short"] += 1
-            try:
-                chunks = self._reader.index_page(page, lambda _w: None)
-            except Exception as exc:  # the embedding server refused it: this one fails, not all
-                self._corpus.failed(item.id, f"indexing: {type(exc).__name__}: {exc}")
-                counts["failed"] += 1
-                continue
-            counts["chunks"] += chunks
-            self._corpus.indexed(item.id, page.url, page.title)
-            counts["indexed"] += 1
-        return counts
+
+class SiteReading:
+    """reads one site's listed items into the corpus, and counts how each one ended"""
+
+    def __init__(self, host: str, rules: sitemaps.RobotsRules, corpus: CorpusRepository,
+                 reader: PageReader, pause: float, sleep: Callable[[float], None],
+                 max_chars: int):
+        self._host = host
+        self._rules = rules
+        self._corpus = corpus
+        self._reader = reader
+        self._pause = max(pause, float(rules.crawl_delay(_AGENT) or 0))
+        self._sleep = sleep
+        self._max_chars = max_chars
+        self.counts = {"indexed": 0, "failed": 0, "skipped": 0, "chunks": 0,
+                       "documents listed": 0, "cut short": 0}
+
+    def read(self, item: CorpusItem) -> None:
+        """one item, from its address to searchable text. it ends indexed, skipped or failed"""
+        if not self._rules.can_fetch(_AGENT, item.url):
+            self._skip(item, "robots.txt disallows it")
+            return
+        page = self._download(item)
+        if page is None:
+            return
+        self._list_documents(item, page)
+        reason = _not_evidence(page)
+        if reason:
+            self._skip(item, reason)
+            return
+        self._index(item, self._shorten(self._name(item, page)))
+
+    def _download(self, item: CorpusItem) -> FetchedPage | None:
+        """the page, or None once the item is marked as skipped or failed"""
+        try:
+            page = self._reader.read(item.url, {self._host}, may=self._may_follow)
+        except UnsupportedFormat as exc:  # not this deployment's to read: never retried
+            self._sleep(self._pause)
+            self._skip(item, str(exc))
+            return None
+        except Exception as exc:  # one bad document must not end the batch
+            page, error = None, f"{type(exc).__name__}: {exc}"
+        else:
+            error = "unreadable or empty"
+        self._sleep(self._pause)
+        if page is None:
+            self._fail(item, error)
+        return page
+
+    def _may_follow(self, url: str) -> bool:
+        """a further request (a cover's pdf, a redirect): on this site itself, where these
+        robots.txt rules hold (a subdomain has its own), allowed, after the delay"""
+        if not _on(url, self._host) or not self._rules.can_fetch(_AGENT, url):
+            return False
+        self._sleep(self._pause)
+        return True
+
+    def _list_documents(self, item: CorpusItem, page: FetchedPage) -> None:
+        """the documents the page links wait to be read in turn, even if the page isn't kept"""
+        documents = [CorpusItem(url=canonical(d), host=self._host, kind="document",
+                                listed_on=item.listed_on, found_on=item.url)
+                     for d in page.documents if _on(d, self._host)]
+        self.counts["documents listed"] += self._corpus.add(documents)
+
+    def _name(self, item: CorpusItem, page: FetchedPage) -> FetchedPage:
+        """the listing's name for it (an OParl paper's) beats a file name"""
+        if not item.title:
+            return page
+        # the text may be indexed already (the same pdf at another address): its stored page
+        # keeps the name too, without embedding anything again
+        self._corpus.retitle_page(page.url, item.title)
+        return replace(page, title=item.title)
+
+    def _shorten(self, page: FetchedPage) -> FetchedPage:
+        if len(page.text) <= self._max_chars:
+            return page
+        self.counts["cut short"] += 1
+        return replace(page, text=page.text[:self._max_chars])
+
+    def _index(self, item: CorpusItem, page: FetchedPage) -> None:
+        try:
+            chunks = self._reader.index_page(page, lambda _w: None)
+        except Exception as exc:  # the embedding server refused it: this one fails, not all
+            self._fail(item, f"indexing: {type(exc).__name__}: {exc}")
+            return
+        self.counts["chunks"] += chunks
+        self._corpus.indexed(item.id, page.url, page.title)
+        self.counts["indexed"] += 1
+
+    def _skip(self, item: CorpusItem, reason: str) -> None:
+        self._corpus.skipped(item.id, reason)
+        self.counts["skipped"] += 1
+
+    def _fail(self, item: CorpusItem, error: str) -> None:
+        self._corpus.failed(item.id, error)
+        self.counts["failed"] += 1
+
+
+def _not_evidence(page: FetchedPage) -> str | None:
+    """why a page that could be read isn't worth keeping, or None when it is"""
+    if page.navigation:  # a site map or an index
+        return "mostly links: navigation, not content"
+    if page.html and len(page.text.strip()) < MIN_PAGE_CHARS:
+        return "too little text to be evidence"
+    return None
