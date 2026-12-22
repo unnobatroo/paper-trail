@@ -243,7 +243,7 @@ def _llm(replies, name="m", window=1):
 def test_a_run_cut_short_counts_only_the_pages_answered_unusably(policy):
     import openai
 
-    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.asking import _Reply
     def replies(page):  # page 2's answer is unusable, the server is gone by page 3
         if page == 3:
             return openai.APIConnectionError(request=None)
@@ -258,7 +258,7 @@ def test_a_run_cut_short_counts_only_the_pages_answered_unusably(policy):
 
 
 def test_a_lost_lease_counts_no_page_it_never_heard_back_on(policy):
-    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.asking import _Reply
 
     def lost(msg):
         if msg.startswith("page 1/"):
@@ -273,7 +273,7 @@ def test_a_lost_lease_counts_no_page_it_never_heard_back_on(policy):
 def test_a_prefiltered_extractor_keeps_the_inner_one_s_miss_accounting(policy):
     import openai
 
-    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.asking import _Reply
     from paper_trail.ml.prefilter import PrefilteredExtractor
     def replies(page):
         if page == 4:
@@ -295,7 +295,7 @@ def test_a_prefiltered_extractor_keeps_the_inner_one_s_miss_accounting(policy):
 
 def test_each_read_keeps_its_own_report_on_a_shared_extractor():
     """in-process jobs share one extractor: one read's report never sees another's pages"""
-    from paper_trail.ml.extraction import ReadReport, _Reply
+    from paper_trail.ml.asking import ReadReport, _Reply
     extractor = _llm(lambda page: None if page == 2 else _Reply(items=[]))
     first, second = ReadReport(), ReadReport()
     list(extractor.extract_windows(PAGES[:2], report=first))
@@ -306,7 +306,7 @@ def test_each_read_keeps_its_own_report_on_a_shared_extractor():
 def test_a_page_answered_unusably_counts_even_when_the_next_page_s_request_fails(policy):
     import openai
 
-    from paper_trail.ml.extraction import ReadReport
+    from paper_trail.ml.asking import ReadReport
     def replies(page):  # the window's answer is unusable, so pages go one by one
         if page == 2:
             return openai.APIConnectionError(request=None)
