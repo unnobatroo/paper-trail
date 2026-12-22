@@ -84,6 +84,11 @@ class LanguageProfile:
     # with a cue that begins a word of the title wins, so narrow topics come before wide ones
     topics: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
 
+    # the letter a reader can send the council about a promise, in the language it reads:
+    # {"subject": …, "body": …}. {page}, {quote} and {link} in the body are filled in. without
+    # one the site offers its english letter
+    council_letter: dict[str, str] = field(default_factory=dict)
+
     # a site's record collections worth searching for evidence, as its own search api names
     # them: council decisions, contracts, grants, notices (WordPress post types on hungarian
     # municipal sites: "dontesek", "szerzodesek", …). a site offering none is just skipped
@@ -145,6 +150,7 @@ class LanguageProfile:
         profile._check_jurisdictions()
         profile._check_deadline_re()
         profile._check_topics()
+        profile._check_council_letter()
         return profile
 
     def _check_jurisdictions(self) -> None:
@@ -174,6 +180,16 @@ class LanguageProfile:
             raise ValueError("every topic needs a code of its own")
         if any(not cue.strip() for _, _, cues in self.topics for cue in cues):
             raise ValueError("a topic's cue can't be blank")
+
+    def _check_council_letter(self) -> None:
+        """a letter that leaves out the quote or the link asks about nothing in particular"""
+        letter = self.council_letter
+        if not letter:
+            return
+        if set(letter) != {"subject", "body"} or not letter["subject"].strip():
+            raise ValueError("council_letter needs a subject and a body, and nothing else")
+        if missing := [p for p in ("{page}", "{quote}", "{link}") if p not in letter["body"]]:
+            raise ValueError(f"council_letter's body has no {', '.join(missing)}")
 
     def topic(self, title: str) -> str | None:
         """the code of the first topic the title names, None when it names none"""

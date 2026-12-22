@@ -622,6 +622,16 @@ export interface components {
             checkable: number | null;
         };
         /**
+         * CouncilLetter
+         * @description a letter about a promise, its {page}, {quote} and {link} still to be filled in
+         */
+        CouncilLetter: {
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /**
          * EvidenceFlag
          * @description warnings for the reviewer, they never decide anything
          * @enum {string}
@@ -854,6 +864,7 @@ export interface components {
             jurisdictions: components["schemas"]["JurisdictionOption"][];
             /** Topics */
             topics: components["schemas"]["TopicOption"][];
+            council_letter: components["schemas"]["CouncilLetter"] | null;
             /**
              * Currency
              * @default

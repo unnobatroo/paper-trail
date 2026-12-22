@@ -117,6 +117,12 @@ class TopicOption(DomainModel):
     label: str
 
 
+class CouncilLetter(DomainModel):
+    """a letter about a promise, its {page}, {quote} and {link} still to be filled in"""
+    subject: str
+    body: str
+
+
 class MetaOut(DomainModel):
     """what this deployment runs"""
     deployment: str
@@ -136,6 +142,8 @@ class MetaOut(DomainModel):
     jurisdictions: list[JurisdictionOption] = Field(default_factory=list)
     # what promises are about here, from the profile, in the order they are matched
     topics: list[TopicOption] = Field(default_factory=list)
+    # the letter readers can send the council, in its own language; none without one
+    council_letter: CouncilLetter | None = None
     # the local currency (ISO 4217), for formatting amounts
     currency: str = ""
 

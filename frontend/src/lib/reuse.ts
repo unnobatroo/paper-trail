@@ -1,6 +1,6 @@
 /** What a reader takes along from the site: a citation, a question to the council, a table. */
 
-import type { WorkspaceRow } from "@/api/client"
+import type { Schemas, WorkspaceRow } from "@/api/client"
 import { promisePath } from "@/lib/address"
 import { day, readableQuote } from "@/lib/labels"
 import { NO_TOPIC, VERDICTS, verdictOf, type Topic } from "@/lib/overview"
@@ -22,20 +22,28 @@ export function citation(row: WorkspaceRow, today = new Date()): string {
 /** Mail programs cut an address off somewhere past 2,000 characters, and an accent takes six. */
 const QUOTE_ROOM = 300
 
+/** For a council whose language profile brings no letter of its own. */
+const ENGLISH_LETTER: Schemas["CouncilLetter"] = {
+  subject: "A promise in the climate strategy",
+  body: "The climate strategy says on page {page}:\n\n“{quote}”\n\nHow far has this come, and which public document shows it?\n\n{link}",
+}
+
 /**
- * A letter asking how a promise stands, open in the reader's own mail program. It has no
+ * A letter asking how a promise stands, in the council's language where the profile has it, open in the reader's own mail program. It has no
  * recipient: whom to ask is the reader's to choose, and nothing is sent from here.
  */
-export function askCouncil(row: WorkspaceRow): string {
-  const quote = readableQuote(spoken(row).source_excerpt)
-  const body = [
-    `The climate strategy says on ${folio(row).toLowerCase()}:`,
-    `“${quote.length > QUOTE_ROOM ? `${quote.slice(0, QUOTE_ROOM).trimEnd()}…` : quote}”`,
-    "How far has this come, and which public document shows it?",
-    promiseUrl(row),
-  ].join("\r\n\r\n")
+export function askCouncil(row: WorkspaceRow, letter: Schemas["CouncilLetter"] = ENGLISH_LETTER): string {
+  const { source_excerpt, source_page } = spoken(row)
+  const quote = readableQuote(source_excerpt)
+  const words: Record<string, string> = {
+    "{page}": String(source_page),
+    "{quote}": quote.length > QUOTE_ROOM ? `${quote.slice(0, QUOTE_ROOM).trimEnd()}…` : quote,
+    "{link}": promiseUrl(row),
+  }
+  // in one pass, so nothing in the quote is filled in; a mail's lines end in CRLF
+  const body = letter.body.replace(/\{page\}|\{quote\}|\{link\}/g, (gap) => words[gap]).replace(/\r?\n/g, "\r\n")
   // not URLSearchParams: mail programs show its "+" as a plus sign
-  return `mailto:?subject=${encodeURIComponent("A promise in the climate strategy")}&body=${encodeURIComponent(body)}`
+  return `mailto:?subject=${encodeURIComponent(letter.subject)}&body=${encodeURIComponent(body)}`
 }
 
 /** What a spreadsheet would run as a formula. Papa's own pattern misses a cell with a line break in it. */

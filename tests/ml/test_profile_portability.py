@@ -86,6 +86,20 @@ def test_the_first_topic_a_title_names_wins_and_its_cues_begin_a_word():
             LanguageProfile.from_dict({**base, "topics": bad})
 
 
+def test_a_council_letter_says_which_promise_it_asks_about():
+    import pytest
+
+    base = {"code": "xx", "name": "X", "stemmer": "english", "ts_config": "simple"}
+    body = "Page {page}: {quote} {link}"
+    good = LanguageProfile.from_dict({**base, "council_letter": {"subject": "S", "body": body}})
+    assert LanguageProfile.from_dict(good.to_dict()) == good
+    assert LanguageProfile.from_dict(base).council_letter == {}
+    for bad in ({"subject": "S"}, {"subject": " ", "body": body},
+                {"subject": "S", "body": "Page {page}: {quote}"}):
+        with pytest.raises(ValueError, match="council_letter"):
+            LanguageProfile.from_dict({**base, "council_letter": bad})
+
+
 def test_an_english_council_owns_its_commitments_and_never_a_budapest_district():
     assert EN.jurisdiction_codes == ("municipality",)
     assert PassageAuditor(EN).jurisdiction("The council will plant 500 trees") == "municipality"

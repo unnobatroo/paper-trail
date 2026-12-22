@@ -1588,6 +1588,25 @@
         "title": "Commitment",
         "description": "accepted objective/measure/target, parent_id is the whole hierarchy"
       },
+      "CouncilLetter": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "body"
+        ],
+        "title": "CouncilLetter",
+        "description": "a letter about a promise, its {page}, {quote} and {link} still to be filled in"
+      },
       "EvidenceFlag": {
         "type": "string",
         "enum": [
@@ -2175,6 +2194,16 @@
             "type": "array",
             "title": "Topics"
           },
+          "council_letter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CouncilLetter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "currency": {
             "type": "string",
             "title": "Currency",
@@ -2196,6 +2225,7 @@
           "glossary",
           "jurisdictions",
           "topics",
+          "council_letter",
           "currency"
         ],
         "title": "MetaOut",

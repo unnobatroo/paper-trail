@@ -362,6 +362,10 @@
   {"code": "homes", "label": "Homes and buildings", "cues": ["épület", "középület", "lakóépület", "társasház", "lakóház", "lakás", "bérlakás", "lakhatás", "háztartás", "házon belül", "felújítás", "renohub"]},
   {"code": "people", "label": "People and schools", "cues": ["iskol", "óvod", "oktatás", "nevelés", "környezeti nevelés", "képzés", "közösség", "lakosság", "szemléletform", "egészség", "tájékoztat", "partner", "család", "esély", "társadal", "kampány", "klímatudat", "környezettudat", "hajléktalan", "idős"]}
  ],
+ "council_letter": {
+  "subject": "Kérdés a klímastratégia egyik vállalásáról",
+  "body": "Tisztelt Önkormányzat!\n\nA klímastratégia {page}. oldalán ez áll:\n\n„{quote}”\n\nHol tart ennek a megvalósítása, és melyik nyilvános dokumentum igazolja?\n\n{link}\n\nÜdvözlettel:"
+ },
  "procurement_id_re": "\\bEKR\\d{9,12}\\b|\\b(?:VEKOP|KEHOP|GINOP|EFOP|TOP|TOP_PLUSZ|KEHOP_PLUSZ|VP)(?:-[\\dA-Z.]+){3,6}\\b",
  "parcel_re": "(?:\\bhrsz\\.?\\s*:?\\s*(\\d{3,6}(?:/\\d{1,4}){0,2}))|(?:\\b(\\d{3,6}(?:/\\d{1,4}){0,2})\\s*(?:hrsz\\b|helyrajzi\\s+sz))",
  "record_types": ["dontesek", "szerzodesek", "palyazatok", "varosfejlesztes", "projekt"],

@@ -2,6 +2,7 @@ import { ClipboardCheckIcon, LinkIcon, MailIcon, Share2Icon, TextQuoteIcon } fro
 import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
+import { useMeta } from "@/api/hooks"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardTitle } from "@/components/ui/card"
 import { askCouncil, citation, promiseUrl } from "@/lib/reuse"
@@ -17,6 +18,7 @@ async function copy(text: string, what: string) {
 
 /** What a reader can do with a promise: take it along, ask about it, or open it where it is worked on. */
 export function UseCard({ row, onReview }: { row: WorkspaceRow; onReview: () => void }) {
+  const letter = useMeta().data?.council_letter ?? undefined
   return (
     <Card aria-label="Use this" className="print:hidden">
       <CardTitle icon={Share2Icon}>Use this</CardTitle>
@@ -29,7 +31,7 @@ export function UseCard({ row, onReview }: { row: WorkspaceRow; onReview: () => 
           <TextQuoteIcon />
           Copy citation
         </Button>
-        <a href={askCouncil(row)} className={buttonVariants({ variant: "secondary" })}>
+        <a href={askCouncil(row, letter)} className={buttonVariants({ variant: "secondary" })}>
           <MailIcon />
           Ask the council
         </a>

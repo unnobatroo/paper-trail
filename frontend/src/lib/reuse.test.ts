@@ -28,6 +28,13 @@ describe("askCouncil", () => {
     expect(read(mail)).toContain("/promises/45")
   })
 
+  it("writes in the council's own language, and fills in nothing the quote says", () => {
+    const letter = { subject: "Kérdés", body: "A {page}. oldalon:\n„{quote}”\n{link}" }
+    const mail = askCouncil(promise("500 fa {link}"), letter)
+    expect(mail).toContain("subject=K%C3%A9rd%C3%A9s&")
+    expect(read(mail)).toMatch(/^A 35\. oldalon:\r\n„500 fa \{link\}”\r\nhttp\S+\/promises\/45$/)
+  })
+
   it("stays short enough for a mail program, accents and all", () => {
     const mail = askCouncil(promise("ő".repeat(2000)))
     expect(read(mail)).toContain("ő…”")

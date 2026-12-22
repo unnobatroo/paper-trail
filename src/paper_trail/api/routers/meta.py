@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from ...bootstrap import AppState
 from ...repositories.db import connect
 from ..deps import get_state
-from ..schemas import GlossaryTerm, JurisdictionOption, MetaOut, TopicOption
+from ..schemas import CouncilLetter, GlossaryTerm, JurisdictionOption, MetaOut, TopicOption
 
 router = APIRouter()
 
@@ -51,5 +51,7 @@ def meta(state: AppState = Depends(get_state)) -> MetaOut:
         jurisdictions=[JurisdictionOption(code=c, label=label)
                        for c, label, _ in profile.jurisdictions],
         topics=[TopicOption(code=c, label=label) for c, label, _ in profile.topics],
+        council_letter=(CouncilLetter(**profile.council_letter)
+                        if profile.council_letter else None),
         currency=profile.currency,
     )
