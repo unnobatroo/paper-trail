@@ -233,9 +233,9 @@ def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None]
     return RobotsRules(content.decode("utf-8", "replace") if content else "")
 
 
-def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
+def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _download
                 ) -> list[str]:
-    """the sitemaps robots.txt names, else the usual places"""
+    """the sitemaps robots.txt names, else the usual places. raises when it can't be read"""
     robots = _robots(host, read)
     named = _SITEMAP_LINE.findall(robots.decode("utf-8", "replace")) if robots else []
     return named or [f"https://{host}/{name}" for name in _USUAL]
@@ -270,14 +270,26 @@ class SitemapCrawler:
     def __init__(self, max_maps: int = 20, max_urls: int = 200):
         self.max_maps, self.max_urls = max_maps, max_urls
 
-    def discover(self, domains: Collection[str]) -> list[OfficialSource]:
-        documents: dict[str, OfficialSource] = {}
+    def discover(self, domains: Collection[str], warn: Callable[[str], None]
+                 ) -> list[OfficialSource]:
+        """a site whose robots.txt can't be read is skipped, and warn says so"""
+        # every robots.txt first: one site's sitemap may name another's, which may be skipped
+        starts: list[list[str]] = []
+        skipped: set[str] = set()
         for domain in sorted(domains):
-            queue = deque([*sitemaps_of(domain), f"https://{domain}/feed/"])
+            try:
+                starts.append([*sitemaps_of(domain), f"https://{domain}/feed/"])
+            except requests.ConnectionError:
+                skipped.add(domain)
+                warn(f"{domain}'s robots.txt couldn't be read, so its sitemap wasn't searched "
+                     "for documents.")
+        documents: dict[str, OfficialSource] = {}
+        for start in starts:
+            queue = deque(start)
             seen: set[str] = set()
             while queue and len(seen) < self.max_maps and len(documents) < self.max_urls:
                 url = queue.popleft()
-                if url in seen or not allowed(url, domains):
+                if url in seen or not allowed(url, domains) or host_of(url) in skipped:
                     continue
                 seen.add(url)
                 content = _read(url, domains)
