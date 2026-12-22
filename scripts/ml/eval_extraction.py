@@ -36,8 +36,9 @@ import openai
 from common import PROFILES, read_jsonl
 
 from paper_trail.ml.client import model_client
-from paper_trail.ml.extraction import LLMExtractor, norm, same_passage
+from paper_trail.ml.extraction import LLMExtractor
 from paper_trail.ml.lang import LanguageProfile
+from paper_trail.ml.quotes import norm, same_passage
 from paper_trail.sources.pdf import read_pages
 
 
