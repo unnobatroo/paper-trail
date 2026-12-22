@@ -35,6 +35,12 @@ const STEPS: Step[] = [
     body: "Each tracked commitment by what its sources show: done, progress, nothing found, or still open. Pick a line to list those commitments.",
   },
   {
+    target: "dates",
+    view: "overview",
+    title: "Deadlines and what changed",
+    body: "Which promises are past their year, and which gained confirmed evidence since a day you pick. In the list, a commitment's title opens its own page, with a link to share.",
+  },
+  {
     target: "stages",
     view: "review",
     title: "Four steps for each commitment",

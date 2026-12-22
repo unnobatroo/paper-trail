@@ -137,7 +137,7 @@ export function Overview({ onOpen, onReview }: Props) {
               <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
             </Card>
 
-            <div className="grid flex-1 gap-5 @xl:grid-cols-2 print:hidden">
+            <div data-tour="dates" className="grid flex-1 gap-5 @xl:grid-cols-2 print:hidden">
               <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
               <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
             </div>
