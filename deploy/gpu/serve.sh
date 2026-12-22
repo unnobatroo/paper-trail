@@ -16,23 +16,26 @@ WORK=${WORK_DIR:-/workspace/paper-trail-gpu}  # runpod keeps /workspace while a 
 export HF_HOME=${HF_HOME:-$WORK/huggingface}
 export VLLM_API_KEY=${MODEL_API_KEY:-local}
 
-# what still runs of a server: vllm's engine is a child that can outlive its parent, so the
-# whole group setsid made counts. by name, because a pod restart reuses the pids
-running() { pgrep -i -r D,R,S -g "$1" -f vllm > /dev/null; }
+# the live processes of one server: vllm's engine is a child that can outlive its parent, so
+# everything in the group setsid made counts. more pgrep flags narrow it down
+members() { pgrep -r D,R,S,T -g "$@" > /dev/null; }
 
 stop() {
   local pidfile pid try
   for pidfile in "$WORK"/*.pid; do
     [ -e "$pidfile" ] || continue
     pid=$(cat "$pidfile")
-    # the next model needs this one's memory, so wait until it is really gone
-    for try in {1..60}; do
-      running "$pid" || break
-      if [ "$try" = 1 ]; then kill -- "-$pid" || true; fi
-      if [ "$try" = 45 ]; then kill -9 -- "-$pid" || true; fi
-      sleep 1
-    done
-    if running "$pid"; then echo "could not stop $pidfile" >&2; return 1; fi
+    # a pod restart reuses pids, so only a group that is still ours gets the signal
+    if members "$pid" -i -f "vllm|$WORK/venv/"; then
+      kill -- "-$pid" || true
+      # the next model needs this one's memory, so wait until it is really gone
+      for try in {1..60}; do
+        members "$pid" || break
+        if [ "$try" = 45 ]; then kill -9 -- "-$pid" || true; fi
+        sleep 1
+      done
+      if members "$pid"; then echo "could not stop $pidfile" >&2; return 1; fi
+    fi
     rm -f "$pidfile"
   done
 }
