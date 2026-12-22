@@ -3,6 +3,7 @@ import { useTheme } from "next-themes"
 import { toast } from "sonner"
 
 import { useAvailableDocuments, useMeta, useReviewActions } from "@/api/hooks"
+import { InfoTip } from "@/components/info-tip"
 import { SimpleSelect } from "@/components/simple-select"
 import { Button } from "@/components/ui/button"
 import {
@@ -14,7 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Field, FieldDescription, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { usePrefs } from "@/lib/prefs"
 
@@ -62,6 +63,8 @@ export function ConfirmDialog({ question, onClose }: { question: Question | null
   )
 }
 
+const REVIEW_KEY_HELP = "Confirming or rejecting anything needs this key. Reading needs nothing."
+
 /** Review key, reading language and colour scheme, all kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
   const { lang, setLang, reviewKey, setReviewKey } = usePrefs()
@@ -87,10 +90,11 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
               }}
             >
               <Field>
-                <FieldLabel htmlFor="review-key">Review key</FieldLabel>
-                <FieldDescription id="review-key-hint">
-                  Confirming or rejecting anything needs this key. Reading needs nothing.
-                </FieldDescription>
+                <div className="flex items-center gap-1">
+                  <FieldLabel htmlFor="review-key">Review key</FieldLabel>
+                  <InfoTip about="Review key">{REVIEW_KEY_HELP}</InfoTip>
+                </div>
+                <span id="review-key-hint" className="sr-only">{REVIEW_KEY_HELP}</span>
                 <div className="flex gap-2">
                   <Input
                     id="review-key"

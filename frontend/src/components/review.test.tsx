@@ -74,6 +74,27 @@ describe("match comparison", () => {
     await userEvent.keyboard("1")
     expect(screen.getByRole("radio", { name: /evidence it happened/ })).toBeChecked()
   })
+
+  it("holds the quote's place until the detail brings it, and brings Why matched into view", async () => {
+    const listed = match(12, 0.9, "Source")
+    listed.evidence!.status_excerpt = null
+    const detail = { ...listed, evidence: { ...listed.evidence!, snippet: "The trees were planted." } }
+    let answer!: (response: Response) => void
+    const waiting = new Promise<Response>((resolve) => (answer = resolve))
+    vi.stubGlobal("fetch", (request: Request) =>
+      request.url.includes("/api/links/") ? waiting : Promise.resolve(new Response("{}", { status: 404 })),
+    )
+    const scrolled = vi.fn()
+    Element.prototype.scrollIntoView = scrolled // jsdom has none
+    const { container } = render(wrap(<MatchCompare item={{ row: trees, match: listed }} />))
+    expect(container.querySelector("[data-slot=skeleton]")).toBeInTheDocument()
+    answer(new Response(JSON.stringify(detail), { headers: { "content-type": "application/json" } }))
+    expect(await screen.findByText("The trees were planted.", { exact: false })).toBeInTheDocument()
+    expect(container.querySelector("[data-slot=skeleton]")).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Why matched" }))
+    expect(scrolled.mock.contexts).toEqual([screen.getByRole("region", { name: "Why matched" })])
+    delete (Element.prototype as Partial<Element>).scrollIntoView
+  })
 })
 
 describe("quotes", () => {
@@ -83,6 +104,12 @@ describe("quotes", () => {
 
   it("leave out the marks the parser put between pages", () => {
     expect(readableQuote("<!-- page 6 -->\nA stratégia <!-- image --> célja")).toBe("A stratégia célja")
+  })
+
+  it("leave out the marks of a heading, and keep a # inside a line", () => {
+    expect(readableQuote("<!-- page 6 -->## 2. Bevezető háttér\n\n### Célok\nA #klíma és a 2 # jel")).toBe(
+      "2. Bevezető háttér Célok A #klíma és a 2 # jel",
+    )
   })
 })
 

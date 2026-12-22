@@ -13,6 +13,7 @@ import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Field, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Skeleton } from "@/components/ui/skeleton"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
 import { FLAG_HELP, FLAG_LABEL, REL_HELP, REL_LABEL, REL_TONE, STATUS_SENTENCE, evidenceKind } from "@/lib/labels"
@@ -23,6 +24,9 @@ import { cn } from "@/lib/utils"
 
 type Relationship = Schemas["RelationshipType"]
 const RELATIONSHIPS = Object.keys(REL_LABEL) as Relationship[]
+
+/** What opens near the bottom of the pane must not stay behind the decision bar. */
+const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView?.({ block: "nearest" })
 
 type Props = {
   item: ReviewItem
@@ -39,6 +43,7 @@ export function MatchCompare({ item, onDecided }: Props) {
   const lv = detail.data ?? item.match
   const link = lv.link
   const ev = lv.evidence
+  const quote = ev?.status_excerpt || ev?.snippet
   const canReview = useCanReview()
   const { decide, pending } = useMatchDecision()
   const [relationship, setRelationship] = useState<Relationship>(link.suggested_relationship)
@@ -90,7 +95,9 @@ export function MatchCompare({ item, onDecided }: Props) {
             </a>
           )}
           {ev && <p className="type-secondary">{STATUS_SENTENCE[ev.status_hint]}</p>}
-          {ev && (ev.status_excerpt || ev.snippet) && <Receipt>{ev.status_excerpt || ev.snippet}</Receipt>}
+          {/* the quote comes with the detail: until then a long one's place is held (six lines and
+              "Show all", as in Receipt), so the choices below stay put */}
+          {quote ? <Receipt>{quote}</Receipt> : detail.isPending && <Skeleton aria-hidden="true" className="h-[12.075rem] rounded-xl pointer-coarse:h-54" />}
           {ev && <EvidenceWarnings ev={ev} />}
         </Card>
       </div>
@@ -127,7 +134,7 @@ export function MatchCompare({ item, onDecided }: Props) {
       </Card>
 
       {why && (
-        <Card aria-label="Why matched" className="gap-2">
+        <Card ref={bringIntoView} aria-label="Why matched" className="scroll-mb-20 gap-2">
           <p className="type-body">{link.reasons.join("; ") || "No matching explanation stored."}</p>
           {ev?.flags.map((flag) => (
             <p key={flag} className="type-body text-destructive">

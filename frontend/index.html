@@ -6,6 +6,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
     <title>Paper Trail</title>
+    <!-- next-themes sets the theme only once React runs, so a dark page would first flash light.
+         The same choice (its "theme" key, else the device's), made before the first paint. -->
+    <script>
+      try {
+        const theme = localStorage.getItem("theme") ?? "system"
+        const dark = theme === "dark" || (theme === "system" && matchMedia("(prefers-color-scheme: dark)").matches)
+        document.documentElement.classList.toggle("dark", dark)
+        document.documentElement.style.colorScheme = dark ? "dark" : "light"
+      } catch {} // storage can be blocked: next-themes decides then
+    </script>
   </head>
   <body>
     <div id="root"></div>
