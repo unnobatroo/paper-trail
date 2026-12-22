@@ -1,5 +1,5 @@
 #!/bin/bash
-# every model on one rented 48 gb gpu (sized for an L40S), so no phases like goethe-phase.sh.
+# every model on one rented 48 gb gpu (sized for an L40S).
 # run it on the gpu machine; it installs vllm on first use and returns once all three answer:
 #   bash serve.sh                                     # the project's 4b, embedder, reranker
 #   LLM_ID=Qwen/Qwen3.8-27B-FP8 bash serve.sh         # another extraction model
