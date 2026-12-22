@@ -111,6 +111,7 @@ class MetaOut(DomainModel):
     # false until `maintenance profile import`, the rules find nothing without one
     language_profile_loaded: bool
     language_name: str = ""  # "Hungarian", labels the original-language toggle
+    language_code: str = ""  # "hu", marks source text so screen readers pronounce it right
     # source-language words and codes explained in plain english, from the profile
     glossary: list[GlossaryTerm] = Field(default_factory=list)
     # who can own a commitment's work here, from the profile; the first is the municipality
@@ -149,6 +150,10 @@ class WorkspaceRow(DomainModel):
     verdict: Literal["done", "progress", "gap", "review", "unsearched"] | None = None
     # search coverage: every commitment of the row searched, or with nothing to search
     searched: bool = False
+    # the last year it was promised by. "passed": the year is over and no accepted source
+    # shows it completed; "soon": due this year or next. None without a year, or once done
+    deadline_year: int | None = None
+    deadline: Literal["passed", "soon", "later"] | None = None
 
 
 class WorkspaceOut(DomainModel):

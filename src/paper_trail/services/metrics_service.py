@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from datetime import datetime
 
 from pydantic import Field
 
@@ -43,6 +44,8 @@ class TrailRow(DomainModel):
     commitment: Commitment
     evidence: list[EvidenceItem] = Field(default_factory=list)
     relationships: list[RelationshipType] = Field(default_factory=list)
+    # when a person confirmed each, in step with `evidence`; None = before dates were recorded
+    confirmed_at: list[datetime | None] = Field(default_factory=list)
     budgets: list[BudgetRecord] = Field(default_factory=list)
     status: Status = Status.UNKNOWN
     status_excerpt: str | None = None
@@ -103,7 +106,8 @@ class MetricsService:
             rows.append(TrailRow(
                 commitment=com,
                 evidence=items,
-                relationships=[l.relationship or l.suggested_relationship for l in accepted],
+                relationships=[l.relationship or l.suggested_relationship for l, _ in pairs],
+                confirmed_at=[l.decided_at for l, _ in pairs],
                 budgets=budgets,
                 status=status,
                 status_excerpt=excerpt,

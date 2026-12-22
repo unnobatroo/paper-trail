@@ -1745,6 +1745,18 @@
           "review_status": {
             "$ref": "#/components/schemas/ReviewStatus",
             "default": "unreviewed"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
           }
         },
         "type": "object",
@@ -1757,7 +1769,8 @@
           "suggested_relationship",
           "reasons",
           "relationship",
-          "review_status"
+          "review_status",
+          "decided_at"
         ],
         "title": "EvidenceLink",
         "description": "suggested commitment <-> evidence link, waiting for a person"
@@ -2104,6 +2117,11 @@
             "title": "Language Name",
             "default": ""
           },
+          "language_code": {
+            "type": "string",
+            "title": "Language Code",
+            "default": ""
+          },
           "glossary": {
             "items": {
               "$ref": "#/components/schemas/GlossaryTerm"
@@ -2136,6 +2154,7 @@
           "translation",
           "language_profile_loaded",
           "language_name",
+          "language_code",
           "glossary",
           "jurisdictions",
           "currency"
@@ -2321,6 +2340,21 @@
             "type": "array",
             "title": "Relationships"
           },
+          "confirmed_at": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Confirmed At"
+          },
           "budgets": {
             "items": {
               "$ref": "#/components/schemas/BudgetRecord"
@@ -2375,6 +2409,7 @@
           "commitment",
           "evidence",
           "relationships",
+          "confirmed_at",
           "budgets",
           "status",
           "status_excerpt",
@@ -2580,6 +2615,33 @@
             "type": "boolean",
             "title": "Searched",
             "default": false
+          },
+          "deadline_year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline Year"
+          },
+          "deadline": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "passed",
+                  "soon",
+                  "later"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deadline"
           }
         },
         "type": "object",
@@ -2596,7 +2658,9 @@
           "searchable",
           "heading",
           "verdict",
-          "searched"
+          "searched",
+          "deadline_year",
+          "deadline"
         ],
         "title": "WorkspaceRow",
         "description": "One commitment across the pipeline, as the review workspace shows it."

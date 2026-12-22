@@ -77,6 +77,9 @@ def test_merging_keeps_every_decision_and_one_match_per_source(policy, evidence)
         "https://x.hu/d": (REJECTED, None),  # judged twice: the rejection stands
         "https://x.hu/e": (REJECTED, None),
     }
+    # a carried decision brings the day it was made
+    assert all((link.decided_at is None) == (link.review_status is ReviewStatus.UNREVIEWED)
+               for link in evidence.links_for(keeper))
     # the copy was searched, the kept one not: merged, it counts as searched
     # (see test_the_kept_commitment_takes_the_latest_search)
     # run again: nothing left to merge

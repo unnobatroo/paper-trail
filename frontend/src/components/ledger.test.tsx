@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -19,10 +20,14 @@ function renderLedger(over: Partial<React.ComponentProps<typeof Ledger>> = {}) {
     onSelectMany: vi.fn(),
     ...over,
   }
+  const client = new QueryClient()
+  client.setQueryData(["meta"], { language_code: "hu" })
   render(
-    <PrefsProvider>
-      <Ledger {...props} />
-    </PrefsProvider>,
+    <QueryClientProvider client={client}>
+      <PrefsProvider>
+        <Ledger {...props} />
+      </PrefsProvider>
+    </QueryClientProvider>,
   )
   return props
 }
@@ -47,6 +52,15 @@ describe("Ledger", () => {
   it("shows the quote under the title", () => {
     renderLedger()
     expect(screen.getByText("Stratégiai cél: zöld város")).toBeInTheDocument()
+  })
+
+  it("marks the strategy's words with their language, and the English reading aid not", () => {
+    renderLedger({
+      rows: [row({ id: 1, group: [candidate({ id: 1, normalized_title: "Fák ültetése", source_excerpt: "Fákat ültetünk", note: { title_en: "Tree planting" } as never })] })],
+    })
+    expect(screen.getByText("Fák ültetése")).toHaveAttribute("lang", "hu")
+    expect(screen.getByText("Fákat ültetünk")).toHaveAttribute("lang", "hu")
+    expect(screen.getByRole("button", { name: "Tree planting · Fák ültetése" })).not.toHaveAttribute("lang")
   })
 
   it("opens a row from its title, which a keyboard user can reach", async () => {
