@@ -1,6 +1,7 @@
-import { ListChecksIcon, XIcon } from "lucide-react"
+import { DownloadIcon, ListChecksIcon, XIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
+import { useMeta } from "@/api/hooks"
 import { SourceText } from "@/components/bilingual"
 import { DeadlineBadge } from "@/components/deadline-badge"
 import { KindLabel } from "@/components/kind-label"
@@ -11,6 +12,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { promisePath } from "@/lib/address"
 import { inApp } from "@/lib/in-app"
 import { VERDICTS, newSources, verdictOf } from "@/lib/overview"
+import { download, promisesCsv } from "@/lib/reuse"
 import { confirmed, rowCleanTitle } from "@/lib/rows"
 
 type ListProps = {
@@ -25,18 +27,28 @@ type ListProps = {
 
 /** The list the numbers narrow, titled with what it is narrowed to. */
 export function CommitmentList({ rows, narrowedTo, since, onShowAll, onOpen }: ListProps) {
+  const topics = useMeta().data?.topics ?? []
+  const save = async () => download("promises.csv", await promisesCsv(rows, topics), "text/csv;charset=utf-8")
   return (
     <Card aria-labelledby="ov-list" className="gap-3 @5xl:sticky @5xl:top-5 @5xl:h-full @5xl:max-h-[calc(100svh-12rem)] @5xl:compact:max-h-[calc(100svh-2.5rem)] print:static! print:h-auto! print:max-h-none!">
       <CardTitle
         id="ov-list"
         icon={ListChecksIcon}
         aside={
-          narrowedTo !== "" && (
-            <Button size="sm" variant="ghost" className="print:hidden" onClick={onShowAll}>
-              <XIcon data-icon="inline-start" />
-              Show all
-            </Button>
-          )
+          <span className="flex gap-1 print:hidden">
+            {narrowedTo !== "" && (
+              <Button size="sm" variant="ghost" onClick={onShowAll}>
+                <XIcon data-icon="inline-start" />
+                Show all
+              </Button>
+            )}
+            {rows.length > 0 && (
+              <Button size="sm" variant="ghost" title="Download this list as a CSV table" onClick={() => void save()}>
+                <DownloadIcon data-icon="inline-start" />
+                CSV
+              </Button>
+            )}
+          </span>
         }
       >
         {narrowedTo || "Every tracked commitment"}{" "}
