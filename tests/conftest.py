@@ -14,7 +14,9 @@ from urllib.parse import urlsplit, urlunsplit
 import psycopg
 import pytest
 
-from paper_trail.repositories.store import EvidenceRepository, PolicyRepository, engine
+from paper_trail.repositories.database import engine
+from paper_trail.repositories.evidence import EvidenceRepository
+from paper_trail.repositories.policy import PolicyRepository
 
 ROOT = Path(__file__).parents[1]
 TEMPLATE = "pt_template"

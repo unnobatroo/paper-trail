@@ -10,7 +10,7 @@ from paper_trail.domain.models import DocumentPage, PolicyCandidate, SourceDocum
 from paper_trail.jobs.postgres import PostgresJobRunner, PostgresWorker
 from paper_trail.maintenance import reset
 from paper_trail.ml.extraction import NoExtractor
-from paper_trail.repositories.store import PolicyRepository
+from paper_trail.repositories.policy import PolicyRepository
 from paper_trail.services.ingestion_service import MAX_PAGE_MISSES, IngestionService
 
 PAGES = [DocumentPage(page_number=n, text=f"Intro. Plant {n}00 trees by 2030.")

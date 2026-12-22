@@ -30,7 +30,7 @@ from paper_trail.ml.rerank import get_reranker
 from paper_trail.repositories.index import PostgresPageStore, PostgresVectorIndex
 from paper_trail.sources.fetch import FetchedPage
 
-CHUNK = 2400  # same as evidence_service, part of the cache key only
+CHUNK = 2400  # same as services/evidence/reading.py, part of the cache key only
 # what a grade is worth to ndcg: 2^grade - 1, so a direct match counts for much more than a hint
 GAINS = {0: 0, 1: 1, 2: 3, 3: 7}
 

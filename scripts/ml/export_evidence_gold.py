@@ -14,7 +14,7 @@ from pathlib import Path
 
 from sqlalchemy import text
 
-from paper_trail.repositories.store import engine
+from paper_trail.repositories.database import engine
 
 GRADES = {"direct_implementation": 3, "budget": 2, "supporting": 2,
           "related_but_indirect": 1, "probably_unrelated": 0}
@@ -37,7 +37,7 @@ def export(dsn: str) -> tuple[dict, list[dict]]:
     corpus = {
         "documents": [{"id": f"e{d['id']}", "url": d["url"], "title": d["title"],
                        "text": d["snippet"]} for d in docs],
-        # same string evidence_service._rank embeds
+        # same string services/evidence/ranking.py embeds
         "queries": [{"id": f"c{q['id']}", "title": q["title"],
                      "text": " ".join([q["title"], q["summary"], q["code"]])}
                     for q in queries]}

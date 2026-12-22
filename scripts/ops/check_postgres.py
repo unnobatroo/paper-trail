@@ -23,8 +23,10 @@ from paper_trail.domain.models import (
 )
 from paper_trail.jobs.postgres import PostgresJobRunner, PostgresWorker
 from paper_trail.repositories.db import connect
+from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.repositories.index import PostgresPageStore, PostgresVectorIndex
-from paper_trail.repositories.store import EvidenceRepository, PolicyRepository
+from paper_trail.repositories.places import PlaceRepository
+from paper_trail.repositories.policy import PolicyRepository
 from paper_trail.sources.fetch import FetchedPage
 
 
@@ -136,8 +138,9 @@ def main():
     reviewed = evidence.evidence(ev_id)
     arts = evidence.artifacts_many([ev_id])[ev_id]
     assert "regression_warning" in PassageAuditor.effective_flags(reviewed, arts)
-    worker_evidence.record_parcel("36542/1", "Kálvária tér", "https://jozsefvaros.hu/a")
-    assert worker_evidence.resolve_parcel("36542/1") == "Kálvária tér"
+    worker_places = PlaceRepository(worker_url)
+    worker_places.record_parcel("36542/1", "Kálvária tér", "https://jozsefvaros.hu/a")
+    assert worker_places.resolve_parcel("36542/1") == "Kálvária tér"
     with connect(worker_url) as conn:
         try:
             conn.execute("UPDATE places SET confirmed=true")

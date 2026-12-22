@@ -1,5 +1,5 @@
 """raw psycopg for one-off connections: maintenance, the worker's role check, ops scripts
-the stores go through store.Repo's pooled engine
+the repositories share a pool of connections instead (database.py)
 """
 
 import psycopg

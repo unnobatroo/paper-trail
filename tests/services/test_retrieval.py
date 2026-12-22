@@ -12,14 +12,12 @@ import pytest
 from paper_trail.domain.enums import CandidateType, ReviewStatus, Status
 from paper_trail.domain.models import Commitment, OfficialSource
 from paper_trail.ml.embeddings import HashingProvider
+from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.repositories.index import PostgresPageStore
-from paper_trail.repositories.store import EvidenceRepository
-from paper_trail.services.evidence_service import (
-    _CHUNK,
-    _CHUNK_STRIDE,
-    EvidenceService,
-    _Run,
-)
+from paper_trail.services.evidence.finding import address
+from paper_trail.services.evidence.reading import _CHUNK_OVERLAP, CHUNK_CHARS
+from paper_trail.services.evidence.run import Run
+from paper_trail.services.evidence_service import EvidenceService
 from paper_trail.sources.fetch import FetchedPage
 from paper_trail.sources.web_search import SearchHit
 from tests.profiles import HU
@@ -80,30 +78,30 @@ def test_source_catalogue_comes_from_db(policy, evidence, tmp_path):
     assert sources[0].title == "Renamed"
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    registry = svc._repo.official_sources()
-    urls = svc._collect_urls(com, registry, svc._allowed(registry))
+    sources = svc.finder.sources_for(com)
+    urls = svc.finder.find(com, sources, Run())
     assert "https://jozsefvaros.hu/registry-doc.pdf?ver=1" in urls
     # a registry url with a port still allowlists its host
-    assert svc._allowed([OfficialSource(url="https://Data.Example.hu:8443/x.pdf")]) >= {
-        "data.example.hu"}
-    assert svc._better_title(
-        "https://jozsefvaros.hu/registry-doc.pdf?ver=1",
-        "registry-doc.pdf", svc._repo.official_sources()) == "Renamed"
+    with_port = OfficialSource(url="https://Data.Example.hu:8443/x.pdf")
+    assert "data.example.hu" in svc.finder.allowed_domains([with_port])
+    assert sources.title("https://jozsefvaros.hu/registry-doc.pdf?ver=1",
+                         "registry-doc.pdf") == "Renamed"
 
 
 def test_full_document_is_chunked(policy, evidence, tmp_path):
     text = "x " * 40_000  # ~80kb, past the old 60kb cutoff
     svc, _ = _svc(tmp_path, evidence, policy, text)
     page = FetchedPage(url=URL, title="t", text=text)
-    run = _Run()
-    svc._index_page(page, run)
-    chunks = [c for c, _ in svc._index.get(page, svc._embed.model_name, _CHUNK)]
-    assert len(chunks) == len(text) // _CHUNK_STRIDE + (
-        1 if len(text) % _CHUNK_STRIDE else 0)
-    # overlapping windows: each chunk still max _CHUNK, consecutive
+    run = Run()
+    svc.reader.index_page(page, run.warn)
+    index, embedder = svc.reader._index, svc.reader._embedder
+    chunks = [c for c, _ in index.get(page, embedder.model_name, CHUNK_CHARS)]
+    stride = CHUNK_CHARS - _CHUNK_OVERLAP
+    assert len(chunks) == len(text) // stride + (1 if len(text) % stride else 0)
+    # overlapping windows: each chunk still max CHUNK_CHARS, consecutive
     # chunks share a boundary region
-    assert all(len(c) <= _CHUNK for c in chunks)
-    assert chunks[0].endswith(chunks[1][: _CHUNK - _CHUNK_STRIDE])
+    assert all(len(c) <= CHUNK_CHARS for c in chunks)
+    assert chunks[0].endswith(chunks[1][:_CHUNK_OVERLAP])
     assert not run.warnings  # nothing truncated, nothing warned
 
 
@@ -111,11 +109,11 @@ def test_emergency_bound_truncates_and_warns(policy, evidence, tmp_path):
     svc, _ = _svc(tmp_path, evidence, policy, "x " * 40_000,
                   max_doc_chars=1_000)
     page = FetchedPage(url=URL, title="t", text="x " * 40_000)
-    first, cached = _Run(), _Run()
-    svc._index_page(page, first)
+    first, cached = Run(), Run()
+    svc.reader.index_page(page, first.warn)
     assert first.warnings and "safety limit" in first.warnings[0]
     # cached call still warns, the user always has to know
-    svc._index_page(page, cached)
+    svc.reader.index_page(page, cached.warn)
     assert cached.warnings
 
 
@@ -234,8 +232,7 @@ def test_the_strategy_under_audit_is_never_its_own_evidence(policy, evidence, tm
     policy.add_document(SourceDocument(title="Klímastratégia", publisher="JVÖ",
                                        url="https://rev8.hu/utcafasitas/?ver=2"))
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    registry = svc._repo.official_sources()
-    assert URL not in svc._collect_urls(com, registry, svc._allowed(registry))
+    assert URL not in svc.finder.find(com, svc.finder.sources_for(com), Run())
 
 
 def test_raw_reranker_scores_are_not_thresholded(policy, evidence, tmp_path):
@@ -252,9 +249,8 @@ def test_raw_reranker_scores_are_not_thresholded(policy, evidence, tmp_path):
 
 
 def test_a_strategy_is_known_by_its_file_not_by_every_page_of_its_site():
-    from paper_trail.services.evidence_service import _address
-    assert _address("https://x.hu/s.pdf?ver=1") == _address("https://X.hu/s.pdf?ver=2")
-    assert _address("https://rev8.hu/?p=10") != _address("https://rev8.hu/?p=20")
+    assert address("https://x.hu/s.pdf?ver=1") == address("https://X.hu/s.pdf?ver=2")
+    assert address("https://rev8.hu/?p=10") != address("https://rev8.hu/?p=20")
 
 
 def test_a_search_that_could_not_look_anywhere_is_not_marked_searched(policy, evidence, tmp_path):
@@ -263,7 +259,7 @@ def test_a_search_that_could_not_look_anywhere_is_not_marked_searched(policy, ev
             raise ConnectionError("no network")
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    svc._search = _Down()
+    svc.finder._search = _Down()
     warnings: list[str] = []
     assert svc.find_evidence(com, warnings=warnings) == []
     assert policy.commitment(com.id).searched_at is None
@@ -276,7 +272,7 @@ def test_a_search_that_looked_and_found_nothing_is_marked_searched(policy, evide
             return []
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    svc._search = _Empty()
+    svc.finder._search = _Empty()
     assert svc.find_evidence(com) == []
     assert policy.commitment(com.id).searched_at is not None
 
@@ -293,7 +289,7 @@ class _Finds:
 
 def test_found_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, tmp_path):
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)  # its fetcher reads nothing
-    svc._search = _Finds("https://rev8.hu/a.pdf", "https://rev8.hu/b.pdf")
+    svc.finder._search = _Finds("https://rev8.hu/a.pdf", "https://rev8.hu/b.pdf")
     warnings: list[str] = []
     assert svc.find_evidence(com, warnings=warnings) == []
     assert policy.commitment(com.id).searched_at is None
@@ -303,7 +299,7 @@ def test_found_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, tmp
 
 def test_a_search_that_read_only_some_pages_says_so(policy, evidence, tmp_path):
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    svc._search = _Finds(URL, "https://rev8.hu/b.pdf")
+    svc.finder._search = _Finds(URL, "https://rev8.hu/b.pdf")
     warnings: list[str] = []
     svc.find_evidence(com, warnings=warnings)
     assert policy.commitment(com.id).searched_at is not None
@@ -317,7 +313,7 @@ def test_registry_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, 
 
     evidence.upsert_official_source(OfficialSource(url="https://rev8.hu/unreadable.pdf", title="t"))
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    svc._search = _Down()  # the fetcher reads nothing either
+    svc.finder._search = _Down()  # the fetcher reads nothing either
     warnings: list[str] = []
     svc.find_evidence(com, warnings=warnings)
     assert policy.commitment(com.id).searched_at is None
@@ -351,8 +347,7 @@ def test_site_records_join_the_search_and_front_pages_never_do(policy, evidence,
     evidence.upsert_official_source(OfficialSource(url="https://rev8.hu", title="RÉV8"))
     records = _Records()
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=records)
-    registry = svc._repo.official_sources()
-    urls = svc._collect_urls(com, registry, svc._allowed(registry))
+    urls = svc.finder.find(com, svc.finder.sources_for(com), Run())
     assert "https://rev8.hu/dontes/699/" in urls
     # the registry's home page is where to look, not something found
     assert not any(u.rstrip("/") == "https://rev8.hu" for u in urls)
@@ -367,9 +362,8 @@ def test_an_unreachable_record_search_is_a_warning_not_a_failure(policy, evidenc
             raise requests.ConnectionError("blip")
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=_Down())
-    registry = svc._repo.official_sources()
-    run = _Run()
-    urls = svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    run = Run()
+    urls = svc.finder.find(com, svc.finder.sources_for(com), run)
     assert URL in urls  # the web search still counts
     assert any("record search couldn't be reached" in w for w in run.warnings)
 
@@ -382,10 +376,9 @@ def test_a_failed_web_search_names_the_site_it_left_unsearched(policy, evidence,
             raise SearchUnavailable("no engine answered: google")
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    svc._search = _Dead()
-    registry = svc._repo.official_sources()
-    run = _Run()
-    svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    svc.finder._search = _Dead()
+    run = Run()
+    svc.finder.find(com, svc.finder.sources_for(com), run)
     assert not run.answered  # nothing was searched: the commitment stays in To search
     assert any("web search of rev8.hu failed" in w and "google" in w for w in run.warnings)
 
@@ -402,10 +395,9 @@ def test_a_failed_search_s_warning_never_carries_the_server_s_address(policy, ev
                 "503 for url: http://admin:hunter2@searx.local/search?q=x", response=response)
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    svc._search = _Leaky()
-    registry = svc._repo.official_sources()
-    run = _Run()
-    svc._collect_urls(com, registry, svc._allowed(registry), run=run)
+    svc.finder._search = _Leaky()
+    run = Run()
+    svc.finder.find(com, svc.finder.sources_for(com), run)
     [warning] = [w for w in run.warnings if "web search" in w]
     assert "HTTPError 503" in warning and "hunter2" not in warning and "searx" not in warning
 
@@ -422,7 +414,7 @@ def test_a_site_without_the_record_api_does_not_count_as_searched(policy, eviden
             return RecordSearch()  # asked nothing
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, records=_NoApi())
-    svc._search = _Down()
+    svc.finder._search = _Down()
     warnings: list[str] = []
     svc.find_evidence(com, warnings=warnings)
     assert policy.commitment(com.id).searched_at is None
@@ -476,11 +468,11 @@ def test_the_sites_corpus_answers_when_the_web_finds_nothing(policy, evidence, t
             return []
 
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
-    svc._search = _Empty()
+    svc.finder._search = _Empty()
     read = FetchedPage("https://projekt.rev8.hu/fasor/", "Fasor a Népszínház utcában",
                        "Utcafásítás: 40 fát ültettünk a Népszínház utcában. " * 10)
     PostgresPageStore(evidence.dsn).put(read)
-    svc.index_page(read, lambda _m: None)
+    svc.reader.index_page(read, lambda _m: None)
     corpus = CorpusRepository(evidence.dsn)
     corpus.add([CorpusItem(url=read.url, host="projekt.rev8.hu")])
     (item,) = corpus.next_batch("projekt.rev8.hu", 1)
@@ -541,7 +533,7 @@ def test_the_corpus_and_the_fetched_pages_share_one_bounded_list(policy, evidenc
     for n in range(4):
         read = FetchedPage(f"https://rev8.hu/fak-{n}/", f"Fák {n}", "fák és zöldfelületek " * 400)
         PostgresPageStore(evidence.dsn).put(read)
-        svc.index_page(read, lambda _m: None)
+        svc.reader.index_page(read, lambda _m: None)
         corpus.add([CorpusItem(url=read.url, host="rev8.hu")])
     for item in corpus.next_batch("rev8.hu", 10):
         corpus.indexed(item.id, item.url, "t")

@@ -10,7 +10,7 @@ from pathlib import Path
 
 from ..domain.models import SourceDocument
 from ..ml.extraction import Extractor, ReadReport
-from ..repositories.store import PolicyRepository
+from ..repositories.policy import PolicyRepository
 from ..sources.parsers import DocumentParser, PypdfDocumentParser
 
 log = logging.getLogger(__name__)

@@ -13,7 +13,7 @@ import openai
 import requests
 from sqlalchemy import text
 
-from ..repositories.store import Repo
+from ..repositories.database import Repo
 from . import Handler, Job, dedupe_key
 
 log = logging.getLogger(__name__)

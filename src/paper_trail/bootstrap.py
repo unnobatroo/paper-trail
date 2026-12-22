@@ -15,8 +15,9 @@ from .ml.ner import get_ner
 from .ml.prefilter import PagePrefilter, PrefilteredExtractor
 from .ml.rerank import get_reranker
 from .repositories.corpus import CorpusRepository
+from .repositories.evidence import EvidenceRepository
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
-from .repositories.store import EvidenceRepository, PolicyRepository
+from .repositories.policy import PolicyRepository
 from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
@@ -122,7 +123,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         review=ReviewService(policy, evidence, profile),
         ingestion=IngestionService(policy, extractor, parser=parser),
         evidence_svc=evidence_svc,
-        corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc),
+        corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc.reader),
         metrics=MetricsService(policy, evidence, profile),
         docs=docs,
         profile=profile,

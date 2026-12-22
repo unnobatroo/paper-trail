@@ -27,7 +27,7 @@ def state(dsn, monkeypatch):
         monkeypatch.setenv(var, "")
     monkeypatch.setenv("DATABASE_URL", dsn)
     # the profile lives in the db now, load the fixture before the app boots
-    from paper_trail.repositories.store import PolicyRepository
+    from paper_trail.repositories.policy import PolicyRepository
     from tests.profiles import HU
     PolicyRepository(dsn).put_language_profile("hu", HU.to_dict())
     monkeypatch.setenv("EMBED_MODEL", "hashing")
@@ -38,7 +38,7 @@ def state(dsn, monkeypatch):
     get_state.cache_clear()
     s = get_state()
     # never touch the network from tests
-    s.evidence_svc._fetch = lambda url, domains=None: None
+    s.evidence_svc.reader._fetch = lambda url, domains=None: None
     yield s
     get_state.cache_clear()
 
@@ -86,7 +86,7 @@ def test_find_evidence_job_and_link_review(client, state):
     # migration 005 seeds it in Postgres
     state.evidence.upsert_official_source(OfficialSource(url=EVIDENCE_URL))
     # page's already in the file store, no fetch
-    state.evidence_svc._pages.put(FetchedPage(
+    state.evidence_svc.reader._pages.put(FetchedPage(
         url=EVIDENCE_URL, title="Utcafásítás", text=EVIDENCE_TEXT))
     cid = state.policy.add_commitment(Commitment(
         kind=CandidateType.MEASURE, title="Utcafásítás"))

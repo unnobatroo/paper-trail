@@ -11,7 +11,8 @@ from ..domain.enums import BudgetKind, EvidenceFlag, RelationshipType, ReviewSta
 from ..domain.models import BudgetRecord, Commitment, DomainModel, EvidenceItem
 from ..ml.accountability import FinancialAuditor, PassageAuditor
 from ..ml.lang import LanguageProfile
-from ..repositories.store import EvidenceRepository, PolicyRepository
+from ..repositories.evidence import EvidenceRepository
+from ..repositories.policy import PolicyRepository
 
 
 def with_effective_flags(store: EvidenceRepository, ev_map: dict[int, EvidenceItem]) -> None:
