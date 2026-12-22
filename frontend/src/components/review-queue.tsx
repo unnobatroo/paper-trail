@@ -53,7 +53,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
           return [
             first && (
               <TableRow key={`c${row.id}`} className="hover:bg-transparent">
-                <TableCell colSpan={3} className="type-label border-b bg-surface pt-3 pl-5 whitespace-normal wrap-anywhere">
+                <TableCell colSpan={3} className="type-label border-b bg-surface pl-5 whitespace-normal wrap-anywhere">
                   <SourceText>{rowCleanTitle(row)}</SourceText> · {folio(row)}
                 </TableCell>
               </TableRow>
@@ -78,12 +78,12 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
                 <p className="type-label">{[ev?.publisher, ev?.published_on].filter(Boolean).join(" · ")}</p>
               </TableCell>
               <TableCell className="type-secondary hidden lg:table-cell">
-                <span className="inline-flex items-center gap-2">
+                <span className="flex items-center gap-2">
                   <ToneDot tone={REL_TONE[match.link.suggested_relationship] ?? "grey"} />
                   {REL_LABEL[match.link.suggested_relationship]}
                 </span>
               </TableCell>
-              <TableCell className="type-num pr-5 text-right">{Math.round(match.link.score * 100)}%</TableCell>
+              <TableCell className="type-body type-num pr-5 text-right">{Math.round(match.link.score * 100)}%</TableCell>
             </TableRow>,
           ]
         })}

@@ -94,7 +94,7 @@ export function Overview({ onOpen, onReview }: Props) {
 
   return (
     <div className="@container flex min-h-full flex-col gap-5 p-3 md:p-5">
-      <Card className="enter flex-row flex-wrap items-center justify-between gap-x-8" style={{ "--i": 0 } as React.CSSProperties}>
+      <Card className="flex-row flex-wrap items-center justify-between gap-x-8">
         <div className="flex min-w-0 flex-col gap-2">
           <h2 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
             Is the strategy being delivered?
@@ -120,7 +120,7 @@ export function Overview({ onOpen, onReview }: Props) {
           <div className="@container flex min-w-0 flex-col gap-5">
             <Funnel summary={summary} />
 
-            <Card aria-labelledby="ov-split" className="enter" style={{ "--i": 1 } as React.CSSProperties}>
+            <Card aria-labelledby="ov-split">
               <CardTitle
                 id="ov-split"
                 icon={ChartNoAxesColumnIcon}
@@ -137,13 +137,13 @@ export function Overview({ onOpen, onReview }: Props) {
               <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
             </Card>
 
-            <div className="enter grid flex-1 gap-5 @xl:grid-cols-2 print:hidden" style={{ "--i": 2 } as React.CSSProperties}>
+            <div className="grid flex-1 gap-5 @xl:grid-cols-2 print:hidden">
               <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
               <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
             </div>
           </div>
 
-          <div className="enter relative min-w-0" style={{ "--i": 3 } as React.CSSProperties}>
+          <div className="relative min-w-0">
             <Card aria-labelledby="ov-list" className="gap-3 @5xl:absolute @5xl:inset-0 print:static!">
               <CardTitle
                 id="ov-list"
@@ -198,7 +198,7 @@ function Funnel({ summary }: { summary: Summary }) {
     { label: "With evidence of progress", hint: "A person confirmed a source showing it planned, funded, under way or done", value: summary.evidenced },
   ]
   return (
-    <Card data-tour="funnel" className="enter" style={{ "--i": 0 } as React.CSSProperties}>
+    <Card data-tour="funnel">
       <CardTitle icon={RouteIcon}>From promise to proof</CardTitle>
       {/* one grid for all steps, so every bar has the same length to be compared on */}
       <ul className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-4 gap-y-3 @md:grid-cols-[12rem_minmax(0,1fr)_max-content]">
@@ -211,9 +211,9 @@ function Funnel({ summary }: { summary: Summary }) {
               aria-label={`About: ${s.label}`}
               className="group col-span-2 row-start-2 flex h-6 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none @md:col-span-1 @md:row-start-1 @md:col-start-2"
             >
-              <span className="keep-color h-2 w-full overflow-hidden rounded-full bg-brand/15 transition-[height] group-hover:h-3 group-aria-expanded:h-3">
+              <span className="keep-color h-2 w-full overflow-hidden rounded-full bg-brand/15 ring-foreground/25 transition-shadow group-hover:ring-2 group-aria-expanded:ring-2">
                 <span
-                  className="keep-color meter-fill block h-full rounded-full bg-brand"
+                  className="keep-color block h-full rounded-full bg-brand"
                   style={{ width: summary.read ? `${(s.value / summary.read) * 100}%` : "0%" }}
                 />
               </span>
@@ -247,7 +247,7 @@ function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | nu
             className="group flex h-6 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             style={{ flexGrow: summary.counts[p.key], flexBasis: 0, minWidth: "1.5rem" }}
           >
-            <span className={cn("keep-color bar-grow h-2 w-full rounded-full transition-[height] group-hover:h-3 group-aria-expanded:h-3", BAR[p.key])} />
+            <span className={cn("keep-color h-2 w-full rounded-full ring-foreground/25 transition-shadow group-hover:ring-2 group-aria-expanded:ring-2", BAR[p.key])} />
           </Explained>
         ))}
       </div>
@@ -413,7 +413,7 @@ type CommitmentsProps = {
 function Commitments({ rows, since, onOpen }: CommitmentsProps) {
   if (!rows.length) return <p className="type-secondary">None.</p>
   return (
-    <Table containerClassName="min-h-0 print:overflow-visible">
+    <Table containerClassName="scroll-fade min-h-0 [--scroll-fade-size:1.25rem] print:mask-none print:overflow-visible">
       <TableCaption className="sr-only">Tracked commitments and what the record says about each</TableCaption>
       <TableHeader>
         <TableRow>
@@ -463,7 +463,7 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
 /** Before anything is confirmed there is nothing to report, and the page says why. */
 function NothingConfirmed({ read, onReview }: { read: number; onReview: () => void }) {
   return (
-    <Card className="enter items-start gap-3" style={{ "--i": 1 } as React.CSSProperties}>
+    <Card className="items-start gap-3">
       <ListChecksIcon className="size-6 text-brand-ink" aria-hidden="true" />
       <h3 className="type-title">Nothing confirmed yet</h3>
       <p className="type-body max-w-prose text-pretty">

@@ -154,12 +154,13 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                 }}
               >
                 <Checkbox
+                  className="mt-1"
                   aria-label={`Select ${rowTitle(r, false, quote)}`}
                   checked={selected.has(r.id)}
                   onCheckedChange={(on) => onSelectMany([r.id], on)}
                 />
               </TableCell>
-              <TableCell className="type-label type-num hidden whitespace-normal sm:table-cell">
+              <TableCell className="type-label type-num hidden leading-6 whitespace-normal sm:table-cell">
                 <Folio row={r} />
               </TableCell>
               <TableCell className="whitespace-normal">
@@ -188,7 +189,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
                 )}
               </TableCell>
               {trailing && (
-                <TableCell className="type-label hidden pr-5 text-right lg:table-cell">
+                <TableCell className="type-label hidden pr-5 text-right leading-6 lg:table-cell">
                   {busy ? (
                     <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
                       <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />

@@ -38,8 +38,8 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
           </DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-4 py-2">
-          {STEPS.map((s, i) => (
-            <li key={s.title} className="enter grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3" style={{ "--i": i + 1 } as React.CSSProperties}>
+          {STEPS.map((s) => (
+            <li key={s.title} className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
               <span className="layer-raised flex size-9 items-center justify-center rounded-full">
                 <s.icon className="size-4 text-brand-ink" aria-hidden="true" />
               </span>

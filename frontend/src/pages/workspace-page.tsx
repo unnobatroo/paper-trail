@@ -375,7 +375,7 @@ export function WorkspacePage() {
       </p>
       <KindFilter counts={kindCounts} kind={kind} onKind={(k) => setParam("type", k, "all")}>
         {selected.size > 0 && (
-          <div role="region" aria-label="Bulk actions" className="layer-surface flex flex-wrap items-center gap-2 px-2 py-1">
+          <div role="region" aria-label="Bulk actions" className="layer-surface flex flex-wrap items-center gap-2 px-2 py-0.5">
             <span className="type-label px-1">{selected.size} selected</span>
             {mentions.length > 0 && (
               <>
@@ -501,7 +501,7 @@ export function WorkspacePage() {
         onSettings={() => setDialog("settings")}
       />
       {view === "overview" ? (
-        <main key="overview" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none motion-safe:scroll-smooth print:overflow-visible print:border-0 print:shadow-none">
+        <main key="overview" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] outline-none motion-safe:scroll-smooth print:overflow-visible print:border-0 print:shadow-none">
           <Overview
             onOpen={(row) => goTo("commitment", (p) => p.set("row", String(row.id)))}
             onReview={() => {
@@ -518,7 +518,7 @@ export function WorkspacePage() {
           />
         </main>
       ) : view === "commitment" ? (
-        <main key="commitment" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none print:overflow-visible print:border-0 print:shadow-none">
+        <main key="commitment" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto [scrollbar-gutter:stable] outline-none print:overflow-visible print:border-0 print:shadow-none">
           {published ? (
             <CommitmentPage
               row={published}
@@ -540,14 +540,14 @@ export function WorkspacePage() {
         </main>
       ) : isMobile ? (
         <>
-          <main id="main" tabIndex={-1} data-tour="list" className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</main>
+          <main key={stage} id="main" tabIndex={-1} data-tour="list" className="layer-panel min-h-0 flex-1 scroll-pt-9 overflow-y-auto outline-none">{table}</main>
           <Sheet open={!!detail} onOpenChange={(o) => !o && (reviewing ? openMatch(null) : open(null))}>
-            <SheetContent className="overflow-y-auto data-[side=right]:w-full sm:max-w-lg">
+            <SheetContent className="gap-0 data-[side=right]:w-full sm:max-w-lg">
               <SheetHeader>
                 <SheetTitle className="sr-only">{current ? rowCleanTitle(current) : "Details"}</SheetTitle>
                 <SheetDescription className="sr-only">Details of the selected commitment</SheetDescription>
               </SheetHeader>
-              {detail}
+              <div key={detailId} className="scroll-fade-t min-h-0 flex-1 overflow-y-auto [--scroll-fade-size:1.25rem]">{detail}</div>
             </SheetContent>
           </Sheet>
         </>
@@ -555,12 +555,16 @@ export function WorkspacePage() {
         <>
           <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
             <ResizablePanel defaultSize="55%" minSize="30%">
-              <main id="main" tabIndex={-1} data-tour="list" className="layer-panel h-full scroll-pt-9 overflow-y-auto outline-none">{table}</main>
+              <main key={stage} id="main" tabIndex={-1} data-tour="list" className="layer-panel h-full scroll-pt-9 overflow-y-auto [scrollbar-gutter:stable] outline-none">{table}</main>
             </ResizablePanel>
             <ResizableHandle className="mx-1 w-2 rounded-full bg-transparent transition-colors hover:bg-foreground/10 focus-visible:bg-foreground/10" />
             <ResizablePanel defaultSize="45%" minSize="28%">
-              <aside aria-label="Details" className="layer-panel h-full overflow-y-auto">
-                {detail ?? <Card className="m-5"><p className="text-muted-foreground">Select a commitment to see its detail.</p></Card>}
+              <aside aria-label="Details" className="layer-panel h-full overflow-hidden">
+                {/* keyed: what comes next starts at its top, not where the last one was left. the fade
+                    keeps a line from being cut in half at the panel's edge */}
+                <div key={detailId} className="scroll-fade-t h-full overflow-y-auto [--scroll-fade-size:1.25rem] [scrollbar-gutter:stable]">
+                  {detail ?? <Card className="m-5"><p className="text-muted-foreground">Select a commitment to see its detail.</p></Card>}
+                </div>
               </aside>
             </ResizablePanel>
           </ResizablePanelGroup>

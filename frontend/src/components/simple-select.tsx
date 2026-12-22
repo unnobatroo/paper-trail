@@ -28,7 +28,7 @@ export function SimpleSelect({
       <SelectTrigger id={id} aria-label={id ? undefined : label} className={className}>
         <SelectValue />
       </SelectTrigger>
-      <SelectContent>
+      <SelectContent alignItemWithTrigger={false}>
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value}>
             {o.label}
