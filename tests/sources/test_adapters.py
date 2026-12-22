@@ -156,7 +156,7 @@ def test_sitemap_registers_only_allowlisted_pdf_links(monkeypatch):
            b'<url><loc>https://evil.test/x.pdf</loc></url></urlset>')
     response = SimpleNamespace(raise_for_status=lambda: None, iter_content=lambda _: [xml])
     monkeypatch.setattr("paper_trail.sources.sitemaps.safe_get", lambda *a: response)
-    rows = SitemapCrawler().discover(["rev8.hu"])
+    rows = SitemapCrawler().discover(["rev8.hu"], pytest.fail)
     assert [row.url for row in rows] == ["https://rev8.hu/strategy.pdf"]
 
 

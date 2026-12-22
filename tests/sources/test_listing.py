@@ -7,7 +7,13 @@ import pytest
 import requests
 
 from paper_trail.sources.fetch import linked_documents
-from paper_trail.sources.sitemaps import list_site, parse, robots_rules, sitemaps_of
+from paper_trail.sources.sitemaps import (
+    SitemapCrawler,
+    list_site,
+    parse,
+    robots_rules,
+    sitemaps_of,
+)
 
 INDEX = b"""<?xml version="1.0"?><sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <sitemap><loc>https://x.hu/wp-sitemap-posts-dontesek-1.xml</loc></sitemap>
@@ -131,6 +137,47 @@ def test_a_robots_txt_too_big_to_read_is_not_taken_for_a_missing_one(monkeypatch
 
 def test_a_site_that_says_it_has_no_robots_txt_may_be_read():
     assert robots_rules("x.hu", _failing(404)).can_fetch("paper-trail", "https://x.hu/anything")
+
+
+def _web(monkeypatch, pages):
+    """the crawler's web: an address gives its bytes or its http status, 404 when not listed"""
+    asked = []
+
+    def get(url, domains):
+        asked.append(url)
+        page = pages.get(url, 404)
+        if isinstance(page, int):
+            _failing(page)(url, domains)
+        return SimpleNamespace(raise_for_status=lambda: None, iter_content=lambda _: [page])
+    monkeypatch.setattr("paper_trail.sources.sitemaps.safe_get", get)
+    return asked
+
+
+def test_an_evidence_search_skips_a_site_whose_robots_txt_cant_be_read(monkeypatch):
+    # a.hu's sitemap names one of b.hu's: that doesn't get b.hu read either
+    asked = _web(monkeypatch, {
+        "https://a.hu/robots.txt": b"Sitemap: https://a.hu/index.xml",
+        "https://a.hu/index.xml": b"<sitemapindex><sitemap><loc>https://a.hu/docs.xml</loc>"
+                                  b"</sitemap><sitemap><loc>https://b.hu/sitemap.xml</loc>"
+                                  b"</sitemap></sitemapindex>",
+        "https://a.hu/docs.xml": b"<urlset><url><loc>https://a.hu/terv.pdf</loc></url></urlset>",
+        "https://b.hu/robots.txt": 503,
+        "https://b.hu/sitemap.xml": b"<urlset><url><loc>https://b.hu/x.pdf</loc></url></urlset>",
+    })
+    warnings = []
+    found = SitemapCrawler().discover(["b.hu", "a.hu"], warnings.append)
+    assert [source.url for source in found] == ["https://a.hu/terv.pdf"]
+    assert [url for url in asked if "//b.hu/" in url] == [
+        "https://b.hu/robots.txt", "http://b.hu/robots.txt"]
+    [warning] = warnings
+    assert "b.hu's robots.txt couldn't be read" in warning
+
+
+def test_an_evidence_search_reads_the_usual_sitemaps_of_a_site_without_robots_txt(monkeypatch):
+    _web(monkeypatch, {"https://b.hu/sitemap.xml":
+                       b"<urlset><url><loc>https://b.hu/x.pdf</loc></url></urlset>"})
+    found = SitemapCrawler().discover(["b.hu"], pytest.fail)
+    assert [source.url for source in found] == ["https://b.hu/x.pdf"]
 
 
 def test_a_page_lists_the_documents_it_links_each_once():

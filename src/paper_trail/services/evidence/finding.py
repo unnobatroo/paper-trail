@@ -91,7 +91,8 @@ class PageFinder:
         if self._crawler is None:
             return
         try:
-            for source in self._crawler.discover(self.sources_for(commitment).domains):
+            domains = self.sources_for(commitment).domains
+            for source in self._crawler.discover(domains, run.warn):
                 self._repo.upsert_official_source(source)
         except Exception as exc:
             run.warn(f"Source discovery failed ({type(exc).__name__})")
