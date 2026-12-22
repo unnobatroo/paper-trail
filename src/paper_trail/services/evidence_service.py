@@ -42,7 +42,7 @@ from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
 from ..sources.office import DoclingMissing, UnsupportedFormat
 from ..sources.site_records import SiteRecords
-from ..sources.web_search import SearchProvider, SearchUnavailable, allowed
+from ..sources.web_search import SearchProvider, SearchUnavailable, allowed, host_of
 from .gazetteer import PlaceResolver
 
 TOP_K = 5
@@ -83,7 +83,7 @@ def _address(url: str) -> str:
     ?p=20 stay two pages"""
     parts = urlsplit(url)
     query = urlencode(sorted((k, v) for k, v in parse_qsl(parts.query) if k != "ver"))
-    where = f"{(parts.hostname or '').lower()}{parts.path.rstrip('/')}"
+    where = f"{host_of(url)}{parts.path.rstrip('/')}"
     return f"{where}?{query}" if query else where
 
 
@@ -368,7 +368,7 @@ class EvidenceService:
     def _allowed(self, registry: list[OfficialSource]) -> set[str]:
         """ssrf allowlist = configured domains + every registry host"""
         # hostname, not netloc: "x.hu:8443" would never match a fetched url's host
-        return self._extra_domains | {h for d in registry if (h := urlsplit(d.url).hostname)}
+        return self._extra_domains | {h for d in registry if (h := host_of(d.url))}
 
     def _collect_urls(self, commitment: Commitment,
                       registry: list[OfficialSource],
@@ -450,9 +450,9 @@ class EvidenceService:
     @staticmethod
     def _publisher(url: str, registry: list[OfficialSource]) -> str:
         """publisher from the registry, unknown hosts get their hostname, never a guess"""
-        host = urlsplit(url).hostname or ""
+        host = host_of(url)
         for d in registry:
-            shost = urlsplit(d.url).hostname or ""
+            shost = host_of(d.url)
             if shost and (host == shost or host.endswith("." + shost)
                           or shost.endswith("." + host)):
                 return d.publisher or host

@@ -316,7 +316,7 @@ def profile_import(file: Path) -> None:
     """load a profile json into the db"""
     from .ml.lang import LanguageProfile
     # round-trip through the dataclass so a typo'd field or enum fails here, not at boot
-    data = LanguageProfile.from_dict(json.loads(file.read_text())).to_dict()
+    data = LanguageProfile.load(file).to_dict()
     _local_repo()[1].put_language_profile(data["code"], data)
     print(f"imported {data['code']}")
 

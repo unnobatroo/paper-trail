@@ -12,7 +12,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
-from urllib.parse import urlparse
+from urllib.parse import urlsplit
 
 import requests
 from tenacity import (
@@ -31,13 +31,18 @@ class SearchHit:
     snippet: str
 
 
+def host_of(url: str) -> str:
+    """the url's host, lowercase, without a port or credentials; "" when it has none"""
+    return (urlsplit(url).hostname or "").lower()
+
+
 def allowed(url: str, domains: Collection[str]) -> bool:
     """url on an allowed domain (or subdomain)?"""
     # hostname not netloc, "user@evil.test" / ":443" must not sneak through
-    parsed = urlparse(url)
+    parsed = urlsplit(url)
     if parsed.scheme not in {"http", "https"} or parsed.username or parsed.password:
         return False
-    host = (parsed.hostname or "").lower()
+    host = host_of(url)
     return any(host == d or host.endswith("." + d) for d in domains)
 
 

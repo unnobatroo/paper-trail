@@ -19,7 +19,7 @@ from urllib.parse import urlsplit
 import pypdfium2 as pdfium
 import requests
 
-from .fetch import safe_get
+from .fetch import read_capped, safe_get
 
 MAX_PDF_BYTES = 40_000_000
 # when the whole quote can't be found, its longest opening that can still marks something useful,
@@ -61,7 +61,6 @@ def download(url: str) -> bytes:
     host = urlsplit(url).hostname
     if urlsplit(url).scheme not in ("http", "https") or not host:
         raise PdfUnavailable("not a web address")
-    chunks: list[bytes] = []
     try:
         with safe_get(url, {host}) as response:
             if response.status_code != 200:
@@ -69,15 +68,11 @@ def download(url: str) -> bytes:
             declared = response.headers.get("Content-Length", "")
             if declared.isdigit() and int(declared) > MAX_PDF_BYTES:
                 raise PdfUnavailable("the pdf is too large")
-            size = 0
-            for chunk in response.iter_content(1 << 16):
-                size += len(chunk)
-                if size > MAX_PDF_BYTES:
-                    raise PdfUnavailable("the pdf is too large")
-                chunks.append(chunk)
+            body = read_capped(response, MAX_PDF_BYTES)
     except requests.RequestException as exc:
         raise PdfUnavailable(str(exc)) from exc
-    body = b"".join(chunks)
+    if body is None:
+        raise PdfUnavailable("the pdf is too large")
     if not body.startswith(b"%PDF"):
         raise PdfUnavailable("the address is not a pdf")
     return body

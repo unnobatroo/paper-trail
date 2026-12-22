@@ -1,18 +1,15 @@
 """the German profile (City #2, Münster) reads German council text: money, status, ids"""
 
-import json
 import re
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
 from paper_trail.domain.enums import BudgetKind, Status
 from paper_trail.ml.entities import classify_status, extract_money
-from paper_trail.ml.lang import LanguageProfile
+from tests.profiles import load
 
-DE = LanguageProfile.from_dict(json.loads(
-    (Path(__file__).parents[1] / "fixtures" / "profiles" / "de.json").read_text("utf-8")))
+DE = load("de")
 
 
 @pytest.mark.parametrize(("sentence", "amount", "kind"), [

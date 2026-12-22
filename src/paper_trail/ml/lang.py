@@ -6,7 +6,9 @@ no data in here, profiles live in the db (language_profiles table), managed with
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field, fields
+from pathlib import Path
 
 from ..domain.enums import BudgetKind, Status
 
@@ -92,6 +94,11 @@ class LanguageProfile:
     def empty(cls, code: str = "") -> LanguageProfile:
         """no cues at all: rules find nothing, nothing breaks. what you get before an import"""
         return cls(code=code, name=code or "unknown", stemmer="english", ts_config="simple")
+
+    @classmethod
+    def load(cls, path: Path) -> LanguageProfile:
+        """a profile from its json file"""
+        return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
 
     @classmethod
     def from_dict(cls, data: dict) -> LanguageProfile:

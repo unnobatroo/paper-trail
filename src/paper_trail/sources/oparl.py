@@ -16,6 +16,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 from .sitemaps import Entry
 from .sitemaps import _read as _read_bytes
+from .web_search import host_of
 
 Read = Callable[[str, Collection[str]], bytes | None]
 # the most pages of papers one listing walks, a guard against a server that pages forever:
@@ -71,7 +72,7 @@ def _entries(paper: dict, host: str) -> Iterator[Entry]:
     for n, file in enumerate(files):
         url = file.get("accessUrl") or file.get("downloadUrl") or ""
         # this host's own files only: another host has its own robots.txt
-        if (urlsplit(url).hostname or "").lower() != host.lower():
+        if host_of(url) != host.lower():
             continue
         label = " ".join(str(file.get("name") or "").split())
         named = title if n == 0 and main else (f"{title} – {label}" if label else title)

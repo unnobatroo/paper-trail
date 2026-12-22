@@ -95,6 +95,9 @@ class _Response:
     def iter_content(self, size):
         yield self._body
 
+    def close(self):
+        pass
+
 
 def test_only_a_pdf_from_the_documents_own_host_is_fetched(monkeypatch):
     seen = []

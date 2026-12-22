@@ -18,6 +18,7 @@ from ..repositories.corpus import CorpusItem, CorpusRepository
 from ..sources import oparl, sitemaps
 from ..sources.office import UnsupportedFormat
 from ..sources.sitemaps import Entry
+from ..sources.web_search import host_of
 from .evidence_service import EvidenceService
 
 # the user agent robots.txt rules are read for, the one fetch sends
@@ -55,7 +56,7 @@ def canonical(url: str) -> str:
 
 def _on(url: str, host: str) -> bool:
     """on this site itself: a subdomain is a site of its own, with its own robots.txt"""
-    return (urlsplit(url).hostname or "").lower() == host
+    return host_of(url) == host
 
 
 class CorpusService:
