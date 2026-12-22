@@ -19,7 +19,7 @@ from ..sources import oparl, sitemaps
 from ..sources.office import UnsupportedFormat
 from ..sources.sitemaps import Entry
 from ..sources.web_search import host_of
-from .evidence_service import EvidenceService
+from .evidence.reading import PageReader
 
 # the user agent robots.txt rules are read for, the one fetch sends
 _AGENT = "paper-trail"
@@ -60,12 +60,12 @@ def _on(url: str, host: str) -> bool:
 
 
 class CorpusService:
-    def __init__(self, corpus: CorpusRepository, evidence: EvidenceService,
+    def __init__(self, corpus: CorpusRepository, reader: PageReader,
                  list_site: Callable[[str, date | None], Iterator[Entry]] = list_any,
                  robots=sitemaps.robots_rules, pause: float = 1.0, sleep=time.sleep,
                  max_chars: int = MAX_DOCUMENT_CHARS):
         self._corpus = corpus
-        self._evidence = evidence
+        self._reader = reader
         self._list_site = list_site
         self._robots = robots
         self._pause = pause
@@ -117,7 +117,7 @@ class CorpusService:
                 return True
 
             try:
-                page = self._evidence.read(item.url, {host}, may=may)
+                page = self._reader.read(item.url, {host}, may=may)
             except UnsupportedFormat as exc:  # not this deployment's to read: never retried
                 self._sleep(pause)
                 self._corpus.skipped(item.id, str(exc))
@@ -155,7 +155,7 @@ class CorpusService:
                 page = replace(page, text=page.text[:self._max_chars])
                 counts["cut short"] += 1
             try:
-                chunks = self._evidence.index_page(page, lambda _w: None)
+                chunks = self._reader.index_page(page, lambda _w: None)
             except Exception as exc:  # the embedding server refused it: this one fails, not all
                 self._corpus.failed(item.id, f"indexing: {type(exc).__name__}: {exc}")
                 counts["failed"] += 1

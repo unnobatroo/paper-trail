@@ -37,7 +37,7 @@ def export(dsn: str) -> tuple[dict, list[dict]]:
     corpus = {
         "documents": [{"id": f"e{d['id']}", "url": d["url"], "title": d["title"],
                        "text": d["snippet"]} for d in docs],
-        # same string evidence_service._rank embeds
+        # same string services/evidence/ranking.py embeds
         "queries": [{"id": f"c{q['id']}", "title": q["title"],
                      "text": " ".join([q["title"], q["summary"], q["code"]])}
                     for q in queries]}

@@ -178,9 +178,9 @@ def test_evidence_entities_see_only_matched_passage(policy, evidence, tmp_path):
             return Found()
     svc = EvidenceService(evidence, SimpleNamespace(search=lambda *a, **kw: []),
                           HashingProvider(), ner=SpyNer())
-    svc._collect_urls = lambda *a: [url]
-    svc._fetch_page = lambda *a: page
-    svc._rank = lambda *a: [Passage(page, "Matched trees 2024.", 0.8)]
+    svc.finder.find = lambda *a: [url]
+    svc.reader._read_saved = lambda *a: page
+    svc.ranker.rank = lambda *a: [Passage(page, "Matched trees 2024.", 0.8)]
     commitment = Commitment(kind=CandidateType.MEASURE, title="Trees")
     commitment.id = policy.add_commitment(commitment)
     svc.find_evidence(commitment)

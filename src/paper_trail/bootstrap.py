@@ -122,7 +122,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         review=ReviewService(policy, evidence, profile),
         ingestion=IngestionService(policy, extractor, parser=parser),
         evidence_svc=evidence_svc,
-        corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc),
+        corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc.reader),
         metrics=MetricsService(policy, evidence, profile),
         docs=docs,
         profile=profile,

@@ -32,7 +32,7 @@ def _service(evidence, pages, entries=(), robots=(), sleep=lambda _s: None):
         return page
     svc = EvidenceService(evidence, None, HashingProvider(), fetcher=fetch, profile=HU,
                           allowed_domains=("x.hu",))
-    corpus = CorpusService(CorpusRepository(evidence.dsn), svc,
+    corpus = CorpusService(CorpusRepository(evidence.dsn), svc.reader,
                            list_site=lambda host, since=None: iter(entries),
                            robots=_robots(robots), sleep=sleep)
     return corpus, CorpusRepository(evidence.dsn)
@@ -157,14 +157,14 @@ def test_a_document_the_embedding_server_refuses_fails_alone(evidence):
         [Entry("https://x.hu/a/", "page", date(2025, 2, 1)),
          Entry("https://x.hu/b/", "page", date(2025, 1, 1))])
     corpus.list_source("x.hu")
-    real = corpus._evidence.index_page
+    real = corpus._reader.index_page
 
     def refuse_a(page, warn):
         if page.url.endswith("/a/"):
             raise ValueError("400 from the embedding server")
         return real(page, warn)
 
-    corpus._evidence.index_page = refuse_a
+    corpus._reader.index_page = refuse_a
     counts = corpus.build("x.hu", 10)
     assert counts["failed"] == 1 and counts["indexed"] == 1
     assert repo.summary("x.hu") == {"x.hu": {"failed": 1, "indexed": 1}}
