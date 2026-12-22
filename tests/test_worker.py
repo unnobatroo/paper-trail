@@ -23,7 +23,7 @@ NO_REVIEW = "worker credentials must have no review capabilities"
 def worker_env(monkeypatch, tmp_path):
     """a worker's settings on a given database, with no model or search to call"""
     # empty strings beat whatever a local .env says
-    for name in ("HF_TOKEN", "LLM_BASE_URL", "LLM_MODEL", "EMBED_BASE_URL", "TYPESAFE_API_KEY",
+    for name in ("LLM_BASE_URL", "LLM_MODEL", "EMBED_BASE_URL", "TYPESAFE_API_KEY",
                  "RERANK_BASE_URL"):
         monkeypatch.setenv(name, "")
     for name, value in {"APP_ENV": "test", "PROCESS_ROLE": "worker", "EMBED_MODEL": "hashing",

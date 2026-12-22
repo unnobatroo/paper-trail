@@ -390,23 +390,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/translate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Translate */
-        post: operations["translate_api_translate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/workspace": {
         parameters: {
             query?: never;
@@ -812,8 +795,6 @@ export interface components {
             llm_extraction: boolean;
             /** Review Required */
             review_required: boolean;
-            /** Translation */
-            translation: boolean;
             /** Language Profile Loaded */
             language_profile_loaded: boolean;
             /**
@@ -942,11 +923,6 @@ export interface components {
             financially_executed: boolean;
             /** Findings */
             findings: string[];
-        };
-        /** TranslateRequest */
-        TranslateRequest: {
-            /** Texts */
-            texts: string[];
         };
         /** ValidationError */
         ValidationError: {
@@ -1659,41 +1635,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    translate_api_translate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TranslateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */

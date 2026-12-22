@@ -63,8 +63,6 @@ class Settings(BaseSettings):
     # model id the rerank server knows the cross-encoder by
     rerank_model: str = Field(
         default="BAAI/bge-reranker-v2-m3", validation_alias="RERANK_MODEL")
-    # ui machine translation, dev only
-    hf_token: str | None = Field(default=None, validation_alias="HF_TOKEN")
     rerank_candidates: int = Field(
         default=20, ge=1, le=20, validation_alias="RERANK_K")
     max_doc_chars: int = Field(
@@ -110,8 +108,6 @@ class Settings(BaseSettings):
         default="hu", validation_alias="SOURCE_LANGUAGE")
     allowed_domains_raw: str = Field(
         default="", validation_alias="ALLOWED_DOMAINS")
-    mt_model: str | None = Field(
-        default=None, validation_alias="MT_MODEL")
     deployment: str = Field(
         default="", validation_alias="DEPLOYMENT")
     review_key: str = Field(
@@ -143,11 +139,6 @@ class Settings(BaseSettings):
     def allowed_domains(self) -> tuple[str, ...]:
         return tuple(d.strip().lower() for d in
                      self.allowed_domains_raw.split(",") if d.strip())
-
-    @property
-    def translation(self) -> bool:
-        # ui reading aid only, never in production where a reviewer needs the source
-        return bool(self.hf_token) and self.environment != "production"
 
     @property
     def llm_configured(self) -> bool:

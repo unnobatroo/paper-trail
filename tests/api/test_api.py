@@ -22,8 +22,7 @@ def state(dsn, monkeypatch):
     # empty strings defeat .env loading (setdefault) and mark the
     # services unconfigured → fully offline
     # empty strings beat whatever a local .env says, tests never call a real model
-    for var in ("HF_TOKEN", "LLM_BASE_URL", "LLM_MODEL",
-                "EMBED_BASE_URL"):
+    for var in ("LLM_BASE_URL", "LLM_MODEL", "EMBED_BASE_URL"):
         monkeypatch.setenv(var, "")
     monkeypatch.setenv("DATABASE_URL", dsn)
     # the profile lives in the db now, load the fixture before the app boots
