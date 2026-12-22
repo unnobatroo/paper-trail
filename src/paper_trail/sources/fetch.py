@@ -269,7 +269,7 @@ def safe_get(url: str, domains: Collection[str],
         host = urlsplit(url).hostname
         try:
             addresses = socket.getaddrinfo(host, None)
-        except OSError as exc:
+        except (OSError, UnicodeError) as exc:  # unicode: not a possible name ("a..x.hu")
             raise requests.RequestException("source DNS failed") from exc
         if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
             raise requests.RequestException("source resolves to a private address")

@@ -347,3 +347,10 @@ def test_a_redirect_to_a_malformed_address_is_a_failed_download(monkeypatch):
                         lambda host, port: [(0, 0, 0, "", ("1.1.1.1", 0))])
     monkeypatch.setattr(fetch.requests, "get", lambda url, **kw: answer)
     assert fetch.fetch("https://x.hu/a/", ["x.hu"]) is None
+
+
+def test_a_host_name_that_cant_exist_is_a_failed_download():
+    from paper_trail.sources import fetch
+
+    # two dots in a row: python refuses the name before asking any dns server
+    assert fetch.fetch("https://a..x.hu/b", ["x.hu"]) is None
