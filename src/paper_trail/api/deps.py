@@ -39,6 +39,11 @@ def found[T](row: T | None, what: str) -> T:
     return row
 
 
+def site_url(request: Request, state: AppState = Depends(get_state)) -> str:
+    """where readers find the site, for links that leave it: no slash at the end"""
+    return (state.settings.public_url or str(request.base_url)).rstrip("/")
+
+
 def strategy_with_url(state: AppState, document_id: int) -> SourceDocument:
     """the strategy, when there is an address to read its pdf from"""
     doc = state.policy.document(document_id)

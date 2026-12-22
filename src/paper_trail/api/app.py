@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from ..settings import load
 from .routers import (
     candidates,
+    changes,
     commitments,
     documents,
     jobs,
@@ -88,7 +89,7 @@ def create_app() -> FastAPI:
     )
     for r in (meta.router, documents.router, candidates.router,
               commitments.router, links.router, trail.router,
-              jobs.router, workspace.router):
+              jobs.router, workspace.router, changes.router):
         app.include_router(r)
     # The old app's bookmarks still land in the right stage.
     for old_path, stage in (("commitments", "confirm"), ("evidence", "review"), ("trail", "done")):

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import psycopg
 
+from ...domain.enums import ChangeKind
+from ...repositories.mapping import published
 from ..workspace_service import display_title
 from .transaction import transaction
 
@@ -15,9 +17,14 @@ from .transaction import transaction
 _CLAIM = ["direct_implementation", "budget", "supporting", "related_but_indirect",
           "probably_unrelated"]
 
+# shown publicly with the correction a merge makes
+_MERGE_REASON = ("The strategy repeats this promise, and the source had been judged twice. "
+                 "The more cautious decision was kept.")
+
 # a commitment's sources, each with its match (the link) and what a person decided on it
 _SOURCES = """
-    SELECT e.id, e.url, l.id AS link, l.review_status, l.relationship, l.decided_at
+    SELECT e.id, e.url, l.id AS link, l.review_status, l.relationship,
+        l.suggested_relationship, l.decided_at
     FROM evidence e
     LEFT JOIN links l ON l.evidence_id = e.id AND l.commitment_id = e.commitment_id
     WHERE e.commitment_id = %s"""
@@ -92,11 +99,28 @@ class CommitmentMerger:
             # the same source judged twice, differently: the claim that asserts less stands
             self.counts["conflicting decisions (kept the more cautious)"] += 1
             if _caution(source) <= _caution(kept):
+                self._record_correction(kept["id"], source, kept)
                 return
+            self._record_correction(kept["id"], kept, source)
         self._conn.execute("""
             UPDATE links SET review_status = %s, relationship = %s, decided_at = %s
             WHERE id = %s""",
             (source["review_status"], source["relationship"], source["decided_at"], kept["link"]))
+
+    def _record_correction(self, evidence_id: int, dropped: dict, stands: dict) -> None:
+        """readers saw both decisions, now only one: that goes on the public record too"""
+        before, after = published(dropped), published(stands)
+        kind = ChangeKind.between(before, after)
+        if kind is None:
+            return
+        self._conn.execute("""
+            INSERT INTO changes(commitment_id, commitment_title, evidence_id, source_title,
+                source_url, kind, relationship_before, relationship_after, reason)
+            SELECT c.id, c.title, e.id, e.title, e.url, %s, %s, %s, %s
+            FROM evidence e JOIN commitments c ON c.id = e.commitment_id
+            WHERE e.id = %s""",
+            (kind.value, before and before.value, after and after.value, _MERGE_REASON,
+             evidence_id))
 
     def _drop_repeated(self, source: dict, kept: dict) -> None:
         """the copy's version of a source both have goes. its contracts move to the kept one, its
@@ -128,6 +152,9 @@ class CommitmentMerger:
             WHERE id = %s""", (copy, keeper))
         self._leave_no_circle(keeper, copy)
         self._conn.execute("UPDATE commitments SET parent_id = %s WHERE parent_id = %s",
+                           (keeper, copy))
+        # its history goes on under the kept one, so the promise's page still shows it
+        self._conn.execute("UPDATE changes SET commitment_id = %s WHERE commitment_id = %s",
                            (keeper, copy))
         self._conn.execute("DELETE FROM commitments WHERE id = %s", (copy,))
         self.counts["commitments merged"] += 1

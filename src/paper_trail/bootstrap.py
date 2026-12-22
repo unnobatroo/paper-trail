@@ -18,6 +18,7 @@ from .repositories.corpus import CorpusRepository
 from .repositories.evidence import EvidenceRepository
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
 from .repositories.policy import PolicyRepository
+from .services.changes_service import ChangesService
 from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
@@ -43,6 +44,7 @@ class AppState:
     evidence_svc: EvidenceService
     corpus: CorpusService
     metrics: MetricsService
+    changes: ChangesService
     docs: DocumentStore
     profile: LanguageProfile
 
@@ -125,6 +127,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         evidence_svc=evidence_svc,
         corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc.reader),
         metrics=MetricsService(policy, evidence, profile),
+        changes=ChangesService(policy, evidence),
         docs=docs,
         profile=profile,
     )

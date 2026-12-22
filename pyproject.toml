@@ -30,6 +30,7 @@ dependencies = [
     "pillow>=13.0.0",
     "protego>=0.7.0",
     "snowballstemmer>=3.2.1",
+    "feedgen>=1.0.0",
 ]
 
 [project.optional-dependencies]

@@ -7,18 +7,26 @@ once a person has decided on a link, a later search can't change its passage, sc
 from __future__ import annotations
 
 from sqlalchemy import text
+from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError
 
-from ..domain.enums import ArtifactStatus, EvidencePolarity, RelationshipType, ReviewStatus
+from ..domain.enums import (
+    ArtifactStatus,
+    ChangeKind,
+    EvidencePolarity,
+    RelationshipType,
+    ReviewStatus,
+)
 from ..domain.models import (
     BudgetRecord,
+    Change,
     EvidenceItem,
     EvidenceLink,
     ImplementationArtifact,
     OfficialSource,
 )
 from .database import Repo, as_json
-from .mapping import ARTIFACT_RANK, POLARITY_STATUS, to_link, to_model
+from .mapping import ARTIFACT_RANK, POLARITY_STATUS, published, to_link, to_model
 
 
 class EvidenceRepository(Repo):
@@ -163,21 +171,53 @@ class EvidenceRepository(Repo):
         return to_link(row) if row else None
 
     def decide_link(self, link_id: int, status: ReviewStatus,
-                    relationship: RelationshipType | None = None) -> None:
-        """save a person's decision"""
+                    relationship: RelationshipType | None = None,
+                    reason: str | None = None) -> None:
+        """save a person's decision, and what it changes on the public record. a reason is kept
+        only with a correction"""
         with self._engine.begin() as conn:
+            # locked, so two decisions at once can't both start from the same old state
+            old = conn.execute(text("SELECT * FROM links WHERE id=:id FOR UPDATE"),
+                               {"id": link_id}).mappings().first()
+            if old is None:
+                return
             # add_budget takes the same lock, so no money can be added while this is being saved
-            evidence_id = conn.execute(text("SELECT evidence_id FROM links WHERE id=:id"),
-                                       {"id": link_id}).scalar()
-            if evidence_id is not None:
-                self._lock(conn, f"budget:{evidence_id}")
+            self._lock(conn, f"budget:{old['evidence_id']}")
             # changing only the relationship keeps the date: the evidence isn't new because of it
-            conn.execute(text("""
+            new = conn.execute(text("""
                 UPDATE links SET review_status=:s, relationship=:r,
                     decided_at=CASE WHEN review_status=:s THEN decided_at ELSE now() END
-                WHERE id=:id"""),
+                WHERE id=:id RETURNING *"""),
                 {"s": status.value, "r": relationship.value if relationship else None,
-                 "id": link_id})
+                 "id": link_id}).mappings().one()
+            self._record_change(conn, old["evidence_id"], published(old), published(new), reason)
+
+    # changes: what readers saw happen to the sources, never edited afterwards
+
+    def _record_change(self, conn: Connection, evidence_id: int, before: RelationshipType | None,
+                       after: RelationshipType | None, reason: str | None) -> None:
+        kind = ChangeKind.between(before, after)
+        if kind is None:
+            return
+        conn.execute(text("""
+            INSERT INTO changes(commitment_id, commitment_title, evidence_id, source_title,
+                source_url, kind, relationship_before, relationship_after, reason)
+            SELECT c.id, c.title, e.id, e.title, e.url, :kind, :before, :after, :reason
+            FROM evidence e JOIN commitments c ON c.id = e.commitment_id
+            WHERE e.id = :e"""),
+            {"e": evidence_id, "kind": kind.value, "before": before and before.value,
+             "after": after and after.value,
+             "reason": (reason or None) if kind.is_correction else None})
+
+    def changes(self, commitment_ids: list[int] | None = None,
+                limit: int | None = None) -> list[Change]:
+        """the newest first, of these commitments or of all"""
+        where = "" if commitment_ids is None else " WHERE commitment_id = ANY(:ids)"
+        with self._engine.begin() as conn:
+            rows = conn.execute(text(f"""
+                SELECT * FROM changes{where} ORDER BY happened_at DESC, id DESC LIMIT :limit"""),
+                {"ids": commitment_ids, "limit": limit}).mappings().all()
+        return [to_model(Change, row) for row in rows]
 
     # budgets: the money a passage names
 

@@ -73,9 +73,9 @@ CACHE = [
 ]
 # a table comes before the ones it points at: deleting a row doesn't delete what points at it
 EVERYTHING = [(table, f"DELETE FROM {table}") for table in (
-    "notes", "budgets", "links", "artifact_evidence", "implementation_artifacts", "evidence",
-    "commitments", "candidates", "document_ingest_pages", "document_ingest_misses", "documents",
-    "chunks", "corpus_items", "pages", "official_sources", "jobs")]
+    "changes", "notes", "budgets", "links", "artifact_evidence", "implementation_artifacts",
+    "evidence", "commitments", "candidates", "document_ingest_pages", "document_ingest_misses",
+    "documents", "chunks", "corpus_items", "pages", "official_sources", "jobs")]
 
 
 def reset(url: str, *, cache: bool, everything: bool, yes: bool) -> dict[str, int]:
