@@ -25,8 +25,8 @@ def test_an_office_document_is_known_by_its_name_or_its_content_type():
 
 
 def _serve(monkeypatch, final_url, kind, body):
-    monkeypatch.setattr(fetching, "_download", lambda url, domains, may=None: (
-        final_url, kind, None, body))
+    monkeypatch.setattr(fetching, "_download", lambda url, domains, may=None:
+                        fetching.Download(final_url, kind, None, body))
 
 
 def test_an_office_document_is_read_as_one_not_as_html(monkeypatch):
