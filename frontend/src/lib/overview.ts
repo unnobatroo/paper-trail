@@ -80,6 +80,11 @@ export const DEADLINES: { key: Exclude<Deadline, "later">; label: string; hint: 
   { key: "soon", label: "Due this year or next", hint: "No confirmed source says it was completed yet", tone: "blue", icon: CalendarClockIcon },
 ]
 
+/** A day from the address ("2026-12-01"), or nothing: anyone can type anything there. */
+export function asDay(value: string | null): string {
+  return value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value)) ? value : ""
+}
+
 /** How many of a row's sources a person confirmed on or after a day ("2026-12-01"), in the reader's time zone. */
 export function newSources(row: WorkspaceRow, since: string): number {
   const from = new Date(`${since}T00:00`)

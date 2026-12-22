@@ -25,7 +25,7 @@ import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useCanReview } from "@/lib/can-review"
 import { STAGE_INFO, type Stage } from "@/lib/labels"
-import { firstPage, rowCleanTitle, shown } from "@/lib/rows"
+import { confirmed, firstPage, rowCleanTitle, shown } from "@/lib/rows"
 import { introSeen } from "@/lib/intro"
 import { isShortcut } from "@/lib/shortcuts"
 
@@ -91,7 +91,7 @@ export function WorkspacePage() {
   const hiddenHeadings = kind === "all" ? Object.values(hiddenByKind).reduce((n, c) => n + c, 0) : (hiddenByKind[kind] ?? 0)
   const current = rows.find((r) => r.id === cursor) ?? null
   // only what a person confirmed has a page of its own; any of its mentions leads to it
-  const published = view === "commitment" ? ws.data?.rows.find((r) => r.commitments.length > 0 && r.group.some((m) => m.review_status === "accepted") && r.group.some((m) => m.id === cursor)) : undefined
+  const published = view === "commitment" ? ws.data?.rows.find((r) => r.commitments.length > 0 && confirmed(r) && r.group.some((m) => m.id === cursor)) : undefined
   // To review works match by match, not row by row
   const reviewing = stage === "review"
   const items = useMemo(() => (reviewing ? reviewItems(rows) : []), [reviewing, rows])
@@ -128,7 +128,7 @@ export function WorkspacePage() {
 
   // the tab, the history and a screen reader tell the pages apart by their title
   const deployment = useMeta().data?.deployment
-  const publishedTitle = published && rowCleanTitle(published)
+  const publishedTitle = published && rowCleanTitle(published, confirmed(published))
   useEffect(() => {
     const place =
       view === "overview" ? "Overview"
@@ -324,7 +324,7 @@ export function WorkspacePage() {
       title: accept ? `Confirm ${mentions}?` : `Reject ${mentions}?`,
       body: [
         accept ? "Each becomes a commitment, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
-        accept && unfound > 0 && `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that couldn't be re-found on its page.`,
+        unfound > 0 && `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that couldn't be re-found on its page.`,
         "This can't be undone here.",
       ].filter(Boolean).join(" "),
       action: accept ? `Confirm ${n}` : `Reject ${n}`,

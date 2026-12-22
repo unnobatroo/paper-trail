@@ -240,6 +240,14 @@ def test_deadlines_come_from_the_quote_and_never_from_a_finished_or_untracked_ro
     assert one("A 2020. évi felmérés szerint 500 fa").deadline is None
     # a year recorded with the commitment wins over its quote
     assert one("500 fa 2025-ig", deadline_year=2030).deadline == "later"
+    # a second confirmed mention of the same promise counts, a rejected one doesn't
+    mentions = [cand(9, "x", status=acc), cand(10, "x", status=acc),
+                cand(11, "x", status=ReviewStatus.REJECTED)]
+    quotes = ["500 fa", "500 fa 2025-ig", "500 fa 2040-ig"]
+    for mention, quote in zip(mentions, quotes, strict=True):
+        mention.source_excerpt = quote
+    com = Commitment(id=40, candidate_id=9, kind=CandidateType.MEASURE, title="x")
+    assert build_rows(mentions, [com], [], [], HU, this_year=2026)[0].deadline_year == 2025
     completed = SimpleNamespace(commitment=SimpleNamespace(id=40), evidence=[1],
                                 status="completed", relationships=[])
     assert one("500 fa 2025-ig", trail=[completed]).deadline is None

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { WorkspaceRow } from "@/api/client"
-import { newSources, percent, summarise } from "@/lib/overview"
+import { asDay, newSources, percent, summarise } from "@/lib/overview"
 import { candidate, row } from "@/test/fixtures"
 
 let id = 0
@@ -32,6 +32,13 @@ describe("percent", () => {
     expect(percent(1, 253)).toBe("<1%")
     expect(percent(1, 2)).toBe("50%")
     expect(percent(1, 0)).toBe("0%")
+  })
+})
+
+describe("asDay", () => {
+  it("takes a day and nothing else", () => {
+    expect(asDay("2026-12-01")).toBe("2026-12-01")
+    for (const other of [null, "", "yesterday", "2026-13-01", "2026-12-01T00:00:00Z"]) expect(asDay(other)).toBe("")
   })
 })
 

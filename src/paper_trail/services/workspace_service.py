@@ -127,11 +127,12 @@ _SOON_YEARS = 1
 
 
 def _deadline_year(r: Row, profile: LanguageProfile) -> int | None:
-    """the last year its commitments name, or the quotes they were confirmed from"""
-    quoted = {c.id: c.source_excerpt for c in r.group}
-    years = [c.deadline_year or profile.deadline_year(quoted.get(c.candidate_id) or "")
-             for c in r.commitments]
-    return max((y for y in years if y), default=None)
+    """the last year its commitments name, else the last one in the quotes a person confirmed
+    (a repeated passage joins a commitment that keeps only its first quote)"""
+    named = [c.deadline_year for c in r.commitments if c.deadline_year]
+    quoted = [profile.deadline_year(c.source_excerpt) for c in r.group
+              if r.commitments and c.review_status == ReviewStatus.ACCEPTED]
+    return max(named or [y for y in quoted if y], default=None)
 
 
 def _deadline(r: Row, this_year: int) -> str | None:

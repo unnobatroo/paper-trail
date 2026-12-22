@@ -215,12 +215,17 @@
   }
 }
 
-/* forced colours drop fills and shadows, so what is current or chosen gets an outline.
+/* forced colours drop fills and shadows, so what is current, chosen or focused gets an outline.
    outside the layers, so a component's own outline-none doesn't win */
 @media (forced-colors: active) {
   [data-slot="tabs-trigger"][data-active], nav a[aria-current="page"], tr[data-cursor], button[aria-pressed="true"] {
     outline: 2px solid Highlight;
     outline-offset: -2px;
+  }
+  /* the focus rings are shadows too */
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
   }
 }
 

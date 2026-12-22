@@ -10,6 +10,11 @@ export function shown(row: WorkspaceRow, picked?: number): Candidate {
   )
 }
 
+/** The mention that speaks for a row in public: the first a person confirmed. */
+export function confirmed(row: WorkspaceRow): Candidate | undefined {
+  return row.group.find((c) => c.review_status === "accepted")
+}
+
 /** The mention whose wording the list shows: the row's first, since the API puts mentions with
  * something to say ahead of bare headings (whether or not they are decided yet). */
 export function quoteOf(row: WorkspaceRow): Candidate {

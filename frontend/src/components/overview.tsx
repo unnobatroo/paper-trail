@@ -29,6 +29,7 @@ import { day, type Tone } from "@/lib/labels"
 import {
   DEADLINES,
   VERDICTS,
+  asDay,
   newSources,
   percent,
   summarise,
@@ -36,7 +37,7 @@ import {
   type Overview as Summary,
   type Verdict,
 } from "@/lib/overview"
-import { firstPage, rowCleanTitle } from "@/lib/rows"
+import { confirmed, firstPage, rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 /** The bar's colour per verdict: the signal colours, one lightness in dark mode (index.css, --bar-*). */
@@ -69,8 +70,7 @@ export function Overview({ onOpen, onReview }: Props) {
   const [params, setParams] = useSearchParams()
   const only = VERDICTS.find((v) => v.key === params.get("record"))
   const due = DEADLINES.find((d) => d.key === params.get("due"))
-  const sinceParam = params.get("since") ?? ""
-  const since = Number.isNaN(Date.parse(sinceParam)) ? "" : sinceParam
+  const since = asDay(params.get("since"))
   const narrow = (key: "record" | "due" | "since", value: string | null) =>
     setParams((p) => {
       if (value) p.set(key, value)
@@ -433,7 +433,7 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
                   onClick={inApp(() => onOpen(row))}
                   className="type-body inline-block rounded-sm py-0.5 underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
-                  <SourceText>{rowCleanTitle(row)}</SourceText>
+                  <SourceText>{rowCleanTitle(row, confirmed(row))}</SourceText>
                 </a>
                 {row.evidence > 0 && (
                   <span className="type-secondary block">

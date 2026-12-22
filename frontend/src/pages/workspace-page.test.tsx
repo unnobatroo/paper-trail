@@ -121,6 +121,14 @@ describe("WorkspacePage", () => {
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/api/candidates/bulk")).toBe(true))
   })
 
+  it("says before a bulk rejection, too, how many quotes couldn't be re-found", async () => {
+    stubApi(META, [row({ group: [candidate({ id: 3, normalized_title: "Kerékpárutak", excerpt_on_page: false })] })])
+    renderPage()
+    await userEvent.click(await screen.findByRole("checkbox", { name: "Select Kerékpárutak" }))
+    await userEvent.click(within(screen.getByRole("region", { name: "Bulk actions" })).getByRole("button", { name: "Reject" }))
+    expect(await screen.findByRole("dialog", { name: "Reject 1 source mention?" })).toHaveTextContent("1 of them has a quote that couldn't be re-found")
+  })
+
   it("names the page and says how many rows are listed", async () => {
     stubApi()
     renderPage("/?view=review&stage=search")
