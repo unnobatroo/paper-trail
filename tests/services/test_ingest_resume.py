@@ -325,3 +325,37 @@ def test_pages_without_text_are_named_so_a_lost_scan_is_noticed(policy):
         b"pdf", "Strategy", "City", warnings=warnings)
     [warning] = warnings
     assert "pages: 2, 3" in warning
+
+
+def _reply(page, *items):
+    """the model's answer: (title, text) pairs, each quoting the page"""
+    from paper_trail.ml.asking import _Item, _Reply
+    return _Reply(items=[_Item(type="target", normalized_title=title, text=text, page=page,
+                               excerpt=f"Plant {page}00 trees by 2030.") for title, text in items])
+
+
+@pytest.mark.parametrize("empty", [
+    ("", "Plant trees"),
+    ("  ", "Plant trees"),
+    ("Trees", ""),
+    ("Trees", " \n"),
+    ("M9.99", ""),  # an invented code comes off the title, and there is no text to use instead
+    ("M9.99", " " * 120 + "Plant trees"),  # the title would be the text's first 120 characters
+])
+def test_an_item_without_a_title_or_text_is_left_out_and_said(policy, empty):
+    warnings: list[str] = []
+    replies = {2: _reply(2, empty, ("Trees", "Plant 200 trees"), empty), 3: _reply(3, empty)}
+    doc_id, n = _ingest(policy, _llm(lambda page: replies.get(page, _reply(page))),
+                        warnings=warnings)
+    assert n == 1
+    assert [(c.normalized_title, c.source_page) for c in policy.candidates()] == [("Trees", 2)]
+    assert policy.ingested_pages(doc_id, "llm:m") == {1, 2, 3, 4}  # the pages count as read
+    [warning] = warnings
+    assert "2 on page 2, 1 on page 3" in warning
+
+
+def test_nothing_is_said_when_no_item_is_left_out(policy):
+    warnings: list[str] = []
+    _, n = _ingest(policy, _llm(lambda page: _reply(page, ("Trees", f"Plant {page}00 trees"))),
+                   warnings=warnings)
+    assert n == 4 and warnings == []

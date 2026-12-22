@@ -6,7 +6,7 @@ import logging
 
 from ..domain.enums import CandidateType
 from ..domain.models import DocumentPage, PolicyCandidate
-from .asking import Answer, _Item
+from .asking import Answer, ReadReport, _Item
 from .lang import LanguageProfile
 from .quotes import dedupe, form_row, source_excerpt
 from .section_codes import grounded_title
@@ -21,8 +21,8 @@ class AnswerChecker:
     def __init__(self, profile: LanguageProfile):
         self._form_labels = profile.form_labels
 
-    def candidates(self, answers: list[Answer], window: list[DocumentPage]
-                   ) -> list[PolicyCandidate]:
+    def candidates(self, answers: list[Answer], window: list[DocumentPage],
+                   report: ReadReport) -> list[PolicyCandidate]:
         """typed, receipted, deduped candidates from one window's answers"""
         page_text = {p.page_number: p.text for p in window}
         found = []
@@ -32,19 +32,25 @@ class AnswerChecker:
                             [p.page_number for p in pages])
                 continue
             for item in reply.items:
-                candidate = self._candidate(item, page_text.get(item.page, ""))
+                candidate = self._candidate(item, page_text.get(item.page, ""), report)
                 if candidate:
                     found.append(candidate)
         return dedupe(found)
 
-    def _candidate(self, item: _Item, page_text: str) -> PolicyCandidate | None:
+    def _candidate(self, item: _Item, page_text: str, report: ReadReport
+                   ) -> PolicyCandidate | None:
         """the item as a candidate, or None: another kind of thing, a quote that isn't on the
-        page it names, or a row of a fact sheet"""
+        page it names, a row of a fact sheet, or no title or text"""
         kind = CandidateType(item.type) if item.type in CandidateType else None
         receipt = source_excerpt(page_text, item.excerpt)
         if kind not in KINDS or not receipt or form_row(receipt, self._form_labels):
             return None
         title, code = grounded_title(item.normalized_title, item.text, page_text)
+        # after grounded_title: a title that was only an invented code can end up empty too
+        if not title.strip() or not item.text.strip():
+            log.warning("item without a title or text on page %s, left out", item.page)
+            report.item_was_empty(item.page)
+            return None
         return PolicyCandidate(
             document_id=0, suggested_type=kind, text=item.text, normalized_title=title,
             source_page=item.page, code=code, source_excerpt=receipt, excerpt_on_page=True)

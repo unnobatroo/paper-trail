@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import threading
+from collections import Counter
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import NamedTuple
@@ -45,10 +46,13 @@ class Answer(NamedTuple):
 
 @dataclass
 class ReadReport:
-    """what one read of a document learned about its pages, for ingest's miss count. one per
-    ingest call: in-process jobs share the extractor, so the report can't live on it"""
+    """what one read of a document learned about its pages, for ingest's miss count and its
+    warnings. one per ingest call: in-process jobs share the extractor, so the report can't live
+    on it"""
     unread: set[int] = field(default_factory=set)  # answered, unusably
     api_failed: set[int] = field(default_factory=set)  # a request failed: nothing known
+    # page -> how many of its items were left out for having no title or no text
+    empty_items: Counter[int] = field(default_factory=Counter)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def answered_unusably(self, page: int) -> None:
@@ -58,6 +62,10 @@ class ReadReport:
     def request_failed(self, page: int) -> None:
         with self._lock:
             self.api_failed.add(page)
+
+    def item_was_empty(self, page: int) -> None:
+        with self._lock:
+            self.empty_items[page] += 1
 
     def missed(self) -> set[int]:
         """pages that count toward giving up: answered unusably, never for want of a server"""
