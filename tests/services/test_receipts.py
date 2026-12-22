@@ -9,9 +9,9 @@ from paper_trail.services.review_service import ReviewService
 
 
 class ForgedExtractor:
-    name = "llm:forged"
+    name = miss_key = "llm:forged"
 
-    def extract_windows(self, pages):
+    def extract_windows(self, pages, report=None):
         yield pages, [
             PolicyCandidate(document_id=0, text="promise", normalized_title="promise",
                             source_page=page, source_excerpt=excerpt, excerpt_on_page=True)
@@ -33,9 +33,10 @@ class WordingExtractor:
     model, so its checkpoints don't skip the page"""
 
     def __init__(self, run: int):
-        self.run, self.name = run, f"llm:run{run}"
+        self.run = run
+        self.name = self.miss_key = f"llm:run{run}"
 
-    def extract_windows(self, pages):
+    def extract_windows(self, pages, report=None):
         yield pages, [
             PolicyCandidate(document_id=0, text=f"{what} (run {self.run})",
                             normalized_title=what, source_page=1, source_excerpt=quote)
