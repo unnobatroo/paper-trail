@@ -3,7 +3,14 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/inter";
 
-@custom-variant dark (&:is(.dark *));
+/* paper is light: printing always uses the light colours */
+@custom-variant dark {
+  @media screen {
+    &:is(.dark *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
     --font-heading: var(--font-sans);
@@ -59,6 +66,7 @@
     --color-surface: var(--surface);
     --color-raised: var(--raised);
     --shadow-panel: var(--panel-hl), var(--panel-drop);
+    --shadow-glass: var(--panel-hl), var(--glass-drop);
     --shadow-raised: var(--raised-drop);
     --shadow-overlay: var(--panel-hl), var(--overlay-drop);
     --radius-sm: calc(var(--radius) * 0.6);
@@ -87,15 +95,19 @@
     --accent-foreground: oklch(0.205 0 0);
     --destructive: oklch(0.514 0.222 16.94);
     --border: oklch(0.18 0.02 270 / 10%);
-    --input: oklch(0.922 0 0);
+    /* the edge of a field or a box is what shows it is one: 3:1 on the page (WCAG 1.4.11) */
+    --input: oklch(0.63 0.02 270);
     --ring: var(--brand-line);
     --radius: 0.75rem;
     --brand: oklch(0.36 0.09 258);
     --brand-foreground: oklch(0.985 0.003 258);
     --brand-line: oklch(0.5 0.1 258);
     --brand-ink: oklch(0.36 0.09 258);
-    --panel: oklch(1 0 0 / 0.6);
-    --panel-edge: oklch(1 0 0 / 0.55);
+    --panel: oklch(1 0 0 / 0.42);
+    --panel-edge: oklch(1 0 0 / 0.7);
+    --glass: oklch(1 0 0 / 0.5);
+    --glass-edge: oklch(1 0 0 / 0.8);
+    --glass-drop: 0 1px 2px oklch(0.3 0.05 270 / 0.05), 0 6px 20px -10px oklch(0.3 0.05 270 / 0.16);
     --panel-hl: inset 0 1px 0 oklch(1 0 0 / 0.7);
     --panel-drop: 0 1px 2px oklch(0.3 0.05 270 / 0.06), 0 8px 24px -8px oklch(0.3 0.05 270 / 0.14);
     --surface: oklch(0.18 0.02 270 / 0.04);
@@ -117,7 +129,8 @@
     --destructive-ink: oklch(0.48 0.19 20);
 }
 
-.dark {
+@media screen {
+  .dark {
     --background: oklch(0.16 0.015 270);
     --foreground: oklch(0.97 0.005 270);
     --card: oklch(0.205 0 0);
@@ -132,13 +145,16 @@
     --accent-foreground: oklch(0.985 0 0);
     --destructive: oklch(0.712 0.194 13.43);
     --border: oklch(1 0 0 / 9%);
-    --input: oklch(1 0 0 / 15%);
+    --input: oklch(0.55 0.015 270);
     --brand: oklch(0.76 0.09 252);
     --brand-foreground: oklch(0.18 0.03 258);
     --brand-line: oklch(0.68 0.1 252);
     --brand-ink: oklch(0.82 0.07 252);
-    --panel: oklch(0.2 0.015 270 / 0.55);
-    --panel-edge: oklch(1 0 0 / 0.08);
+    --panel: oklch(0.2 0.015 270 / 0.45);
+    --panel-edge: oklch(1 0 0 / 0.1);
+    --glass: oklch(1 0 0 / 0.05);
+    --glass-edge: oklch(1 0 0 / 0.09);
+    --glass-drop: 0 6px 20px -10px oklch(0 0 0 / 0.5);
     --panel-hl: inset 0 1px 0 oklch(1 0 0 / 0.06);
     --panel-drop: 0 8px 32px -8px oklch(0 0 0 / 0.5);
     --surface: oklch(1 0 0 / 0.04);
@@ -158,6 +174,7 @@
     --review-foreground: oklch(0.18 0.05 296);
     --review-ink: oklch(0.8 0.11 296);
     --destructive-ink: oklch(0.78 0.15 20);
+  }
 }
 
 @layer base {
@@ -171,39 +188,70 @@
     overflow-wrap: break-word;
     /* soft colour behind the translucent panels, so the frosted glass has something to frost */
     background-image:
-      radial-gradient(60rem 40rem at 5% -10%, oklch(0.9 0.03 250 / 0.7), transparent),
-      radial-gradient(55rem 40rem at 100% 0%, oklch(0.92 0.02 280 / 0.6), transparent),
-      radial-gradient(55rem 45rem at 55% 115%, oklch(0.92 0.025 220 / 0.6), transparent);
+      radial-gradient(60rem 40rem at 5% -10%, oklch(0.85 0.06 250 / 0.75), transparent),
+      radial-gradient(55rem 40rem at 100% 0%, oklch(0.88 0.05 295 / 0.65), transparent),
+      radial-gradient(55rem 45rem at 55% 115%, oklch(0.89 0.045 215 / 0.65), transparent);
     }
   :where(a, code, kbd) {
     overflow-wrap: anywhere;
   }
   .dark body {
     background-image:
-      radial-gradient(60rem 40rem at 5% -10%, oklch(0.3 0.05 255 / 0.55), transparent),
-      radial-gradient(55rem 40rem at 100% 0%, oklch(0.27 0.03 280 / 0.5), transparent),
-      radial-gradient(55rem 45rem at 55% 115%, oklch(0.27 0.035 225 / 0.5), transparent);
+      radial-gradient(60rem 40rem at 5% -10%, oklch(0.38 0.1 255 / 0.6), transparent),
+      radial-gradient(55rem 40rem at 100% 0%, oklch(0.34 0.09 295 / 0.5), transparent),
+      radial-gradient(55rem 45rem at 55% 115%, oklch(0.34 0.07 215 / 0.5), transparent);
     }
   html {
     @apply font-sans;
     }
+  /* a fingertip needs more room than a mouse pointer: 44px on touch screens */
+  @media (pointer: coarse) {
+    :where([data-slot="button"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a) {
+      min-block-size: 2.75rem;
+    }
+    :where([data-slot="button"], [data-slot="dropdown-menu-trigger"]) {
+      min-inline-size: 2.75rem;
+    }
+  }
+}
+
+/* forced colours drop fills and shadows, so what is current, chosen or focused gets an outline.
+   outside the layers, so a component's own outline-none doesn't win */
+@media (forced-colors: active) {
+  [data-slot="tabs-trigger"][data-active], nav a[aria-current="page"], tr[data-cursor], button[aria-pressed="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* the focus rings are shadows too */
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
+  }
 }
 
 /*
- * Layers, back to front. Only the panels and the overlays blur; everything else is a plain fill.
+ * Layers, back to front. The panels and the overlays blur. A card doesn't: it lies on a
+ * panel that already did, so its own blur would cost much and show nothing.
  *   canvas  the body and its colour wash
  *   panel   header and the two panes: frosted glass
+ *   glass   a card on a panel: a clearer pane with a lit edge
  *   surface a quiet inset inside a panel (tab tracks, quotes, notes, the PDF frame)
  *   raised  what lifts off a surface (the active tab, the cursor row, search, outline buttons)
  *   overlay dialogs and popups
  */
 @utility layer-panel {
-  @apply rounded-2xl border border-(--panel-edge) bg-(--panel) shadow-panel backdrop-blur-xl backdrop-saturate-150;
+  @apply rounded-2xl border border-(--panel-edge) bg-(--panel) shadow-panel backdrop-blur-2xl backdrop-saturate-150;
   @media (prefers-reduced-transparency: reduce) {
     @apply bg-background backdrop-blur-none;
   }
   @supports not (backdrop-filter: blur(1px)) {
     @apply bg-background;
+  }
+}
+@utility layer-glass {
+  @apply rounded-xl border border-(--glass-edge) bg-(--glass) shadow-glass;
+  @media (prefers-reduced-transparency: reduce) {
+    @apply border-border bg-background;
   }
 }
 @utility layer-surface {
@@ -217,6 +265,12 @@
   @media (prefers-reduced-transparency: reduce) {
     @apply bg-background backdrop-blur-none;
   }
+}
+
+/* a fill that carries data (bars, dots) keeps its colour in forced colours and on paper */
+@utility keep-color {
+  forced-color-adjust: none;
+  print-color-adjust: exact;
 }
 
 /* Five type roles; nothing in the app sets its own size. Named type-*, not text-*, so tailwind-merge keeps them. */
@@ -245,11 +299,13 @@
   --bar-purple: var(--review);
   --bar-grey: color-mix(in oklch, var(--muted-foreground) 50%, var(--card));
 }
-.dark {
-  --bar-green: oklch(0.66 0.15 152);
-  --bar-blue: oklch(0.66 0.11 238);
-  --bar-amber: oklch(0.66 0.13 78);
-  --bar-purple: oklch(0.66 0.14 296);
+@media screen {
+  .dark {
+    --bar-green: oklch(0.66 0.15 152);
+    --bar-blue: oklch(0.66 0.11 238);
+    --bar-amber: oklch(0.66 0.13 78);
+    --bar-purple: oklch(0.66 0.14 296);
+  }
 }
 
 /* entrances: the static state is the default, motion is opted into. only opacity and transform

@@ -26,7 +26,7 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
   useEffect(() => {
     const first = highlight.data?.boxes[0]
     const el = scroller.current
-    if (drawn && first && el) el.scrollTo({ top: first.y * el.scrollHeight - el.clientHeight / 3, behavior: "smooth" })
+    if (drawn && first && el) el.scrollTo({ top: first.y * el.scrollHeight - el.clientHeight / 3 })
   }, [drawn, highlight.data])
 
   // the page could not be drawn, or the drawing could not be fetched: the pdf's own viewer instead
@@ -34,8 +34,14 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
   if (!highlight.data) return <Skeleton className="min-h-96 w-full flex-1 rounded-xl" />
 
   return (
-    <section aria-label={`Source page ${page}`} className="flex min-h-0 flex-1 flex-col gap-2">
-      <div ref={scroller} className="relative min-h-96 flex-1 overflow-auto rounded-xl bg-surface ring-1 ring-border">
+    <div className="flex min-h-0 flex-1 flex-col gap-2">
+      {/* focusable, so the page can be scrolled from the keyboard in every browser */}
+      <section
+        ref={scroller}
+        aria-label={`Source page ${page}`}
+        tabIndex={0}
+        className="relative motion-safe:scroll-smooth min-h-96 flex-1 overflow-auto rounded-xl bg-surface ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+      >
         <div className="relative">
           <img
             src={highlight.data.image_url}
@@ -54,12 +60,12 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
             />
           ))}
         </div>
-      </div>
+      </section>
       {!highlight.data.found && (
-        <p role="note" className="type-label">
+        <p role="note" className="layer-surface type-label px-4 py-3">
           The words of this quote aren't in the page's text, so none are marked.
         </p>
       )}
-    </section>
+    </div>
   )
 }

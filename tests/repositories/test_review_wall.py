@@ -5,7 +5,7 @@ import threading
 import psycopg
 import pytest
 
-from paper_trail.domain.enums import BudgetKind, CandidateType, ReviewStatus
+from paper_trail.domain.enums import BudgetKind, CandidateType, RelationshipType, ReviewStatus
 from paper_trail.domain.models import BudgetRecord, Commitment, EvidenceItem, EvidenceLink
 from paper_trail.repositories.store import EvidenceRepository
 
@@ -99,3 +99,25 @@ def test_worker_notes_a_search_but_nothing_else_of_a_commitment(worker_dsn, poli
     assert policy.commitment(cid).searched_at is not None
     with psycopg.connect(worker_dsn) as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
         conn.execute("UPDATE commitments SET title = 'x' WHERE id = %s", (cid,))
+
+
+def test_a_decision_keeps_its_date_until_it_is_reversed(policy, evidence):
+    _evidence(policy, evidence, "https://jozsefvaros.hu/fasor", None)
+    [link] = evidence.links()
+    assert link.decided_at is None
+    evidence.decide_link(link.id, ReviewStatus.ACCEPTED, RelationshipType.SUPPORTING)
+    first = evidence.link(link.id).decided_at
+    assert first is not None
+    # a corrected relationship doesn't make the evidence new
+    evidence.decide_link(link.id, ReviewStatus.ACCEPTED, RelationshipType.BUDGET)
+    assert evidence.link(link.id).decided_at == first
+    evidence.decide_link(link.id, ReviewStatus.REJECTED)
+    assert evidence.link(link.id).decided_at > first
+
+
+def test_worker_cannot_date_a_decision(dsn, policy, evidence):
+    _evidence(policy, evidence, "https://jozsefvaros.hu/park", None)
+    with psycopg.connect(dsn) as conn:
+        conn.execute("SET ROLE paper_trail_worker")
+        with pytest.raises(psycopg.errors.InsufficientPrivilege):
+            conn.execute("UPDATE links SET decided_at = now()")

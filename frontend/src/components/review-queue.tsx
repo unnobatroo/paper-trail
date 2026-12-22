@@ -1,11 +1,13 @@
 import { useEffect } from "react"
 
 import type { LinkView, WorkspaceRow } from "@/api/client"
+import { SourceText } from "@/components/bilingual"
+import { Card } from "@/components/ui/card"
 import { HEAD, folio } from "@/components/ledger"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { REL_LABEL, REL_TONE } from "@/lib/labels"
 import { ToneDot } from "@/components/tone-badge"
-import { rowCleanTitle } from "@/lib/rows"
+import { bestFirst, rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 /** One match to judge, with the commitment it was found for. */
@@ -13,7 +15,7 @@ export type ReviewItem = { row: WorkspaceRow; match: LinkView }
 
 /** Every pending match, commitment by commitment, the best match of each first. */
 export function reviewItems(rows: WorkspaceRow[]): ReviewItem[] {
-  return rows.flatMap((row) => [...row.pending].sort((a, b) => b.link.score - a.link.score).map((match) => ({ row, match })))
+  return rows.flatMap((row) => bestFirst(row).map((match) => ({ row, match })))
 }
 
 type Props = {
@@ -30,10 +32,11 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
   useEffect(() => {
     document.querySelector("tr[data-cursor]")?.scrollIntoView?.({ block: "nearest" })
   }, [cursor])
-  if (!items.length) return <p className="type-secondary p-6">No matches are waiting for review.</p>
+  if (!items.length) return <Card className="m-5"><p className="type-secondary">No matches are waiting for review.</p></Card>
 
   return (
     <Table containerClassName="overflow-visible" className="border-separate border-spacing-0">
+      <TableCaption className="sr-only">Matches to review, under the commitment each was found for</TableCaption>
       <TableHeader>
         <TableRow className="border-0 hover:bg-transparent">
           <TableHead scope="col" className={cn(HEAD, "pl-5")}>Source</TableHead>
@@ -51,7 +54,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
             first && (
               <TableRow key={`c${row.id}`} className="hover:bg-transparent">
                 <TableCell colSpan={3} className="type-label border-b bg-surface pt-3 pl-5 whitespace-normal wrap-anywhere">
-                  {rowCleanTitle(row)} · {folio(row)}
+                  <SourceText>{rowCleanTitle(row)}</SourceText> · {folio(row)}
                 </TableCell>
               </TableRow>
             ),
@@ -70,7 +73,7 @@ export function ReviewQueue({ items, cursor, onOpen }: Props) {
                   className="type-body text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
                   aria-current={isCursor ? "true" : undefined}
                 >
-                  {ev?.title || ev?.url || "Source"}
+                  {ev?.title ? <SourceText>{ev.title}</SourceText> : ev?.url || "Source"}
                 </button>
                 <p className="type-label">{[ev?.publisher, ev?.published_on].filter(Boolean).join(" · ")}</p>
               </TableCell>

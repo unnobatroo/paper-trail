@@ -115,7 +115,7 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
   useLayoutEffect(() => {
     if (!target) return
     target.setAttribute("data-tour-active", "")
-    target.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
+    target.scrollIntoView?.({ block: "nearest" })
     return () => target.removeAttribute("data-tour-active")
   }, [target])
 

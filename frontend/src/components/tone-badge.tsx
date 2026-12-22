@@ -53,5 +53,5 @@ export function ToneBadge({ tone = "grey", className, ...props }: { tone?: Tone 
 
 /** The dot on its own, for a list of choices or a tab. */
 export function ToneDot({ tone, className }: { tone: Tone; className?: string }) {
-  return <span aria-hidden="true" className={cn("inline-block size-2 shrink-0 rounded-full", TONE_DOT[tone], className)} />
+  return <span aria-hidden="true" className={cn("keep-color inline-block size-2 shrink-0 rounded-full", TONE_DOT[tone], className)} />
 }

@@ -52,6 +52,7 @@
     ["planned", ["geplant", "vorgesehen", "soll bis", "sollen bis", "beabsichtigt", "ist vorgesehen"]]
   ],
   "title_stopwords": ["-", "–", "der", "die", "das", "und", "für", "von", "zu", "zur", "zum", "im", "in", "mit", "des", "den", "dem", "ein", "eine", "auf", "an", "pdf", "download"],
+  "deadline_re": "\\bbis\\s+(?:spätestens\\s+|zum\\s+Jahr\\s+|zum\\s+Jahre\\s+|(?:zum\\s+)?Ende\\s+)?(20\\d\\d)\\b",
   "procurement_id_re": "\\b(?:ocds-[a-z0-9]{6}-[\\w-]+|\\d{4}/S \\d{3}-\\d{6})\\b",
   "parcel_re": "\\bFlurstück(?:e|s)?\\s+(?:Nr\\.?\\s*)?(\\d{1,5}(?:/\\d{1,4})?)",
   "record_types": [],

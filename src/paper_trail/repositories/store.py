@@ -400,7 +400,10 @@ class EvidenceRepository(Repo):
                                  {"id": link_id}).scalar()
             if ev_id is not None:
                 self._lock(conn, f"budget:{ev_id}")
-            conn.execute(text("UPDATE links SET review_status=:s, relationship=:r WHERE id=:id"),
+            # changing only the relationship keeps the date: the evidence isn't new because of it
+            conn.execute(text("UPDATE links SET review_status=:s, relationship=:r,"
+                              " decided_at=CASE WHEN review_status=:s THEN decided_at"
+                              " ELSE now() END WHERE id=:id"),
                          {"s": status.value, "r": relationship.value if relationship else None,
                           "id": link_id})
 

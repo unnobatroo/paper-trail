@@ -27,7 +27,8 @@ def workspace(stage: str = "all", kind: str = Query("all", alias="type"), q: str
     """
     coms = state.policy.commitments()
     rows = build_rows(candidate_views(state, state.policy.candidates()), coms,
-                      link_views(state, state.evidence.links(), lite=True), state.metrics.trail())
+                      link_views(state, state.evidence.links(), lite=True), state.metrics.trail(),
+                      state.profile)
     shown = [r for r in rows if matches_filter(r, stage, kind, q, headings)]
     listed = rows if headings else [r for r in rows if not r.heading]
     return WorkspaceOut(

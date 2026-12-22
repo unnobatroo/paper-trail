@@ -168,11 +168,13 @@ def _caution(decision: dict) -> int:
 def _merge_into(conn, keeper: int, copy: int, counts: dict[str, int]) -> None:
     """a copy's matches onto the kept commitment, then the copy goes"""
     for ev in conn.execute(
-            "SELECT e.id, e.url, l.id AS link, l.review_status, l.relationship FROM evidence e"
+            "SELECT e.id, e.url, l.id AS link, l.review_status, l.relationship, l.decided_at"
+            " FROM evidence e"
             " LEFT JOIN links l ON l.evidence_id = e.id AND l.commitment_id = e.commitment_id"
             " WHERE e.commitment_id = %s", (copy,)).fetchall():
         kept = conn.execute(
-            "SELECT e.id, l.id AS link, l.review_status, l.relationship FROM evidence e"
+            "SELECT e.id, l.id AS link, l.review_status, l.relationship, l.decided_at"
+            " FROM evidence e"
             " LEFT JOIN links l ON l.evidence_id = e.id AND l.commitment_id = e.commitment_id"
             " WHERE e.commitment_id = %s AND e.url = %s", (keeper, ev["url"])).fetchone()
         if kept is None:
@@ -192,8 +194,10 @@ def _merge_into(conn, keeper: int, copy: int, counts: dict[str, int]) -> None:
                 carry = _caution(ev) > _caution(kept)
                 counts["conflicting decisions (kept the more cautious)"] += 1
             if carry:
-                conn.execute("UPDATE links SET review_status = %s, relationship = %s WHERE id = %s",
-                             (ev["review_status"], ev["relationship"], kept["link"]))
+                conn.execute("UPDATE links SET review_status = %s, relationship = %s,"
+                             " decided_at = %s WHERE id = %s",
+                             (ev["review_status"], ev["relationship"], ev["decided_at"],
+                              kept["link"]))
         # what hangs off the repeated source moves to the kept one or goes with it
         conn.execute("UPDATE implementation_artifacts SET status_evidence_id = %s"
                      " WHERE status_evidence_id = %s", (kept["id"], ev["id"]))

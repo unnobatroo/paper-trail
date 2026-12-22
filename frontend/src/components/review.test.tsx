@@ -50,15 +50,15 @@ describe("review queue", () => {
     const items = reviewItems([trees])
     expect(items.map((it) => it.match.link.id)).toEqual([12, 11])
     const onOpen = vi.fn()
-    render(<ReviewQueue items={items} cursor={12} onOpen={onOpen} />)
-    expect(screen.getByText(/Plant trees · p\. 6/)).toBeInTheDocument() // the commitment, without its plan code
+    render(wrap(<ReviewQueue items={items} cursor={12} onOpen={onOpen} />))
+    expect(screen.getByRole("cell", { name: "Plant trees · p. 6" })).toBeInTheDocument() // the commitment, without its plan code
     expect(screen.getByRole("button", { name: "Stronger source" })).toHaveAttribute("aria-current", "true")
     expect(within(screen.getByRole("button", { name: "Weaker source" }).closest("tr")!).getByText("40%")).toBeInTheDocument()
   })
 
   it("opens a match from anywhere on its row", async () => {
     const onOpen = vi.fn()
-    render(<ReviewQueue items={reviewItems([trees])} cursor={null} onOpen={onOpen} />)
+    render(wrap(<ReviewQueue items={reviewItems([trees])} cursor={null} onOpen={onOpen} />))
     await userEvent.click(screen.getByText("Weaker source").closest("tr")!)
     expect(onOpen).toHaveBeenCalledWith(11)
   })

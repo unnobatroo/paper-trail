@@ -111,6 +111,9 @@ def test_find_evidence_job_and_link_review(client, state):
     assert r.json() == {"ok": True}
     row = client.get("/api/trail").json()[0]
     assert row["evidence"] and row["status"] != "unknown"
+    # the date of the decision comes with the source, for "what changed since"
+    [confirmed_at] = row["confirmed_at"]
+    assert confirmed_at is not None
 
 
 def test_ingest_job_from_document_store(client, state, strategy_pdf):
@@ -187,6 +190,11 @@ def test_notes_ride_along_but_never_decide(client, state, tmp_path):
     assert cand["note"]["suggestion"] == "accept"
     # a suggestion is just text, the candidate is still waiting for a person
     assert cand["review_status"] == "unreviewed"
+
+
+def test_meta_names_the_source_language_of_the_profile(client):
+    meta = client.get("/api/meta").json()
+    assert (meta["language_name"], meta["language_code"]) == ("Hungarian", "hu")
 
 
 def test_meta_glossary_comes_from_the_profile(client):

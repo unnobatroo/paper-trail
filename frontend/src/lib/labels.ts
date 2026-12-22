@@ -162,6 +162,12 @@ export function goal(c: {
   return [value, when].filter((x) => x !== "" && x !== null).join(" by ") || "–"
 }
 
+/** A date as the reader's browser writes it, from a date ("2026-12-01") or a moment in time. */
+export function day(iso: string): string {
+  // a bare date is that day wherever it is read, not midnight in Greenwich
+  return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString(undefined, { dateStyle: "medium" })
+}
+
 /** A label and a link that opens the strategy PDF at the page. */
 export function pageLink(docUrl: string | undefined, page: number): { text: string; href?: string } {
   if (!docUrl) return { text: `Source · page ${page}` }
