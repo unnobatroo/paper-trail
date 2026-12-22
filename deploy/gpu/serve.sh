@@ -50,7 +50,8 @@ start() {  # name port model flags...
   echo "$pid" > "$WORK/$name.pid"
   echo "$name: loading $model (log: $WORK/$name.log)"
   # one after the other: vllm measures the gpu's free memory while it starts
-  until curl -sf -o /dev/null --max-time 5 "http://127.0.0.1:$port/health"; do
+  until kill -0 "$pid" 2> /dev/null &&
+    curl -sf -o /dev/null --max-time 5 "http://127.0.0.1:$port/health"; do
     if ! kill -0 "$pid" 2> /dev/null || [ "$SECONDS" -ge "$deadline" ]; then
       echo "$name: did not start, the end of its log:" >&2
       tail -n 30 "$WORK/$name.log" >&2
