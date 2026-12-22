@@ -287,6 +287,24 @@ class _Finds:
         return [SearchHit(url=u, title="t", snippet="s") for u in self._urls]
 
 
+def test_a_site_whose_robots_txt_cannot_be_read_is_a_warning_not_a_failure(
+        policy, evidence, tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    import requests
+
+    from paper_trail.sources.sitemaps import SitemapCrawler
+
+    def unavailable(url, domains):
+        raise requests.HTTPError(response=SimpleNamespace(status_code=503))
+    monkeypatch.setattr("paper_trail.sources.sitemaps.safe_get", unavailable)
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, crawler=SitemapCrawler())
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert policy.commitment(com.id).searched_at is not None  # the web search still counts
+    assert any("rev8.hu's robots.txt couldn't be read" in w for w in warnings)
+
+
 def test_found_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, tmp_path):
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)  # its fetcher reads nothing
     svc.finder._search = _Finds("https://rev8.hu/a.pdf", "https://rev8.hu/b.pdf")
