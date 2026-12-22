@@ -21,8 +21,8 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 
 /** Stub fetch like the API: returns the rows for each stage and records every write. */
-function stubApi(meta: object = META, extra: WorkspaceRow[] = []) {
-  const rows = [
+function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: WorkspaceRow[]) {
+  const rows = only ?? [
     row({ kind: "measure", group: [candidate({ id: 1, normalized_title: "Fák ültetése" })] }),
     row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] }),
     ...extra,
@@ -247,6 +247,20 @@ describe("WorkspacePage, an older link to a row", () => {
   })
 })
 
+describe("WorkspacePage, the review without a stage in its address", () => {
+  beforeEach(() => localStorage.setItem("paper-trail:intro-seen", "1"))
+
+  it("opens on the first stage with something waiting, and lets you pick an empty one", async () => {
+    stubApi(META, [], [row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] })])
+    renderPage("/?view=review")
+    expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "To search 1" })).toHaveAttribute("aria-selected", "true")
+    await userEvent.click(screen.getByRole("tab", { name: "To confirm 0" }))
+    expect(await screen.findByText("Nothing matches these filters.")).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "To confirm 0" })).toHaveAttribute("aria-selected", "true")
+  })
+})
+
 describe("WorkspacePage, the first time and the overview", () => {
   beforeEach(() => localStorage.clear())
 
@@ -268,7 +282,7 @@ describe("WorkspacePage, the first time and the overview", () => {
     renderPage("/")
     expect(await screen.findByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page")
     expect(await screen.findByRole("heading", { name: "Is the strategy being delivered?" })).toBeInTheDocument()
-    expect(await screen.findByText("with a paper trail")).toBeInTheDocument()
+    expect(await screen.findByText("show progress")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("link", { name: "Review" }))
     expect(await screen.findByRole("tab", { name: "To confirm 1" })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page")
