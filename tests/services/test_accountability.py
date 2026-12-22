@@ -62,6 +62,11 @@ def test_jurisdiction_follows_the_asset_owner():
         "public_utility_heating")
     assert AUDIT.jurisdiction("Fasor a Népszínház utcában") == (
         "district_municipality")
+    # "önkormányzat" (municipality) has "kormány" (government) inside it
+    assert AUDIT.jurisdiction("Napelemek az önkormányzati épületeken") == (
+        "district_municipality")
+    assert AUDIT.jurisdiction("A kormányrendelet szerinti felújítás") == (
+        "national_government")
 
 
 def test_budget_states_are_classified_in_order():
