@@ -57,9 +57,15 @@ function Step({ title, icon: Icon, tone, children }: { title: string; icon: Luci
   )
 }
 
-/** The list the facts sit in. */
+/** The list the facts sit in: two facts a line where there is room. */
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2">{children}</dl>
+  return (
+    <div className="@container">
+      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2 @xl:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]">
+        {children}
+      </dl>
+    </div>
+  )
 }
 
 /** A label and its value: one line of the facts list. */

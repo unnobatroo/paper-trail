@@ -86,30 +86,31 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
             />
           </div>
         )}
+
+        {row.stage !== "confirm" && (searchable || (row.pending.length > 0 && onReview)) && (
+          <div className="flex flex-wrap gap-2">
+            {row.pending.length > 0 && onReview && (
+              <Button onClick={() => onReview(row)}>
+                <ClipboardCheckIcon data-icon="inline-start" />
+                Review {row.pending.length} {row.pending.length === 1 ? "match" : "matches"}
+              </Button>
+            )}
+            {searchable && (
+              <Button variant="outline" disabled={!canReview || searching} onClick={() => onSearch(row.commitments.map((m) => m.id!))}>
+                <SearchIcon data-icon="inline-start" />
+                {searchedBefore ? "Search again" : "Find evidence"}
+              </Button>
+            )}
+          </div>
+        )}
       </Card>
 
       {row.stage === "confirm" ? (
         <CandidateDetail key={c.id} c={c} commitments={commitments} pdfUrl={documents[String(c.document_id)]} onDecided={onDecided} />
+      ) : trail ? (
+        <TrailDetail key={trail.commitment.id} t={trail} />
       ) : (
-        <>
-          {(searchable || (row.pending.length > 0 && onReview)) && (
-            <div className="flex flex-wrap gap-2">
-              {row.pending.length > 0 && onReview && (
-                <Button onClick={() => onReview(row)}>
-                  <ClipboardCheckIcon data-icon="inline-start" />
-                  Review {row.pending.length} {row.pending.length === 1 ? "match" : "matches"}
-                </Button>
-              )}
-              {searchable && (
-                <Button variant="outline" disabled={!canReview || searching} onClick={() => onSearch(row.commitments.map((m) => m.id!))}>
-                  <SearchIcon data-icon="inline-start" />
-                  {searchedBefore ? "Search again" : "Find evidence"}
-                </Button>
-              )}
-            </div>
-          )}
-          {trail ? <TrailDetail key={trail.commitment.id} t={trail} /> : <Card><p className="type-secondary">Nothing recorded for this commitment.</p></Card>}
-        </>
+        <Card><p className="type-secondary">Nothing recorded for this commitment.</p></Card>
       )}
     </div>
   )

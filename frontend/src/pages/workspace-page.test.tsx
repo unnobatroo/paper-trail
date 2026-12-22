@@ -227,7 +227,7 @@ describe("WorkspacePage, the first time and the overview", () => {
     renderPage("/")
     expect(await screen.findByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page")
     expect(await screen.findByRole("heading", { name: "Is the strategy being delivered?" })).toBeInTheDocument()
-    expect(await screen.findByRole("heading", { name: "With a paper trail" })).toBeInTheDocument()
+    expect(await screen.findByText("with a paper trail")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("link", { name: "Review" }))
     expect(await screen.findByRole("tab", { name: "To confirm 1" })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page")

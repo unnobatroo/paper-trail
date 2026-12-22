@@ -48,21 +48,30 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
   }
 
   return (
-    <article aria-labelledby="commitment-title" className="@container mx-auto flex max-w-7xl flex-col gap-5 p-3 md:p-5">
+    <article aria-labelledby="commitment-title" className="@container flex flex-col gap-5 p-3 md:p-5">
       <Card className="items-start gap-3">
-        <a
-          href="?view=overview"
-          onClick={inApp(onOverview)}
-          className="type-secondary inline-flex min-h-6 items-center gap-1 rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none print:hidden"
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
-          All commitments
-        </a>
-        <p className="type-label"><KindLabel kind={row.kind} /></p>
-        <h2 id="commitment-title" tabIndex={-1} className="max-w-4xl text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
-          <Bilingual text={rowCleanTitle(row, first)} en={first.note?.title_en} />
-        </h2>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex w-full flex-wrap items-center justify-between gap-2">
+          <a
+            href="?view=overview"
+            onClick={inApp(onOverview)}
+            className="type-secondary inline-flex min-h-6 items-center gap-1 rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none print:hidden"
+          >
+            <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            All commitments
+          </a>
+          <div className="flex flex-wrap gap-2 print:hidden">
+            <Button size="sm" variant="outline" onClick={() => void copyLink()}>
+              <LinkIcon data-icon="inline-start" />
+              Copy link
+            </Button>
+            <Button size="sm" variant="ghost" onClick={onReview}>
+              <ClipboardCheckIcon data-icon="inline-start" />
+              Open in Review
+            </Button>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          <p className="type-label"><KindLabel kind={row.kind} /></p>
           {verdict && (
             <Explained
               about={verdict.label}
@@ -77,19 +86,12 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
           )}
           <DeadlineBadge row={row} explained />
         </div>
-        <div className="flex flex-wrap gap-2 print:hidden">
-          <Button size="sm" variant="outline" onClick={() => void copyLink()}>
-            <LinkIcon data-icon="inline-start" />
-            Copy link
-          </Button>
-          <Button size="sm" variant="ghost" onClick={onReview}>
-            <ClipboardCheckIcon data-icon="inline-start" />
-            Open in Review
-          </Button>
-        </div>
+        <h2 id="commitment-title" tabIndex={-1} className="max-w-4xl text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
+          <Bilingual text={rowCleanTitle(row, first)} en={first.note?.title_en} />
+        </h2>
       </Card>
 
-      <div className="grid items-start gap-5 @4xl:grid-cols-2">
+      <div className="grid items-start gap-5 @4xl:grid-cols-2 @7xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="flex min-w-0 flex-col gap-5">
           <Card aria-labelledby="commitment-promise" className="gap-3">
             <CardTitle id="commitment-promise" icon={QuoteIcon}>The promise</CardTitle>
@@ -134,17 +136,16 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
               </p>
             </Card>
           )}
+          <Card>
+            <p className="type-secondary">No evidence found doesn't prove that nothing was done.</p>
+          </Card>
         </div>
 
-        <Card aria-labelledby="commitment-source" className="h-[80svh] gap-3 print:hidden">
+        <Card aria-labelledby="commitment-source" className="h-[80svh] gap-3 @4xl:sticky @4xl:top-5 print:hidden">
           <CardTitle id="commitment-source" icon={FileTextIcon}>In the strategy</CardTitle>
           <SourcePage key={first.id} candidateId={first.id!} pdfUrl={documents[String(first.document_id)]} page={first.source_page} />
         </Card>
       </div>
-
-      <Card>
-        <p className="type-secondary">No evidence found doesn't prove that nothing was done.</p>
-      </Card>
     </article>
   )
 }

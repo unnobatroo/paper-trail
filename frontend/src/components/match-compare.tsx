@@ -66,7 +66,7 @@ export function MatchCompare({ item, onDecided }: Props) {
   return (
     // sized by its own pane (a container query), not by the window: the pane is resizable
     <div className="@container flex min-h-full flex-col gap-5 p-5 pb-0">
-      <div className="grid items-start gap-3 @3xl:grid-cols-2">
+      <div className="grid gap-3 @3xl:grid-cols-2">
         <Card aria-labelledby="promised" className="gap-2">
           <h2 id="promised" data-detail-title tabIndex={-1} className="type-label flex items-center gap-1.5 outline-none">
             <FileTextIcon className="size-3.5" aria-hidden="true" />

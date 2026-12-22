@@ -1,7 +1,6 @@
 import { useMemo } from "react"
 import {
   ArrowRightIcon,
-  BadgeCheckIcon,
   CalendarClockIcon,
   ChartNoAxesColumnIcon,
   HistoryIcon,
@@ -94,73 +93,79 @@ export function Overview({ onOpen, onReview }: Props) {
   if (!ws.data) return <Card className="m-5"><p role="status" data-tour-pending="" className="text-muted-foreground">Loading…</p></Card>
 
   return (
-    <div className="@container mx-auto flex max-w-7xl flex-col gap-5 p-3 md:p-5">
-      <Card className="enter gap-2" style={{ "--i": 0 } as React.CSSProperties}>
-        <h2 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
-          Is the strategy being delivered?
-        </h2>
-        <p className="type-secondary flex items-center gap-1.5">
-          <LandmarkIcon className="size-4 shrink-0" aria-hidden="true" />
-          Every promise, checked against official sources
-          <InfoTip about="How this is checked">
-            Each promise is read from the strategy, then compared with what the municipality and its partners publish. A
-            person confirms every promise and every piece of evidence: nothing here is a guess.
-          </InfoTip>
-        </p>
+    <div className="@container flex min-h-full flex-col gap-5 p-3 md:p-5">
+      <Card className="enter flex-row flex-wrap items-center justify-between gap-x-8" style={{ "--i": 0 } as React.CSSProperties}>
+        <div className="flex min-w-0 flex-col gap-2">
+          <h2 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
+            Is the strategy being delivered?
+          </h2>
+          <p className="type-secondary flex items-center gap-1.5">
+            <LandmarkIcon className="size-4 shrink-0" aria-hidden="true" />
+            Every promise, checked against official sources
+            <InfoTip about="How this is checked">
+              Each promise is read from the strategy, then compared with what the municipality and its partners publish. A
+              person confirms every promise and every piece of evidence: nothing here is a guess.
+            </InfoTip>
+          </p>
+        </div>
+        {summary.confirmed > 0 && <Headline summary={summary} />}
       </Card>
 
       {summary.confirmed === 0 ? (
         <NothingConfirmed read={summary.read} onReview={onReview} />
       ) : (
-        <>
-          <section aria-labelledby="ov-headline" className="enter grid gap-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]" style={{ "--i": 1 } as React.CSSProperties}>
-            <Headline summary={summary} />
+        // side by side, the numbers set the height and the list scrolls beside them, so what a
+        // number narrows the list to is seen at once
+        <div className="grid flex-1 gap-5 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="@container flex min-w-0 flex-col gap-5">
             <Funnel summary={summary} />
-          </section>
 
-          <Card aria-labelledby="ov-split" className="enter" style={{ "--i": 2 } as React.CSSProperties}>
-            <CardTitle
-              id="ov-split"
-              icon={ChartNoAxesColumnIcon}
-              aside={<p className="type-secondary">{summary.tracked} tracked</p>}
-              info={
-                <InfoTip about="What is counted">
-                  Confirmed commitments with an action to look for.
-                  {summary.untrackable > 0 && ` ${summary.untrackable} more are left out: goals, indicators and headings, which name no action.`}
-                </InfoTip>
-              }
-            >
-              What the sources say
-            </CardTitle>
-            <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
-          </Card>
+            <Card aria-labelledby="ov-split" className="enter" style={{ "--i": 1 } as React.CSSProperties}>
+              <CardTitle
+                id="ov-split"
+                icon={ChartNoAxesColumnIcon}
+                aside={<p className="type-secondary">{summary.tracked} tracked</p>}
+                info={
+                  <InfoTip about="What is counted">
+                    Confirmed commitments with an action to look for.
+                    {summary.untrackable > 0 && ` ${summary.untrackable} more are left out: goals, indicators and headings, which name no action.`}
+                  </InfoTip>
+                }
+              >
+                What the sources say
+              </CardTitle>
+              <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
+            </Card>
 
-          <div className="enter grid items-start gap-5 @3xl:grid-cols-2 print:hidden" style={{ "--i": 3 } as React.CSSProperties}>
-            <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
-            <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
+            <div className="enter grid flex-1 gap-5 @xl:grid-cols-2 print:hidden" style={{ "--i": 2 } as React.CSSProperties}>
+              <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
+              <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
+            </div>
           </div>
 
-          <Card aria-labelledby="ov-list" className="enter gap-3" style={{ "--i": 4 } as React.CSSProperties}>
-            <CardTitle
-              id="ov-list"
-              icon={ListChecksIcon}
-              aside={
-                narrowedTo.length > 0 && (
-                  <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
-                    <XIcon data-icon="inline-start" />
-                    Show all
-                  </Button>
-                )
-              }
-            >
-              {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
-              <span className="type-num text-muted-foreground">{listed.length}</span>
-            </CardTitle>
-            {/* the filters sit above the list: say what a change left in it */}
-            <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
-            <Commitments rows={listed} since={since} onOpen={onOpen} />
-          </Card>
-        </>
+          <div className="enter relative min-w-0" style={{ "--i": 3 } as React.CSSProperties}>
+            <Card aria-labelledby="ov-list" className="gap-3 @5xl:absolute @5xl:inset-0 print:static!">
+              <CardTitle
+                id="ov-list"
+                icon={ListChecksIcon}
+                aside={
+                  narrowedTo.length > 0 && (
+                    <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
+                      <XIcon data-icon="inline-start" />
+                      Show all
+                    </Button>
+                  )
+                }
+              >
+                {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
+                <span className="type-num text-muted-foreground">{listed.length}</span>
+              </CardTitle>
+              {/* the filters sit above the list: say what a change left in it */}
+              <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
+              <Commitments rows={listed} since={since} onOpen={onOpen} />
+            </Card>
+          </div>
+        </div>
       )}
     </div>
   )
@@ -169,24 +174,18 @@ export function Overview({ onOpen, onReview }: Props) {
 /** The one number the page leads with: how many tracked commitments have confirmed evidence. */
 function Headline({ summary }: { summary: Summary }) {
   return (
-    <Card>
-      <CardTitle
-        id="ov-headline"
-        icon={BadgeCheckIcon}
-        info={
-          <InfoTip about="With a paper trail">
-            Tracked commitments with evidence, confirmed by a person, that they are planned, funded, under way or done.
-          </InfoTip>
-        }
-      >
-        With a paper trail
-      </CardTitle>
-      <p className="text-6xl font-semibold tracking-tight">
+    <div className="flex items-center gap-4">
+      <p className="text-5xl font-semibold tracking-tight">
         {summary.evidenced}
         <span className="text-2xl font-medium text-muted-foreground"> of {summary.tracked}</span>
       </p>
-      <p className="type-secondary">tracked commitments</p>
-    </Card>
+      <p className="type-secondary flex items-center gap-1.5">
+        with a paper trail
+        <InfoTip about="With a paper trail">
+          Tracked commitments with evidence, confirmed by a person, that they are planned, funded, under way or done.
+        </InfoTip>
+      </p>
+    </div>
   )
 }
 
@@ -199,7 +198,7 @@ function Funnel({ summary }: { summary: Summary }) {
     { label: "With confirmed evidence", hint: "A person confirmed a source showing it planned, funded, under way or done", value: summary.evidenced },
   ]
   return (
-    <Card data-tour="funnel">
+    <Card data-tour="funnel" className="enter" style={{ "--i": 0 } as React.CSSProperties}>
       <CardTitle icon={RouteIcon}>From promise to proof</CardTitle>
       {/* one grid for all steps, so every bar has the same length to be compared on */}
       <ul className="grid grid-cols-[minmax(0,1fr)_max-content] gap-x-4 gap-y-3 @md:grid-cols-[12rem_minmax(0,1fr)_max-content]">
@@ -414,7 +413,7 @@ type CommitmentsProps = {
 function Commitments({ rows, since, onOpen }: CommitmentsProps) {
   if (!rows.length) return <p className="type-secondary">None.</p>
   return (
-    <Table>
+    <Table containerClassName="min-h-0 print:overflow-visible">
       <TableCaption className="sr-only">Tracked commitments and what the record says about each</TableCaption>
       <TableHeader>
         <TableRow>
