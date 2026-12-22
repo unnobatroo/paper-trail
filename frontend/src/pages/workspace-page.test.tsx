@@ -27,10 +27,10 @@ function stubApi(meta: object = META, extra: WorkspaceRow[] = []) {
     row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] }),
     ...extra,
   ]
-  const calls: { method: string; path: string; query: string }[] = []
+  const calls: { method: string; path: string; query: string; body?: unknown }[] = []
   vi.stubGlobal("fetch", async (input: Request) => {
     const url = new URL(input.url)
-    calls.push({ method: input.method, path: url.pathname, query: url.search })
+    calls.push({ method: input.method, path: url.pathname, query: url.search, body: input.method === "POST" ? await input.clone().json().catch(() => undefined) : undefined })
     if (url.pathname === "/api/meta") return json(meta)
     if (url.pathname === "/api/jobs") return json([])
     if (url.pathname === "/api/workspace") {
@@ -121,12 +121,45 @@ describe("WorkspacePage", () => {
     await waitFor(() => expect(calls.some((c) => c.method === "POST" && c.path === "/api/candidates/bulk")).toBe(true))
   })
 
-  it("says before a bulk rejection, too, how many quotes couldn't be re-found", async () => {
-    stubApi(META, [row({ group: [candidate({ id: 3, normalized_title: "Kerékpárutak", excerpt_on_page: false })] })])
+  it("leaves quotes that weren't found on their page out of a bulk confirm, and says so", async () => {
+    const calls = stubApi(META, [row({ group: [candidate({ id: 3, normalized_title: "Kerékpárutak", excerpt_on_page: false })] })])
     renderPage()
     await userEvent.click(await screen.findByRole("checkbox", { name: "Select Kerékpárutak" }))
-    await userEvent.click(within(screen.getByRole("region", { name: "Bulk actions" })).getByRole("button", { name: "Reject" }))
-    expect(await screen.findByRole("dialog", { name: "Reject 1 source mention?" })).toHaveTextContent("1 of them has a quote that couldn't be re-found")
+    const bulk = within(screen.getByRole("region", { name: "Bulk actions" }))
+    // on its own there is nothing to confirm
+    await userEvent.click(bulk.getByRole("button", { name: "Confirm 1" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    await userEvent.click(bulk.getByRole("button", { name: "Reject" }))
+    let ask = await screen.findByRole("dialog", { name: "Reject 1 source mention?" })
+    expect(ask).toHaveTextContent("1 of them has a quote that wasn't found on its page")
+    await userEvent.click(within(ask).getByRole("button", { name: "Cancel" }))
+    await userEvent.click(screen.getByRole("checkbox", { name: "Select Fák ültetése", hidden: true }))
+    await userEvent.click(bulk.getByRole("button", { name: "Confirm 2", hidden: true }))
+    ask = await screen.findByRole("dialog", { name: "Confirm 1 source mention?" })
+    expect(ask).toHaveTextContent("1 more is left out")
+    await userEvent.click(within(ask).getByRole("button", { name: "Confirm 1" }))
+    await waitFor(() => expect(calls.find((c) => c.path === "/api/candidates/bulk")?.body).toEqual({ accept: [1], reject: [], reject_rest: false }))
+  })
+
+  it("keeps c and r from deciding past an open edit form", async () => {
+    const calls = stubApi()
+    renderPage()
+    const edit = await screen.findByRole("button", { name: "Edit" })
+    await userEvent.click(edit)
+    await userEvent.keyboard("cr")
+    expect(calls.filter((c) => c.method === "POST")).toEqual([])
+    await userEvent.click(edit)
+    await userEvent.keyboard("c")
+    await waitFor(() => expect(calls.some((c) => c.path === "/api/candidates/1/accept")).toBe(true))
+  })
+
+  it("doesn't confirm a quote that wasn't found on its page", async () => {
+    const calls = stubApi(META, [row({ group: [candidate({ id: 3, normalized_title: "Kerékpárutak", excerpt_on_page: false })] })])
+    renderPage("/?view=review&stage=all&row=3")
+    expect(await screen.findByText(/so it can't be confirmed/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled()
+    await userEvent.keyboard("c")
+    expect(calls.filter((c) => c.method === "POST")).toEqual([])
   })
 
   it("names the page and says how many rows are listed", async () => {

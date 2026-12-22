@@ -21,11 +21,10 @@ import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
-import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useIsMobile } from "@/hooks/use-mobile"
 import { useCanReview } from "@/lib/can-review"
 import { STAGE_INFO, type Stage } from "@/lib/labels"
-import { confirmed, firstPage, rowCleanTitle, shown } from "@/lib/rows"
+import { bestFirst, confirmed, inStrategyOrder, rowCleanTitle, shown, verified } from "@/lib/rows"
 import { introSeen } from "@/lib/intro"
 import { isShortcut } from "@/lib/shortcuts"
 
@@ -77,7 +76,7 @@ export function WorkspacePage() {
   const ws = useWorkspace(view === "commitment" ? { stage: "all", type: "all", q: "", headings: false } : { stage, type: "all", q, headings })
   // In the order of the strategy: by the row's first page (the one its folio starts with), then as listed.
   const stageRows: WorkspaceRow[] = useMemo(
-    () => [...(ws.data?.rows ?? [])].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id),
+    () => inStrategyOrder(ws.data?.rows ?? []),
     [ws.data],
   )
   const kindCounts = useMemo(() => {
@@ -104,7 +103,6 @@ export function WorkspacePage() {
   }, [rows, current])
 
   const { bulkCandidates, bulkLinks, findEvidence } = useReviewActions()
-  const { decide } = useMentionDecision()
   const ingestJobs = useActiveJobs("ingest").data ?? []
   const searchJobs = useActiveJobs("find_evidence").data ?? []
   const searching = searchJobs.length > 0
@@ -210,7 +208,7 @@ export function WorkspacePage() {
   const reviewMatches = (row: WorkspaceRow) =>
     setParams((p) => {
       p.set("stage", "review")
-      p.set("match", String([...row.pending].sort((a, b) => b.link.score - a.link.score)[0].link.id))
+      p.set("match", String(bestFirst(row)[0].link.id))
       p.delete("row")
       return p
     })
@@ -225,7 +223,7 @@ export function WorkspacePage() {
       p.delete("headings")
       if (row.stage === "review" && row.pending.length) {
         // To review works match by match: open the row's best match
-        p.set("match", String([...row.pending].sort((a, b) => b.link.score - a.link.score)[0].link.id))
+        p.set("match", String(bestFirst(row)[0].link.id))
         p.delete("row")
       } else {
         p.set("row", String(row.id))
@@ -257,16 +255,6 @@ export function WorkspacePage() {
     [findEvidence],
   )
 
-  /** A keyboard decision on a row: only an open mention in To confirm, then on to the next row. */
-  const decideRow = useCallback(
-    (row: WorkspaceRow, decision: "accept" | "reject") => {
-      const c = shown(row)
-      if (canReview && row.stage === "confirm" && c.review_status === "unreviewed")
-        decide(c.id!, decision, { onDone: () => moveOnFrom(row.id) })
-    },
-    [decide, canReview, moveOnFrom],
-  )
-
   // A wide screen always has something in the detail pane: the first row, until one is picked.
   useEffect(() => {
     // placeholder rows are the previous stage's: picking one would replace the row asked for
@@ -284,7 +272,7 @@ export function WorkspacePage() {
         if (e.key === "?") setDialog("shortcuts")
         return
       }
-      // in To review j and k walk the matches; the open match takes c, r and 1 to 5 itself
+      // in To review j and k walk the matches. what is open takes its own keys: c, r and 1 to 5
       const ids = reviewing ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id)
       const at = reviewing ? matchCursor : cursor
       if (e.key === "?") {
@@ -299,8 +287,6 @@ export function WorkspacePage() {
         searchRef.current?.focus()
       } else if (current && !reviewing) {
         if (e.key === "x") selectMany([current.id], !selected.has(current.id))
-        else if (e.key === "c") decideRow(current, "accept")
-        else if (e.key === "r") decideRow(current, "reject")
         else if (e.key === "s" && canReview && current.stage === "search" && !searching) void startSearch(current.commitments.map((m) => m.id!))
       }
     }
@@ -310,29 +296,37 @@ export function WorkspacePage() {
 
   const picked = rows.filter((r) => selected.has(r.id))
   const byStage = (s: Stage) => picked.filter((r) => r.stage === s)
-  const mentionIds = byStage("confirm").flatMap((r) => r.group.filter((c) => c.review_status === "unreviewed").map((c) => c.id!))
+  const mentions = byStage("confirm").flatMap((r) => r.group.filter((c) => c.review_status === "unreviewed"))
   const matchIds = byStage("review").flatMap((r) => r.pending.map((lv) => lv.link.id!))
   const searchIds = byStage("search").flatMap((r) => r.commitments.map((m) => m.id!))
   const clear = () => setSelected(new Set())
 
   const askMentions = (decision: "accept" | "reject") => {
-    const n = mentionIds.length
-    const mentions = `${n} source ${n === 1 ? "mention" : "mentions"}`
-    const unfound = byStage("confirm").flatMap((r) => r.group).filter((c) => c.review_status === "unreviewed" && c.excerpt_on_page === false).length
     const accept = decision === "accept"
+    // one unverified quote would make the API turn down the whole batch, so those stay behind
+    const ids = mentions.filter((c) => !accept || verified(c)).map((c) => c.id!)
+    const n = ids.length
+    const unfound = mentions.filter((c) => !verified(c)).length
+    if (!n) {
+      toast.error("None of these can be confirmed: their quotes weren't found on their pages.")
+      return
+    }
+    const named = `${n} source ${n === 1 ? "mention" : "mentions"}`
     setQuestion({
-      title: accept ? `Confirm ${mentions}?` : `Reject ${mentions}?`,
+      title: accept ? `Confirm ${named}?` : `Reject ${named}?`,
       body: [
         accept ? "Each becomes a commitment, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
-        unfound > 0 && `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that couldn't be re-found on its page.`,
+        unfound > 0 && (accept
+          ? `${unfound} more ${unfound === 1 ? "is" : "are"} left out: the quote wasn't found on its page.`
+          : `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that wasn't found on its page.`),
         "This can't be undone here.",
       ].filter(Boolean).join(" "),
       action: accept ? `Confirm ${n}` : `Reject ${n}`,
       reject: !accept,
       onConfirm: () =>
-        bulkCandidates.mutate(accept ? { accept: mentionIds, reject: [] } : { accept: [], reject: mentionIds }, {
+        bulkCandidates.mutate(accept ? { accept: ids, reject: [] } : { accept: [], reject: ids }, {
           onSuccess: () => {
-            toast.success(`${mentions} ${accept ? "confirmed" : "rejected"}.`)
+            toast.success(`${named} ${accept ? "confirmed" : "rejected"}.`)
             clear()
           },
         }),
@@ -374,7 +368,7 @@ export function WorkspacePage() {
         {selected.size > 0 && (
           <div role="region" aria-label="Bulk actions" className="layer-surface flex flex-wrap items-center gap-2 px-2 py-1">
             <span className="type-label px-1">{selected.size} selected</span>
-            {mentionIds.length > 0 && (
+            {mentions.length > 0 && (
               <>
                 <Button size="sm" disabled={!canReview} onClick={() => askMentions("accept")}>
                   <CheckIcon data-icon="inline-start" />

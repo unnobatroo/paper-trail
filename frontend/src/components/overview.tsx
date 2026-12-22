@@ -37,7 +37,7 @@ import {
   type Overview as Summary,
   type Verdict,
 } from "@/lib/overview"
-import { confirmed, firstPage, rowCleanTitle } from "@/lib/rows"
+import { confirmed, inStrategyOrder, rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 /** The bar's colour per verdict: the signal colours, one lightness in dark mode (index.css, --bar-*). */
@@ -62,7 +62,7 @@ type Props = {
  */
 export function Overview({ onOpen, onReview }: Props) {
   const ws = useWorkspace({ stage: "all", type: "all", q: "", headings: false })
-  const rows = useMemo(() => [...(ws.data?.rows ?? [])].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id), [ws.data])
+  const rows = useMemo(() => inStrategyOrder(ws.data?.rows ?? []), [ws.data])
   const summary = useMemo(() => summarise(rows), [rows])
   const tracked = useMemo(() => rows.filter((r) => !r.heading && verdictOf(r) !== null), [rows])
 

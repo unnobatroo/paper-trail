@@ -58,6 +58,16 @@ def test_a_profile_needs_a_municipality_and_no_blank_codes():
     assert LanguageProfile.from_dict(base).jurisdiction_codes == ("municipality",)
 
 
+def test_a_deadline_pattern_has_to_compile_and_capture_only_the_year():
+    import pytest
+    base = {"code": "x", "name": "X", "stemmer": "english", "ts_config": "simple"}
+    for bad in (r"by (20\d\d", r"by 20\d\d", r"(by|until) (20\d\d)"):
+        with pytest.raises(ValueError, match="deadline_re"):
+            LanguageProfile.from_dict({**base, "deadline_re": bad})
+    good = LanguageProfile.from_dict({**base, "deadline_re": r"by (20\d\d)"})
+    assert good.deadline_year("by 2030") == 2030
+
+
 def test_an_english_council_owns_its_commitments_and_never_a_budapest_district():
     assert EN.jurisdiction_codes == ("municipality",)
     assert PassageAuditor(EN).jurisdiction("The council will plant 500 trees") == "municipality"

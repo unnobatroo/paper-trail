@@ -131,6 +131,7 @@ class LanguageProfile:
                 for n, code in enumerate(codes))
         profile = cls(**kwargs)
         profile._check_jurisdictions()
+        profile._check_deadline_re()
         return profile
 
     def _check_jurisdictions(self) -> None:
@@ -140,6 +141,18 @@ class LanguageProfile:
             raise ValueError("a profile needs at least one jurisdiction (its municipality)")
         if any(not str(code).strip() for code, _, _ in self.jurisdictions):
             raise ValueError("a jurisdiction code can't be blank")
+
+    def _check_deadline_re(self) -> None:
+        """a pattern that can't be read would fail every request for the workspace, not only
+        its deadlines, so it can't be stored"""
+        if not self.deadline_re:
+            return
+        try:
+            groups = re.compile(self.deadline_re).groups
+        except re.error as exc:
+            raise ValueError(f"deadline_re isn't a valid pattern: {exc}") from exc
+        if groups != 1:
+            raise ValueError("deadline_re needs exactly one group, the year")
 
     def deadline_year(self, text: str) -> int | None:
         """the last year a quote says something is due by. the last, so a promise in stages is

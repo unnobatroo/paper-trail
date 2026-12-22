@@ -1,4 +1,4 @@
-import { useId, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import { CheckIcon, PencilIcon, XIcon } from "lucide-react"
 
 import type { Candidate, Commitment, Schemas } from "@/api/client"
@@ -13,6 +13,8 @@ import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useCanReview } from "@/lib/can-review"
 import { KIND_LABEL, KIND_ORDER, displayTitle } from "@/lib/labels"
+import { verified } from "@/lib/rows"
+import { isShortcut } from "@/lib/shortcuts"
 
 type Kind = Schemas["CandidateType"]
 
@@ -38,6 +40,7 @@ export function CandidateDetail({
   const [parent, setParent] = useState("0")
   const fieldId = useId()
   const open = c.review_status === "unreviewed"
+  const confirmable = canReview && !pending && verified(c)
 
   // Quick confirm takes the suggestion as it is; the edit form's values count only while it is open.
   const confirm = () =>
@@ -45,16 +48,28 @@ export function CandidateDetail({
       edit: editing ? { kind: kind as Kind, title: title.trim() || undefined, parentId: Number(parent) || undefined } : undefined,
       onDone: onDecided,
     })
+  const reject = () => decide(c.id!, "reject", { onDone: onDecided })
+
+  // c and r decide the mention on screen, but never past an open edit form: its values would be lost
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isShortcut(e) || !open || editing) return
+      if (e.key === "c" && confirmable) confirm()
+      else if (e.key === "r" && canReview) reject()
+    }
+    window.addEventListener("keydown", onKey)
+    return () => window.removeEventListener("keydown", onKey)
+  })
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-3">
       {!open && (
         <Card><p className="type-label">{c.review_status === "accepted" ? "Confirmed as a commitment" : "Rejected"}</p></Card>
       )}
-      {open && c.excerpt_on_page === false && (
+      {open && !verified(c) && (
         <Card>
           <p className="type-secondary text-destructive" role="note">
-            We couldn't re-find this quote on the page. It's worth a closer look.
+            This quote wasn't found on its page, so it can't be confirmed.
           </p>
         </Card>
       )}
@@ -64,7 +79,7 @@ export function CandidateDetail({
       {open && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <Button variant="success" title="Confirm (c)" aria-keyshortcuts="c" onClick={confirm} disabled={!canReview || pending}>
+            <Button variant="success" title="Confirm (c)" aria-keyshortcuts="c" onClick={confirm} disabled={!confirmable}>
               <CheckIcon data-icon="inline-start" />
               Confirm
             </Button>
@@ -73,7 +88,7 @@ export function CandidateDetail({
               title="Reject (r)"
               aria-keyshortcuts="r"
               disabled={!canReview || pending}
-              onClick={() => decide(c.id!, "reject", { onDone: onDecided })}
+              onClick={reject}
             >
               <XIcon data-icon="inline-start" />
               Reject
@@ -89,7 +104,7 @@ export function CandidateDetail({
               className="layer-surface flex flex-col gap-3 p-3"
               onSubmit={(e) => {
                 e.preventDefault()
-                if (title.trim()) confirm()
+                if (confirmable && title.trim()) confirm()
               }}
             >
               <FieldGroup className="gap-4">
@@ -125,7 +140,7 @@ export function CandidateDetail({
               </Field>
               </FieldGroup>
               <div>
-                <Button type="submit" size="sm" disabled={pending || !title.trim()}>
+                <Button type="submit" size="sm" disabled={!confirmable || !title.trim()}>
                   Save as commitment
                 </Button>
               </div>

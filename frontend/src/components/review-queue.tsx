@@ -7,7 +7,7 @@ import { HEAD, folio } from "@/components/ledger"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { REL_LABEL, REL_TONE } from "@/lib/labels"
 import { ToneDot } from "@/components/tone-badge"
-import { rowCleanTitle } from "@/lib/rows"
+import { bestFirst, rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
 /** One match to judge, with the commitment it was found for. */
@@ -15,7 +15,7 @@ export type ReviewItem = { row: WorkspaceRow; match: LinkView }
 
 /** Every pending match, commitment by commitment, the best match of each first. */
 export function reviewItems(rows: WorkspaceRow[]): ReviewItem[] {
-  return rows.flatMap((row) => [...row.pending].sort((a, b) => b.link.score - a.link.score).map((match) => ({ row, match })))
+  return rows.flatMap((row) => bestFirst(row).map((match) => ({ row, match })))
 }
 
 type Props = {
