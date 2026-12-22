@@ -126,10 +126,27 @@ class CommitmentMerger:
             UPDATE commitments SET searched_at = greatest(searched_at,
                 (SELECT searched_at FROM commitments WHERE id = %s))
             WHERE id = %s""", (copy, keeper))
+        self._leave_no_circle(keeper, copy)
         self._conn.execute("UPDATE commitments SET parent_id = %s WHERE parent_id = %s",
                            (keeper, copy))
         self._conn.execute("DELETE FROM commitments WHERE id = %s", (copy,))
         self.counts["commitments merged"] += 1
+
+    def _leave_no_circle(self, keeper: int, copy: int) -> None:
+        """what was part of the copy becomes part of the kept commitment. if that was itself under
+        the copy, directly or further down, it would end up under itself: it takes the copy's
+        place instead, under the copy's own parent"""
+        # union, not union all: it also ends on a circle made by an earlier merge
+        self._conn.execute("""
+            WITH RECURSIVE above(id) AS (
+                SELECT parent_id FROM commitments WHERE id = %(keeper)s
+                UNION
+                SELECT c.parent_id FROM commitments c JOIN above ON c.id = above.id)
+            UPDATE commitments SET parent_id = (
+                SELECT parent_id FROM commitments
+                WHERE id = %(copy)s AND parent_id NOT IN (%(keeper)s, %(copy)s))
+            WHERE id = %(keeper)s AND %(copy)s IN (SELECT id FROM above)""",
+            {"keeper": keeper, "copy": copy})
 
 
 def _decision(match: dict) -> tuple[str, str | None]:
