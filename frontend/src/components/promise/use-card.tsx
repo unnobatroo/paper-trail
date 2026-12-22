@@ -4,14 +4,14 @@ import { toast } from "sonner"
 import type { WorkspaceRow } from "@/api/client"
 import { Button } from "@/components/ui/button"
 import { Card, CardTitle } from "@/components/ui/card"
-import { commitmentPath } from "@/lib/in-app"
+import { promisePath } from "@/lib/address"
 
 /** What a reader can do with a promise: take its link along, or open it where it is worked on. */
 export function UseCard({ row, onReview }: { row: WorkspaceRow; onReview: () => void }) {
   // built from the row alone, so whatever else the address holds stays out of the link
   const copyLink = async () => {
     try {
-      await navigator.clipboard.writeText(new URL(commitmentPath(row.id), window.location.href).href)
+      await navigator.clipboard.writeText(new URL(promisePath(row.id), window.location.href).href)
       toast.success("Link copied.")
     } catch {
       toast.error("Could not copy the link. Copy it from the address bar instead.")

@@ -7,6 +7,7 @@ import { DeadlineBadge } from "@/components/deadline-badge"
 import { KindLabel } from "@/components/kind-label"
 import { Explained } from "@/components/tips"
 import { Card } from "@/components/ui/card"
+import { PROMISES } from "@/lib/address"
 import { inApp } from "@/lib/in-app"
 import { VERDICTS, verdictOf } from "@/lib/overview"
 import { folio, pagesOf, rowCleanTitle } from "@/lib/rows"
@@ -25,7 +26,7 @@ export function PromiseHead({ row, first, onOverview }: Props) {
   return (
     <Card className="col-span-full items-start gap-2.5">
       <a
-        href="?view=overview"
+        href={PROMISES}
         onClick={inApp(onOverview)}
         className="inline-flex min-h-6 items-center gap-1.5 rounded-sm text-muted-foreground hover:text-foreground pointer-coarse:min-h-11 print:hidden"
       >

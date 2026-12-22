@@ -6,6 +6,3 @@ export const inApp = (go: () => void) => (e: MouseEvent) => {
   e.preventDefault()
   go()
 }
-
-/** The address of a commitment's own page. A row is found by any of its mentions, so it stays valid. */
-export const commitmentPath = (rowId: number) => `?view=commitment&row=${rowId}`

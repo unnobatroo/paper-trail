@@ -2,6 +2,7 @@
 
 import json
 import time
+from dataclasses import replace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -241,6 +242,9 @@ def test_serves_the_built_frontend_and_keeps_api_errors(state, monkeypatch, tmp_
     monkeypatch.setenv("FRONTEND_DIR", str(tmp_path))
     client = TestClient(create_app())
     assert "<title>Paper Trail</title>" in client.get("/").text
+    # a page's own address opens it too, on a reload or from a link
+    for page in ("/promises", "/promises/45?record=gap", "/review?stage=done"):
+        assert "<title>Paper Trail</title>" in client.get(page).text
     assert client.get("/api/meta").json()["storage"] == "postgres"
     # A mistyped API path is a 404, never the app's HTML.
     missing = client.get("/api/nope")
@@ -300,8 +304,9 @@ def city_pdf(monkeypatch):
 def _forget_pages():
     # pages and highlights are cached per address, and every test uses the same one
     from paper_trail.sources import pdf_page
-    pdf_page.highlight.cache_clear()
-    pdf_page.page_image.cache_clear()
+    for cached in (pdf_page.highlight, pdf_page.page_image, pdf_page.highlights,
+                   pdf_page.sheet, pdf_page.sheet_image):
+        cached.cache_clear()
 
 
 def test_a_candidates_quote_is_marked_on_its_page(client, state, city_pdf):
@@ -328,11 +333,35 @@ def test_the_page_image_is_a_cacheable_webp(client, state, city_pdf):
     assert client.get(f"/api/documents/{doc_id}/pages/0/image").status_code == 422
 
 
+def test_the_map_places_every_confirmed_quote_in_one_answer(client, state, city_pdf):
+    from paper_trail.domain.enums import ReviewStatus
+    doc_id, cand_id = _strategy_with_a_quote(state)
+    # still waiting to be confirmed, so not on the map
+    assert client.get(f"/api/documents/{doc_id}/map").json()["marks"] == []
+    state.policy.set_candidate_status(cand_id, ReviewStatus.ACCEPTED)
+    body = client.get(f"/api/documents/{doc_id}/map").json()
+    assert (body["pages"], body["columns"], body["page_width"]) == (1, 16, 108)
+    [mark] = body["marks"]
+    assert (mark["candidate_id"], mark["page"], len(mark["boxes"])) == (cand_id, 1, 1)
+    # the same place as on the page itself
+    alone = client.get(f"/api/candidates/{cand_id}/highlight").json()["boxes"][0]
+    assert mark["boxes"][0] == {k: pytest.approx(v, abs=1e-4) for k, v in alone.items()}
+
+
+def test_the_maps_image_is_a_cacheable_webp_of_every_page(client, state, city_pdf):
+    doc_id, _ = _strategy_with_a_quote(state)
+    r = client.get(client.get(f"/api/documents/{doc_id}/map").json()["image_url"])
+    assert r.status_code == 200 and r.headers["content-type"] == "image/webp"
+    assert "max-age" in r.headers["cache-control"]
+
+
 def test_a_strategy_without_an_address_has_no_page_to_show(client, state, city_pdf):
     doc_id, cand_id = _strategy_with_a_quote(state, url="")
     assert client.get(f"/api/candidates/{cand_id}/highlight").status_code == 404
     assert client.get(f"/api/documents/{doc_id}/pages/1/image").status_code == 404
     assert client.get("/api/candidates/99999/highlight").status_code == 404
+    assert client.get(f"/api/documents/{doc_id}/map").status_code == 404
+    assert client.get(f"/api/documents/{doc_id}/map/image").status_code == 404
 
 
 def test_a_source_that_cannot_be_read_is_a_bad_gateway(client, state, monkeypatch):
@@ -345,6 +374,14 @@ def test_a_source_that_cannot_be_read_is_a_bad_gateway(client, state, monkeypatc
     _, cand_id = _strategy_with_a_quote(state)
     r = client.get(f"/api/candidates/{cand_id}/highlight")
     assert r.status_code == 502 and "private address" in r.json()["detail"]
+
+
+def test_topics_are_the_profiles_and_each_row_names_its_own(client, state):
+    state.profile = replace(state.profile, topics=(("trees", "Trees", ("tree",)),))
+    _strategy_with_a_quote(state)
+    assert client.get("/api/meta").json()["topics"] == [{"code": "trees", "label": "Trees"}]
+    [row] = client.get("/api/workspace").json()["rows"]
+    assert row["topic"] == "trees"
 
 
 def test_jurisdictions_are_the_profiles_and_an_unknown_one_is_refused(client, state):

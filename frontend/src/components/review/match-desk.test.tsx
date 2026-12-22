@@ -100,7 +100,7 @@ describe("the match desk", () => {
     desk({ row: trees, match: listed })
     expect(screen.getByRole("status", { name: "Loading the quote" })).toBeInTheDocument()
     for (const choice of screen.getAllByRole("radio")) expect(choice).toHaveAttribute("aria-disabled", "true")
-    expect(screen.getByRole("button", { name: "Confirm match" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled()
     await userEvent.keyboard("1cr")
     expect(asked).not.toContain("POST")
 
@@ -108,7 +108,7 @@ describe("the match desk", () => {
     expect(await screen.findByText("The trees were planted.", { exact: false })).toBeInTheDocument()
     expect(screen.queryByRole("status", { name: "Loading the quote" })).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^supporting/i })).toBeChecked() // the 1 was ignored
-    expect(screen.getByRole("button", { name: "Confirm match" })).toBeEnabled()
+    expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
     expect(screen.getByRole("list", { name: "Why it was matched" })).toHaveTextContent("same place")
   })
 })

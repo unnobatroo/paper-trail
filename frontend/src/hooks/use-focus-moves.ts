@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react"
 
-import type { View } from "@/hooks/use-workspace-address"
+import type { View } from "@/lib/address"
 
 /**
  * Moves focus when what had it goes away, so a keyboard or screen reader user goes on from there

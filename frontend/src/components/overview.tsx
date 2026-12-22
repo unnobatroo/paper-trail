@@ -11,11 +11,13 @@ import { Verdicts } from "@/components/overview-verdicts"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useOverviewFilters } from "@/hooks/use-overview-filters"
-import { day } from "@/lib/labels"
-import { newSources, summarise, verdictOf, type Overview as Summary } from "@/lib/overview"
+import { narrowedTo, passes, summarise, verdictOf, type Overview as Summary } from "@/lib/overview"
 import { inStrategyOrder } from "@/lib/rows"
 
 type Props = {
+  /** The words searched for, empty for none. */
+  q: string
+  onClearSearch: () => void
   /** Open a commitment's own page. */
   onOpen: (row: WorkspaceRow) => void
   /** Go to the review, to its first stage with something waiting. */
@@ -26,19 +28,25 @@ type Props = {
  * The policymaker's page: how far the strategy has been checked, and what the official record
  * says about each commitment. Only what a person confirmed counts; suggestions show as open work.
  */
-export function Overview({ onOpen, onReview }: Props) {
+export function Overview({ q, onClearSearch, onOpen, onReview }: Props) {
   const ws = useWorkspace({ stage: "all", type: "all", q: "", headings: false })
   const rows = useMemo(() => inStrategyOrder(ws.data?.rows ?? []), [ws.data])
   const summary = useMemo(() => summarise(rows), [rows])
   const tracked = useMemo(() => rows.filter((r) => !r.heading && verdictOf(r) !== null), [rows])
 
-  const { verdict, due, since, setVerdict, setDue, setSince, showAll } = useOverviewFilters()
-  const listed = tracked.filter(
-    (r) => (!verdict || verdictOf(r) === verdict.key) && (!due || r.deadline === due.key) && (!since || newSources(r, since) > 0),
-  )
+  const { filter, setVerdict, setDue, setSince, showAll } = useOverviewFilters()
+  const { verdict, due, since } = filter
+  // the API decides what a search finds; without one this is the same request as above
+  const search = useWorkspace({ stage: "all", type: "all", q, headings: false })
+  const found = useMemo(() => new Set(search.data?.rows.map((r) => r.id)), [search.data])
+  const listed = tracked.filter((r) => found.has(r.id) && passes(r, filter))
   // what is due is read by when it is due
   if (due) listed.sort((a, b) => a.deadline_year! - b.deadline_year!)
-  const narrowedTo = [verdict?.label, due?.label, since && `New evidence since ${day(since)}`].filter(Boolean).join(" · ")
+
+  const clear = () => {
+    showAll()
+    onClearSearch()
+  }
 
   if (ws.isError) return <Card><p role="alert" className="text-destructive">Could not load the overview: {(ws.error as Error).message}</p></Card>
   if (!ws.data) return <Card><p role="status" data-tour-pending="" className="text-muted-foreground">Loading…</p></Card>
@@ -65,7 +73,7 @@ export function Overview({ onOpen, onReview }: Props) {
           <div className="relative min-w-0">
             {/* never taller than the window, and in view while the numbers scroll past it */}
             <div className="@5xl:absolute @5xl:inset-0 print:static!">
-              <CommitmentList rows={listed} narrowedTo={narrowedTo} since={since} onShowAll={showAll} onOpen={onOpen} />
+              <CommitmentList rows={listed} narrowedTo={narrowedTo(filter, q)} since={since} onShowAll={clear} onOpen={onOpen} />
             </div>
           </div>
         </div>

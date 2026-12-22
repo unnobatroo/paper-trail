@@ -5,12 +5,12 @@ import { HelpMenu, type HelpActions } from "@/components/shell/help-menu"
 import { Logo } from "@/components/shell/logo"
 import { ViewLink } from "@/components/shell/view-link"
 import { Button } from "@/components/ui/button"
-import type { View } from "@/hooks/use-workspace-address"
+import type { View } from "@/lib/address"
 import { useCanReview } from "@/lib/can-review"
 
 type Props = HelpActions & {
   view: View
-  onView: (view: View) => void
+  onView: (view: Exclude<View, "commitment">) => void
   /** The search of the page below, when it has one. */
   search?: ReactNode
   /** What running jobs are doing, shown while there are any. */

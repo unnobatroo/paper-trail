@@ -1,21 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { useSearchParams } from "react-router"
+import { useLocation, useMatch, useNavigate, useNavigationType, useSearchParams } from "react-router"
 
 import type { WorkspaceRow } from "@/api/client"
+import { PROMISES, REVIEW, promisePath, viewPath, type View } from "@/lib/address"
 import { bestFirst } from "@/lib/rows"
-
-/** The pages there are: every promise, one promise, and the review. */
-export type View = "overview" | "commitment" | "review"
-
-/** Which view an address opens: one into the review (a stage, a row, a match) the review, everything else the overview. */
-function viewOf(params: URLSearchParams): View {
-  const view = params.get("view")
-  if (view === "commitment") return "commitment"
-  if (view === "review") return "review"
-  if (view !== "overview" && ["stage", "row", "match", "q"].some((k) => params.has(k))) return "review"
-  return "overview"
-}
 
 /**
  * What the web address says is on screen (the view, the stage, the filters, the open row or
@@ -23,7 +12,10 @@ function viewOf(params: URLSearchParams): View {
  */
 export function useWorkspaceAddress() {
   const [params, setParams] = useSearchParams()
-  const view = viewOf(params)
+  const navigate = useNavigate()
+  const promise = useMatch(`${PROMISES}/:id`)
+  const reviewing = useMatch(REVIEW) !== null
+  const view: View = promise ? "commitment" : reviewing ? "review" : "overview"
   // an address to a row without a stage (an older link) looks in every stage, so the row opens
   const stage = params.get("stage") ?? (params.has("row") || params.has("match") ? "all" : "confirm")
   // a plain address to the review names no stage: it opens on the first with something waiting
@@ -32,7 +24,8 @@ export function useWorkspaceAddress() {
   const q = params.get("q") ?? ""
   // mentions that are only a heading wait out of sight unless asked for
   const headings = params.get("headings") === "1"
-  const rowId = params.get("row") ? Number(params.get("row")) : null
+  const named = promise ? promise.params.id : params.get("row")
+  const rowId = named ? Number(named) : null
   const matchId = params.get("match") ? Number(params.get("match")) : null
 
   const setParam = useCallback(
@@ -47,6 +40,14 @@ export function useWorkspaceAddress() {
 
   // The search box keeps its own text, so typing isn't held back by the request; the URL follows.
   const [text, setText] = useState(q)
+  // Back and Forward bring their own search with them
+  const { key } = useLocation()
+  const [arrivedAt, setArrivedAt] = useState(key)
+  const byHistory = useNavigationType() === "POP"
+  if (key !== arrivedAt) {
+    setArrivedAt(key)
+    if (byHistory) setText(q)
+  }
   // Only when the text differs from the URL: writing an unchanged q would rebuild the URL from
   // stale params and wipe whatever was set since, such as the open row.
   useEffect(() => {
@@ -87,52 +88,39 @@ export function useWorkspaceAddress() {
    * that's gone.
    */
   const goTo = useCallback(
-    (next: View, extra?: (p: URLSearchParams) => void, moveFocus = true) => {
+    (path: string, change?: (p: URLSearchParams) => void, moveFocus = true) => {
+      // the review and the promises each have their own search and filters: none come along
+      const crossing = (path === REVIEW) !== reviewing
+      const next = new URLSearchParams(crossing ? undefined : params)
+      change?.(next)
       const update = () =>
-        flushSync(() =>
-          setParams((p) => {
-            p.set("view", next)
-            extra?.(p)
-            return p
-          }),
-        )
+        flushSync(() => {
+          setText(next.get("q") ?? "")
+          void navigate({ pathname: path, search: next.toString() })
+        })
       arrivingRef.current = moveFocus
       if (document.startViewTransition) document.startViewTransition(update)
       else update()
     },
-    [setParams],
+    [navigate, params, reviewing],
   )
-  const openCommitment = (row: WorkspaceRow) => goTo("commitment", (p) => p.set("row", String(row.id)))
-  const leaveCommitment = (next: View) => goTo(next, (p) => p.delete("row"))
+  const goToView = (next: Exclude<View, "commitment">, moveFocus = true) => goTo(viewPath(next), undefined, moveFocus)
+  const openCommitment = (row: WorkspaceRow) => goTo(promisePath(row.id))
   /** Open the review afresh, with nothing filtered and nothing open. */
-  const startReview = () => {
-    setText("")
-    goTo("review", (p) => ["type", "q", "headings", "stage", "row", "match"].forEach((k) => p.delete(k)))
-  }
+  const startReview = () => goTo(REVIEW, (p) => [...p.keys()].forEach((k) => p.delete(k)))
   /** Open a row in the review, in the stage it is in. */
-  const openInReview = (row: WorkspaceRow) => {
-    // filters left over from an earlier visit could hide the row asked for
-    setText("")
-    goTo("review", (p) => {
+  const openInReview = (row: WorkspaceRow) =>
+    goTo(REVIEW, (p) => {
       p.set("stage", row.stage)
-      p.delete("type")
-      p.delete("q")
-      p.delete("headings")
-      if (row.stage === "review" && row.pending.length) {
-        // Judging works match by match: open the row's best match
-        p.set("match", String(bestFirst(row)[0].link.id))
-        p.delete("row")
-      } else {
-        p.set("row", String(row.id))
-        p.delete("match")
-      }
+      // Judging works match by match: open the row's best match
+      if (row.stage === "review" && row.pending.length) p.set("match", String(bestFirst(row)[0].link.id))
+      else p.set("row", String(row.id))
     })
-  }
 
   return {
     view, stage, unplaced, kind, q, headings, rowId, matchId,
     text, setText, setStage, setKind, showHeadings, openRow, openMatch, reviewMatches,
-    arrivingRef, goTo, openCommitment, leaveCommitment, startReview, openInReview,
+    arrivingRef, goToView, openCommitment, startReview, openInReview,
   }
 }
 

@@ -78,6 +78,7 @@ def test_filters_hide_rejected_by_default_and_search_text_and_codes():
     assert keep(stage="all", kind="all", q="") == ["Fák", "Esővíz"]
     assert keep(stage="rejected", kind="all", q="") == ["Napelem"]
     assert keep(stage="all", kind="all", q="m1.2") == ["Esővíz"]
+    assert keep(stage="all", kind="all", q="minden utcában") == ["Fák", "Esővíz"]  # their quotes
     assert keep(stage="all", kind="objective", q="") == []
 
 

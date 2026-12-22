@@ -1,20 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { ThemeProvider } from "next-themes"
-import { MemoryRouter } from "react-router"
+import { MemoryRouter, useNavigate } from "react-router"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { WorkspaceRow } from "@/api/client"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { PrefsProvider } from "@/lib/prefs"
-import { WorkspacePage } from "@/pages/workspace-page"
+import { SiteRoutes } from "@/routes"
 import { candidate, row, workspace } from "@/test/fixtures"
 
 const META = {
   deployment: "test", storage: "postgres", embed_model: "hashing", reranker: "none", search_provider: "fixture",
   llm_extraction: false, review_required: false, language_profile_loaded: true,
-  language_name: "Hungarian", jurisdictions: [], glossary: [{ term: "M", meaning: "measure" }],
+  language_name: "Hungarian", jurisdictions: [], topics: [{ code: "green", label: "Trees and parks" }], glossary: [{ term: "M", meaning: "measure" }],
 }
 
 const json = (body: unknown, status = 200) =>
@@ -47,21 +47,29 @@ function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: Workspa
   return calls
 }
 
-function renderPage(path = "/?view=review&stage=all") {
+function renderPage(path = "/review?stage=all") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  let back = () => {}
+  const Back = () => {
+    const navigate = useNavigate()
+    back = () => void navigate(-1)
+    return null
+  }
   render(
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <QueryClientProvider client={client}>
         <PrefsProvider>
           <TooltipProvider>
             <MemoryRouter initialEntries={[path]}>
-              <WorkspacePage />
+              <SiteRoutes />
+              <Back />
             </MemoryRouter>
           </TooltipProvider>
         </PrefsProvider>
       </QueryClientProvider>
     </ThemeProvider>,
   )
+  return () => back()
 }
 
 describe("WorkspacePage", () => {
@@ -165,7 +173,7 @@ describe("WorkspacePage", () => {
 
   it("doesn't confirm a quote that wasn't found on its page", async () => {
     const calls = stubApi(META, [row({ group: [candidate({ id: 3, normalized_title: "Kerékpárutak", excerpt_on_page: false })] })])
-    renderPage("/?view=review&stage=all&row=3")
+    renderPage("/review?stage=all&row=3")
     expect(await screen.findByText(/so it can't be confirmed/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled()
     await userEvent.keyboard("c")
@@ -174,7 +182,7 @@ describe("WorkspacePage", () => {
 
   it("names the page and says how many rows are listed", async () => {
     stubApi()
-    renderPage("/?view=review&stage=search")
+    renderPage("/review?stage=search")
     await screen.findByRole("button", { name: "Napelemek" })
     expect(document.title).toBe("To search · Review · test · Paper Trail")
     expect(screen.getByText("1 promise listed")).toHaveAttribute("role", "status")
@@ -262,7 +270,7 @@ describe("WorkspacePage, an older link to a row", () => {
 
   it("keeps the stage you pick, even with a row open", async () => {
     stubApi()
-    renderPage("/?view=review&stage=search&row=2")
+    renderPage("/review?stage=search&row=2")
     await screen.findByRole("button", { name: "Napelemek" })
     await userEvent.click(screen.getByRole("tab", { name: /^Confirm/ }))
     expect(await screen.findByRole("tab", { name: /^Confirm/ })).toHaveAttribute("aria-selected", "true")
@@ -282,7 +290,7 @@ describe("WorkspacePage, the review without a stage in its address", () => {
 
   it("opens on the first stage with something waiting, and lets you pick an empty one", async () => {
     stubApi(META, [], [row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] })])
-    renderPage("/?view=review")
+    renderPage("/review")
     expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "Search 1" })).toHaveAttribute("aria-selected", "true")
     await userEvent.click(screen.getByRole("tab", { name: "Confirm 0" }))
@@ -345,7 +353,7 @@ describe("a commitment to follow", () => {
 
   it("narrows the overview by deadline and by what changed, and opens the commitment's page", async () => {
     stubApi(META, [late, soon])
-    renderPage("/?view=overview")
+    renderPage("/promises")
     // a part of the bar explains itself, from the keyboard as well as on hover
     const part = await screen.findByRole("button", { name: "Evidence of progress: 2" })
     part.focus()
@@ -368,10 +376,43 @@ describe("a commitment to follow", () => {
     expect(await screen.findByRole("heading", { name: "Fasor telepítése", level: 1 })).toHaveFocus()
   })
 
+  it("opens an address with filters and a search on just those promises", async () => {
+    const green = { ...soon, topic: "green" } as WorkspaceRow
+    const calls = stubApi(META, [late, green])
+    renderPage("/promises?topic=green&by=2027&q=fa")
+    expect(await screen.findByRole("heading", { name: "Trees and parks · By 2027 · “fa” 1" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Kerékpárút építése" })).toHaveAttribute("href", "/promises/6")
+    expect(screen.queryByRole("link", { name: "Fasor telepítése" })).toBeNull()
+    expect(screen.getByRole("searchbox")).toHaveValue("fa")
+    // what a search finds is the server's to say
+    expect(calls.some((c) => c.path === "/api/workspace" && c.query.includes("q=fa"))).toBe(true)
+
+    await userEvent.click(screen.getByRole("button", { name: "Show all" }))
+    expect(await screen.findByRole("link", { name: "Fasor telepítése" })).toBeInTheDocument()
+    expect(screen.getByRole("searchbox")).toHaveValue("")
+  })
+
+  it("keeps the review's search out of the promises, and brings it back with Back", async () => {
+    stubApi(META, [late])
+    const back = renderPage("/review?stage=all&q=fa")
+    expect(await screen.findByRole("searchbox")).toHaveValue("fa")
+    await userEvent.click(screen.getByRole("link", { name: "Promises" }))
+    expect(await screen.findByRole("link", { name: "Fasor telepítése" })).toBeInTheDocument()
+    expect(screen.getByRole("searchbox")).toHaveValue("")
+    act(() => back())
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveValue("fa"))
+  })
+
+  it("still opens the addresses from before the pages had their own", async () => {
+    stubApi(META, [late])
+    renderPage("/?view=commitment&row=5")
+    expect(await screen.findByRole("heading", { name: "Fasor telepítése", level: 1 })).toBeInTheDocument()
+  })
+
   it("shows a linked commitment with its quote and its confirmed source, without the introduction", async () => {
     localStorage.clear()
     stubApi(META, [late])
-    renderPage("/?view=commitment&row=5")
+    renderPage("/promises/5")
     expect(await screen.findByRole("heading", { name: "Fasor telepítése" })).toBeInTheDocument()
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
@@ -383,7 +424,7 @@ describe("a commitment to follow", () => {
 
   it("has no page for a promise nobody confirmed", async () => {
     stubApi()
-    renderPage("/?view=commitment&row=1")
+    renderPage("/promises/1")
     expect(await screen.findByRole("heading", { name: "No confirmed promise here" })).toBeInTheDocument()
     expect(screen.queryByText("Fák ültetése")).toBeNull()
   })

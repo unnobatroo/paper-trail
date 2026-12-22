@@ -1,31 +1,37 @@
 import { useSearchParams } from "react-router"
 
-import { DEADLINES, VERDICTS, asDay } from "@/lib/overview"
+import { useMeta } from "@/api/hooks"
+import { DEADLINES, VERDICTS, asDay, topicOf, yearOf, type ListFilter } from "@/lib/overview"
 
-const FILTERS = ["record", "due", "since"] as const
+const FILTERS = ["record", "topic", "by", "due", "since"] as const
 type Filter = (typeof FILTERS)[number]
 
 /**
- * What the overview's list is narrowed to, and the functions that change it. It lives in the
+ * What the list of promises is narrowed to, and the functions that change it. It lives in the
  * address: it can be shared, and Back returns to it.
  */
 export function useOverviewFilters() {
   const [params, setParams] = useSearchParams()
-  const set = (key: Filter, value: string | null) =>
+  const topics = useMeta().data?.topics ?? []
+  const set = (key: Filter) => (value: string | null) =>
     setParams((p) => {
       if (value) p.set(key, value)
       else p.delete(key)
       return p
     }, { replace: true })
 
-  return {
+  const filter: ListFilter = {
     verdict: VERDICTS.find((v) => v.key === params.get("record")) ?? null,
+    topic: topicOf(params.get("topic"), topics),
+    by: yearOf(params.get("by")),
     due: DEADLINES.find((d) => d.key === params.get("due")) ?? null,
-    /** A day ("2026-12-01"), or nothing. */
     since: asDay(params.get("since")),
-    setVerdict: (key: string | null) => set("record", key),
-    setDue: (key: string | null) => set("due", key),
-    setSince: (day: string | null) => set("since", day),
+  }
+  return {
+    filter,
+    setVerdict: set("record"),
+    setDue: set("due"),
+    setSince: set("since"),
     showAll: () =>
       setParams((p) => {
         for (const key of FILTERS) p.delete(key)

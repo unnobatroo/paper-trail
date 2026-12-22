@@ -42,6 +42,7 @@ export function row(over: Partial<WorkspaceRow> = {}): WorkspaceRow {
     searched: false,
     deadline_year: null,
     deadline: null,
+    topic: null,
     ...over,
   } as WorkspaceRow
 }

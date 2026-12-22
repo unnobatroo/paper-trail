@@ -1,13 +1,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider } from "next-themes"
-import { BrowserRouter, Route, Routes } from "react-router"
+import { BrowserRouter } from "react-router"
 import { toast } from "sonner"
 
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { PrefsProvider } from "@/lib/prefs"
-import { WorkspacePage } from "@/pages/workspace-page"
+import { SiteRoutes } from "@/routes"
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -24,10 +24,9 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <PrefsProvider>
           <TooltipProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route path="*" element={<WorkspacePage />} />
-              </Routes>
+            {/* a page changes at once: a transition would let the view transition film the old one twice */}
+            <BrowserRouter useTransitions={false}>
+              <SiteRoutes />
             </BrowserRouter>
             <JobsWatcher />
             <Toaster />

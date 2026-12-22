@@ -3,7 +3,15 @@
 import pytest
 
 from paper_trail.sources import pdf_page
-from paper_trail.sources.pdf_page import PageMissing, PdfUnavailable, locate, render
+from paper_trail.sources.pdf_page import (
+    PageMissing,
+    PdfUnavailable,
+    locate,
+    locate_all,
+    measure_sheet,
+    render,
+    render_sheet,
+)
 from tests.sources.pdfs import make_pdf
 
 PAGE = make_pdf([
@@ -145,3 +153,20 @@ def test_a_file_over_the_cap_is_refused(monkeypatch):
     pdf_page.download.cache_clear()
     with pytest.raises(PdfUnavailable, match="too large"):
         pdf_page.download("https://city.example/plan.pdf")
+
+
+def test_many_quotes_are_located_in_their_order_and_a_missing_page_holds_none():
+    found = locate_all(PAGE, [(1, "by 40 percent"), (9, "The city"), (1, "no such words here"),
+                              (1, "plant 500 new trees")])
+    assert found == [locate(PAGE, 1, "by 40 percent").boxes, (), (),
+                     locate(PAGE, 1, "plant 500 new trees").boxes]
+
+
+def test_a_sheet_gives_every_page_an_equal_cell():
+    import io
+
+    from PIL import Image
+    layout = measure_sheet(PAGE)
+    assert (layout.pages, layout.page_width, layout.page_height) == (1, 108, 140)
+    image = Image.open(io.BytesIO(render_sheet(PAGE)))
+    assert image.format == "WEBP" and image.size == (108 * layout.columns, 140)

@@ -59,12 +59,12 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
           buttons={
             <>
               {/* while the form is open its own button confirms, with what it holds */}
-              <Button size="lg" variant="success" title="Confirm (c)" aria-label="Confirm" aria-keyshortcuts="c" disabled={!confirmable || editing} onClick={() => confirm()}>
+              <Button size="lg" variant="success" title="Confirm (c)" aria-keyshortcuts="c" disabled={!confirmable || editing} onClick={() => confirm()}>
                 <CheckIcon />
                 Confirm
                 <Key>c</Key>
               </Button>
-              <Button size="lg" variant="destructive" title="Reject (r)" aria-label="Reject" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={reject}>
+              <Button size="lg" variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={reject}>
                 <XIcon />
                 Reject
                 <Key>r</Key>

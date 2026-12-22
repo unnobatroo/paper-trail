@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import type { View } from "@/hooks/use-workspace-address"
+import type { View } from "@/lib/address"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle } from "@/components/ui/popover"
 
@@ -10,7 +10,7 @@ type Step = {
   /** The `data-tour` name of what the step is about. */
   target: string
   /** The view it lives in; the tour switches there first. */
-  view?: View
+  view?: Exclude<View, "commitment">
   title: string
   body: string
 }
@@ -70,7 +70,7 @@ const FOCUSABLE = "a[href],button:not([disabled]),input,select,textarea,[tabinde
  * when asked, so focus moves into it; closing it hands focus back to what the last step pointed
  * at. Mounted for one run: each run starts at the first step.
  */
-export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) => void; onClose: () => void }) {
+export function Tour({ view, onView, onClose }: { view: View; onView: (v: Exclude<View, "commitment">) => void; onClose: () => void }) {
   const [at, setAt] = useState(0)
   // which way the reader is going, so a step with nothing to point at is passed over that way
   const [dir, setDir] = useState<1 | -1>(1)

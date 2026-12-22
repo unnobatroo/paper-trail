@@ -72,12 +72,12 @@ export function MatchDesk({ item, documents, position, onOpenMatch, onDecided }:
           aside={position}
           buttons={
             <>
-              <Button size="lg" variant="success" title="Confirm match (c)" aria-label="Confirm match" aria-keyshortcuts="c" disabled={blocked} onClick={() => judge("accept")}>
+              <Button size="lg" variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={blocked} onClick={() => judge("accept")}>
                 <CheckIcon />
                 Confirm
                 <Key>c</Key>
               </Button>
-              <Button size="lg" variant="destructive" title="Reject (r)" aria-label="Reject" aria-keyshortcuts="r" disabled={blocked} onClick={() => judge("reject")}>
+              <Button size="lg" variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={blocked} onClick={() => judge("reject")}>
                 <XIcon />
                 Reject
                 <Key>r</Key>

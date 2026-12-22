@@ -135,6 +135,85 @@
         }
       }
     },
+    "/api/documents/{document_id}/map": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Strategy Map",
+        "description": "the whole strategy at a glance: its pages in one image, and where on them every\nconfirmed quote sits",
+        "operationId": "strategy_map_api_documents__document_id__map_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{document_id}/map/image": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Strategy Map Image",
+        "description": "every page of the strategy, small, in one image",
+        "operationId": "strategy_map_image_api_documents__document_id__map_image_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/available": {
       "get": {
         "tags": [
@@ -2089,6 +2168,13 @@
             "type": "array",
             "title": "Jurisdictions"
           },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicOption"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
           "currency": {
             "type": "string",
             "title": "Currency",
@@ -2109,6 +2195,7 @@
           "language_code",
           "glossary",
           "jurisdictions",
+          "topics",
           "currency"
         ],
         "title": "MetaOut",
@@ -2200,6 +2287,33 @@
         "title": "PageHighlight",
         "description": "where a candidate's quote sits on its source page, and where to get the page as an image"
       },
+      "QuoteMark": {
+        "properties": {
+          "candidate_id": {
+            "type": "integer",
+            "title": "Candidate Id"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "boxes": {
+            "items": {
+              "$ref": "#/components/schemas/HighlightBox"
+            },
+            "type": "array",
+            "title": "Boxes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "page",
+          "boxes"
+        ],
+        "title": "QuoteMark",
+        "description": "where one confirmed quote sits in its strategy"
+      },
       "RelationshipType": {
         "type": "string",
         "enum": [
@@ -2272,6 +2386,66 @@
         ],
         "title": "Status",
         "description": "what the source says, never what we guess about the commitment"
+      },
+      "StrategyMap": {
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "columns": {
+            "type": "integer",
+            "title": "Columns"
+          },
+          "page_width": {
+            "type": "integer",
+            "title": "Page Width"
+          },
+          "page_height": {
+            "type": "integer",
+            "title": "Page Height"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteMark"
+            },
+            "type": "array",
+            "title": "Marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image_url",
+          "pages",
+          "columns",
+          "page_width",
+          "page_height",
+          "marks"
+        ],
+        "title": "StrategyMap",
+        "description": "every page of a strategy in one image, a grid of equal cells filled row by row, and every\nconfirmed quote's place on its page"
+      },
+      "TopicOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "TopicOption"
       },
       "TrailRow": {
         "properties": {
@@ -2576,6 +2750,17 @@
               }
             ],
             "title": "Deadline"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
           }
         },
         "type": "object",
@@ -2594,7 +2779,8 @@
           "verdict",
           "searched",
           "deadline_year",
-          "deadline"
+          "deadline",
+          "topic"
         ],
         "title": "WorkspaceRow",
         "description": "One commitment across the pipeline, as the review workspace shows it."

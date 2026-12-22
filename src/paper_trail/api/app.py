@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from asgi_correlation_id import CorrelationIdMiddleware, correlation_id
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from ..settings import load
@@ -95,7 +95,11 @@ def create_app() -> FastAPI:
         app.add_api_route(f"/{old_path}", _redirect_to(stage), include_in_schema=False)
     # The review app is a single page, so a plain static mount covers it. Mounted last, so
     # the API routes win.
-    if (settings.frontend_dir / "index.html").is_file():
+    index = settings.frontend_dir / "index.html"
+    if index.is_file():
+        # its pages have addresses of their own, which it reads itself (vercel.json: the same list)
+        for page in ("/promises", "/promises/{promise}", "/review"):
+            app.add_api_route(page, lambda: FileResponse(index), include_in_schema=False)
         app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 

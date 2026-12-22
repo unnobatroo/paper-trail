@@ -91,8 +91,8 @@ export function WorkspacePage() {
       </a>
       <AppHeader
         view={view}
-        onView={(v) => (view === "commitment" ? address.leaveCommitment(v) : address.goTo(v))}
-        search={view === "review" && <SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
+        onView={address.goToView}
+        search={view !== "commitment" && <SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
         progress={progress}
         ingesting={ingestJobs.length > 0}
         onIngest={() => setDialog("ingest")}
@@ -109,16 +109,16 @@ export function WorkspacePage() {
         // keyed: another page starts at its top
         <main key={view} id="main" tabIndex={-1} className="pane @container flex-1 rounded-2xl outline-none">
           {view === "overview" ? (
-            <Overview onOpen={address.openCommitment} onReview={address.startReview} />
+            <Overview q={address.q} onClearSearch={() => address.setText("")} onOpen={address.openCommitment} onReview={address.startReview} />
           ) : published ? (
             <PromisePage
               row={published}
               documents={ws.data!.documents}
-              onOverview={() => address.leaveCommitment("overview")}
+              onOverview={() => address.goToView("overview")}
               onReview={() => address.openInReview(published)}
             />
           ) : (
-            <NoPromise error={ws.error} loading={!ws.data || ws.isPlaceholderData} onOverview={() => address.leaveCommitment("overview")} />
+            <NoPromise error={ws.error} loading={!ws.data || ws.isPlaceholderData} onOverview={() => address.goToView("overview")} />
           )}
         </main>
       )}
@@ -130,7 +130,7 @@ export function WorkspacePage() {
       <GlossaryDialog {...dialogProps("glossary")} />
       <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
       {/* the tour switches views itself, and keeps focus in its card while it does */}
-      {touring && <Tour view={view} onView={(v) => address.goTo(v, undefined, false)} onClose={() => setTouring(false)} />}
+      {touring && <Tour view={view} onView={(v) => address.goToView(v, false)} onClose={() => setTouring(false)} />}
     </div>
   )
 }

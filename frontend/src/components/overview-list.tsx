@@ -8,7 +8,8 @@ import { Chip } from "@/components/chip"
 import { Button } from "@/components/ui/button"
 import { Card, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { commitmentPath, inApp } from "@/lib/in-app"
+import { promisePath } from "@/lib/address"
+import { inApp } from "@/lib/in-app"
 import { VERDICTS, newSources, verdictOf } from "@/lib/overview"
 import { confirmed, rowCleanTitle } from "@/lib/rows"
 
@@ -84,7 +85,7 @@ function CommitmentLine({ row, since, onOpen }: { row: WorkspaceRow } & Pick<Lis
     <TableRow>
       <TableHead scope="row" className="h-auto py-2 font-normal whitespace-normal text-foreground">
         <a
-          href={commitmentPath(row.id)}
+          href={promisePath(row.id)}
           onClick={inApp(() => onOpen(row))}
           className="relative inline-block rounded-sm py-0.5 underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
