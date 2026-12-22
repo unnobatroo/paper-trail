@@ -19,7 +19,7 @@ export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone; 
 export const verdictOf = (row: WorkspaceRow): Verdict | null => row.verdict ?? null
 
 export type Overview = {
-  /** Mentions read from the strategy, headings left out, rejected ones too. */
+  /** Rows read from the strategy, without headings and without the ones a person rejected. */
   read: number
   /** Confirmed by a person as commitments of the municipality. */
   confirmed: number

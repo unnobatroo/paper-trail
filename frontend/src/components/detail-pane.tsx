@@ -37,9 +37,8 @@ export function DetailPane({ row, documents, commitments, searching, onSearch, o
   const page = pageLink(documents[String(c.document_id)], c.source_page)
   const searchable = row.searchable && row.commitments.length > 0
   const searchedBefore = row.pending.length > 0 || row.evidence > 0
-  // each confirmed mention became a commitment of its own; the pane follows the mention shown
-  // a confirmed mention shares the row's commitment (a repeated passage is one commitment);
-  // a rejected or open one has no trail
+  // the pane follows the mention shown. a confirmed one without a trail of its own shares the
+  // row's (a repeated passage is one commitment); a rejected or open one has none
   const trail =
     row.trail.find((t) => t.commitment.candidate_id === c.id) ??
     (c.review_status === "accepted" ? row.trail[0] : undefined)
