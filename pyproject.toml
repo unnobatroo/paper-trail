@@ -56,6 +56,8 @@ packages = ["src/paper_trail"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["models: loads large models, so only its own ci job runs it (scans.yml)"]
+addopts = "-m 'not models'"
 # the scripts import their neighbours by name, as when run by path
 pythonpath = ["scripts/ml", "scripts/ml/finetune", "scripts/ops"]
 
