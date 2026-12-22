@@ -96,7 +96,8 @@ class PolicyRepository(Repo):
                                      " AND publisher=:publisher AND url=:url"), p).scalar_one()
 
     def documents(self) -> list[SourceDocument]:
-        return [to_model(SourceDocument, r) for r in self._all("SELECT * FROM documents ORDER BY id")]
+        return [to_model(SourceDocument, r)
+                for r in self._all("SELECT * FROM documents ORDER BY id")]
 
     def document(self, document_id: int) -> SourceDocument | None:
         row = self._one("SELECT * FROM documents WHERE id=:id", id=document_id)

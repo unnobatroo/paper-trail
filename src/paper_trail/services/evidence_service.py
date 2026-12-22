@@ -25,6 +25,7 @@ from ..domain.models import (
     EvidenceLink,
     OfficialSource,
 )
+from ..domain.ranking import reciprocal_rank_fusion
 from ..ml import entities, matching
 from ..ml.accountability import PassageAuditor
 from ..ml.embeddings import EmbeddingProvider
@@ -34,7 +35,7 @@ from ..ml.ner import NoNer
 from ..ml.nlp import Analysis, HuSpacyAnalyzer
 from ..ml.queries import frame_words, keyword_queries, stemmer_for
 from ..ml.rerank import Reranker
-from ..repositories.index import PostgresPageStore, PostgresVectorIndex, reciprocal_rank_fusion
+from ..repositories.index import Passage, PostgresPageStore, PostgresVectorIndex
 from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.chunking import structure_chunks
@@ -190,20 +191,23 @@ class EvidenceService:
         self._repo.set_checkable(commitment.id, checkable)
         return checkable
 
-    def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
-        run.say("Finding official sources…")
+    def crawl(self, commitment: Commitment, run: _Run) -> None:
+        """add the documents the sites' sitemaps list to the registry, when a crawler is on"""
+        if self._crawler is None:
+            return
+        _, domains, _, _ = self._sources(commitment)
+        try:
+            for source in self._crawler.discover(domains):
+                self._repo.upsert_official_source(source)
+        except Exception as exc:
+            run.warnings.append(f"Source discovery failed ({type(exc).__name__})")
+
+    def find_passages(self, commitment: Commitment, run: _Run) -> list[Passage]:
+        """the passages worth a reviewer's time, best first; nothing is recorded as a match"""
         registry, domains, routed, owner_term = self._sources(commitment)
         if not domains:
-            run.warnings.append("No evidence sources configured — the "
-                       "official_sources registry is empty and "
-                       "ALLOWED_DOMAINS is unset.")
-        if self._crawler is not None:
-            try:
-                for source in self._crawler.discover(domains):
-                    self._repo.upsert_official_source(source)
-                registry, domains, routed, owner_term = self._sources(commitment)
-            except Exception as exc:
-                run.warnings.append(f"Source discovery failed ({type(exc).__name__})")
+            run.warnings.append("No evidence sources configured — the official_sources registry "
+                                "is empty and ALLOWED_DOMAINS is unset.")
         urls = self._collect_urls(commitment, registry, domains, routed, owner_term, run)
         run.say(f"Found {len(urls)} official pages to check — reading them…")
         # fetching is pure io, go parallel so one slow server doesn't stall everything
@@ -216,42 +220,39 @@ class EvidenceService:
         run.answered = run.answered or bool(pages)
         run.say(f"Read {len(pages)} pages — indexing their text…")
 
-        self._places.refresh()
-        links: list[EvidenceLink] = []
         ranked = self._rank(commitment, pages, domains, run)[:TOP_K]
         # the corpus answers too, when the web didn't
         run.answered = run.answered or bool(ranked)
         # the floor reads a 0-1 relevance, what rerank servers send by default; raw scores from
         # one configured otherwise would drop relevant passages, so then nothing is dropped
-        floor = all(r[3] is None or 0.0 <= r[3] <= 1.0 for r in ranked)
-        if not floor:
+        if not all(p.relevance is None or 0.0 <= p.relevance <= 1.0 for p in ranked):
             run.warnings.append("The reranker's scores aren't 0-1 relevance, so weak matches "
                                 "weren't filtered out.")
-        kept = []
-        for row in ranked:
-            # best first: once one is irrelevant, the rest are too
-            if floor and row[3] is not None and row[3] < MIN_RELEVANCE:
-                break
-            # a reviewer already decided on this source, hands off
-            if self._repo.reviewed_evidence_id(commitment.id, row[0].url) is None:
-                kept.append(row)
-        judgements = self._judged(commitment, kept, registry, run)
-        for (page, snippet, sim, relevance), judgement in zip(kept, judgements, strict=True):
-            if judgement is not None and judgement.unrelated:
-                continue  # clearly about something else: not worth a reviewer's time
-            links.append(self._record(commitment, page, snippet, sim, registry, relevance,
-                                      judgement))
-        return links
+            return ranked
+        return [p for p in ranked if p.relevance is None or p.relevance >= MIN_RELEVANCE]
 
-    def _judged(self, commitment: Commitment, kept: list, registry: list[OfficialSource],
+    def _discover(self, commitment: Commitment, run: _Run) -> list[EvidenceLink]:
+        run.say("Finding official sources…")
+        self.crawl(commitment, run)
+        # a source a reviewer already decided on: hands off
+        kept = [p for p in self.find_passages(commitment, run)
+                if self._repo.reviewed_evidence_id(commitment.id, p.page.url) is None]
+        registry, _, _, _ = self._sources(commitment)
+        self._places.refresh()
+        judgements = self._judged(commitment, kept, registry, run)
+        # one clearly about something else isn't worth a reviewer's time
+        return [self._record(commitment, passage, registry, judgement)
+                for passage, judgement in zip(kept, judgements, strict=True)
+                if judgement is None or not judgement.unrelated]
+
+    def _judged(self, commitment: Commitment, kept: list[Passage], registry: list[OfficialSource],
                 run: _Run) -> list[Judgement | None]:
         """the judge's reading of each kept passage, all in one request; Nones without a judge,
         or when it can't be asked (the rules decide then, and the search says so)"""
         if self._judge is None or not kept:
             return [None] * len(kept)
-        sources = [Source(page.title, self._publisher(page.url, registry),
-                          str(page.published_on or ""), snippet)
-                   for page, snippet, _, _ in kept]
+        sources = [Source(p.page.title, self._publisher(p.page.url, registry),
+                          str(p.page.published_on or ""), p.text) for p in kept]
         try:
             return list(self._judge.judge(commitment.title, self._quote(commitment), sources))
         except JudgeUnavailable as exc:
@@ -259,13 +260,13 @@ class EvidenceService:
                                 "the relationship.")
             return [None] * len(kept)
 
-    def _record(self, commitment: Commitment, page: FetchedPage, snippet: str, sim: float,
-                registry: list[OfficialSource], relevance: float | None = None,
-                judgement: Judgement | None = None) -> EvidenceLink:
+    def _record(self, commitment: Commitment, passage: Passage, registry: list[OfficialSource],
+                judgement: Judgement | None) -> EvidenceLink:
         """one matched passage -> evidence row, money, artifacts, suggested link
 
         all of it reads the matched excerpt, a 100-page report has every cue somewhere
         """
+        page, snippet, sim, relevance = passage
         ev = self._evidence(commitment, page, snippet, registry)
         mentions = self._relevant_money(snippet)
         stale = self._predates_strategy(page)
@@ -502,10 +503,9 @@ class EvidenceService:
         return len(chunks)
 
     def _rank(self, commitment: Commitment, pages: list[FetchedPage], domains: set[str],
-              run: _Run) -> list[tuple[FetchedPage, str, float, float | None]]:
+              run: _Run) -> list[Passage]:
         """all chunks -> hybrid top-k, from the fetched pages and from the sites' corpus ->
-        rerank -> best per doc. each row: the page, the passage, its retrieval similarity and
-        the reranker's relevance (None without one)"""
+        rerank -> best per doc"""
         query_text = " ".join(
             [commitment.title, commitment.summary, commitment.code or ""]
         )
@@ -517,7 +517,7 @@ class EvidenceService:
         fetched = self._index.match(
             q, query_text, self._embed.model_name, _CHUNK, pages,
             self._candidates)
-        corpus = self._from_corpus(q, query_text, domains, {(p.url, t) for p, t, _ in fetched})
+        corpus = self._from_corpus(q, query_text, domains, {(p.page.url, p.text) for p in fetched})
         # one list, no longer than either: fused by rank, so the reranker's load stays bounded
         # and, without a reranker, the corpus's best still beats the fetched pages' weakest
         both = fetched + corpus
@@ -525,22 +525,23 @@ class EvidenceService:
         top = [both[i] for i in sorted(fused, key=lambda i: (-fused[i], i))[:self._candidates]]
         # a passage with next to no text (a menu, a cookie banner, "Loading...") says nothing,
         # yet the reranker can score it near 1: it never reaches the ranking
-        top = [c for c in top if _substance(c[1]) >= MIN_PASSAGE_CHARS]
+        top = [p for p in top if _substance(p.text) >= MIN_PASSAGE_CHARS]
 
         run.say("Ranking the best candidates…")
-        ranked = [(*c, None) for c in top]
+        ranked = top
         if self._reranker is None:
             run.warnings.append("Ranked by text similarity only — no reranker is loaded.")
         elif top:
             # reranker can 429 or time out, retrieval order beats losing the job
             try:
-                ce = self._reranker.score(query_text, [c[1] for c in top])
+                ce = self._reranker.score(query_text, [p.text for p in top])
             except Exception as exc:
                 run.warnings.append(f"Reranker failed ({type(exc).__name__}), "
                                     "ranked by text similarity only.")
             else:
-                ranked = sorted(((*c, float(s)) for s, c in zip(ce, top, strict=True)),
-                                key=lambda r: r[3], reverse=True)
+                ranked = sorted((p._replace(relevance=float(s))
+                                 for s, p in zip(ce, top, strict=True)),
+                                key=lambda p: p.relevance, reverse=True)
 
         # best chunk per doc, drop near-dupes so broad reports don't crowd out
         # the specific ones
@@ -548,8 +549,8 @@ class EvidenceService:
         seen_texts: set[str] = set()
         kept_titles: list[set[str]] = []
         stop = self._profile.title_stopwords
-        for row in ranked:
-            page = row[0]
+        for passage in ranked:
+            page = passage.page
             if page.url in seen:
                 continue
             text_key = hashlib.sha256(page.text.encode()).hexdigest()[:16]
@@ -562,19 +563,19 @@ class EvidenceService:
             seen.add(page.url)
             seen_texts.add(text_key)
             kept_titles.append(title_tokens)
-            out.append(row)
+            out.append(passage)
         return out
 
     def _from_corpus(self, query: list[float], query_text: str, domains: set[str],
-                     seen: set[tuple[str, str]]) -> list[tuple[FetchedPage, str, float]]:
+                     seen: set[tuple[str, str]]) -> list[Passage]:
         """passages from the corpus the sites were read into ahead of time, beyond the pages
         fetched for this search. the rules for fetched pages hold: a front page is never
         evidence, and a strategy under audit is never evidence of itself"""
         strategies = {_address(u) for u in self._repo.strategy_urls()}
-        return [c for c in self._index.match_corpus(query, query_text, self._embed.model_name,
+        return [p for p in self._index.match_corpus(query, query_text, self._embed.model_name,
                                                     domains, self._candidates)
-                if (c[0].url, c[1]) not in seen and not _front_page(c[0].url)
-                and _address(c[0].url) not in strategies]
+                if (p.page.url, p.text) not in seen and not _front_page(p.page.url)
+                and _address(p.page.url) not in strategies]
 
 
 # a "title" that's just a filename

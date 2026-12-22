@@ -4,9 +4,9 @@ from types import SimpleNamespace
 import pytest
 import requests
 
+from paper_trail.domain.ranking import reciprocal_rank_fusion
 from paper_trail.ml.extraction import source_excerpt
 from paper_trail.ml.rerank import Reranker
-from paper_trail.repositories.index import reciprocal_rank_fusion
 from paper_trail.sources.chunking import structure_chunks
 from paper_trail.sources.parsers import FallbackDocumentParser, ParsedDocument
 from paper_trail.sources.web_search import SearchUnavailable, SearxngSearchProvider, allowed
@@ -164,6 +164,7 @@ def test_evidence_entities_see_only_matched_passage(policy, evidence, tmp_path):
     from paper_trail.domain.models import Commitment
     from paper_trail.ml.embeddings import HashingProvider
     from paper_trail.ml.ner import Found
+    from paper_trail.repositories.index import Passage
     from paper_trail.services.evidence_service import EvidenceService
     from paper_trail.sources.fetch import FetchedPage
     url = "https://rev8.hu/report"
@@ -178,7 +179,7 @@ def test_evidence_entities_see_only_matched_passage(policy, evidence, tmp_path):
                           HashingProvider(), ner=SpyNer())
     svc._collect_urls = lambda *a: [url]
     svc._fetch_page = lambda *a: page
-    svc._rank = lambda *a: [(page, "Matched trees 2024.", 0.8, None)]
+    svc._rank = lambda *a: [Passage(page, "Matched trees 2024.", 0.8)]
     commitment = Commitment(kind=CandidateType.MEASURE, title="Trees")
     commitment.id = policy.add_commitment(commitment)
     svc.find_evidence(commitment)

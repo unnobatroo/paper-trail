@@ -95,7 +95,7 @@ def rank(dsn: str, corpus: dict, embedder, model: str, reranker=None, instruct: 
         out["dense"][q["id"]] = sorted(((d, _cosine(qvec, v)) for d, v in vectors.items()),
                                        key=lambda r: -r[1])
         hits = index.match(qvec, q["text"], model, CHUNK, pages, len(pages))
-        hybrid = [(page.title, 1 / r) for r, (page, _, _) in enumerate(hits, 1)]
+        hybrid = [(hit.page.title, 1 / r) for r, hit in enumerate(hits, 1)]
         out["hybrid"][q["id"]] = hybrid
         if reranker:
             head = hybrid[:rerank_k]

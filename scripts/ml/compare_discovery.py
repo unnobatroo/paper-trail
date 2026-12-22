@@ -17,21 +17,14 @@ import time
 from pathlib import Path
 
 from paper_trail.bootstrap import build_state
-from paper_trail.services.evidence_service import MIN_RELEVANCE, TOP_K, _Run
+from paper_trail.services.evidence_service import _Run
 
 
 def kept(svc, com) -> tuple[list[dict], float]:
     """what the evidence search would record for the commitment, and how long it took"""
     started = time.monotonic()
-    run = _Run()
-    registry, domains, routed, owner = svc._sources(com)
-    urls = svc._collect_urls(com, registry, domains, routed, owner, run)
-    pages = [p for p in (svc._fetch_page(u, registry, domains) for u in urls) if p]
-    ranked = svc._rank(com, pages, run)[:TOP_K] if pages else []
-    floor = all(r[3] is None or 0.0 <= r[3] <= 1.0 for r in ranked)
-    out = [{"url": page.url, "title": page.title, "relevance": relevance, "snippet": snippet[:700]}
-           for page, snippet, _, relevance in ranked
-           if not (floor and relevance is not None and relevance < MIN_RELEVANCE)]
+    out = [{"url": p.page.url, "title": p.page.title, "relevance": p.relevance,
+            "snippet": p.text[:700]} for p in svc.find_passages(com, _Run())]
     return out, time.monotonic() - started
 
 
@@ -50,9 +43,7 @@ def main() -> None:
            if line.strip()]
     for i, cid in enumerate(c for c in ids if c not in done):
         com = state.policy.commitment(cid)
-        if new._crawler is not None:  # as find_evidence does, outside the timing
-            for source in new._crawler.discover(new._sources(com)[1]):
-                new._repo.upsert_official_source(source)
+        new.crawl(com, _Run())  # as find_evidence does, outside the timing
         arms = {}
         for arm in (("old", "new") if i % 2 == 0 else ("new", "old")):
             new._records = records if arm == "new" else None
