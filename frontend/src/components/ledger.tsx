@@ -30,7 +30,6 @@ type Props = {
   searching?: Set<number>
 }
 
-
 // One header for the whole list, kept on screen while the rows scroll under it. Opaque: rows
 // must not show through it (a translucent sticky header reads as overlapping text)
 export const HEAD = "sticky top-0 z-10 h-9 border-b bg-background type-label"
@@ -83,7 +82,6 @@ function pending(row: WorkspaceRow): string {
  * trail runs down the page column, one node per commitment.
  */
 export function Ledger({ rows, filtered, showStage, cursor, selected, onOpen, onSelectMany, onSearch, searchDisabled, searching }: Props) {
-  const { lang } = usePrefs()
   // moving with the keyboard must never leave the row out of sight
   useEffect(() => {
     document.querySelector("tr[data-cursor]")?.scrollIntoView?.({ block: "nearest" })
@@ -127,98 +125,124 @@ export function Ledger({ rows, filtered, showStage, cursor, selected, onOpen, on
         </TableRow>
       </TableHeader>
       <TableBody>
-        {rows.map((r) => {
-          // the title and the quote under it come from the same mention
-          const quote = quoteOf(r)
-          const said = rowQuote(r, quote)
-          const en = lang === "en" ? quote.note?.title_en : null
-          const isCursor = cursor === r.id
-          const left = showStage ? STAGE_INFO[r.stage].label : pending(r)
-          const busy = r.commitments.some((m) => searching?.has(m.id!))
-          return (
-            <TableRow
-              key={r.id}
-              data-state={selected.has(r.id) ? "selected" : undefined}
-              data-cursor={isCursor ? "" : undefined}
-              onClick={() => onOpen(r.id)}
-              className={cn(
-                "scroll-mt-9 cursor-pointer transition-colors [&>td]:border-b [&>td]:py-2 [&>td]:align-top",
-                isCursor ? "layer-raised hover:bg-raised" : "hover:bg-accent",
-                selected.has(r.id) && !isCursor && "bg-surface",
-              )}
-            >
-              <TableCell
-                className="cursor-pointer pl-5"
-                onClick={(e) => {
-                  e.stopPropagation()
-                  // a click on the cell around the box counts as a click on the box
-                  if (e.target === e.currentTarget) onSelectMany([r.id], !selected.has(r.id))
-                }}
-              >
-                <Checkbox
-                  className="mt-1"
-                  aria-label={`Select ${rowTitle(r, false, quote)}`}
-                  checked={selected.has(r.id)}
-                  onCheckedChange={(on) => onSelectMany([r.id], on)}
-                />
-              </TableCell>
-              <TableCell className="type-label type-num hidden leading-6 whitespace-normal sm:table-cell">
-                <Folio row={r} />
-              </TableCell>
-              <TableCell className="whitespace-normal">
-                <button
-                  type="button"
-                  className="type-body line-clamp-2 text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-                  aria-current={isCursor ? "true" : undefined}
-                >
-                  {en && `${en} · `}
-                  <SourceText>{rowCleanTitle(r, quote)}</SourceText>
-                </button>
-                <Folio row={r} className="type-label type-num block sm:hidden" />
-                {/* below desktop width the last column is gone: its word goes under the title */}
-                {busy ? (
-                  <p className="type-label inline-flex items-center gap-1.5 text-info-ink lg:hidden">
-                    <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
-                    Searching…
-                  </p>
-                ) : (
-                  left && <p className={cn("type-label lg:hidden", TONE_INK[statusTone(r, showStage)])}>{left}</p>
-                )}
-                {said && (
-                  <p className="type-secondary line-clamp-2 max-w-4xl">
-                    <SourceText>{said}</SourceText>
-                  </p>
-                )}
-              </TableCell>
-              {trailing && (
-                <TableCell className="type-label hidden pr-5 text-right leading-6 lg:table-cell">
-                  {busy ? (
-                    <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
-                      <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
-                      Searching…
-                    </span>
-                  ) : onSearch && r.stage === "search" && !showStage ? (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      disabled={searchDisabled}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        onSearch(r)
-                      }}
-                    >
-                      <SearchIcon data-icon="inline-start" />
-                      Find evidence
-                    </Button>
-                  ) : (
-                    <span className={TONE_INK[statusTone(r, showStage)]}>{left}</span>
-                  )}
-                </TableCell>
-              )}
-            </TableRow>
-          )
-        })}
+        {rows.map((row) => (
+          <LedgerRow
+            key={row.id}
+            row={row}
+            showStage={showStage}
+            trailing={trailing}
+            isCursor={cursor === row.id}
+            selected={selected.has(row.id)}
+            busy={row.commitments.some((m) => searching?.has(m.id!))}
+            onOpen={onOpen}
+            onSelectMany={onSelectMany}
+            onSearch={onSearch}
+            searchDisabled={searchDisabled}
+          />
+        ))}
       </TableBody>
     </Table>
+  )
+}
+
+type RowProps = Pick<Props, "showStage" | "onOpen" | "onSelectMany" | "onSearch" | "searchDisabled"> & {
+  row: WorkspaceRow
+  /** Whether the list has a last column. */
+  trailing: boolean
+  /** The row the keyboard is on, open in the pane beside the list. */
+  isCursor: boolean
+  selected: boolean
+  /** An evidence search is running for it right now. */
+  busy: boolean
+}
+
+/** One commitment. A click anywhere on it opens it; its box and its button do their own thing. */
+function LedgerRow({ row, showStage, trailing, isCursor, selected, busy, onOpen, onSelectMany, onSearch, searchDisabled }: RowProps) {
+  const { lang } = usePrefs()
+  // the title and the quote under it come from the same mention
+  const quote = quoteOf(row)
+  const said = rowQuote(row, quote)
+  const en = lang === "en" ? quote.note?.title_en : null
+  const left = showStage ? STAGE_INFO[row.stage].label : pending(row)
+  return (
+    <TableRow
+      data-state={selected ? "selected" : undefined}
+      data-cursor={isCursor ? "" : undefined}
+      onClick={() => onOpen(row.id)}
+      className={cn(
+        "scroll-mt-9 cursor-pointer transition-colors [&>td]:border-b [&>td]:py-2 [&>td]:align-top",
+        isCursor ? "layer-raised hover:bg-raised" : "hover:bg-accent",
+        selected && !isCursor && "bg-surface",
+      )}
+    >
+      <TableCell
+        className="cursor-pointer pl-5"
+        onClick={(e) => {
+          e.stopPropagation()
+          // a click on the cell around the box counts as a click on the box
+          if (e.target === e.currentTarget) onSelectMany([row.id], !selected)
+        }}
+      >
+        <Checkbox
+          className="mt-1"
+          aria-label={`Select ${rowTitle(row, false, quote)}`}
+          checked={selected}
+          onCheckedChange={(on) => onSelectMany([row.id], on)}
+        />
+      </TableCell>
+      <TableCell className="type-label type-num hidden leading-6 whitespace-normal sm:table-cell">
+        <Folio row={row} />
+      </TableCell>
+      <TableCell className="whitespace-normal">
+        <button
+          type="button"
+          className="type-body line-clamp-2 text-left font-medium underline-offset-4 hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
+          aria-current={isCursor ? "true" : undefined}
+        >
+          {en && `${en} · `}
+          <SourceText>{rowCleanTitle(row, quote)}</SourceText>
+        </button>
+        <Folio row={row} className="type-label type-num block sm:hidden" />
+        {/* below desktop width the last column is gone: its word goes under the title */}
+        {busy ? (
+          <p className="type-label inline-flex items-center gap-1.5 text-info-ink lg:hidden">
+            <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+            Searching…
+          </p>
+        ) : (
+          left && <p className={cn("type-label lg:hidden", TONE_INK[statusTone(row, showStage)])}>{left}</p>
+        )}
+        {said && (
+          <p className="type-secondary line-clamp-2 max-w-4xl">
+            <SourceText>{said}</SourceText>
+          </p>
+        )}
+      </TableCell>
+      {trailing && (
+        <TableCell className="type-label hidden pr-5 text-right leading-6 lg:table-cell">
+          {busy ? (
+            <span role="status" className="inline-flex items-center gap-1.5 text-info-ink">
+              <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+              Searching…
+            </span>
+          ) : onSearch && row.stage === "search" && !showStage ? (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={searchDisabled}
+              onClick={(e) => {
+                e.stopPropagation()
+                onSearch(row)
+              }}
+            >
+              <SearchIcon data-icon="inline-start" />
+              Find evidence
+            </Button>
+          ) : (
+            <span className={TONE_INK[statusTone(row, showStage)]}>{left}</span>
+          )}
+        </TableCell>
+      )}
+    </TableRow>
   )
 }
