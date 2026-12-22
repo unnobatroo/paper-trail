@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import type { View } from "@/components/app-header"
+import type { View } from "@/hooks/use-workspace-address"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle } from "@/components/ui/popover"
 
@@ -19,8 +19,8 @@ type Step = {
 const STEPS: Step[] = [
   {
     target: "views",
-    title: "Two views of the same record",
-    body: "Overview shows what the public record says about the strategy. Review is where that record is built, one commitment at a time.",
+    title: "Two pages, one record",
+    body: "Promises shows what the public record says about the strategy. Review is where that record is built, one commitment at a time.",
   },
   {
     target: "funnel",
@@ -44,12 +44,12 @@ const STEPS: Step[] = [
     target: "stages",
     view: "review",
     title: "Four steps for each commitment",
-    body: "To confirm: check the promise against its page. To search: look for evidence on the official sites. To review: judge what was found. Done: nothing left to do.",
+    body: "Confirm: check the promise against its page. Search: look for evidence on the official sites. Judge: decide what was found. Done: nothing left to do.",
   },
   {
     target: "list",
     view: "review",
-    title: "The commitments, in the strategy's order",
+    title: "The promises, in the strategy's order",
     body: "Pick one to see it beside the list: the page it was read from with the sentence marked, and the evidence found for it.",
   },
   {
@@ -184,7 +184,7 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
       >
         <div className="flex items-center justify-between gap-3">
           <PopoverHeader>
-            <PopoverTitle render={<h2 />} className="type-body font-semibold">
+            <PopoverTitle render={<h2 />} className="font-semibold">
               {step.title}
             </PopoverTitle>
           </PopoverHeader>
@@ -192,9 +192,9 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
             <XIcon />
           </Button>
         </div>
-        <PopoverDescription className="type-secondary text-pretty">{step.body}</PopoverDescription>
+        <PopoverDescription className="text-muted-foreground text-pretty">{step.body}</PopoverDescription>
         <div className="flex items-center justify-between gap-3">
-          <span className="type-label type-num" aria-live="polite">
+          <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
             {at + 1} of {STEPS.length}
           </span>
           <div className="flex gap-2">

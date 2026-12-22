@@ -1,5 +1,7 @@
 /** Display wording for the values the API returns. Presentation only: no rules live here. */
 
+import type { Schemas } from "@/api/client"
+
 export type Tone = "grey" | "blue" | "amber" | "green" | "purple" | "teal" | "red"
 
 export const KIND_LABEL: Record<string, string> = {
@@ -25,12 +27,13 @@ export const KIND_ORDER = ["objective", "target", "measure", "indicator", "backg
 export const STAGES = ["confirm", "search", "review", "done", "rejected"] as const
 export type Stage = (typeof STAGES)[number]
 
-export const STAGE_INFO: Record<Stage, { label: string; hint: string; tone: Tone }> = {
-  confirm: { label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
-  search: { label: "To search", hint: "Find official sources", tone: "blue" },
-  review: { label: "To review", hint: "Confirm or reject suggested matches", tone: "purple" },
-  done: { label: "Done", hint: "Nothing left to do", tone: "green" },
-  rejected: { label: "Rejected", hint: "Not a commitment", tone: "grey" },
+/** `tab` names the step, `label` a commitment that waits in it. */
+export const STAGE_INFO: Record<Stage, { tab: string; label: string; hint: string; tone: Tone }> = {
+  confirm: { tab: "Confirm", label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
+  search: { tab: "Search", label: "To search", hint: "Find official sources", tone: "blue" },
+  review: { tab: "Judge", label: "To judge", hint: "Confirm or reject suggested matches", tone: "purple" },
+  done: { tab: "Done", label: "Done", hint: "Nothing left to do", tone: "green" },
+  rejected: { tab: "Rejected", label: "Rejected", hint: "Not a commitment", tone: "grey" },
 }
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -67,11 +70,16 @@ export const STATUS_TONE: Record<string, Tone> = {
 
 export const REL_LABEL: Record<string, string> = {
   direct_implementation: "direct evidence",
-  supporting: "supporting evidence",
-  budget: "budget information",
+  supporting: "supporting",
+  budget: "budget",
   related_but_indirect: "related, but indirect",
   probably_unrelated: "probably unrelated",
 }
+
+export type Relationship = Schemas["RelationshipType"]
+
+/** In the order of the keys that pick them, 1 to 5. */
+export const RELATIONSHIPS = Object.keys(REL_LABEL) as Relationship[]
 
 export const REL_TONE: Record<string, Tone> = {
   direct_implementation: "green",

@@ -1,6 +1,6 @@
 import { RouteIcon } from "lucide-react"
 
-import { Explained } from "@/components/info-tip"
+import { Explained } from "@/components/tips"
 import { Card, CardTitle } from "@/components/ui/card"
 import { percent, type Overview as Summary } from "@/lib/overview"
 
@@ -26,14 +26,14 @@ export function Funnel({ summary }: { summary: Summary }) {
               aria-label={`About: ${s.label}`}
               className="group col-span-2 row-start-2 flex h-6 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none @md:col-span-1 @md:row-start-1 @md:col-start-2"
             >
-              <span className="keep-color h-2 w-full overflow-hidden rounded-full bg-brand/15 ring-foreground/25 transition-shadow group-hover:ring-2 group-aria-expanded:ring-2">
+              <span className="keep-color h-2 w-full overflow-hidden rounded-full bg-soft-strong ring-foreground/25 transition-shadow group-hover:ring-2 group-aria-expanded:ring-2">
                 <span
-                  className="keep-color block h-full rounded-full bg-brand"
+                  className="keep-color block h-full rounded-full bg-primary"
                   style={{ width: summary.read ? `${(s.value / summary.read) * 100}%` : "0%" }}
                 />
               </span>
             </Explained>
-            <span className="type-body type-num text-right">
+            <span className="tabular-nums text-right">
               {s.value.toLocaleString()} <span className="text-muted-foreground">· {percent(s.value, summary.read)}</span>
             </span>
           </li>

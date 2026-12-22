@@ -8,11 +8,11 @@ export type Verdict = NonNullable<WorkspaceRow["verdict"]>
 
 /** In the order the overview's bar draws them: settled first, then what is still open. */
 export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone; icon: LucideIcon }[] = [
-  { key: "done", label: "Done, with evidence", hint: "A confirmed source says the work was completed", tone: "green", icon: CircleCheckIcon },
+  { key: "done", label: "Done", hint: "A confirmed source says the work was completed", tone: "green", icon: CircleCheckIcon },
   { key: "progress", label: "Evidence of progress", hint: "Confirmed sources show it planned, funded or under way", tone: "blue", icon: TrendingUpIcon },
-  { key: "gap", label: "Searched, no progress found", hint: "The official sources were searched and show nothing planned, funded or under way", tone: "amber", icon: SearchXIcon },
-  { key: "review", label: "Matches to review", hint: "The search found possible sources; a person hasn't judged them yet", tone: "purple", icon: ScaleIcon },
-  { key: "unsearched", label: "Waiting for a search", hint: "Confirmed; its evidence search hasn't run yet, or hasn't finished for all of it", tone: "grey", icon: HourglassIcon },
+  { key: "gap", label: "No progress found", hint: "The official sources were searched and show nothing planned, funded or under way", tone: "amber", icon: SearchXIcon },
+  { key: "review", label: "Matches to judge", hint: "Possible sources were found; a person hasn't judged them yet", tone: "purple", icon: ScaleIcon },
+  { key: "unsearched", label: "Not searched yet", hint: "Confirmed; its evidence search hasn't run yet, or hasn't finished for all of it", tone: "grey", icon: HourglassIcon },
 ]
 
 /** A row's verdict, or null when it isn't a tracked commitment (the API's `verdict`). */

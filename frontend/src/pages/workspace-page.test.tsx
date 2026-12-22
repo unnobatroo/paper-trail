@@ -14,7 +14,7 @@ import { candidate, row, workspace } from "@/test/fixtures"
 const META = {
   deployment: "test", storage: "postgres", embed_model: "hashing", reranker: "none", search_provider: "fixture",
   llm_extraction: false, review_required: false, language_profile_loaded: true,
-  language_name: "Hungarian", glossary: [{ term: "M", meaning: "measure" }],
+  language_name: "Hungarian", jurisdictions: [], glossary: [{ term: "M", meaning: "measure" }],
 }
 
 const json = (body: unknown, status = 200) =>
@@ -76,15 +76,15 @@ describe("WorkspacePage", () => {
     expect(await screen.findByRole("button", { name: "Fák ültetése" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Napelemek" })).toBeInTheDocument()
     // the stages run along the top, each with its count
-    expect(screen.getByRole("tab", { name: "To confirm 1" })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "To search 1" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Confirm 1" })).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Search 1" })).toBeInTheDocument()
   })
 
   it("asks the server for the stage you pick, because filtering lives on the server", async () => {
     const calls = stubApi()
     renderPage()
     await screen.findByRole("button", { name: "Fák ültetése" })
-    await userEvent.click(screen.getByRole("tab", { name: /^To search/ }))
+    await userEvent.click(screen.getByRole("tab", { name: /^Search/ }))
     await waitFor(() => expect(screen.queryByRole("button", { name: "Fák ültetése" })).not.toBeInTheDocument())
     expect(calls.some((c) => c.path === "/api/workspace" && c.query.includes("stage=search"))).toBe(true)
   })
@@ -104,6 +104,16 @@ describe("WorkspacePage", () => {
     const next = await screen.findByRole("heading", { name: /Napelemek/ })
     // and takes focus there, since the control that decided is gone
     await waitFor(() => expect(next).toHaveFocus())
+  })
+
+  it("selects every shown row at once, and lets them go again", async () => {
+    stubApi()
+    renderPage()
+    const all = await screen.findByRole("checkbox", { name: "Select all shown" })
+    await userEvent.click(all)
+    expect(screen.getByText("2 selected")).toBeInTheDocument()
+    await userEvent.click(all)
+    expect(screen.queryByText("2 selected")).not.toBeInTheDocument()
   })
 
   it("asks before a bulk decision, and decides nothing when it is cancelled", async () => {
@@ -167,7 +177,7 @@ describe("WorkspacePage", () => {
     renderPage("/?view=review&stage=search")
     await screen.findByRole("button", { name: "Napelemek" })
     expect(document.title).toBe("To search · Review · test · Paper Trail")
-    expect(screen.getByText("1 commitment listed")).toHaveAttribute("role", "status")
+    expect(screen.getByText("1 promise listed")).toHaveAttribute("role", "status")
   })
 
   it("opens a row over the list where the window is too short for both", async () => {
@@ -193,11 +203,11 @@ describe("WorkspacePage", () => {
     stubApi()
     renderPage()
     await screen.findByRole("heading", { name: /Fák ültetése/ })
-    const scroller = () => screen.getByRole("complementary", { name: "Details" }).firstElementChild!
-    scroller().scrollTop = 300
+    const scrolled = () => [...document.querySelectorAll("aside [data-slot=desk-pair], aside [data-slot=desk-pair] > *")]
+    for (const el of scrolled()) el.scrollTop = 300
     await userEvent.keyboard("j")
     await screen.findByRole("heading", { name: /Napelemek/ })
-    expect(scroller().scrollTop).toBe(0)
+    expect(scrolled().map((el) => el.scrollTop)).toEqual([0, 0, 0])
   })
 
   it("asks the server for every kind, whatever the list shows", async () => {
@@ -228,7 +238,7 @@ describe("WorkspacePage", () => {
     const calls = stubApi()
     renderPage()
     await screen.findByRole("button", { name: "Fák ültetése" })
-    const box = screen.getByRole("searchbox", { name: "Search commitments" })
+    const box = screen.getByRole("searchbox", { name: "Search promises" })
     box.focus()
     await userEvent.keyboard("jc")
     expect(box).toHaveValue("jc")
@@ -254,14 +264,14 @@ describe("WorkspacePage, an older link to a row", () => {
     stubApi()
     renderPage("/?view=review&stage=search&row=2")
     await screen.findByRole("button", { name: "Napelemek" })
-    await userEvent.click(screen.getByRole("tab", { name: /^To confirm/ }))
-    expect(await screen.findByRole("tab", { name: /^To confirm/ })).toHaveAttribute("aria-selected", "true")
+    await userEvent.click(screen.getByRole("tab", { name: /^Confirm/ }))
+    expect(await screen.findByRole("tab", { name: /^Confirm/ })).toHaveAttribute("aria-selected", "true")
   })
 
   it("opens the row whatever its stage, looking in every stage", async () => {
     const calls = stubApi()
     renderPage("/?row=2")
-    // row 2 waits in To search, not in the default To confirm
+    // row 2 waits in Search, not in the default Confirm
     expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
     expect(calls.some((c) => c.path === "/api/workspace" && c.query.includes("stage=all"))).toBe(true)
   })
@@ -274,10 +284,10 @@ describe("WorkspacePage, the review without a stage in its address", () => {
     stubApi(META, [], [row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] })])
     renderPage("/?view=review")
     expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "To search 1" })).toHaveAttribute("aria-selected", "true")
-    await userEvent.click(screen.getByRole("tab", { name: "To confirm 0" }))
+    expect(screen.getByRole("tab", { name: "Search 1" })).toHaveAttribute("aria-selected", "true")
+    await userEvent.click(screen.getByRole("tab", { name: "Confirm 0" }))
     expect(await screen.findByText("Nothing to show here.")).toBeInTheDocument()
-    expect(screen.getByRole("tab", { name: "To confirm 0" })).toHaveAttribute("aria-selected", "true")
+    expect(screen.getByRole("tab", { name: "Confirm 0" })).toHaveAttribute("aria-selected", "true")
   })
 })
 
@@ -291,7 +301,7 @@ describe("WorkspacePage, the first time and the overview", () => {
     await userEvent.click(within(intro).getByRole("button", { name: "Show me around" }))
     // the step is a dialog named by its own heading, so it reads on its own. (hidden: jsdom never
     // finishes the intro's closing animation, so the page behind it stays marked hidden here)
-    const heading = await screen.findByRole("heading", { name: "Two views of the same record", hidden: true })
+    const heading = await screen.findByRole("heading", { name: "Two pages, one record", hidden: true })
     expect(heading.closest("[role=dialog]")).toHaveAttribute("aria-labelledby", heading.id)
     expect(localStorage.getItem("paper-trail:intro-seen")).toBe("1")
   })
@@ -300,11 +310,11 @@ describe("WorkspacePage, the first time and the overview", () => {
     localStorage.setItem("paper-trail:intro-seen", "1")
     stubApi()
     renderPage("/")
-    expect(await screen.findByRole("link", { name: "Overview" })).toHaveAttribute("aria-current", "page")
+    expect(await screen.findByRole("link", { name: "Promises" })).toHaveAttribute("aria-current", "page")
     expect(await screen.findByRole("heading", { name: "Is the strategy being delivered?" })).toBeInTheDocument()
     expect(await screen.findByText("show progress")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("link", { name: "Review" }))
-    expect(await screen.findByRole("tab", { name: "To confirm 1" })).toHaveAttribute("aria-selected", "true")
+    expect(await screen.findByRole("tab", { name: "Confirm 1" })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page")
   })
 })
@@ -355,7 +365,7 @@ describe("a commitment to follow", () => {
     expect(screen.queryByRole("link", { name: "Kerékpárút építése" })).toBeNull()
 
     await userEvent.click(screen.getByRole("link", { name: "Fasor telepítése" }))
-    expect(await screen.findByRole("heading", { name: "Fasor telepítése", level: 2 })).toHaveFocus()
+    expect(await screen.findByRole("heading", { name: "Fasor telepítése", level: 1 })).toHaveFocus()
   })
 
   it("shows a linked commitment with its quote and its confirmed source, without the introduction", async () => {
@@ -366,7 +376,7 @@ describe("a commitment to follow", () => {
     expect(screen.queryByRole("dialog")).toBeNull()
     expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
     expect(screen.getByText("Deadline 2025 passed")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
+    expect(screen.getByRole("link", { name: /^example.org: Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
     expect(screen.getByText("A munka elkezdődött.")).toBeInTheDocument()
     await waitFor(() => expect(document.title).toBe("Fasor telepítése · test · Paper Trail"))
   })
@@ -374,7 +384,7 @@ describe("a commitment to follow", () => {
   it("has no page for a promise nobody confirmed", async () => {
     stubApi()
     renderPage("/?view=commitment&row=1")
-    expect(await screen.findByRole("heading", { name: "No confirmed commitment here" })).toBeInTheDocument()
+    expect(await screen.findByRole("heading", { name: "No confirmed promise here" })).toBeInTheDocument()
     expect(screen.queryByText("Fák ültetése")).toBeNull()
   })
 })

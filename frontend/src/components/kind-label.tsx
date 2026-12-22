@@ -14,9 +14,9 @@ const KIND_ICON: Record<string, LucideIcon> = {
 export function KindLabel({ kind }: { kind: string }) {
   const Icon = KIND_ICON[kind] ?? CircleHelpIcon
   return (
-    <span className="inline-flex items-center gap-1.5">
-      <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-      {KIND_LABEL[kind] ?? kind}
+    <span className="inline-flex items-center gap-2">
+      <Icon className="size-4 shrink-0" aria-hidden="true" />
+      <span className="inline-block first-letter:uppercase">{KIND_LABEL[kind] ?? kind}</span>
     </span>
   )
 }

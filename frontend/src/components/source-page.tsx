@@ -3,12 +3,15 @@ import { useEffect, useRef, useState } from "react"
 import { useCandidateHighlight } from "@/api/hooks"
 import { SourceFrame } from "@/components/source-frame"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
 type Props = {
   candidateId: number
   /** The strategy's own address, used when the page can't be drawn here. */
   pdfUrl?: string
   page: number
+  /** Fill the card it stands in from edge to edge, instead of standing in it as a picture. */
+  flush?: boolean
 }
 
 /**
@@ -16,7 +19,7 @@ type Props = {
  * where it was written, and sees at once which words are meant. If the page can't be drawn (the
  * source is down, or isn't a pdf) the strategy's own viewer takes its place.
  */
-export function SourcePage({ candidateId, pdfUrl, page }: Props) {
+export function SourcePage({ candidateId, pdfUrl, page, flush = false }: Props) {
   const highlight = useCandidateHighlight(candidateId)
   const scroller = useRef<HTMLDivElement>(null)
   const [drawn, setDrawn] = useState(false)
@@ -31,7 +34,7 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
 
   // the page could not be drawn, or the drawing could not be fetched: the pdf's own viewer instead
   if (highlight.isError || broken) return pdfUrl ? <SourceFrame url={pdfUrl} page={page} /> : null
-  if (!highlight.data) return <Skeleton className="min-h-96 w-full flex-1 rounded-xl" />
+  if (!highlight.data) return <Skeleton className={cn("min-h-60 w-full flex-1 rounded-lg", flush && "rounded-none")} />
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -40,7 +43,10 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
         ref={scroller}
         aria-label={`Source page ${page}`}
         tabIndex={0}
-        className="relative motion-safe:scroll-smooth min-h-96 flex-1 overflow-auto rounded-xl bg-surface ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className={cn(
+          "relative min-h-60 flex-1 overflow-auto compact:max-h-[60svh] rounded-lg border bg-white motion-safe:scroll-smooth focus-visible:-outline-offset-2",
+          flush && "rounded-none border-x-0 border-b-0",
+        )}
       >
         <div className="relative">
           <img
@@ -55,14 +61,14 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
               key={i}
               data-slot="highlight"
               aria-hidden="true"
-              className="pointer-events-none absolute rounded-[2px] bg-yellow-300/45 mix-blend-multiply ring-1 ring-yellow-600/50"
+              className="pointer-events-none absolute rounded-[2px] bg-[#f4ea5b] mix-blend-multiply"
               style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
             />
           ))}
         </div>
       </section>
       {!highlight.data.found && (
-        <p role="note" className="layer-surface type-label px-4 py-3">
+        <p role="note" className="px-4 pb-3 text-sm text-muted-foreground">
           The words of this quote aren't in the page's text, so none are marked.
         </p>
       )}

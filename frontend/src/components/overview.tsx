@@ -3,7 +3,7 @@ import { ArrowRightIcon, LandmarkIcon, ListChecksIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useWorkspace } from "@/api/hooks"
-import { InfoTip } from "@/components/info-tip"
+import { InfoTip } from "@/components/tips"
 import { Changes, Deadlines } from "@/components/overview-dates"
 import { Funnel } from "@/components/overview-funnel"
 import { CommitmentList } from "@/components/overview-list"
@@ -40,11 +40,11 @@ export function Overview({ onOpen, onReview }: Props) {
   if (due) listed.sort((a, b) => a.deadline_year! - b.deadline_year!)
   const narrowedTo = [verdict?.label, due?.label, since && `New evidence since ${day(since)}`].filter(Boolean).join(" · ")
 
-  if (ws.isError) return <Card className="m-5"><p role="alert" className="text-destructive">Could not load the overview: {(ws.error as Error).message}</p></Card>
-  if (!ws.data) return <Card className="m-5"><p role="status" data-tour-pending="" className="text-muted-foreground">Loading…</p></Card>
+  if (ws.isError) return <Card><p role="alert" className="text-destructive">Could not load the overview: {(ws.error as Error).message}</p></Card>
+  if (!ws.data) return <Card><p role="status" data-tour-pending="" className="text-muted-foreground">Loading…</p></Card>
 
   return (
-    <div className="@container flex min-h-full flex-col gap-5 p-3 md:p-5">
+    <div className="@container flex min-h-full flex-col gap-3">
       <Question summary={summary} />
 
       {summary.confirmed === 0 ? (
@@ -52,11 +52,11 @@ export function Overview({ onOpen, onReview }: Props) {
       ) : (
         // side by side, the numbers set the height and the list scrolls beside them, so what a
         // number narrows the list to is seen at once
-        <div className="grid flex-1 gap-5 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <div className="@container flex min-w-0 flex-col gap-5">
+        <div className="grid flex-1 gap-3 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+          <div className="@container flex min-w-0 flex-col gap-3">
             <Funnel summary={summary} />
             <Verdicts summary={summary} only={verdict?.key ?? null} onOnly={setVerdict} />
-            <div data-tour="dates" className="grid flex-1 gap-5 rounded-xl @xl:grid-cols-2 print:hidden">
+            <div data-tour="dates" className="grid flex-1 gap-3 rounded-xl @xl:grid-cols-2 print:hidden">
               <Deadlines rows={tracked} due={due?.key ?? null} onDue={setDue} />
               <Changes rows={tracked} since={since} onSince={setSince} />
             </div>
@@ -79,10 +79,10 @@ function Question({ summary }: { summary: Summary }) {
   return (
     <Card className="flex-row flex-wrap items-center justify-between gap-x-8">
       <div className="flex min-w-0 flex-col gap-2">
-        <h2 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
+        <h1 id="overview-title" tabIndex={-1} className="text-2xl font-semibold tracking-tight text-balance outline-none md:text-3xl">
           Is the strategy being delivered?
-        </h2>
-        <p className="type-secondary flex items-center gap-1.5">
+        </h1>
+        <p className="text-muted-foreground flex items-center gap-1.5">
           <LandmarkIcon className="size-4 shrink-0" aria-hidden="true" />
           Every promise, checked against official sources
           <InfoTip about="How this is checked">
@@ -104,7 +104,7 @@ function Headline({ summary }: { summary: Summary }) {
         {summary.evidenced}
         <span className="text-2xl font-medium text-muted-foreground"> of {summary.tracked}</span>
       </p>
-      <p className="type-secondary flex items-center gap-1.5">
+      <p className="text-muted-foreground flex items-center gap-1.5">
         show progress
         <InfoTip about="Show progress">
           Tracked commitments with a confirmed source that shows them planned, funded, under way or done. A confirmed source can also be about a commitment without showing progress.
@@ -118,9 +118,9 @@ function Headline({ summary }: { summary: Summary }) {
 function NothingConfirmed({ read, onReview }: { read: number; onReview: () => void }) {
   return (
     <Card className="items-start gap-3">
-      <ListChecksIcon className="size-6 text-brand-ink" aria-hidden="true" />
-      <h3 className="type-title">Nothing confirmed yet</h3>
-      <p className="type-body max-w-prose text-pretty">
+      <ListChecksIcon className="size-6 text-primary" aria-hidden="true" />
+      <h2 className="type-title">Nothing confirmed yet</h2>
+      <p className="max-w-prose text-pretty">
         {read.toLocaleString()} possible promises were read from the strategy. Each becomes a tracked commitment once a
         reviewer checks it against the page it came from; only then is its evidence searched and reported here.
       </p>

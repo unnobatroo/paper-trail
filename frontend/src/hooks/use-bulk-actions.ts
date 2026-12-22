@@ -3,7 +3,7 @@ import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useReviewActions } from "@/api/hooks"
-import type { Question } from "@/components/dialogs"
+import type { Question } from "@/components/dialogs/confirm-dialog"
 import type { Stage } from "@/lib/labels"
 import { verified } from "@/lib/rows"
 

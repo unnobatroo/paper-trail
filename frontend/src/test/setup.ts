@@ -22,7 +22,7 @@ Object.defineProperty(window, "matchMedia", {
   }),
 })
 
-// Base UI and react-resizable-panels measure elements.
+// Base UI measures elements.
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}

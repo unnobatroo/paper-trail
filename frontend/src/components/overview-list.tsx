@@ -4,7 +4,7 @@ import type { WorkspaceRow } from "@/api/client"
 import { SourceText } from "@/components/bilingual"
 import { DeadlineBadge } from "@/components/deadline-badge"
 import { KindLabel } from "@/components/kind-label"
-import { ToneBadge } from "@/components/tone-badge"
+import { Chip } from "@/components/chip"
 import { Button } from "@/components/ui/button"
 import { Card, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
@@ -39,7 +39,7 @@ export function CommitmentList({ rows, narrowedTo, since, onShowAll, onOpen }: L
         }
       >
         {narrowedTo || "Every tracked commitment"}{" "}
-        <span className="type-num text-muted-foreground">{rows.length}</span>
+        <span className="tabular-nums text-muted-foreground">{rows.length}</span>
       </CardTitle>
       {/* the filters sit above the list: say what a change left in it */}
       <p role="status" className="sr-only">{rows.length} {rows.length === 1 ? "commitment" : "commitments"} listed</p>
@@ -50,7 +50,7 @@ export function CommitmentList({ rows, narrowedTo, since, onShowAll, onOpen }: L
 
 /** The tracked commitments, each with what the record says about it and a link to its own page. */
 function Commitments({ rows, since, onOpen }: Pick<ListProps, "rows" | "since" | "onOpen">) {
-  if (!rows.length) return <p className="type-secondary">None.</p>
+  if (!rows.length) return <p className="text-muted-foreground">None.</p>
   return (
     <Table containerClassName="scroll-fade min-h-0 [--scroll-fade-size:1.25rem] print:mask-none print:overflow-visible">
       <TableCaption className="sr-only">Tracked commitments and what the record says about each</TableCaption>
@@ -73,10 +73,10 @@ function CommitmentLine({ row, since, onOpen }: { row: WorkspaceRow } & Pick<Lis
   const verdict = VERDICTS.find((v) => v.key === verdictOf(row))!
   const record = (
     <span className="flex flex-wrap gap-1.5">
-      <ToneBadge tone={verdict.tone} title={verdict.hint}>
+      <Chip tone={verdict.tone} title={verdict.hint}>
         <verdict.icon aria-hidden="true" />
         {verdict.label}
-      </ToneBadge>
+      </Chip>
       <DeadlineBadge row={row} />
     </span>
   )
@@ -86,12 +86,12 @@ function CommitmentLine({ row, since, onOpen }: { row: WorkspaceRow } & Pick<Lis
         <a
           href={commitmentPath(row.id)}
           onClick={inApp(() => onOpen(row))}
-          className="type-body relative inline-block rounded-sm py-0.5 underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="relative inline-block rounded-sm py-0.5 underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
         >
           <SourceText>{rowCleanTitle(row, confirmed(row))}</SourceText>
         </a>
         {row.evidence > 0 && (
-          <span className="type-secondary block">
+          <span className="text-muted-foreground block">
             {row.evidence} confirmed {row.evidence === 1 ? "source" : "sources"}
             {since && `, ${newSources(row, since)} new`}
           </span>
@@ -99,7 +99,7 @@ function CommitmentLine({ row, since, onOpen }: { row: WorkspaceRow } & Pick<Lis
         {/* a phone has no room for a second column */}
         <span className="mt-1 block md:hidden">{record}</span>
       </TableHead>
-      <TableCell className="type-secondary max-md:hidden"><KindLabel kind={row.kind} /></TableCell>
+      <TableCell className="text-muted-foreground max-md:hidden"><KindLabel kind={row.kind} /></TableCell>
       <TableCell className="max-md:hidden">{record}</TableCell>
     </TableRow>
   )

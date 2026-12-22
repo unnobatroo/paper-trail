@@ -3,7 +3,7 @@ import { ThemeProvider } from "next-themes"
 import { BrowserRouter, Route, Routes } from "react-router"
 import { toast } from "sonner"
 
-import { JobsWatcher } from "@/components/jobs-watcher"
+import { JobsWatcher } from "@/components/shell/jobs-watcher"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { PrefsProvider } from "@/lib/prefs"

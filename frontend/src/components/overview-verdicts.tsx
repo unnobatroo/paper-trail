@@ -1,18 +1,18 @@
 import { ChartNoAxesColumnIcon } from "lucide-react"
 
-import { Explained, InfoTip } from "@/components/info-tip"
+import { Explained, InfoTip } from "@/components/tips"
 import { Pick } from "@/components/overview-pick"
 import { Card, CardTitle } from "@/components/ui/card"
 import { VERDICTS, percent, type Overview as Summary, type Verdict } from "@/lib/overview"
 import { cn } from "@/lib/utils"
 
-/** The bar's colour per verdict: the signal colours, one lightness in dark mode (index.css, --bar-*). */
+/** The bar's colour per verdict. */
 const BAR: Record<Verdict, string> = {
-  done: "bg-(--bar-green)",
-  progress: "bg-(--bar-blue)",
-  gap: "bg-(--bar-amber)",
-  review: "bg-(--bar-purple)",
-  unsearched: "bg-(--bar-grey)",
+  done: "bg-success",
+  progress: "bg-info",
+  gap: "bg-warning",
+  review: "bg-review",
+  unsearched: "bg-wait",
 }
 
 type VerdictsProps = {
@@ -29,7 +29,7 @@ export function Verdicts({ summary, only, onOnly }: VerdictsProps) {
       <CardTitle
         id="ov-split"
         icon={ChartNoAxesColumnIcon}
-        aside={<p className="type-secondary">{summary.tracked} tracked</p>}
+        aside={<p className="text-muted-foreground">{summary.tracked} tracked</p>}
         info={
           <InfoTip about="What is counted">
             Confirmed commitments with an action to look for.

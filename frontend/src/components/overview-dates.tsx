@@ -1,7 +1,7 @@
 import { CalendarClockIcon, HistoryIcon, XIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
-import { InfoTip } from "@/components/info-tip"
+import { InfoTip } from "@/components/tips"
 import { Pick } from "@/components/overview-pick"
 import { Button } from "@/components/ui/button"
 import { Card, CardTitle } from "@/components/ui/card"
@@ -95,7 +95,7 @@ export function Changes({ rows, since, onSince }: ChangesProps) {
         </FieldDescription>
       </Field>
       {since && undated > 0 && (
-        <p className="type-secondary">
+        <p className="text-muted-foreground">
           {undated} more {undated === 1 ? "source has" : "sources have"} no confirmation date
         </p>
       )}

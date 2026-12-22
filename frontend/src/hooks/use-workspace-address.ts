@@ -3,8 +3,10 @@ import { flushSync } from "react-dom"
 import { useSearchParams } from "react-router"
 
 import type { WorkspaceRow } from "@/api/client"
-import type { View } from "@/components/app-header"
 import { bestFirst } from "@/lib/rows"
+
+/** The pages there are: every promise, one promise, and the review. */
+export type View = "overview" | "commitment" | "review"
 
 /** Which view an address opens: one into the review (a stage, a row, a match) the review, everything else the overview. */
 function viewOf(params: URLSearchParams): View {
@@ -68,7 +70,7 @@ export function useWorkspaceAddress() {
       }, { replace: true }),
     [setParams, stage],
   )
-  /** From a commitment elsewhere to its first match in the review queue. */
+  /** From a commitment elsewhere to its first match in the review. */
   const reviewMatches = (row: WorkspaceRow) =>
     setParams((p) => {
       p.set("stage", "review")
@@ -117,7 +119,7 @@ export function useWorkspaceAddress() {
       p.delete("q")
       p.delete("headings")
       if (row.stage === "review" && row.pending.length) {
-        // To review works match by match: open the row's best match
+        // Judging works match by match: open the row's best match
         p.set("match", String(bestFirst(row)[0].link.id))
         p.delete("row")
       } else {
@@ -133,3 +135,5 @@ export function useWorkspaceAddress() {
     arrivingRef, goTo, openCommitment, leaveCommitment, startReview, openInReview,
   }
 }
+
+export type WorkspaceAddress = ReturnType<typeof useWorkspaceAddress>
