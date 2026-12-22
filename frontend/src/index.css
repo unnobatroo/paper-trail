@@ -321,6 +321,10 @@
 [data-tour-active] {
   outline: 2px solid var(--ring);
   outline-offset: 4px;
+  /* the list fills its pane, which would cut off an outline around it */
+  &[data-tour="list"] {
+    outline-offset: -2px;
+  }
   @media (forced-colors: active) {
     outline-color: Highlight;
   }

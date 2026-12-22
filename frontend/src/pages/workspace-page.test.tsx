@@ -267,7 +267,7 @@ describe("WorkspacePage, the review without a stage in its address", () => {
     expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "To search 1" })).toHaveAttribute("aria-selected", "true")
     await userEvent.click(screen.getByRole("tab", { name: "To confirm 0" }))
-    expect(await screen.findByText("Nothing matches these filters.")).toBeInTheDocument()
+    expect(await screen.findByText("Nothing to show here.")).toBeInTheDocument()
     expect(screen.getByRole("tab", { name: "To confirm 0" })).toHaveAttribute("aria-selected", "true")
   })
 })

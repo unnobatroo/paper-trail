@@ -26,13 +26,14 @@ export function KindFilter({ counts, kind, onKind, children }: Props) {
   if (!choosable && !actions) return null
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-3 pb-2">
+    <div className="group flex min-h-13 flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 pt-3 pb-2">
       {choosable && (
         <SimpleSelect
           label="Filter by type"
           value={kind}
           onChange={onKind}
-          className="h-8 min-w-40"
+          // in a narrow list the bulk actions take its place, so the list below stays where it is
+          className="h-8 min-w-40 @max-xl:group-has-[[role=region]]:hidden"
           options={facets.map((f) => ({ value: f.value, label: `${f.label} (${f.count})` }))}
         />
       )}
