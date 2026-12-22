@@ -14,9 +14,9 @@ export function Receipt({ children, className }: { children: ReactNode; classNam
   const [all, setAll] = useState(false)
   return (
     <figure className={cn("layer-surface flex flex-col items-start gap-1 px-4 py-3", className)}>
-      <blockquote className={cn("type-body", long && !all && "line-clamp-6")}>“<SourceText>{text ?? children}</SourceText>”</blockquote>
+      <blockquote className={cn("type-body max-w-prose", long && !all && "line-clamp-6")}>“<SourceText>{text ?? children}</SourceText>”</blockquote>
       {long && (
-        <Button variant="link" size="sm" className="h-auto p-0" aria-expanded={all} onClick={() => setAll((v) => !v)}>
+        <Button variant="link" size="sm" className="h-6 p-0" aria-expanded={all} onClick={() => setAll((v) => !v)}>
           {all ? "Show less" : "Show all"}
         </Button>
       )}

@@ -3,10 +3,12 @@ import { InfoIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 
-type ExplainedProps = Omit<ComponentProps<typeof PopoverTrigger>, "children"> & {
+type ExplainedProps = Omit<ComponentProps<typeof PopoverTrigger>, "children" | "className"> & {
   /** The element itself. */
   children?: ReactNode
+  className?: string
   about: string
   /** What it says about itself when asked. */
   info: ReactNode
@@ -16,10 +18,16 @@ type ExplainedProps = Omit<ComponentProps<typeof PopoverTrigger>, "children"> & 
  * An element that explains itself. A popover and not a tooltip, so it opens on hover, on a tap
  * and from the keyboard alike.
  */
-export function Explained({ about, info, children, ...props }: ExplainedProps) {
+export function Explained({ about, info, children, className, ...props }: ExplainedProps) {
   return (
     <Popover>
-      <PopoverTrigger openOnHover delay={300} {...props}>
+      <PopoverTrigger
+        openOnHover
+        delay={300}
+        // small to look at, 44px to a fingertip
+        className={cn("relative pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2.5 pointer-coarse:after:inset-x-0", className)}
+        {...props}
+      >
         {children}
       </PopoverTrigger>
       <PopoverContent className="gap-1 p-3 text-pretty">
@@ -41,6 +49,7 @@ export function InfoTip({ about, children }: { about: string; children: ReactNod
       about={about}
       info={children}
       aria-label={`About: ${about}`}
+      className="pointer-coarse:after:-inset-x-2.5"
       render={<Button variant="ghost" size="icon-xs" className="shrink-0 rounded-full text-muted-foreground print:hidden" />}
     >
       <InfoIcon />

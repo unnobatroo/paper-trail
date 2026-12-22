@@ -25,7 +25,7 @@ function Choice({ value, id, children }: { value: string; id: string; children: 
   return (
     <Field orientation="horizontal">
       <RadioGroupItem value={value} id={id} />
-      <FieldLabel htmlFor={id} className="font-normal">{children}</FieldLabel>
+      <FieldLabel htmlFor={id} className="font-normal pointer-coarse:py-3">{children}</FieldLabel>
     </Field>
   )
 }
@@ -246,19 +246,22 @@ export function GlossaryDialog({ open, onOpenChange }: DialogProps) {
   const meta = useMeta()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="grid-rows-[auto_minmax(0,1fr)_auto]">
         <DialogHeader>
           <DialogTitle>Glossary</DialogTitle>
           <DialogDescription>Words and codes you will meet in the strategy.</DialogDescription>
         </DialogHeader>
-        <dl className="scroll-fade grid max-h-[60dvh] grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 overflow-y-auto pr-4 type-body [--scroll-fade-size:1.25rem]">
-          {meta.data?.glossary.map((g) => (
-            <div key={g.term} className="contents">
-              <dt className="font-medium">{g.term}</dt>
-              <dd>{g.meaning}</dd>
-            </div>
-          ))}
-        </dl>
+        {/* focusable, so it can be scrolled from the keyboard in every browser */}
+        <section aria-label="Terms" tabIndex={0} className="scroll-fade max-h-[60dvh] overflow-y-auto rounded-md pr-4 outline-none focus-visible:ring-2 focus-visible:ring-ring [--scroll-fade-size:1.25rem]">
+          <dl className="grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-2 type-body">
+            {meta.data?.glossary.map((g) => (
+              <div key={g.term} className="contents">
+                <dt className="font-medium">{g.term}</dt>
+                <dd>{g.meaning}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
         <DialogFooter showCloseButton />
       </DialogContent>
     </Dialog>

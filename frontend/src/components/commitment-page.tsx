@@ -54,7 +54,7 @@ export function CommitmentPage({ row, documents, onOverview, onReview }: Props) 
           <a
             href="?view=overview"
             onClick={inApp(onOverview)}
-            className="type-secondary inline-flex min-h-6 items-center gap-1 rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none print:hidden"
+            className="type-secondary inline-flex min-h-6 pointer-coarse:min-h-11 items-center gap-1 rounded-sm underline-offset-4 hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none print:hidden"
           >
             <ArrowLeftIcon className="size-4" aria-hidden="true" />
             All commitments

@@ -170,6 +170,17 @@ describe("WorkspacePage", () => {
     expect(screen.getByText("1 commitment listed")).toHaveAttribute("role", "status")
   })
 
+  it("opens a row over the list where the window is too short for both", async () => {
+    const real = window.matchMedia
+    vi.stubGlobal("matchMedia", (query: string) => ({ ...real(query), matches: query.includes("height") }))
+    stubApi()
+    renderPage()
+    const open = await screen.findByRole("button", { name: "Fák ültetése" })
+    expect(screen.queryByRole("complementary", { name: "Details" })).not.toBeInTheDocument()
+    await userEvent.click(open)
+    expect(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Confirm/ })).toBeInTheDocument()
+  })
+
   it("moves down with j", async () => {
     stubApi()
     renderPage()

@@ -61,7 +61,7 @@ function Step({ title, icon: Icon, tone, children }: { title: string; icon: Luci
 export function Facts({ children }: { children: ReactNode }) {
   return (
     <div className="@container">
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2 @xl:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]">
+      <dl className="grid items-center gap-x-4 gap-y-2 @xs:grid-cols-[max-content_minmax(0,1fr)] @xl:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]">
         {children}
       </dl>
     </div>

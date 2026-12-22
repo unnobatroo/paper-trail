@@ -136,7 +136,7 @@ export function MatchCompare({ item, onDecided }: Props) {
       </Card>}
 
       {why && !waiting && (
-        <Card ref={bringIntoView} aria-label="Why matched" className="scroll-mb-20 gap-2">
+        <Card ref={bringIntoView} aria-label="Why matched" className="gap-2">
           <p className="type-body">{link.reasons.join("; ") || "No matching explanation stored."}</p>
           {ev?.flags.map((flag) => (
             <p key={flag} className="type-body text-destructive">
@@ -157,7 +157,7 @@ export function MatchCompare({ item, onDecided }: Props) {
       {!waiting && <NoteCard note={lv.note} />}
 
       {/* the decision stays in reach however long the quotes are */}
-      <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-popover px-5 py-3">
+      <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-popover px-5 py-3 @max-xs:gap-1.5 @max-xs:px-3">
         <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending || waiting} onClick={() => judge("accept")}>
           <CheckIcon data-icon="inline-start" />
           Confirm match

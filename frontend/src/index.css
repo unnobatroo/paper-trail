@@ -12,6 +12,14 @@
   }
 }
 
+/* too little room to keep the header on screen: the page scrolls as one, and the header with it.
+   the same as useIsMobile */
+@custom-variant compact {
+  @media (width < 48rem), (height < 31.25rem) {
+    @slot;
+  }
+}
+
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Inter Variable', sans-serif;
@@ -205,14 +213,15 @@
       radial-gradient(55rem 45rem at 55% 115%, oklch(0.34 0.07 215 / 0.5), transparent);
     }
   html {
-    @apply font-sans;
+    /* where the page itself scrolls, what has focus stays out from under a list's sticky header */
+    @apply font-sans compact:scroll-pt-9;
     }
   /* a fingertip needs more room than a mouse pointer: 44px on touch screens */
   @media (pointer: coarse) {
-    :where([data-slot="button"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a) {
+    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a) {
       min-block-size: 2.75rem;
     }
-    :where([data-slot="button"], [data-slot="dropdown-menu-trigger"]) {
+    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"]) {
       min-inline-size: 2.75rem;
     }
   }

@@ -144,26 +144,29 @@ export function Overview({ onOpen, onReview }: Props) {
           </div>
 
           <div className="relative min-w-0">
-            <Card aria-labelledby="ov-list" className="gap-3 @5xl:absolute @5xl:inset-0 print:static!">
-              <CardTitle
-                id="ov-list"
-                icon={ListChecksIcon}
-                aside={
-                  narrowedTo.length > 0 && (
-                    <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
-                      <XIcon data-icon="inline-start" />
-                      Show all
-                    </Button>
-                  )
-                }
-              >
-                {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
-                <span className="type-num text-muted-foreground">{listed.length}</span>
-              </CardTitle>
-              {/* the filters sit above the list: say what a change left in it */}
-              <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
-              <Commitments rows={listed} since={since} onOpen={onOpen} />
-            </Card>
+            {/* never taller than the window, and in view while the numbers scroll past it */}
+            <div className="@5xl:absolute @5xl:inset-0 print:static!">
+              <Card aria-labelledby="ov-list" className="gap-3 @5xl:sticky @5xl:top-5 @5xl:h-full @5xl:max-h-[calc(100svh-12rem)] @5xl:compact:max-h-[calc(100svh-2.5rem)] print:static! print:h-auto! print:max-h-none!">
+                <CardTitle
+                  id="ov-list"
+                  icon={ListChecksIcon}
+                  aside={
+                    narrowedTo.length > 0 && (
+                      <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
+                        <XIcon data-icon="inline-start" />
+                        Show all
+                      </Button>
+                    )
+                  }
+                >
+                  {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
+                  <span className="type-num text-muted-foreground">{listed.length}</span>
+                </CardTitle>
+                {/* the filters sit above the list: say what a change left in it */}
+                <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
+                <Commitments rows={listed} since={since} onOpen={onOpen} />
+              </Card>
+            </div>
           </div>
         </div>
       )}
@@ -297,7 +300,7 @@ function Pick({ icon: Icon, tone, label, hint, active, disabled, onPick, childre
         disabled={disabled}
         aria-pressed={active}
         onClick={onPick}
-        className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-x-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
+        className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-center gap-x-3 rounded-md px-2 py-1.5 text-left pointer-coarse:min-h-11 transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
       >
         <Icon aria-hidden="true" className={cn("size-4", TONE_INK[tone])} />
         <span className="type-body font-medium">{label}</span>
@@ -440,7 +443,7 @@ function Commitments({ rows, since, onOpen }: CommitmentsProps) {
                 <a
                   href={commitmentPath(row.id)}
                   onClick={inApp(() => onOpen(row))}
-                  className="type-body inline-block rounded-sm py-0.5 underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  className="type-body relative inline-block rounded-sm py-0.5 underline pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-2 decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <SourceText>{rowCleanTitle(row, confirmed(row))}</SourceText>
                 </a>

@@ -15,6 +15,8 @@ export function useFocusMoves({ arrivingRef, view, publishedTitle, detailId }: {
 }) {
   useEffect(() => {
     if (!arrivingRef.current) return
+    // a new view starts at its top; on a phone it's the page that scrolls, not the view
+    document.documentElement.scrollTop = 0
     // a heading appears once its data has loaded; until then, the view itself
     const title = document.getElementById(view === "review" ? "main" : `${view}-title`)
     ;(title ?? document.getElementById("main"))?.focus({ preventScroll: true })
