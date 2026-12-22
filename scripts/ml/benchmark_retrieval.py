@@ -22,6 +22,8 @@ import time
 from pathlib import Path
 
 from common import read_jsonl
+from ir_measures import RR, Judged, Measure, P, R, calc_aggregate, nDCG
+from sklearn.metrics import roc_auc_score
 
 from paper_trail.ml.embeddings import get_provider
 from paper_trail.ml.rerank import get_reranker
@@ -29,6 +31,8 @@ from paper_trail.repositories.index import PostgresPageStore, PostgresVectorInde
 from paper_trail.sources.fetch import FetchedPage
 
 CHUNK = 2400  # same as evidence_service, part of the cache key only
+# what a grade is worth to ndcg: 2^grade - 1, so a direct match counts for much more than a hint
+GAINS = {0: 0, 1: 1, 2: 3, 3: 7}
 
 
 def load_qrels(corpus: dict, paths: list[Path]) -> dict[str, dict[str, int]]:
@@ -43,27 +47,29 @@ def load_qrels(corpus: dict, paths: list[Path]) -> dict[str, dict[str, int]]:
     return qrels
 
 
-def metrics(order: list[str], grades: dict[str, int], k: int, min_grade: int = 1) -> dict:
+def _measures(k: int, min_grade: int) -> dict[str, Measure]:
     """graded ndcg, binary recall/mrr/p@1 (grade >= min_grade counts), judged = labeled share
     of top k"""
-    top = order[:k]
-    relevant = {d for d, g in grades.items() if g >= min_grade}
-    dcg = sum((2 ** grades.get(d, 0) - 1) / math.log2(i + 2) for i, d in enumerate(top))
-    ideal = sorted((g for g in grades.values() if g > 0), reverse=True)[:k]
-    idcg = sum((2 ** g - 1) / math.log2(i + 2) for i, g in enumerate(ideal))
-    return {"recall": len(set(top) & relevant) / len(relevant) if relevant else 0.0,
-            "mrr": next((1 / r for r, d in enumerate(top, 1) if d in relevant), 0.0),
-            "ndcg": dcg / idcg if idcg else 0.0,
-            "p@1": float(bool(top) and top[0] in relevant),
-            "judged": sum(d in grades for d in top) / len(top) if top else 0.0}
+    return {f"recall@{k}": R(rel=min_grade) @ k, f"mrr@{k}": RR(rel=min_grade) @ k,
+            f"ndcg@{k}": nDCG(gains=GAINS) @ k, "p@1": P(rel=min_grade) @ 1,
+            f"judged@{k}": Judged @ k}
+
+
+def mean_metrics(orders: dict[str, list[str]], qrels: dict[str, dict[str, int]],
+                 ks: tuple[int, ...], min_grade: int = 1) -> dict[str, float]:
+    """the metrics at every k, averaged over the queries of `orders` (query -> docs, best first)"""
+    # ir_measures sorts by score, so the place in the ranking is the score
+    run = {q: {doc: -place for place, doc in enumerate(docs)} for q, docs in orders.items()}
+    named = {name: m for k in ks for name, m in _measures(k, min_grade).items()}
+    means = calc_aggregate(set(named.values()), {q: qrels[q] for q in orders}, run)
+    return {name: round(means[m], 3) for name, m in named.items()}
 
 
 def auroc(pos: list[float], neg: list[float]) -> float | None:
     """chance a relevant pair outscores an unrelated one: can a threshold say 'no evidence'"""
     if not pos or not neg:
         return None
-    wins = sum((p > n) + 0.5 * (p == n) for p in pos for n in neg)
-    return wins / (len(pos) * len(neg))
+    return float(roc_auc_score([1] * len(pos) + [0] * len(neg), pos + neg))
 
 
 def _cosine(a: list[float], b: list[float]) -> float:
@@ -111,14 +117,8 @@ def report(ranked: dict, qrels: dict[str, dict[str, int]], ks: tuple[int, ...],
     answered = [q for q, g in qrels.items() if any(v >= min_grade for v in g.values())]
     result = {}
     for system, per_query in ranked.items():
-        row: dict = {}
-        for k in ks:
-            rows = [metrics([d for d, _ in per_query[q]], qrels[q], k, min_grade)
-                    for q in answered if q in per_query]
-            for name in ("recall", "mrr", "ndcg", "p@1", "judged"):
-                if rows and (name != "p@1" or k == ks[0]):
-                    key = name if name == "p@1" else f"{name}@{k}"
-                    row[key] = round(sum(r[name] for r in rows) / len(rows), 3)
+        orders = {q: [d for d, _ in per_query[q]] for q in answered if q in per_query}
+        row: dict = mean_metrics(orders, qrels, ks, min_grade) if orders else {}
         if system != "hybrid":  # hybrid scores are ranks, not comparable across queries
             pos, neg = [], []
             for q, scores in per_query.items():

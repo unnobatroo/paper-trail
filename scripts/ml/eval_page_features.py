@@ -6,7 +6,7 @@ random samples; the stratified sample over-represents measure pages, so it is us
 training and for recall. Uncertain pages are dropped. The threshold is the highest one that
 keeps leave-one-town-out recall at or above --recall on the random pages.
 
-  uv run --with scikit-learn python scripts/ml/eval_page_features.py [--export FILE]
+  uv run python scripts/ml/eval_page_features.py [--export FILE]
 """
 
 import argparse

@@ -73,10 +73,6 @@ def build_state(settings: Settings | None = None) -> AppState:
     if settings.model_ca_bundle:
         # .env values don't reach os.environ on their own, ModelClient reads it there
         os.environ.setdefault("MODEL_CA_BUNDLE", str(settings.model_ca_bundle))
-    analyzer = None
-    if settings.nlp == "huspacy":
-        from .ml.nlp import HuSpacyAnalyzer
-        analyzer = HuSpacyAnalyzer()
     policy = PolicyRepository(settings.database_url)
     evidence = EvidenceRepository(settings.database_url)
     profile = load_profile(policy, settings.language)
@@ -108,7 +104,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         page_store=page_store,
         vector_index=vector_index,
         reranker=reranker,
-        analyzer=analyzer, crawler=crawler,
+        crawler=crawler,
         max_fetch_workers=settings.max_fetch_workers, parser=parser,
         candidates=settings.rerank_candidates,
         max_doc_chars=settings.max_doc_chars,
