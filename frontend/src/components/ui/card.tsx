@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils"
  * it with `aria-labelledby` when it has a heading, and it becomes a landmark.
  */
 export function Card({ className, ...props }: ComponentProps<"section">) {
-  return <section data-slot="card" className={cn("layer-surface flex min-w-0 flex-col gap-4 p-5", className)} {...props} />
+  return <section data-slot="card" className={cn("layer-glass flex min-w-0 flex-col gap-4 p-5", className)} {...props} />
 }
 
 type CardTitleProps = {

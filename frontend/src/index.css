@@ -66,6 +66,7 @@
     --color-surface: var(--surface);
     --color-raised: var(--raised);
     --shadow-panel: var(--panel-hl), var(--panel-drop);
+    --shadow-glass: var(--panel-hl), var(--glass-drop);
     --shadow-raised: var(--raised-drop);
     --shadow-overlay: var(--panel-hl), var(--overlay-drop);
     --radius-sm: calc(var(--radius) * 0.6);
@@ -102,8 +103,11 @@
     --brand-foreground: oklch(0.985 0.003 258);
     --brand-line: oklch(0.5 0.1 258);
     --brand-ink: oklch(0.36 0.09 258);
-    --panel: oklch(1 0 0 / 0.6);
-    --panel-edge: oklch(1 0 0 / 0.55);
+    --panel: oklch(1 0 0 / 0.42);
+    --panel-edge: oklch(1 0 0 / 0.7);
+    --glass: oklch(1 0 0 / 0.5);
+    --glass-edge: oklch(1 0 0 / 0.8);
+    --glass-drop: 0 1px 2px oklch(0.3 0.05 270 / 0.05), 0 6px 20px -10px oklch(0.3 0.05 270 / 0.16);
     --panel-hl: inset 0 1px 0 oklch(1 0 0 / 0.7);
     --panel-drop: 0 1px 2px oklch(0.3 0.05 270 / 0.06), 0 8px 24px -8px oklch(0.3 0.05 270 / 0.14);
     --surface: oklch(0.18 0.02 270 / 0.04);
@@ -146,8 +150,11 @@
     --brand-foreground: oklch(0.18 0.03 258);
     --brand-line: oklch(0.68 0.1 252);
     --brand-ink: oklch(0.82 0.07 252);
-    --panel: oklch(0.2 0.015 270 / 0.55);
-    --panel-edge: oklch(1 0 0 / 0.08);
+    --panel: oklch(0.2 0.015 270 / 0.45);
+    --panel-edge: oklch(1 0 0 / 0.1);
+    --glass: oklch(1 0 0 / 0.05);
+    --glass-edge: oklch(1 0 0 / 0.09);
+    --glass-drop: 0 6px 20px -10px oklch(0 0 0 / 0.5);
     --panel-hl: inset 0 1px 0 oklch(1 0 0 / 0.06);
     --panel-drop: 0 8px 32px -8px oklch(0 0 0 / 0.5);
     --surface: oklch(1 0 0 / 0.04);
@@ -181,18 +188,18 @@
     overflow-wrap: break-word;
     /* soft colour behind the translucent panels, so the frosted glass has something to frost */
     background-image:
-      radial-gradient(60rem 40rem at 5% -10%, oklch(0.9 0.03 250 / 0.7), transparent),
-      radial-gradient(55rem 40rem at 100% 0%, oklch(0.92 0.02 280 / 0.6), transparent),
-      radial-gradient(55rem 45rem at 55% 115%, oklch(0.92 0.025 220 / 0.6), transparent);
+      radial-gradient(60rem 40rem at 5% -10%, oklch(0.85 0.06 250 / 0.75), transparent),
+      radial-gradient(55rem 40rem at 100% 0%, oklch(0.88 0.05 295 / 0.65), transparent),
+      radial-gradient(55rem 45rem at 55% 115%, oklch(0.89 0.045 215 / 0.65), transparent);
     }
   :where(a, code, kbd) {
     overflow-wrap: anywhere;
   }
   .dark body {
     background-image:
-      radial-gradient(60rem 40rem at 5% -10%, oklch(0.3 0.05 255 / 0.55), transparent),
-      radial-gradient(55rem 40rem at 100% 0%, oklch(0.27 0.03 280 / 0.5), transparent),
-      radial-gradient(55rem 45rem at 55% 115%, oklch(0.27 0.035 225 / 0.5), transparent);
+      radial-gradient(60rem 40rem at 5% -10%, oklch(0.38 0.1 255 / 0.6), transparent),
+      radial-gradient(55rem 40rem at 100% 0%, oklch(0.34 0.09 295 / 0.5), transparent),
+      radial-gradient(55rem 45rem at 55% 115%, oklch(0.34 0.07 215 / 0.5), transparent);
     }
   html {
     @apply font-sans;
@@ -218,20 +225,28 @@
 }
 
 /*
- * Layers, back to front. Only the panels and the overlays blur; everything else is a plain fill.
+ * Layers, back to front. The panels and the overlays blur. A card doesn't: it lies on a
+ * panel that already did, so its own blur would cost much and show nothing.
  *   canvas  the body and its colour wash
  *   panel   header and the two panes: frosted glass
+ *   glass   a card on a panel: a clearer pane with a lit edge
  *   surface a quiet inset inside a panel (tab tracks, quotes, notes, the PDF frame)
  *   raised  what lifts off a surface (the active tab, the cursor row, search, outline buttons)
  *   overlay dialogs and popups
  */
 @utility layer-panel {
-  @apply rounded-2xl border border-(--panel-edge) bg-(--panel) shadow-panel backdrop-blur-xl backdrop-saturate-150;
+  @apply rounded-2xl border border-(--panel-edge) bg-(--panel) shadow-panel backdrop-blur-2xl backdrop-saturate-150;
   @media (prefers-reduced-transparency: reduce) {
     @apply bg-background backdrop-blur-none;
   }
   @supports not (backdrop-filter: blur(1px)) {
     @apply bg-background;
+  }
+}
+@utility layer-glass {
+  @apply rounded-xl border border-(--glass-edge) bg-(--glass) shadow-glass;
+  @media (prefers-reduced-transparency: reduce) {
+    @apply border-border bg-background;
   }
 }
 @utility layer-surface {
