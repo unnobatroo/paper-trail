@@ -15,7 +15,8 @@ import re
 from collections.abc import Iterator
 from pathlib import Path
 
-from ..domain.models import DocumentPage, PolicyCandidate
+from ..domain.models import DocumentPage
+from .extraction import Extractor, ReadReport, Window
 
 
 class PagePrefilter:
@@ -70,34 +71,20 @@ class PrefilteredExtractor:
     """runs the wrapped extractor on kept pages only; skipped pages still come back as
     read-with-nothing-found, so ingest checkpoints them and a retry doesn't score them again"""
 
-    def __init__(self, inner, prefilter: PagePrefilter):
+    def __init__(self, inner: Extractor, prefilter: PagePrefilter):
         self._inner = inner
         self._filter = prefilter
         # another filter reads another set of pages, so it needs its own checkpoints
         self.name = f"{inner.name}+{prefilter.name}"
         # unread runs count per the inner extractor's config too, under this name: the store
         # clears a page's misses by the name's prefix ("llm:m+pf1/2048/4")
-        inner_key = getattr(inner, "miss_key", inner.name)
-        self.miss_key = self.name + inner_key.removeprefix(inner.name)
+        self.miss_key = self.name + inner.miss_key.removeprefix(inner.name)
 
-    @property
-    def reports_unread(self) -> bool:
-        return getattr(self._inner, "reports_unread", False)
-
-    def __getattr__(self, attr: str):
-        # what the inner extractor knows about its pages (drain_api_failures)
-        if attr.startswith("drain_"):
-            return getattr(self._inner, attr)
-        raise AttributeError(attr)
-
-    def extract_windows(self, pages: list[DocumentPage], report=None
-                        ) -> Iterator[tuple[list[DocumentPage], list[PolicyCandidate]]]:
+    def extract_windows(self, pages: list[DocumentPage], report: ReadReport | None = None
+                        ) -> Iterator[Window]:
         kept, skipped = [], []
         for page in pages:
             (kept if self._filter.keep(page.text) else skipped).append(page)
         for page in skipped:
             yield [page], []
-        if report is not None:  # only asked for when the inner extractor fills one
-            yield from self._inner.extract_windows(kept, report=report)
-        else:
-            yield from self._inner.extract_windows(kept)
+        yield from self._inner.extract_windows(kept, report)

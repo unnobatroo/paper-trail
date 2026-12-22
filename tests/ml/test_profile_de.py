@@ -1,18 +1,15 @@
 """the German profile (City #2, Münster) reads German council text: money, status, ids"""
 
-import json
 import re
 from decimal import Decimal
-from pathlib import Path
 
 import pytest
 
 from paper_trail.domain.enums import BudgetKind, Status
 from paper_trail.ml.entities import classify_status, extract_money
-from paper_trail.ml.lang import LanguageProfile
+from tests.profiles import load
 
-DE = LanguageProfile.from_dict(json.loads(
-    (Path(__file__).parents[1] / "fixtures" / "profiles" / "de.json").read_text("utf-8")))
+DE = load("de")
 
 
 @pytest.mark.parametrize(("sentence", "amount", "kind"), [
@@ -44,6 +41,8 @@ def test_status_and_identifiers():
     assert re.findall(DE.parcel_re, "auf dem Flurstück Nr. 1234/5 der Gemarkung") == ["1234/5"]
     assert re.findall(DE.procurement_id_re, "Bekanntmachung 2024/S 123-456789") == [
         "2024/S 123-456789"]
+    assert DE.deadline_year("Bis 2027 die Hälfte, bis spätestens 2035 klimaneutral.") == 2035
+    assert DE.deadline_year("Seit 2020 wurden 300 Bäume gepflanzt.") is None
     assert DE.currency == "EUR" and DE.decimal_comma and DE.ts_config == "german"
 
 

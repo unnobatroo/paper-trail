@@ -6,6 +6,7 @@ import json
 import os
 from functools import lru_cache
 
+import psycopg
 from sqlalchemy import bindparam, create_engine, text
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.exc import DBAPIError
@@ -39,7 +40,6 @@ from .mapping import (
 @lru_cache(maxsize=8)
 def engine(dsn: str) -> Engine:
     """postgres, url or libpq conninfo ("host=.. user=..") alike"""
-    import psycopg
     # creator takes both forms, sqlalchemy's own url parser only does urls
     # a transaction-mode pooler (supabase's port 6543) can't keep prepared statements across
     # requests, so DB_TRANSACTION_POOLER=1 turns psycopg's automatic preparing off
@@ -96,13 +96,12 @@ class PolicyRepository(Repo):
                                      " AND publisher=:publisher AND url=:url"), p).scalar_one()
 
     def documents(self) -> list[SourceDocument]:
-        return [SourceDocument(id=r["id"], title=r["title"], publisher=r["publisher"], url=r["url"])
+        return [to_model(SourceDocument, r)
                 for r in self._all("SELECT * FROM documents ORDER BY id")]
 
     def document(self, document_id: int) -> SourceDocument | None:
         row = self._one("SELECT * FROM documents WHERE id=:id", id=document_id)
-        return SourceDocument(id=row["id"], title=row["title"], publisher=row["publisher"],
-                              url=row["url"]) if row else None
+        return to_model(SourceDocument, row) if row else None
 
     def add_candidate(self, cand: PolicyCandidate) -> int:
         with self._engine.begin() as conn:
@@ -401,7 +400,10 @@ class EvidenceRepository(Repo):
                                  {"id": link_id}).scalar()
             if ev_id is not None:
                 self._lock(conn, f"budget:{ev_id}")
-            conn.execute(text("UPDATE links SET review_status=:s, relationship=:r WHERE id=:id"),
+            # changing only the relationship keeps the date: the evidence isn't new because of it
+            conn.execute(text("UPDATE links SET review_status=:s, relationship=:r,"
+                              " decided_at=CASE WHEN review_status=:s THEN decided_at"
+                              " ELSE now() END WHERE id=:id"),
                          {"s": status.value, "r": relationship.value if relationship else None,
                           "id": link_id})
 

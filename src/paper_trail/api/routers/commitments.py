@@ -6,9 +6,9 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ...bootstrap import AppState
 from ...domain.models import Commitment
-from ...jobs.local import JobRunner
+from ...jobs import JobQueue
 from ...services.review_service import UnknownJurisdiction
-from ..deps import get_jobs, get_state, require_review_key
+from ..deps import found, get_jobs, get_state, require_review_key
 from ..schemas import JobOut, JurisdictionRequest
 
 router = APIRouter(prefix="/api/commitments", tags=["commitments"])
@@ -23,12 +23,9 @@ def commitments(state: AppState = Depends(get_state)) -> list[Commitment]:
              dependencies=[Depends(require_review_key)])
 def find_evidence(commitment_id: int,
                   state: AppState = Depends(get_state),
-                  jobs: JobRunner = Depends(get_jobs)) -> JobOut:
-    if state.policy.commitment(commitment_id) is None:
-        raise HTTPException(404, f"unknown commitment {commitment_id}")
-
-    job = jobs.submit("find_evidence", {"commitment_id": commitment_id})
-    return JobOut(**job.__dict__)
+                  jobs: JobQueue = Depends(get_jobs)) -> JobOut:
+    found(state.policy.commitment(commitment_id), f"commitment {commitment_id}")
+    return JobOut.of(jobs.submit("find_evidence", {"commitment_id": commitment_id}))
 
 
 @router.post("/{commitment_id}/jurisdiction", dependencies=[Depends(require_review_key)])

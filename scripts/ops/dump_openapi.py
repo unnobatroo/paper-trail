@@ -11,7 +11,7 @@ from pathlib import Path
 # The schema needs no database, but settings insist on a URL before the app is built.
 os.environ.setdefault("DATABASE_URL", "postgresql://unused@localhost/unused")
 
-from paper_trail.api.app import app  # noqa: E402
+from paper_trail.api.app import app
 
 
 def main() -> None:

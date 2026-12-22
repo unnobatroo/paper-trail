@@ -1,4 +1,4 @@
-import type { Ref } from "react"
+import { useEffect, useRef, type Ref } from "react"
 import {
   BanIcon,
   BookOpenIcon,
@@ -30,10 +30,11 @@ import {
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCanReview } from "@/lib/can-review"
+import { inApp } from "@/lib/in-app"
 import { STAGE_INFO, type Stage } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
-export type View = "overview" | "review"
+export type View = "overview" | "commitment" | "review"
 
 type Props = {
   view: View
@@ -84,14 +85,10 @@ function ViewLink({ view, current, onView, children }: { view: View; current: Vi
     <a
       href={`?view=${view}`}
       aria-current={here ? "page" : undefined}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-        e.preventDefault()
-        onView(view)
-      }}
+      onClick={inApp(() => onView(view))}
       className={cn(
-        "rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
-        "aria-[current=page]:layer-raised aria-[current=page]:font-semibold aria-[current=page]:text-foreground",
+        "inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
+        "aria-[current=page]:layer-raised aria-[current=page]:text-foreground",
       )}
     >
       {children}
@@ -109,28 +106,34 @@ export function AppHeader({
   const meta = useMeta()
   const canReview = useCanReview()
   const stages = counts.rejected ? [...WORK_STAGES, "rejected" as const] : WORK_STAGES
+  // on a phone the stages scroll sideways: the one shown is never left under the fade at the edge
+  const stageList = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    stageList.current?.querySelector("[aria-selected=true]")?.scrollIntoView?.({ block: "nearest", inline: "center" })
+  }, [stage, view, stages.length])
 
   return (
-    <header className="layer-panel relative z-20 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3">
-      <div className="flex items-baseline gap-2">
+    <header className="layer-panel relative z-20 flex flex-wrap items-center gap-x-6 gap-y-3 px-5 py-3 max-md:gap-x-3 max-md:gap-y-2 print:hidden">
+      <div className="flex items-baseline gap-2 max-md:mr-auto">
         <h1 className="type-title">Paper Trail</h1>
         {meta.data?.deployment && <span className="type-label max-sm:hidden">{meta.data.deployment}</span>}
       </div>
 
-      <nav aria-label="Views" data-tour="views" className="flex items-center gap-1 rounded-full bg-foreground/5 p-1">
+      <nav aria-label="Views" data-tour="views" className="max-md:order-2 flex items-center gap-1 rounded-full bg-foreground/5 p-1">
         <ViewLink view="overview" current={view} onView={onView}>Overview</ViewLink>
         <ViewLink view="review" current={view} onView={onView}>Review</ViewLink>
       </nav>
 
-      <div className={cn("ml-auto flex items-center gap-1", view === "review" && "max-md:ml-0 max-md:w-full max-md:flex-wrap")}>
+      {/* on a phone these join the bar's own rows: the actions beside the name, the search beside the views */}
+      <div className="ml-auto flex items-center gap-1 max-md:contents">
         {progress && (
-          <p role="status" className="type-label mr-2 flex items-center gap-1.5 max-md:order-last max-md:basis-full">
+          <p role="status" className="type-label mr-2 flex items-center gap-1.5 max-md:order-4 max-md:basis-full">
             <Loader2Icon className="size-3.5 text-brand-ink motion-safe:animate-spin" aria-hidden="true" />
             {progress}
           </p>
         )}
         {view === "review" && (
-          <search className="relative mr-1 max-md:flex-1">
+          <search className="relative mr-1 max-md:order-3 max-md:mr-0 max-md:min-w-28 max-md:flex-1">
             <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <Input
               ref={searchRef}
@@ -143,41 +146,43 @@ export function AppHeader({
             />
           </search>
         )}
-        {canReview && <Action icon={UploadIcon} label={ingesting ? "Reading…" : "Ingest"} onClick={onIngest} disabled={ingesting} />}
-        <DropdownMenu>
-          <DropdownMenuTrigger render={<Button variant="ghost" size="sm" title="Help" data-tour="help" />}>
-            <CircleHelpIcon data-icon="inline-start" />
-            <span className="max-xl:sr-only">Help</span>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-56">
-            <DropdownMenuItem onClick={onTour}>
-              <CompassIcon />
-              Show me around
-            </DropdownMenuItem>
-            <DropdownMenuItem onClick={onIntro}>
-              <InfoIcon />
-              What Paper Trail does
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            {!!meta.data?.glossary.length && (
-              <DropdownMenuItem onClick={onGlossary}>
-                <BookOpenIcon />
-                Glossary
+        <div className="flex items-center gap-1 max-md:order-1">
+          {canReview && <Action icon={UploadIcon} label={ingesting ? "Reading…" : "Ingest"} onClick={onIngest} disabled={ingesting} />}
+          <DropdownMenu>
+            <DropdownMenuTrigger render={<Button variant="ghost" size="sm" title="Help" data-tour="help" />}>
+              <CircleHelpIcon data-icon="inline-start" />
+              <span className="max-xl:sr-only">Help</span>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-56">
+              <DropdownMenuItem onClick={onTour}>
+                <CompassIcon />
+                Show me around
               </DropdownMenuItem>
-            )}
-            <DropdownMenuItem onClick={onShortcuts} className="max-md:hidden">
-              <KeyboardIcon />
-              Keyboard shortcuts
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <Action icon={Settings2Icon} label="Settings" onClick={onSettings} />
+              <DropdownMenuItem onClick={onIntro}>
+                <InfoIcon />
+                What Paper Trail does
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              {!!meta.data?.glossary.length && (
+                <DropdownMenuItem onClick={onGlossary}>
+                  <BookOpenIcon />
+                  Glossary
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuItem onClick={onShortcuts} className="max-md:hidden">
+                <KeyboardIcon />
+                Keyboard shortcuts
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          <Action icon={Settings2Icon} label="Settings" onClick={onSettings} />
+        </div>
       </div>
 
       {/* the stages get a row of their own, so the bar never wraps unpredictably */}
       {view === "review" && (
-        <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="w-full" data-tour="stages">
-          <TabsList aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
+        <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="w-full max-md:order-5" data-tour="stages">
+          <TabsList ref={stageList} aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
             {stages.map((s) => {
               const Icon = STAGE_ICON[s]
               return (

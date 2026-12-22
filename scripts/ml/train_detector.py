@@ -14,11 +14,8 @@ from pathlib import Path
 
 import torch
 from binary_metrics import prf
+from common import read_jsonl
 from transformers import AutoModelForSequenceClassification, AutoTokenizer
-
-
-def load(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
 
 
 def scored(gold: list[int], pred: list[int]) -> dict:
@@ -61,7 +58,7 @@ def main() -> None:
     # weights into NaN after one step; train in float32 and let autocast use bf16 for speed.
     model = AutoModelForSequenceClassification.from_pretrained(
         args.model, num_labels=2, dtype=torch.float32).to(device)
-    train, val = load(args.data / "train.jsonl"), load(args.data / "val.jsonl")
+    train, val = read_jsonl(args.data / "train.jsonl"), read_jsonl(args.data / "val.jsonl")
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=0.01)
     steps = args.epochs * ((len(train) + args.batch - 1) // args.batch)
     sched = torch.optim.lr_scheduler.LambdaLR(
@@ -102,7 +99,7 @@ def main() -> None:
               "lr": args.lr, "maxlen": args.maxlen, "train_rows": len(train), "seed": args.seed}
     if args.final:
         for name in ("test_cpr", "test_hu", "test_hu2", "test_hu_strat"):
-            rows = load(args.data / f"{name}.jsonl")
+            rows = read_jsonl(args.data / f"{name}.jsonl")
             sc = scores(model, tok, rows, args.maxlen, device)
             report[name] = scored([r["label"] for r in rows], [int(s >= thr) for s in sc])
             (args.out / f"{name}_scores.json").write_text(json.dumps(sc))

@@ -1,4 +1,4 @@
-import type { Candidate, WorkspaceRow } from "@/api/client"
+import type { Candidate, LinkView, WorkspaceRow } from "@/api/client"
 import { displayTitle, readableQuote } from "@/lib/labels"
 
 /** The source mention the panel shows: the one picked, else the first still open, else the first. */
@@ -10,6 +10,11 @@ export function shown(row: WorkspaceRow, picked?: number): Candidate {
   )
 }
 
+/** The mention that speaks for a row in public: the first a person confirmed. */
+export function confirmed(row: WorkspaceRow): Candidate | undefined {
+  return row.group.find((c) => c.review_status === "accepted")
+}
+
 /** The mention whose wording the list shows: the row's first, since the API puts mentions with
  * something to say ahead of bare headings (whether or not they are decided yet). */
 export function quoteOf(row: WorkspaceRow): Candidate {
@@ -19,6 +24,21 @@ export function quoteOf(row: WorkspaceRow): Candidate {
 /** The lowest page any mention of the row sits on: where the row belongs in the strategy's order. */
 export function firstPage(row: WorkspaceRow): number {
   return Math.min(...row.group.map((m) => m.source_page))
+}
+
+/** Rows in the order of the strategy: by first page, then as listed. */
+export function inStrategyOrder(rows: WorkspaceRow[]): WorkspaceRow[] {
+  return [...rows].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id)
+}
+
+/** A row's matches still to judge, the best first. */
+export function bestFirst(row: WorkspaceRow): LinkView[] {
+  return [...row.pending].sort((a, b) => b.link.score - a.link.score)
+}
+
+/** Whether a mention's quote was found on its page. The API confirms no other. */
+export function verified(c: Candidate): boolean {
+  return c.excerpt_on_page === true && c.source_excerpt.trim() !== ""
 }
 
 /**

@@ -16,8 +16,10 @@ from datetime import date
 from urllib.parse import unquote, urljoin, urlsplit
 
 import charset_normalizer
+import lxml.html
 import requests
 import trafilatura
+from lxml import etree
 
 from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
@@ -152,12 +154,12 @@ def _decode(content: bytes, declared: str | None) -> str:
     return str(best) if best is not None else content.decode("utf-8", errors="replace")
 
 
-def read_capped(resp: requests.Response) -> bytes | None:
-    """body up to _MAX_BYTES, None past it, a runaway download shouldn't pin a worker"""
+def read_capped(resp: requests.Response, limit: int = _MAX_BYTES) -> bytes | None:
+    """body up to `limit` bytes, None past it, a runaway download shouldn't pin a worker"""
     buf = bytearray()
     for chunk in resp.iter_content(64 * 1024):
         buf += chunk
-        if len(buf) > _MAX_BYTES:
+        if len(buf) > limit:
             resp.close()
             return None
     return bytes(buf)
@@ -203,35 +205,35 @@ def _read_html(url: str, html: str) -> FetchedPage | None:
     )
 
 
-_INVISIBLE = re.compile(r"<(script|style|template)\b.*?</\1\s*>|<!--.*?-->", re.S | re.I)
-_ANCHOR = re.compile(r"<a\b[^>]*>(.*?)</a\s*>", re.S | re.I)
-_TAG = re.compile(r"<[^>]+>")
+def _tree(markup: str) -> lxml.html.HtmlElement:
+    """the page without what a reader never sees: scripts, styles, templates and comments"""
+    # str with an encoding declaration is refused, bytes aren't
+    parser = lxml.html.HTMLParser(encoding="utf-8")
+    tree = lxml.html.document_fromstring(markup.encode() or b"<html/>", parser=parser)
+    etree.strip_elements(tree, "script", "style", "template", etree.Comment, with_tail=False)
+    return tree
 
 
-def _visible(markup: str) -> int:
-    return len(" ".join(html.unescape(_TAG.sub(" ", markup)).split()))
+def _visible(element: lxml.html.HtmlElement) -> int:
+    """how many characters of text it shows, runs of whitespace counted as one"""
+    return len(" ".join(" ".join(element.itertext()).split()))
 
 
 def link_share(markup: str) -> float:
     """how much of a page's visible text is link text: a site map is nearly all links (0.94 on
     jozsefvaros.hu's), an article a few percent"""
-    markup = _INVISIBLE.sub(" ", markup)
-    return sum(_visible(a) for a in _ANCHOR.findall(markup)) / max(_visible(markup), 1)
+    tree = _tree(markup)
+    return sum(_visible(a) for a in tree.iter("a")) / max(_visible(tree), 1)
 
 
-_HREF = re.compile(r"""\bhref\s*=\s*["']([^"']+)["']""", re.I)
 _DOCUMENT = re.compile(r"\.(pdf|docx?|xlsx?|odt|ods|rtf)$", re.I)
 
 
 def linked_documents(markup: str, base: str) -> tuple[str, ...]:
     """the documents a page links, each once, in page order"""
-    found = []
-    for href in _HREF.findall(markup):
-        # a fragment (report.pdf#page=2) points into the document, not at another one
-        url = urljoin(base, html.unescape(href.strip())).split("#", 1)[0]
-        if _DOCUMENT.search(urlsplit(url).path) and url not in found:
-            found.append(url)
-    return tuple(found)
+    # a fragment (report.pdf#page=2) points into the document, not at another one
+    urls = (urljoin(base, href.strip()).split("#", 1)[0] for href in _tree(markup).xpath("//@href"))
+    return tuple(dict.fromkeys(u for u in urls if _DOCUMENT.search(urlsplit(u).path)))
 
 
 def safe_get(url: str, domains: Collection[str],

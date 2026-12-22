@@ -25,18 +25,15 @@ runs at <https://paper-trail-demo.vercel.app>.
 
 ## What you can do with it
 
-The app has two views. **Overview** answers one question for a policymaker:
-is the strategy being delivered? **Review** is where people build that record.
+- **See whether the strategy is being delivered.** The Overview shows how many
+  promises have evidence, which deadlines have passed, and what changed since a
+  day you pick.
+- **Share one promise.** Each confirmed commitment has its own page, with the
+  promise word for word, the strategy's page, and the confirmed sources.
+- **Build the record.** In Review, you confirm promises, search for evidence,
+  and judge each match, by mouse or keyboard.
 
-- See how far the checking has come, from promises read to confirmed evidence,
-  and what the sources say about each commitment.
-- Check each promise against the strategy's own page, with the quote marked.
-- Compare what the strategy promised with what a source says, and choose how
-  they relate: evidence it happened, supporting, budget, indirect, or
-  unrelated.
-- Work by keyboard: `j` and `k` to move, `c` and `r` to confirm or reject,
-  `1` to `5` for the relationship, and `?` for the full list.
-- Take the guided tour from **Help** on a first visit.
+New here? Take the guided tour from **Help**.
 
 ## How well it works
 
@@ -49,7 +46,7 @@ The models are measured on held-out data. For the details and caveats, see
 | Retrieval | Hybrid search with Postgres stemming and a reranker: nDCG@10 0.57 on the evidence benchmark. |
 | Judge (optional) | Of the matches it keeps, 94% are useful, against 63% with the reranker alone. |
 | Checkable filter | Keeps 48 of 50 checkable commitments and skips 28 of 40 that name no action. |
-| Hardware | Runs on one 8 GB GPU: a 4-bit AWQ Qwen3-4B ([on Hugging Face](https://huggingface.co/jismailov/paper-trail-extract-4b)), an embedder, and a reranker, all self-hosted. |
+| Hardware | The extraction model, a [4-bit Qwen3-4B](https://huggingface.co/jismailov/paper-trail-extract-4b), fits on one 8 GB GPU. |
 
 ## How the record stays honest
 
@@ -64,18 +61,31 @@ Three properties keep every claim checkable:
   proven spent, and work owned by a different public body. See
   [Accountability rules](https://github.com/unnobatroo/paper-trail/wiki/Accountability-Rules).
 
-The stack is Python with FastAPI, a React app (shadcn/ui), PostgreSQL with
-pgvector (which also holds the job queue), self-hosted models behind an
-OpenAI-compatible gateway, and Docker Compose with Caddy.
-
 ## Run it
 
-Start the API and the app on port 8000. You don't need an API key or a GPU:
+You need Python 3.12, [uv](https://docs.astral.sh/uv/), Node 22, and Docker for
+the database. You don't need a GPU or an API key.
 
 ```sh
-make setup && make frontend-build && make dev
+docker run -d --name paper-trail-db -p 127.0.0.1:55432:5432 \
+  -e POSTGRES_USER=paper_trail -e POSTGRES_PASSWORD=dev-only \
+  -e POSTGRES_DB=paper_trail pgvector/pgvector:pg16
+make setup && make frontend-build
+cp .env.example .env
+export DATABASE_URL=postgresql://paper_trail:dev-only@localhost:55432/paper_trail
+until docker exec paper-trail-db pg_isready -h 127.0.0.1 -U paper_trail; do sleep 1; done
+uv run alembic -c db/alembic.ini upgrade head
+uv run python -m paper_trail.maintenance profile import tests/fixtures/profiles/hu.json
+make dev
 ```
 
-The documentation lives in the
-[wiki](https://github.com/unnobatroo/paper-trail/wiki). Start with
-[Getting started](https://github.com/unnobatroo/paper-trail/wiki/Getting-Started).
+Open <http://localhost:8000>. The app starts empty;
+[Getting started](https://github.com/unnobatroo/paper-trail/wiki/Getting-Started)
+takes you through a first promise.
+
+## Learn more
+
+It's built with Python and FastAPI, React, and PostgreSQL. The full
+documentation is in the [wiki](https://github.com/unnobatroo/paper-trail/wiki).
+To find your way around the code, start with
+[Project layout](https://github.com/unnobatroo/paper-trail/wiki/Project-Layout).

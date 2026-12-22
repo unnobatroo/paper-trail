@@ -143,11 +143,12 @@ export function displayTitle(title: string | null | undefined): string {
 
 /**
  * A quote as it should read on screen: one line of text, and the private-use glyphs a PDF's
- * symbol fonts leave behind (U+F0B7 is a bullet) shown as bullets instead of empty boxes. The
- * stored quote stays exactly as the page had it, since receipts are checked against it.
+ * symbol fonts leave behind (U+F0B7 is a bullet) shown as bullets instead of empty boxes, and
+ * the parser's own marks ("<!-- page 6 -->") left out. The stored quote stays exactly as the page
+ * had it, since receipts are checked against it.
  */
 export function readableQuote(text: string): string {
-  return text.replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
+  return text.replace(/<!--.*?-->/gs, " ").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
 }
 
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
@@ -160,6 +161,12 @@ export function goal(c: {
   const value = [c.target_value ?? null, c.unit || null].filter((x) => x !== null).join(" ")
   const when = c.deadline_year ?? c.timeframe ?? null
   return [value, when].filter((x) => x !== "" && x !== null).join(" by ") || "–"
+}
+
+/** A date as the reader's browser writes it, from a date ("2026-12-01") or a moment in time. */
+export function day(iso: string): string {
+  // a bare date is that day wherever it is read, not midnight in Greenwich
+  return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString(undefined, { dateStyle: "medium" })
 }
 
 /** A label and a link that opens the strategy PDF at the page. */

@@ -6,7 +6,10 @@ no data in here, profiles live in the db (language_profiles table), managed with
 
 from __future__ import annotations
 
+import json
+import re
 from dataclasses import dataclass, field, fields
+from pathlib import Path
 
 from ..domain.enums import BudgetKind, Status
 
@@ -73,6 +76,9 @@ class LanguageProfile:
     procurement_id_re: str = ""  # EKR\d{9,12}|…
     parcel_re: str = ""  # group 1 or 2 = the number
 
+    # how the language says "by this year", the year captured: "2030-ig", "bis 2030"
+    deadline_re: str = ""
+
     # a site's record collections worth searching for evidence, as its own search api names
     # them: council decisions, contracts, grants, notices (WordPress post types on hungarian
     # municipal sites: "dontesek", "szerzodesek", …). a site offering none is just skipped
@@ -92,6 +98,11 @@ class LanguageProfile:
     def empty(cls, code: str = "") -> LanguageProfile:
         """no cues at all: rules find nothing, nothing breaks. what you get before an import"""
         return cls(code=code, name=code or "unknown", stemmer="english", ts_config="simple")
+
+    @classmethod
+    def load(cls, path: Path) -> LanguageProfile:
+        """a profile from its json file"""
+        return cls.from_dict(json.loads(path.read_text(encoding="utf-8")))
 
     @classmethod
     def from_dict(cls, data: dict) -> LanguageProfile:
@@ -127,6 +138,7 @@ class LanguageProfile:
                 for n, code in enumerate(codes))
         profile = cls(**kwargs)
         profile._check_jurisdictions()
+        profile._check_deadline_re()
         return profile
 
     def _check_jurisdictions(self) -> None:
@@ -136,6 +148,25 @@ class LanguageProfile:
             raise ValueError("a profile needs at least one jurisdiction (its municipality)")
         if any(not str(code).strip() for code, _, _ in self.jurisdictions):
             raise ValueError("a jurisdiction code can't be blank")
+
+    def _check_deadline_re(self) -> None:
+        """a pattern that can't be read would fail every request for the workspace, not only
+        its deadlines, so it can't be stored"""
+        if not self.deadline_re:
+            return
+        try:
+            groups = re.compile(self.deadline_re).groups
+        except re.error as exc:
+            raise ValueError(f"deadline_re isn't a valid pattern: {exc}") from exc
+        if groups != 1:
+            raise ValueError("deadline_re needs exactly one group, the year")
+
+    def deadline_year(self, text: str) -> int | None:
+        """the last year a quote says something is due by. the last, so a promise in stages is
+        only late once its final year is over"""
+        if not self.deadline_re:
+            return None
+        return max(map(int, re.findall(self.deadline_re, text, re.I)), default=None)
 
     @property
     def default_jurisdiction(self) -> str:

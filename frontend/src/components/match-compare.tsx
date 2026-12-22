@@ -3,13 +3,15 @@ import { CheckIcon, ExternalLinkIcon, FileTextIcon, GlobeIcon, InfoIcon, XIcon }
 
 import type { Schemas } from "@/api/client"
 import { useLinkDetail } from "@/api/hooks"
-import { NoteCard } from "@/components/bilingual"
+import { NoteCard, SourceText } from "@/components/bilingual"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
+import { InfoTip } from "@/components/info-tip"
 import { Receipt } from "@/components/receipt"
 import type { ReviewItem } from "@/components/review-queue"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Field, FieldContent, FieldDescription, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
+import { Field, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
@@ -64,24 +66,24 @@ export function MatchCompare({ item, onDecided }: Props) {
   return (
     // sized by its own pane (a container query), not by the window: the pane is resizable
     <div className="@container flex min-h-full flex-col gap-5 p-5 pb-0">
-      <div className="grid items-start gap-3 @3xl:grid-cols-2">
-        <section aria-labelledby="promised" className="layer-surface flex min-w-0 flex-col gap-2 p-4">
-          <h2 id="promised" className="type-label flex items-center gap-1.5">
+      <div className="grid gap-3 @3xl:grid-cols-2">
+        <Card aria-labelledby="promised" className="gap-2">
+          <h2 id="promised" data-detail-title tabIndex={-1} className="type-label flex items-center gap-1.5 outline-none">
             <FileTextIcon className="size-3.5" aria-hidden="true" />
             The strategy promised · p. {mention.source_page}
           </h2>
-          <p className="type-title">{promised}</p>
+          <p className="type-title"><SourceText>{promised}</SourceText></p>
           {quoted && <Receipt>{quoted}</Receipt>}
-        </section>
+        </Card>
 
-        <section aria-labelledby="source" className="layer-surface flex min-w-0 flex-col gap-2 p-4">
+        <Card aria-labelledby="source" className="gap-2">
           <h2 id="source" className="type-label flex items-center gap-1.5">
             <GlobeIcon className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0">The source says · {[ev?.publisher, ev?.published_on, ev && evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")}</span>
           </h2>
           {ev && (
             <a href={ev.url} target="_blank" rel="noreferrer" className="type-title inline-flex items-start gap-1.5 underline-offset-4 hover:underline">
-              {ev.title || ev.url}
+              {ev.title ? <SourceText>{ev.title}</SourceText> : ev.url}
               <ExternalLinkIcon className="mt-1.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
               <span className="sr-only"> (opens in a new tab)</span>
             </a>
@@ -89,37 +91,38 @@ export function MatchCompare({ item, onDecided }: Props) {
           {ev && <p className="type-secondary">{STATUS_SENTENCE[ev.status_hint]}</p>}
           {ev && (ev.status_excerpt || ev.snippet) && <Receipt>{ev.status_excerpt || ev.snippet}</Receipt>}
           {ev && <EvidenceWarnings ev={ev} />}
-        </section>
+        </Card>
       </div>
 
-      <FieldSet>
-        <FieldLegend variant="label" className="flex w-full items-baseline justify-between gap-2">
-          How does it relate?
-          <span className="type-label">Match {Math.round(link.score * 100)}%</span>
-        </FieldLegend>
-        {/* five exclusive choices, all visible, one per line so they scan top to bottom */}
-        <RadioGroup value={relationship} onValueChange={(v) => setRelationship(v as Relationship)} className="gap-1.5">
-          {RELATIONSHIPS.map((value, i) => (
-            <FieldLabel key={value} className="cursor-pointer">
-              <Field orientation="horizontal">
-                <RadioGroupItem value={value} aria-describedby={`${helpId}-${value}`} />
-                <FieldContent>
+      <Card>
+        <FieldSet>
+          <FieldLegend variant="label" className="flex w-full items-baseline justify-between gap-2">
+            How does it relate?
+            <span className="type-label">Match {Math.round(link.score * 100)}%</span>
+          </FieldLegend>
+          {/* five exclusive choices, all visible, one per line so they scan top to bottom */}
+          <RadioGroup value={relationship} onValueChange={(v) => setRelationship(v as Relationship)} className="gap-1.5">
+            {RELATIONSHIPS.map((value, i) => (
+              <FieldLabel key={value} className="cursor-pointer">
+                <Field orientation="horizontal">
+                  <RadioGroupItem value={value} aria-describedby={`${helpId}-${value}`} />
                   <FieldTitle>
                     <ToneDot tone={REL_TONE[value] ?? "grey"} />
                     {REL_LABEL[value]}
-                    {value === link.suggested_relationship && <Badge variant="secondary">Suggested</Badge>}
+                    {value === link.suggested_relationship && <Badge variant="outline">Suggested</Badge>}
                   </FieldTitle>
-                  <FieldDescription id={`${helpId}-${value}`}>{REL_HELP[value]}</FieldDescription>
-                </FieldContent>
-                <kbd aria-hidden="true" className="type-label rounded border px-1.5">{i + 1}</kbd>
-              </Field>
-            </FieldLabel>
-          ))}
-        </RadioGroup>
-      </FieldSet>
+                  <span id={`${helpId}-${value}`} className="sr-only">{REL_HELP[value]}</span>
+                  <InfoTip about={REL_LABEL[value]}>{REL_HELP[value]}</InfoTip>
+                  <kbd aria-hidden="true" className="type-label w-6 rounded-md border text-center pointer-coarse:hidden">{i + 1}</kbd>
+                </Field>
+              </FieldLabel>
+            ))}
+          </RadioGroup>
+        </FieldSet>
+      </Card>
 
       {why && (
-        <div className="layer-surface flex flex-col gap-2 p-3">
+        <Card aria-label="Why matched" className="gap-2">
           <p className="type-body">{link.reasons.join("; ") || "No matching explanation stored."}</p>
           {ev?.flags.map((flag) => (
             <p key={flag} className="type-body text-destructive">
@@ -134,13 +137,13 @@ export function MatchCompare({ item, onDecided }: Props) {
               ))}
             </>
           )}
-        </div>
+        </Card>
       )}
 
       <NoteCard note={lv.note} />
 
       {/* the decision stays in reach however long the quotes are */}
-      <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-background/85 px-5 py-3 backdrop-blur">
+      <div className="sticky bottom-0 z-10 -mx-5 mt-auto flex flex-wrap items-center gap-2 border-t bg-popover px-5 py-3">
         <Button variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={!canReview || pending} onClick={() => judge("accept")}>
           <CheckIcon data-icon="inline-start" />
           Confirm match
@@ -149,9 +152,9 @@ export function MatchCompare({ item, onDecided }: Props) {
           <XIcon data-icon="inline-start" />
           Reject
         </Button>
-        <Button variant="ghost" className="ml-auto" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
+        <Button variant="ghost" className="ml-auto" title="Why matched" aria-expanded={why} onClick={() => setWhy((v) => !v)}>
           <InfoIcon data-icon="inline-start" />
-          Why matched
+          <span className="@max-md:sr-only">Why matched</span>
         </Button>
       </div>
     </div>

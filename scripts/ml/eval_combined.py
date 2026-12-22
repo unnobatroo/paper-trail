@@ -6,7 +6,7 @@ no page is scored by a prefilter that trained on it. A page counts as found when
 prefilter keeps it AND the extractor flags it. Józsefváros has no PDF here and no
 prefilter score, so it is left out. Only the random samples give honest precision.
 
-  uv run --with scikit-learn python scripts/ml/eval_combined.py report1.json report2.json ...
+  uv run python scripts/ml/eval_combined.py report1.json report2.json ...
 """
 
 import json

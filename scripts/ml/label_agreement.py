@@ -17,6 +17,9 @@ import zipfile
 from itertools import combinations
 from pathlib import Path
 
+from common import read_jsonl
+from sklearn.metrics import cohen_kappa_score
+
 _BLOCK = re.compile(r"^=== \d+\. (\S+) / (\S+) ===$")
 _GRADE = re.compile(r"^(?:grade|you):\s*([0-3])\b")
 _DOCX_ID = re.compile(r"ID: (\S+) / (\S+)$")
@@ -53,17 +56,14 @@ def read_sheet(path: Path) -> dict[tuple[str, str], int]:
 
 
 def read_qrels(path: Path) -> dict[tuple[str, str], int]:
-    rows = (json.loads(line) for line in path.read_text().splitlines() if line.strip())
-    return {(r["query"], r["doc"]): int(r["grade"]) for r in rows}
+    return {(r["query"], r["doc"]): int(r["grade"]) for r in read_jsonl(path)}
 
 
 def kappa(a: list[int], b: list[int]) -> float | None:
     """cohen's kappa, chance-corrected agreement. None when there's nothing to correct"""
-    labels = sorted(set(a) | set(b))
-    n = len(a)
-    observed = sum(x == y for x, y in zip(a, b, strict=True)) / n
-    expected = sum((a.count(lab) / n) * (b.count(lab) / n) for lab in labels)
-    return None if expected == 1 else (observed - expected) / (1 - expected)
+    if len({*a, *b}) == 1:
+        return None
+    return float(cohen_kappa_score(a, b))
 
 
 def compare(x: dict, y: dict) -> dict | None:

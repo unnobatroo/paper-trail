@@ -35,6 +35,12 @@ const STEPS: Step[] = [
     body: "Each tracked commitment by what its sources show: done, progress, nothing found, or still open. Pick a line to list those commitments.",
   },
   {
+    target: "dates",
+    view: "overview",
+    title: "Deadlines and what changed",
+    body: "Which promises are past their year, and which gained confirmed evidence since a day you pick. In the list, a commitment's title opens its own page, with a link to share.",
+  },
+  {
     target: "stages",
     view: "review",
     title: "Four steps for each commitment",
@@ -115,7 +121,7 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: View) 
   useLayoutEffect(() => {
     if (!target) return
     target.setAttribute("data-tour-active", "")
-    target.scrollIntoView?.({ block: "nearest", behavior: "smooth" })
+    target.scrollIntoView?.({ block: "nearest" })
     return () => target.removeAttribute("data-tour-active")
   }, [target])
 

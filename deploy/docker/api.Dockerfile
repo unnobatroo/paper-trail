@@ -1,4 +1,4 @@
-# api + worker images, context = repo root (see the compose file)
+# api + worker images, context = repo root
 FROM node:22-slim AS frontend
 WORKDIR /frontend
 COPY frontend/package.json frontend/package-lock.json ./
@@ -31,8 +31,6 @@ COPY scripts ./scripts
 
 FROM base AS worker
 USER root
-RUN uv sync --frozen --no-dev --extra parsing --extra hungarian --extra ner
-ARG HUSPACY_MODEL_URL
-RUN if [ -n "$HUSPACY_MODEL_URL" ]; then uv pip install --python /app/.venv/bin/python "$HUSPACY_MODEL_URL"; fi
+RUN uv sync --frozen --no-dev --extra parsing --extra ner
 USER papertrail
 CMD ["python", "-m", "paper_trail.worker"]

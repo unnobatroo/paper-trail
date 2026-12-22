@@ -171,6 +171,8 @@ class EvidenceLink(DomainModel):
     reasons: list[str] = Field(default_factory=list)
     relationship: RelationshipType | None = None  # set on review
     review_status: ReviewStatus = ReviewStatus.UNREVIEWED
+    # when a person decided it; None = undecided, or decided before the date was recorded
+    decided_at: datetime | None = None
 
 
 class BudgetRecord(DomainModel):

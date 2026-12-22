@@ -39,7 +39,7 @@ def test_vector_index_roundtrip_and_match(dsn):
     assert index.get(changed, "hashing", 2400) is None
 
     top = index.match([1.0, 0.0], "fák", "hashing", 2400, [PAGE], k=1)
-    assert len(top) == 1 and top[0][1] == "chunk a"
+    assert len(top) == 1 and top[0].text == "chunk a"
 
     # lexical side can override dense rank: "ültetés" appears only in the
     # middle chunk, whose dense score is second of three
@@ -48,11 +48,11 @@ def test_vector_index_roundtrip_and_match(dsn):
                ("ültetés szakasz", [0.9, 0.1]),
                ("más szakasz", [0.0, 1.0])])
     top = index.match([1.0, 0.0], "ültetés", "hyb", 2400, [PAGE], k=2)
-    assert top[0][1] == "ültetés szakasz"
-    assert top[1][1] == "fák szakasz"
+    assert top[0].text == "ültetés szakasz"
+    assert top[1].text == "fák szakasz"
     # a whole commitment as the query: one shared word is enough to count
     top = index.match([1.0, 0.0], "ültetés program bővítése 2030", "hyb", 2400, [PAGE], k=2)
-    assert top[0][1] == "ültetés szakasz"
+    assert top[0].text == "ültetés szakasz"
 
 
 def test_content_keys_stable():
@@ -116,7 +116,7 @@ def test_lexical_side_matches_stems_in_the_profile_language(dsn):
                                    ("más szakasz", [0.1, 1.0])])
     # "ültetése" and "ültetés" share a stem, so the lexical side lifts the dense ranking's last
     top = index.match([1.0, 0.0], "ültetés", "stem", 2400, [PAGE], k=2)
-    assert [t for _, t, _ in top] == ["a fák ültetése", "fák szakasz"]
+    assert [p.text for p in top] == ["a fák ültetése", "fák szakasz"]
 
 
 def test_rerun_refreshes_entities_and_link_features(policy, evidence):
@@ -160,8 +160,8 @@ def test_the_corpus_is_searched_on_the_allowed_sites_and_their_subdomains(dsn):
     index.put(FetchedPage("https://rev8.hu/d/", "t", "d"), "m", 2400, near)
 
     found = index.match_corpus([1.0, 0.0], "fasor", "m", {"rev8.hu"}, k=10)
-    assert sorted(p.url for p, _, _ in found) == ["https://projekt.rev8.hu/b/", "https://rev8.hu/a/"]
-    assert found[0][0].title == "t" and found[0][1].startswith("fasor")
+    assert sorted(p.page.url for p in found) == ["https://projekt.rev8.hu/b/", "https://rev8.hu/a/"]
+    assert found[0].page.title == "t" and found[0].text.startswith("fasor")
     assert index.match_corpus([1.0, 0.0], "fasor", "other-model", {"rev8.hu"}, k=10) == []
     assert index.match_corpus([1.0, 0.0], "fasor", "m", set(), k=10) == []
 
@@ -175,5 +175,5 @@ def test_a_page_read_again_keeps_only_its_newest_vectors_per_model(dsn):
     PostgresPageStore(dsn).put(new)
     index.put(new, "m", 2400, [("new text", [1.0, 0.0])])
     found = index.match_corpus([1.0, 0.0], "text", "m", {"rev8.hu"}, k=10)
-    assert [t for _, t, _ in found] == ["new text"]
+    assert [p.text for p in found] == ["new text"]
     assert index.get(old, "other", 2400)  # another model's vectors are its own business

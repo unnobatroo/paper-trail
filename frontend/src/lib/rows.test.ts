@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { folio } from "@/components/ledger"
-import { firstPage, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
+import { confirmed, firstPage, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
 describe("firstPage", () => {
@@ -12,6 +12,17 @@ describe("firstPage", () => {
 })
 
 describe("row titles and quotes", () => {
+  it("names a row in public by the mention a person confirmed, not by one still open", () => {
+    const r = row({
+      title: "M1.1",
+      group: [
+        candidate({ id: 1, code: "M1.1", review_status: "unreviewed", source_excerpt: "Still open." }),
+        candidate({ id: 2, code: "M1.1", review_status: "accepted", source_excerpt: "Confirmed." }),
+      ],
+    })
+    expect(rowCleanTitle(r, confirmed(r))).toBe("Confirmed.")
+  })
+
   it("names a row whose title is only a plan code by its quote's first sentence, and shows the rest under it", () => {
     const m = candidate({
       normalized_title: "M1.1.2",

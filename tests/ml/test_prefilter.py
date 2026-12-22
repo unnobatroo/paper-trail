@@ -37,12 +37,12 @@ def test_empty_page_does_not_crash(prefilter):
 
 
 class Recorder:
-    name = "llm:test"
+    name = miss_key = "llm:test"
 
     def __init__(self):
         self.seen = []
 
-    def extract_windows(self, pages):
+    def extract_windows(self, pages, report=None):
         self.seen += [p.page_number for p in pages]
         for page in pages:
             yield [page], []

@@ -1,17 +1,12 @@
-import importlib.util
 import json
 from pathlib import Path
+
+import build_dataset
 
 from paper_trail.domain.enums import CandidateType, ReviewStatus
 from paper_trail.domain.models import DocumentPage, PolicyCandidate, SourceDocument
 from paper_trail.repositories.store import PolicyRepository
 from tests.profiles import HU
-
-_spec = importlib.util.spec_from_file_location(
-    "build_dataset",
-    Path(__file__).resolve().parents[2] / "scripts" / "ml" / "finetune" / "build_dataset.py")
-build_dataset = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(build_dataset)
 
 
 def test_only_human_decisions_become_labels(dsn, monkeypatch):

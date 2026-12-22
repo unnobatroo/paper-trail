@@ -1,12 +1,6 @@
 """grader agreement on filled-in sheets"""
-import importlib.util
-from pathlib import Path
 
-_spec = importlib.util.spec_from_file_location(
-    "label_agreement",
-    Path(__file__).resolve().parents[2] / "scripts" / "ml" / "label_agreement.py")
-agree = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(agree)
+import label_agreement as agree
 
 SHEET = """# header
 === 1. c1 / e1 ===

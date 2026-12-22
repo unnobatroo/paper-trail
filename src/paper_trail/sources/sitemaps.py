@@ -16,7 +16,7 @@ from protego import Protego
 
 from ..domain.models import OfficialSource
 from .fetch import read_capped, safe_get
-from .web_search import allowed
+from .web_search import allowed, host_of
 
 # where sites keep their sitemap when robots.txt doesn't say (wordpress core, yoast, the default)
 _USUAL = ("wp-sitemap.xml", "sitemap_index.xml", "sitemap.xml")
@@ -80,8 +80,9 @@ def _date(text: str | None, url: str) -> date | None:
     return None
 
 
-def _host(url: str) -> str:
-    return (urlsplit(url).hostname or "").lower()
+def _tag(node: ET.Element) -> str:
+    """an element's name without its xml namespace"""
+    return node.tag.rsplit("}", 1)[-1]
 
 
 def _kind(sitemap_url: str) -> str:
@@ -102,19 +103,19 @@ def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
         root = ET.fromstring(content)
     except ET.ParseError:
         return [], []
-    is_index = root.tag.rsplit("}", 1)[-1] == "sitemapindex"
+    is_index = _tag(root) == "sitemapindex"
     if not is_index and _NOT_CONTENT.search(urlsplit(base).path.rsplit("/", 1)[-1]):
         return [], []
     kind = _kind(base)
     maps, entries = [], []
     for node in root:
-        tag = node.tag.rsplit("}", 1)[-1]
+        tag = _tag(node)
         # a sitemap's <url>/<sitemap>, a feed's <item> (rss) or <entry> (atom)
         if tag in {"url", "sitemap"}:
-            fields = {c.tag.rsplit("}", 1)[-1]: (c.text or "").strip() for c in node}
+            fields = {_tag(c): (c.text or "").strip() for c in node}
             loc, when = fields.get("loc"), fields.get("lastmod")
         elif tag == "channel":  # rss: the items sit one level down
-            return [], [e for item in node if item.tag.rsplit("}", 1)[-1] == "item"
+            return [], [e for item in node if _tag(item) == "item"
                         for e in _feed_item(item, base)]
         elif tag in {"item", "entry"}:
             entries += _feed_item(node, base)
@@ -150,15 +151,15 @@ def _declares(content: bytes) -> bool:
     return False
 
 
-def _feed_item(node, base: str) -> list[Entry]:
+def _feed_item(node: ET.Element, base: str) -> list[Entry]:
     """a feed item's page, and the document it carries (an rss or atom enclosure), if any;
     each dated from its own address first"""
-    fields = {c.tag.rsplit("}", 1)[-1]: c for c in node}
+    fields = {_tag(c): c for c in node}
     when = next((fields[k].text for k in ("updated", "published", "pubDate") if k in fields),
                 None)
     page, documents = "", []
     for child in node:
-        if child.tag.rsplit("}", 1)[-1] == "link":
+        if _tag(child) == "link":
             rel = child.get("rel", "alternate")
             href = (child.get("href") or child.text or "").strip()
             if rel == "alternate" and href and not page:
@@ -226,7 +227,7 @@ def list_site(host: str, read: Callable[[str, Collection[str]], bytes | None] = 
         queue.extend(maps)
         for entry in entries:
             # this host's own pages only: a subdomain is a site of its own, with its own robots.txt
-            if entry.url not in listed and _host(entry.url) == host.lower():
+            if entry.url not in listed and host_of(entry.url) == host.lower():
                 listed.add(entry.url)
                 yield entry
 
@@ -257,7 +258,7 @@ class SitemapCrawler:
                     if allowed(entry.url, domains) and path.lower().endswith(".pdf"):
                         documents[entry.url] = OfficialSource(
                             url=entry.url, title=path.rsplit("/", 1)[-1],
-                            publisher=urlsplit(entry.url).hostname or "")
+                            publisher=host_of(entry.url))
                         if len(documents) >= self.max_urls:
                             break
         return list(documents.values())
