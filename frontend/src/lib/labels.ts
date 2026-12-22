@@ -66,7 +66,7 @@ export const STATUS_TONE: Record<string, Tone> = {
 }
 
 export const REL_LABEL: Record<string, string> = {
-  direct_implementation: "evidence it happened",
+  direct_implementation: "direct evidence",
   supporting: "supporting evidence",
   budget: "budget information",
   related_but_indirect: "related, but indirect",
@@ -96,13 +96,13 @@ export const REL_HELP: Record<string, string> = {
 
 /** Which trail group a relationship belongs to; anything unknown counts as supporting. */
 export const BUCKET: Record<string, string> = {
-  direct_implementation: "Implementation",
+  direct_implementation: "Direct evidence",
   budget: "Budget",
   probably_unrelated: "Probably unrelated",
 }
-export const BUCKET_ORDER = ["Implementation", "Supporting", "Budget", "Probably unrelated"]
+export const BUCKET_ORDER = ["Direct evidence", "Supporting", "Budget", "Probably unrelated"]
 export const BUCKET_TONE: Record<string, Tone> = {
-  Implementation: "green",
+  "Direct evidence": "green",
   Supporting: "blue",
   Budget: "blue",
   "Probably unrelated": "grey",

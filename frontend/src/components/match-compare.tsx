@@ -127,7 +127,7 @@ export function MatchCompare({ item, onDecided }: Props) {
                   </FieldTitle>
                   <span id={`${helpId}-${value}`} className="sr-only">{REL_HELP[value]}</span>
                   <InfoTip about={REL_LABEL[value]}>{REL_HELP[value]}</InfoTip>
-                  <kbd aria-hidden="true" className="type-label w-6 rounded-md border text-center pointer-coarse:hidden">{i + 1}</kbd>
+                  <kbd aria-hidden="true" className="type-label w-6 rounded-md border text-center @max-sm:hidden pointer-coarse:hidden">{i + 1}</kbd>
                 </Field>
               </FieldLabel>
             ))}

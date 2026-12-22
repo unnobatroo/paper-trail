@@ -72,7 +72,7 @@ describe("match comparison", () => {
     expect(screen.getByText("The trees were planted.", { exact: false })).toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /supporting evidence/ })).toBeChecked() // the suggestion
     await userEvent.keyboard("1")
-    expect(screen.getByRole("radio", { name: /evidence it happened/ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /direct evidence/ })).toBeChecked()
   })
 
   it("waits for the quote before anything can be judged, and brings Why matched into view", async () => {
