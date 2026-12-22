@@ -8,6 +8,7 @@ import type { WorkspaceRow } from "@/api/client"
 import { useActiveJobs, useMeta, usePrefetchSourcePages, useReviewActions, useWorkspace } from "@/api/hooks"
 import { AppHeader, type View } from "@/components/app-header"
 import { DetailPane } from "@/components/detail-pane"
+import { CommitmentPage } from "@/components/commitment-page"
 import { ConfirmDialog, GlossaryDialog, IngestDialog, SettingsDialog, ShortcutsDialog, type Question } from "@/components/dialogs"
 import { Intro } from "@/components/intro"
 import { Overview } from "@/components/overview"
@@ -28,14 +29,17 @@ import { introSeen } from "@/lib/intro"
 import { isShortcut } from "@/lib/shortcuts"
 
 /**
- * The page: Overview (what the public record says about the strategy) or Review (where that record
- * is built: stages along the top, the commitments in the middle, the detail beside them).
+ * The page: Overview (what the public record says about the strategy), one commitment on its own
+ * (what a link points at), or Review (where that record is built: stages along the top, the
+ * commitments in the middle, the detail beside them).
  */
 export function WorkspacePage() {
   const [params, setParams] = useSearchParams()
   // an address into the review (a stage, a row, a match) opens the review; everything else the overview
   const view: View =
-    params.get("view") === "review" || (params.get("view") !== "overview" && ["stage", "row", "match", "q"].some((k) => params.has(k)))
+    params.get("view") === "commitment"
+      ? "commitment"
+      : params.get("view") === "review" || (params.get("view") !== "overview" && ["stage", "row", "match", "q"].some((k) => params.has(k)))
       ? "review"
       : "overview"
   // an address to a row without a stage (an older link) looks in every stage, so the row opens
@@ -68,7 +72,8 @@ export function WorkspacePage() {
   // counts stay whole while one kind is selected.
   // mentions that are only a heading wait out of sight unless asked for
   const headings = params.get("headings") === "1"
-  const ws = useWorkspace({ stage, type: "all", q, headings })
+  // a commitment's own page finds its row whatever the review was last filtered to
+  const ws = useWorkspace(view === "commitment" ? { stage: "all", type: "all", q: "", headings: false } : { stage, type: "all", q, headings })
   // In the order of the strategy: by the row's first page (the one its folio starts with), then as listed.
   const stageRows: WorkspaceRow[] = useMemo(
     () => [...(ws.data?.rows ?? [])].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id),
@@ -84,6 +89,8 @@ export function WorkspacePage() {
   const hiddenByKind = ws.data?.hidden_headings ?? {}
   const hiddenHeadings = kind === "all" ? Object.values(hiddenByKind).reduce((n, c) => n + c, 0) : (hiddenByKind[kind] ?? 0)
   const current = rows.find((r) => r.id === cursor) ?? null
+  // only what a person confirmed has a page of its own; any of its mentions leads to it
+  const published = view === "commitment" ? ws.data?.rows.find((r) => r.commitments.length > 0 && r.group.some((m) => m.review_status === "accepted") && r.group.some((m) => m.id === cursor)) : undefined
   // To review works match by match, not row by row
   const reviewing = stage === "review"
   const items = useMemo(() => (reviewing ? reviewItems(rows) : []), [reviewing, rows])
@@ -106,7 +113,10 @@ export function WorkspacePage() {
   )
 
   const [selected, setSelected] = useState<Set<number>>(new Set())
-  const [dialog, setDialog] = useState<"settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null>(() => (introSeen() ? null : "intro"))
+  const [dialog, setDialog] = useState<"settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null>(
+    // someone sent a link to one commitment came to read it, not to be shown around
+    () => (introSeen() || view === "commitment" ? null : "intro"),
+  )
   const [question, setQuestion] = useState<Question | null>(null)
   const [touring, setTouring] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -117,10 +127,14 @@ export function WorkspacePage() {
 
   // the tab, the history and a screen reader tell the pages apart by their title
   const deployment = useMeta().data?.deployment
+  const publishedTitle = published && rowCleanTitle(published)
   useEffect(() => {
-    const place = view === "overview" ? "Overview" : `${STAGE_INFO[stage as Stage]?.label ?? "All commitments"} · Review`
+    const place =
+      view === "overview" ? "Overview"
+      : view === "commitment" ? publishedTitle ?? "Commitment"
+      : `${STAGE_INFO[stage as Stage]?.label ?? "All commitments"} · Review`
     document.title = [place, deployment, "Paper Trail"].filter(Boolean).join(" · ")
-  }, [view, stage, deployment])
+  }, [view, stage, deployment, publishedTitle])
 
   // the stage goes into the address with the row, so a row address without one stays an old link
   const open = useCallback(
@@ -134,6 +148,16 @@ export function WorkspacePage() {
     [setParams, stage],
   )
 
+  // set while a view is being switched to, so focus moves with it and not on a first load
+  const arriving = useRef(false)
+  useEffect(() => {
+    if (!arriving.current) return
+    // a heading appears once its data has loaded; until then, the view itself
+    const title = document.getElementById(view === "review" ? "main" : `${view}-title`)
+    ;(title ?? document.getElementById("main"))?.focus({ preventScroll: true })
+    // a commitment that is still loading gets its focus when it comes (publishedTitle changes)
+    arriving.current = !title && view === "commitment"
+  }, [view, publishedTitle])
   /**
    * Switch views as a cross-fade where the browser can (view transitions), then put focus on the
    * new view's heading, so neither keyboard nor screen reader is left on something that's gone.
@@ -148,16 +172,9 @@ export function WorkspacePage() {
             return p
           }),
         )
-      // the overview's heading appears once its data has loaded; until then, the view itself
-      const focus = () =>
-        (document.getElementById(next === "overview" ? "overview-title" : "main") ?? document.getElementById("main"))?.focus({
-          preventScroll: true,
-        })
-      const after = moveFocus ? focus : () => {}
-      if (!document.startViewTransition) {
-        update()
-        after()
-      } else document.startViewTransition(update).finished.then(after, after)
+      arriving.current = moveFocus
+      if (document.startViewTransition) document.startViewTransition(update)
+      else update()
     },
     [setParams],
   )
@@ -196,6 +213,26 @@ export function WorkspacePage() {
       p.delete("row")
       return p
     })
+  /** Open a row in the review, in the stage it is in. */
+  const openInReview = (row: WorkspaceRow) => {
+    // filters left over from an earlier visit could hide the row asked for
+    setText("")
+    goTo("review", (p) => {
+      p.set("stage", row.stage)
+      p.delete("type")
+      p.delete("q")
+      p.delete("headings")
+      if (row.stage === "review" && row.pending.length) {
+        // To review works match by match: open the row's best match
+        p.set("match", String([...row.pending].sort((a, b) => b.link.score - a.link.score)[0].link.id))
+        p.delete("row")
+      } else {
+        p.set("row", String(row.id))
+        p.delete("match")
+      }
+    })
+  }
+  const leaveCommitment = (next: View) => goTo(next, (p) => p.delete("row"))
   const selectMany = (ids: number[], on: boolean) =>
     setSelected((s) => {
       const next = new Set(s)
@@ -443,7 +480,7 @@ export function WorkspacePage() {
       </a>
       <AppHeader
         view={view}
-        onView={(v) => goTo(v)}
+        onView={(v) => (view === "commitment" ? leaveCommitment(v) : goTo(v))}
         stage={stage}
         counts={counts}
         onStage={(s) => setParam("stage", s)}
@@ -460,26 +497,9 @@ export function WorkspacePage() {
         onSettings={() => setDialog("settings")}
       />
       {view === "overview" ? (
-        <main id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none motion-safe:scroll-smooth print:overflow-visible print:border-0 print:shadow-none">
+        <main key="overview" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none motion-safe:scroll-smooth print:overflow-visible print:border-0 print:shadow-none">
           <Overview
-            onOpen={(row) => {
-              // filters left over from an earlier visit could hide the row asked for
-              setText("")
-              goTo("review", (p) => {
-                p.set("stage", row.stage)
-                p.delete("type")
-                p.delete("q")
-                p.delete("headings")
-                if (row.stage === "review" && row.pending.length) {
-                  // To review works match by match: open the row's best match
-                  p.set("match", String([...row.pending].sort((a, b) => b.link.score - a.link.score)[0].link.id))
-                  p.delete("row")
-                } else {
-                  p.set("row", String(row.id))
-                  p.delete("match")
-                }
-              })
-            }}
+            onOpen={(row) => goTo("commitment", (p) => p.set("row", String(row.id)))}
             onReview={() => {
               setText("")
               goTo("review", (p) => {
@@ -492,6 +512,27 @@ export function WorkspacePage() {
               })
             }}
           />
+        </main>
+      ) : view === "commitment" ? (
+        <main key="commitment" id="main" tabIndex={-1} className="layer-panel min-h-0 flex-1 overflow-y-auto outline-none print:overflow-visible print:border-0 print:shadow-none">
+          {published ? (
+            <CommitmentPage
+              row={published}
+              documents={ws.data!.documents}
+              onOverview={() => leaveCommitment("overview")}
+              onReview={() => openInReview(published)}
+            />
+          ) : ws.isError ? (
+            <p role="alert" className="p-6 text-destructive">Could not load the commitment: {(ws.error as Error).message}</p>
+          ) : !ws.data || ws.isPlaceholderData ? (
+            <p role="status" className="p-6 text-muted-foreground">Loading…</p>
+          ) : (
+            <div className="flex flex-col items-start gap-3 p-6">
+              <h2 className="type-title">No confirmed commitment here</h2>
+              <p className="type-secondary max-w-prose">Nobody has confirmed this promise, or it was rejected since the link was made.</p>
+              <Button onClick={() => leaveCommitment("overview")}>See all commitments</Button>
+            </div>
+          )}
         </main>
       ) : isMobile ? (
         <>

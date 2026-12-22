@@ -30,10 +30,11 @@ import {
 import { Input } from "@/components/ui/input"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { useCanReview } from "@/lib/can-review"
+import { inApp } from "@/lib/in-app"
 import { STAGE_INFO, type Stage } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
-export type View = "overview" | "review"
+export type View = "overview" | "commitment" | "review"
 
 type Props = {
   view: View
@@ -84,11 +85,7 @@ function ViewLink({ view, current, onView, children }: { view: View; current: Vi
     <a
       href={`?view=${view}`}
       aria-current={here ? "page" : undefined}
-      onClick={(e) => {
-        if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
-        e.preventDefault()
-        onView(view)
-      }}
+      onClick={inApp(() => onView(view))}
       className={cn(
         "inline-flex items-center rounded-full px-3.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring",
         "aria-[current=page]:layer-raised aria-[current=page]:font-semibold aria-[current=page]:text-foreground",

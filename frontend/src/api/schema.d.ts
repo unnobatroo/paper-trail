@@ -671,6 +671,8 @@ export interface components {
             relationship: components["schemas"]["RelationshipType"] | null;
             /** @default unreviewed */
             review_status: components["schemas"]["ReviewStatus"];
+            /** Decided At */
+            decided_at: string | null;
         };
         /**
          * EvidencePolarity
@@ -921,6 +923,8 @@ export interface components {
             evidence: components["schemas"]["EvidenceItem"][];
             /** Relationships */
             relationships: components["schemas"]["RelationshipType"][];
+            /** Confirmed At */
+            confirmed_at: (string | null)[];
             /** Budgets */
             budgets: components["schemas"]["BudgetRecord"][];
             /** @default unknown */
@@ -1016,6 +1020,10 @@ export interface components {
              * @default false
              */
             searched: boolean;
+            /** Deadline Year */
+            deadline_year: number | null;
+            /** Deadline */
+            deadline: ("passed" | "soon" | "later") | null;
         };
     };
     responses: never;

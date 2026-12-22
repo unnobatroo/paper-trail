@@ -150,6 +150,10 @@ class WorkspaceRow(DomainModel):
     verdict: Literal["done", "progress", "gap", "review", "unsearched"] | None = None
     # search coverage: every commitment of the row searched, or with nothing to search
     searched: bool = False
+    # the last year it was promised by. "passed": the year is over and no accepted source
+    # shows it completed; "soon": due this year or next. None without a year, or once done
+    deadline_year: int | None = None
+    deadline: Literal["passed", "soon", "later"] | None = None
 
 
 class WorkspaceOut(DomainModel):

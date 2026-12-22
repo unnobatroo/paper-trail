@@ -1,15 +1,29 @@
-import { useMemo, useState } from "react"
-import { ArrowRightIcon, ListChecksIcon } from "lucide-react"
+import { useMemo } from "react"
+import { ArrowRightIcon, ListChecksIcon, XIcon } from "lucide-react"
+import { useSearchParams } from "react-router"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useWorkspace } from "@/api/hooks"
 import { SourceText } from "@/components/bilingual"
-import { ToneBadge, ToneDot } from "@/components/tone-badge"
+import { DeadlineBadge } from "@/components/deadline-badge"
+import { TONE_DOT, ToneBadge, ToneDot } from "@/components/tone-badge"
 import { Button } from "@/components/ui/button"
+import { Field, FieldDescription, FieldLabel } from "@/components/ui/field"
+import { Input } from "@/components/ui/input"
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { KIND_LABEL } from "@/lib/labels"
-import { VERDICTS, percent, summarise, verdictOf, type Overview as Summary, type Verdict } from "@/lib/overview"
+import { commitmentPath, inApp } from "@/lib/in-app"
+import { KIND_LABEL, day } from "@/lib/labels"
+import {
+  DEADLINES,
+  VERDICTS,
+  newSources,
+  percent,
+  summarise,
+  verdictOf,
+  type Overview as Summary,
+  type Verdict,
+} from "@/lib/overview"
 import { firstPage, rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 
@@ -23,7 +37,7 @@ const BAR: Record<Verdict, string> = {
 }
 
 type Props = {
-  /** Open a commitment where it can be worked on. */
+  /** Open a commitment's own page. */
   onOpen: (row: WorkspaceRow) => void
   /** Go to the review, to its first stage with something waiting. */
   onReview: () => void
@@ -37,11 +51,31 @@ export function Overview({ onOpen, onReview }: Props) {
   const ws = useWorkspace({ stage: "all", type: "all", q: "", headings: false })
   const rows = useMemo(() => [...(ws.data?.rows ?? [])].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id), [ws.data])
   const summary = useMemo(() => summarise(rows), [rows])
-  const [only, setOnly] = useState<Verdict | null>(null)
-  const listed = useMemo(
-    () => rows.filter((r) => !r.heading && verdictOf(r) !== null && (only === null || verdictOf(r) === only)),
-    [rows, only],
+  const tracked = useMemo(() => rows.filter((r) => !r.heading && verdictOf(r) !== null), [rows])
+
+  // what the list is narrowed to lives in the address: it can be shared, and Back returns to it
+  const [params, setParams] = useSearchParams()
+  const only = VERDICTS.find((v) => v.key === params.get("record"))
+  const due = DEADLINES.find((d) => d.key === params.get("due"))
+  const sinceParam = params.get("since") ?? ""
+  const since = Number.isNaN(Date.parse(sinceParam)) ? "" : sinceParam
+  const narrow = (key: "record" | "due" | "since", value: string | null) =>
+    setParams((p) => {
+      if (value) p.set(key, value)
+      else p.delete(key)
+      return p
+    }, { replace: true })
+  const showAll = () =>
+    setParams((p) => {
+      for (const key of ["record", "due", "since"]) p.delete(key)
+      return p
+    }, { replace: true })
+  const listed = tracked.filter(
+    (r) => (!only || verdictOf(r) === only.key) && (!due || r.deadline === due.key) && (!since || newSources(r, since) > 0),
   )
+  // what is due is read by when it is due
+  if (due) listed.sort((a, b) => a.deadline_year! - b.deadline_year!)
+  const narrowedTo = [only?.label, due?.label, since && `New evidence since ${day(since)}`].filter(Boolean)
 
   if (ws.isError) return <p role="alert" className="p-6 text-destructive">Could not load the overview: {(ws.error as Error).message}</p>
   if (!ws.data) return <p role="status" data-tour-pending="" className="p-6 text-muted-foreground">Loading…</p>
@@ -74,7 +108,7 @@ export function Overview({ onOpen, onReview }: Props) {
                 {summary.tracked} {summary.tracked === 1 ? "commitment" : "commitments"} with something to look for
               </p>
             </div>
-            <Split summary={summary} only={only} onOnly={setOnly} />
+            <Split summary={summary} only={only?.key ?? null} onOnly={(v) => narrow("record", v)} />
             {summary.untrackable > 0 && (
               <p className="type-secondary">
                 {summary.untrackable} more {summary.untrackable === 1 ? "is a goal, an indicator or a heading" : "are goals, indicators or headings"}:
@@ -83,19 +117,26 @@ export function Overview({ onOpen, onReview }: Props) {
             )}
           </section>
 
-          <section aria-labelledby="ov-list" className="enter flex flex-col gap-3" style={{ "--i": 3 } as React.CSSProperties}>
+          <div className="enter grid items-start gap-6 @3xl:grid-cols-2 print:hidden" style={{ "--i": 3 } as React.CSSProperties}>
+            <Deadlines rows={tracked} due={due?.key ?? null} onDue={(v) => narrow("due", v)} />
+            <Changes rows={tracked} since={since} onSince={(v) => narrow("since", v)} />
+          </div>
+
+          <section aria-labelledby="ov-list" className="enter flex flex-col gap-3" style={{ "--i": 4 } as React.CSSProperties}>
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <h3 id="ov-list" className="type-title">
-                {only ? VERDICTS.find((v) => v.key === only)!.label : "Every tracked commitment"}{" "}
+                {narrowedTo.length ? narrowedTo.join(" · ") : "Every tracked commitment"}{" "}
                 <span className="type-num text-muted-foreground">{listed.length}</span>
               </h3>
-              {only && (
-                <Button size="sm" variant="ghost" onClick={() => setOnly(null)}>
+              {narrowedTo.length > 0 && (
+                <Button size="sm" variant="ghost" className="print:hidden" onClick={showAll}>
                   Show all
                 </Button>
               )}
             </div>
-            <Commitments rows={listed} onOpen={onOpen} />
+            {/* the filters sit above the list: say what a change left in it */}
+            <p role="status" className="sr-only">{listed.length} {listed.length === 1 ? "commitment" : "commitments"} listed</p>
+            <Commitments rows={listed} since={since} onOpen={onOpen} />
           </section>
         </>
       )}
@@ -180,22 +221,16 @@ function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | nu
           const active = only === v.key
           return (
             <li key={v.key}>
-              <button
-                type="button"
+              <Pick
+                dot={BAR[v.key]}
+                label={v.label}
+                hint={v.hint}
                 disabled={n === 0}
-                aria-pressed={active}
-                onClick={() => onOnly(active ? null : v.key)}
-                className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-start gap-x-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
+                active={active}
+                onPick={() => onOnly(active ? null : v.key)}
               >
-                <span aria-hidden="true" className={cn("keep-color mt-1.5 size-2.5 rounded-full", BAR[v.key])} />
-                <span className="flex flex-col">
-                  <span className="type-body font-medium">{v.label}</span>
-                  <span className="type-secondary">{v.hint}</span>
-                </span>
-                <span className="type-body type-num">
-                  {n} <span className="text-muted-foreground">· {percent(n, summary.tracked)}</span>
-                </span>
-              </button>
+                {n} <span className="text-muted-foreground">· {percent(n, summary.tracked)}</span>
+              </Pick>
             </li>
           )
         })}
@@ -204,8 +239,125 @@ function Split({ summary, only, onOnly }: { summary: Summary; only: Verdict | nu
   )
 }
 
-/** The tracked commitments in the strategy's order, each with what the record says about it. */
-function Commitments({ rows, onOpen }: { rows: WorkspaceRow[]; onOpen: (row: WorkspaceRow) => void }) {
+type PickProps = {
+  /** The colour it goes by, as a background class. */
+  dot: string
+  label: string
+  hint: string
+  active: boolean
+  disabled: boolean
+  onPick: () => void
+  /** Its count, at the end of the line. */
+  children: React.ReactNode
+}
+
+/** A line that narrows the list below to what it counts; pressed again, it lets go. */
+function Pick({ dot, label, hint, active, disabled, onPick, children }: PickProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      aria-pressed={active}
+      onClick={onPick}
+      className="grid w-full grid-cols-[max-content_minmax(0,1fr)_max-content] items-start gap-x-3 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-foreground/5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-60 aria-pressed:bg-foreground/8"
+    >
+      <span aria-hidden="true" className={cn("keep-color mt-1.5 size-2.5 rounded-full", dot)} />
+      <span className="flex flex-col">
+        <span className="type-body font-medium">{label}</span>
+        <span className="type-secondary">{hint}</span>
+      </span>
+      <span className="type-body type-num">{children}</span>
+    </button>
+  )
+}
+
+type DeadlinesProps = {
+  rows: WorkspaceRow[]
+  due: string | null
+  onDue: (key: string | null) => void
+}
+
+/** What was promised by a year that is over, or nearly: the API decides which is which. */
+function Deadlines({ rows, due, onDue }: DeadlinesProps) {
+  const undated = rows.filter((r) => !r.deadline_year).length
+  return (
+    <section aria-labelledby="ov-due" className="layer-surface flex flex-col gap-4 p-5">
+      <h3 id="ov-due" className="type-title">Deadlines</h3>
+      <ul className="flex flex-col gap-1">
+        {DEADLINES.map((d) => {
+          const n = rows.filter((r) => r.deadline === d.key).length
+          return (
+            <li key={d.key}>
+              <Pick dot={TONE_DOT[d.tone]} label={d.label} hint={d.hint} disabled={n === 0} active={due === d.key} onPick={() => onDue(due === d.key ? null : d.key)}>
+                {n}
+              </Pick>
+            </li>
+          )
+        })}
+      </ul>
+      {undated > 0 && (
+        <p className="type-secondary">
+          For {undated} more, no year was found in the strategy's wording.
+        </p>
+      )}
+    </section>
+  )
+}
+
+type ChangesProps = {
+  rows: WorkspaceRow[]
+  /** A day ("2026-12-01"), or nothing. */
+  since: string
+  onSince: (day: string | null) => void
+}
+
+/** What changed since a reader last looked: the commitments that gained confirmed evidence. */
+function Changes({ rows, since, onSince }: ChangesProps) {
+  const gained = since ? rows.map((r) => newSources(r, since)).filter((n) => n > 0) : []
+  const sources = gained.reduce((sum, n) => sum + n, 0)
+  // confirmed before the date was kept: neither new nor old can be claimed for them
+  const undated = rows.flatMap((r) => r.trail.flatMap((t) => t.confirmed_at)).filter((at) => at === null).length
+  return (
+    <section aria-labelledby="ov-since" className="layer-surface flex flex-col gap-4 p-5">
+      <h3 id="ov-since" className="type-title">What changed since</h3>
+      <Field>
+        <FieldLabel htmlFor="ov-since-day">Evidence confirmed on or after</FieldLabel>
+        <div className="flex items-center gap-2">
+          <Input id="ov-since-day" type="date" className="max-w-44" value={since} onChange={(e) => onSince(e.target.value || null)} />
+          {since && (
+            <Button size="sm" variant="ghost" onClick={() => onSince(null)}>
+              <XIcon data-icon="inline-start" />
+              Clear
+            </Button>
+          )}
+        </div>
+        <FieldDescription>
+          {!since
+            ? "Pick a day to list the commitments that gained evidence."
+            : gained.length === 0
+              ? "No commitment gained evidence since then."
+              : `${gained.length} ${gained.length === 1 ? "commitment" : "commitments"} gained ${sources} confirmed ${sources === 1 ? "source" : "sources"}.`}
+        </FieldDescription>
+      </Field>
+      {since && undated > 0 && (
+        <p className="type-secondary">
+          {undated} confirmed {undated === 1 ? "source has" : "sources have"} no confirmation date on record, so{" "}
+          {undated === 1 ? "it isn't" : "they aren't"} counted here.
+        </p>
+      )}
+    </section>
+  )
+}
+
+type CommitmentsProps = {
+  rows: WorkspaceRow[]
+  /** The day "What changed since" counts from, when one is chosen. */
+  since: string
+  onOpen: (row: WorkspaceRow) => void
+}
+
+/** The tracked commitments, each with what the record says about it and a link to its own page. */
+function Commitments({ rows, since, onOpen }: CommitmentsProps) {
   if (!rows.length) return <p className="type-secondary">None.</p>
   return (
     <Table>
@@ -215,9 +367,6 @@ function Commitments({ rows, onOpen }: { rows: WorkspaceRow[]; onOpen: (row: Wor
           <TableHead scope="col">Commitment</TableHead>
           <TableHead scope="col" className="max-md:hidden">Type</TableHead>
           <TableHead scope="col">The record</TableHead>
-          <TableHead scope="col" className="text-right print:hidden">
-            <span className="sr-only">Open</span>
-          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -226,26 +375,29 @@ function Commitments({ rows, onOpen }: { rows: WorkspaceRow[]; onOpen: (row: Wor
           return (
             <TableRow key={row.id}>
               <TableHead scope="row" className="h-auto py-2 font-normal whitespace-normal text-foreground">
-                <SourceText className="type-body">{rowCleanTitle(row)}</SourceText>
+                <a
+                  href={commitmentPath(row.id)}
+                  onClick={inApp(() => onOpen(row))}
+                  className="type-body inline-block rounded-sm py-0.5 underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                >
+                  <SourceText>{rowCleanTitle(row)}</SourceText>
+                </a>
                 {row.evidence > 0 && (
                   <span className="type-secondary block">
                     {row.evidence} confirmed {row.evidence === 1 ? "source" : "sources"}
+                    {since && `, ${newSources(row, since)} new`}
                   </span>
                 )}
               </TableHead>
               <TableCell className="type-secondary max-md:hidden">{KIND_LABEL[row.kind] ?? row.kind}</TableCell>
               <TableCell>
-                <ToneBadge tone={verdict.tone} title={verdict.hint}>
-                  <ToneDot tone={verdict.tone} />
-                  {verdict.label}
-                </ToneBadge>
-              </TableCell>
-              <TableCell className="text-right print:hidden">
-                <Button size="sm" variant="ghost" onClick={() => onOpen(row)}>
-                  Open
-                  <ArrowRightIcon data-icon="inline-end" />
-                  <SourceText className="sr-only">{rowCleanTitle(row)}</SourceText>
-                </Button>
+                <span className="flex flex-wrap gap-1.5">
+                  <ToneBadge tone={verdict.tone} title={verdict.hint}>
+                    <ToneDot tone={verdict.tone} />
+                    {verdict.label}
+                  </ToneBadge>
+                  <DeadlineBadge row={row} />
+                </span>
               </TableCell>
             </TableRow>
           )

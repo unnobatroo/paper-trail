@@ -6,6 +6,7 @@ no data in here, profiles live in the db (language_profiles table), managed with
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, fields
 
 from ..domain.enums import BudgetKind, Status
@@ -73,6 +74,9 @@ class LanguageProfile:
     procurement_id_re: str = ""  # EKR\d{9,12}|…
     parcel_re: str = ""  # group 1 or 2 = the number
 
+    # how the language says "by this year", the year captured: "2030-ig", "bis 2030"
+    deadline_re: str = ""
+
     # a site's record collections worth searching for evidence, as its own search api names
     # them: council decisions, contracts, grants, notices (WordPress post types on hungarian
     # municipal sites: "dontesek", "szerzodesek", …). a site offering none is just skipped
@@ -136,6 +140,13 @@ class LanguageProfile:
             raise ValueError("a profile needs at least one jurisdiction (its municipality)")
         if any(not str(code).strip() for code, _, _ in self.jurisdictions):
             raise ValueError("a jurisdiction code can't be blank")
+
+    def deadline_year(self, text: str) -> int | None:
+        """the last year a quote says something is due by. the last, so a promise in stages is
+        only late once its final year is over"""
+        if not self.deadline_re:
+            return None
+        return max(map(int, re.findall(self.deadline_re, text, re.I)), default=None)
 
     @property
     def default_jurisdiction(self) -> str:

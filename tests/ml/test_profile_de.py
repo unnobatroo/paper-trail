@@ -44,6 +44,8 @@ def test_status_and_identifiers():
     assert re.findall(DE.parcel_re, "auf dem Flurstück Nr. 1234/5 der Gemarkung") == ["1234/5"]
     assert re.findall(DE.procurement_id_re, "Bekanntmachung 2024/S 123-456789") == [
         "2024/S 123-456789"]
+    assert DE.deadline_year("Bis 2027 die Hälfte, bis spätestens 2035 klimaneutral.") == 2035
+    assert DE.deadline_year("Seit 2020 wurden 300 Bäume gepflanzt.") is None
     assert DE.currency == "EUR" and DE.decimal_comma and DE.ts_config == "german"
 
 

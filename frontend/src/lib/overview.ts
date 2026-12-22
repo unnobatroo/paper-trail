@@ -68,3 +68,18 @@ export function percent(part: number, whole: number): string {
   const p = (part / whole) * 100
   return p < 1 ? "<1%" : `${Math.round(p)}%`
 }
+
+/** Where a commitment stands against the year it was promised by. The API decides it. */
+export type Deadline = NonNullable<WorkspaceRow["deadline"]>
+
+/** The deadlines worth a look; a "later" one only shows its year. */
+export const DEADLINES: { key: Exclude<Deadline, "later">; label: string; hint: string; tone: Tone }[] = [
+  { key: "passed", label: "Deadline passed", hint: "Its year is over and no confirmed source says it was completed", tone: "amber" },
+  { key: "soon", label: "Due this year or next", hint: "Not shown as completed yet", tone: "blue" },
+]
+
+/** How many of a row's sources a person confirmed on or after a day ("2026-12-01"), in the reader's time zone. */
+export function newSources(row: WorkspaceRow, since: string): number {
+  const from = new Date(`${since}T00:00`)
+  return row.trail.flatMap((t) => t.confirmed_at).filter((at) => at !== null && new Date(at) >= from).length
+}

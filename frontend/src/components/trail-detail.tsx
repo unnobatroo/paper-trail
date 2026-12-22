@@ -17,6 +17,7 @@ import {
   BUDGET_LABEL,
   STATUS_LABEL,
   STATUS_TONE,
+  day,
   goal,
   type Tone,
 } from "@/lib/labels"
@@ -33,8 +34,13 @@ function Step({ title, tone, children }: { title: string; tone: Tone; children: 
   )
 }
 
+/** The list the facts sit in. */
+export function Facts({ children }: { children: ReactNode }) {
+  return <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2">{children}</dl>
+}
+
 /** A label and its value: one line of the facts list. */
-function Fact({ label, children }: { label: string; children: ReactNode }) {
+export function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
     <>
       <dt className="type-label">{label}</dt>
@@ -43,19 +49,34 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
-/** A commitment's paper trail: the facts on record, the sources grouped by what they show, and what is still missing. */
+/** What the record says about a commitment, one fact a line. */
+export function TrailFacts({ t }: { t: TrailRow }) {
+  const target = goal(t.commitment)
+  return (
+    <>
+      {t.status !== "unknown" && (
+        <Fact label="Sources say">
+          <ToneBadge tone={STATUS_TONE[t.status] ?? "grey"}>{STATUS_LABEL[t.status]}</ToneBadge>
+        </Fact>
+      )}
+      {target !== "–" && <Fact label="Goal">{target}</Fact>}
+      {t.commitment.responsible_org && <Fact label="Responsible">{t.commitment.responsible_org}</Fact>}
+      {t.financial_states.length > 0 && (
+        <Fact label="Money">
+          {t.financial_states.map((s) => BUDGET_LABEL[s]).join(" → ")} ·{" "}
+          {t.financially_executed ? "spending confirmed" : "spending not confirmed"}
+        </Fact>
+      )}
+    </>
+  )
+}
+
+/** A commitment's paper trail for a reviewer: the facts on record, with the owner to set, then the sources. */
 export function TrailDetail({ t }: { t: TrailRow }) {
   const { setJurisdiction } = useReviewActions()
   const meta = useMeta()
   const canReview = useCanReview()
-  const headingId = useId()
   const com = t.commitment
-  const target = goal(com)
-
-  // Evidence and its relationships run in step; a relationship the API hasn't sent counts as supporting.
-  const buckets: Record<string, Schemas["EvidenceItem"][]> = Object.fromEntries(BUCKET_ORDER.map((b) => [b, []]))
-  t.evidence.forEach((ev, i) => buckets[BUCKET[t.relationships[i] ?? ""] ?? "Supporting"].push(ev))
-  const steps = BUCKET_ORDER.filter((name) => buckets[name].length > 0 || (name === "Budget" && t.budgets.length > 0))
 
   // who can own the work here comes from the language profile; an owner it no longer names
   // still shows, under its code
@@ -65,7 +86,7 @@ export function TrailDetail({ t }: { t: TrailRow }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
+      <Facts>
         <Fact label="Asset owner">
           <SimpleSelect
             label="Asset owner"
@@ -80,21 +101,37 @@ export function TrailDetail({ t }: { t: TrailRow }) {
             options={owners}
           />
         </Fact>
-        {t.status !== "unknown" && (
-          <Fact label="Sources say">
-            <ToneBadge tone={STATUS_TONE[t.status] ?? "grey"}>{STATUS_LABEL[t.status]}</ToneBadge>
-          </Fact>
-        )}
-        {target !== "–" && <Fact label="Goal">{target}</Fact>}
-        {com.responsible_org && <Fact label="Responsible">{com.responsible_org}</Fact>}
-        {t.financial_states.length > 0 && (
-          <Fact label="Money">
-            {t.financial_states.map((s) => BUDGET_LABEL[s]).join(" → ")} ·{" "}
-            {t.financially_executed ? "spending confirmed" : "spending not confirmed"}
-          </Fact>
-        )}
-      </dl>
+        <TrailFacts t={t} />
+      </Facts>
+      <PaperTrail t={t} />
+    </div>
+  )
+}
 
+/** Who published a source and when, and when a person confirmed it. */
+function SourceLine({ ev, confirmedAt }: { ev: Schemas["EvidenceItem"]; confirmedAt?: string | null }) {
+  const parts = [ev.publisher, ev.published_on && day(ev.published_on), confirmedAt && `confirmed ${day(confirmedAt)}`].filter(Boolean)
+  return parts.length > 0 && <p className="type-label">{parts.join(" · ")}</p>
+}
+
+type PaperTrailProps = {
+  t: TrailRow
+  /** Quote each source, for a reader who meets it here and hasn't judged it before. */
+  quotes?: boolean
+}
+
+/** The sources a person confirmed, grouped by what they show, and what is still missing. */
+export function PaperTrail({ t, quotes = false }: PaperTrailProps) {
+  const headingId = useId()
+
+  // Evidence and its relationships run in step; a relationship the API hasn't sent counts as supporting.
+  const buckets: Record<string, Schemas["EvidenceItem"][]> = Object.fromEntries(BUCKET_ORDER.map((b) => [b, []]))
+  const confirmed = new Map(t.evidence.map((ev, i) => [ev.id, t.confirmed_at[i]]))
+  t.evidence.forEach((ev, i) => buckets[BUCKET[t.relationships[i] ?? ""] ?? "Supporting"].push(ev))
+  const steps = BUCKET_ORDER.filter((name) => buckets[name].length > 0 || (name === "Budget" && t.budgets.length > 0))
+
+  return (
+    <>
       <section aria-labelledby={headingId} className="flex flex-col gap-3">
         <h3 id={headingId} className="type-body font-medium">
           Paper trail <span className="type-num text-muted-foreground">{t.evidence.length}</span>
@@ -103,13 +140,15 @@ export function TrailDetail({ t }: { t: TrailRow }) {
           <ol className="flex flex-col">
             {steps.map((name) => (
               <Step key={name} title={name} tone={BUCKET_TONE[name]}>
-                {name === "Implementation" && t.status_excerpt && <Receipt>{t.status_excerpt}</Receipt>}
+                {!quotes && name === "Implementation" && t.status_excerpt && <Receipt>{t.status_excerpt}</Receipt>}
                 {buckets[name].map((ev) => (
                   <div key={ev.id} className="flex flex-col gap-1">
-                    <a href={ev.url} target="_blank" rel="noreferrer" className="type-body underline-offset-4 hover:underline">
+                    <a href={ev.url} target="_blank" rel="noreferrer" className="type-body underline decoration-foreground/30 underline-offset-4 hover:decoration-foreground">
                       {ev.title ? <SourceText>{ev.title}</SourceText> : ev.url}
                       <span className="sr-only"> (opens in a new tab)</span>
                     </a>
+                    <SourceLine ev={ev} confirmedAt={confirmed.get(ev.id)} />
+                    {quotes && ev.snippet && <Receipt>{ev.snippet}</Receipt>}
                     <EvidenceWarnings ev={ev} />
                   </div>
                 ))}
@@ -149,6 +188,6 @@ export function TrailDetail({ t }: { t: TrailRow }) {
           </ul>
         </section>
       )}
-    </div>
+    </>
   )
 }

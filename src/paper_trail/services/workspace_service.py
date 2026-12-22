@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
+from datetime import date
 
 from ..domain.enums import CandidateType, RelationshipType, ReviewStatus, Status
 from ..domain.models import Commitment, PolicyCandidate
 from ..ml.judge import worth_searching
+from ..ml.lang import LanguageProfile
 
 STAGES = ("confirm", "search", "review", "done", "rejected")
 KIND_ORDER = ["objective", "target", "measure", "indicator", "background", "unclear"]
@@ -70,6 +72,9 @@ class Row:
     verdict: str | None = None
     # every commitment of it searched (or with nothing to search): the search coverage
     searched: bool = False
+    # the last year it was promised by, and where that stands (see _deadline)
+    deadline_year: int | None = None
+    deadline: str | None = None
 
 
 def _stage(r: Row) -> str:
@@ -117,12 +122,40 @@ def _verdict(r: Row) -> str | None:
     return "gap" if r.searchable else None
 
 
+# a promise due this year or next is due soon: strategies name a year, never a day
+_SOON_YEARS = 1
+
+
+def _deadline_year(r: Row, profile: LanguageProfile) -> int | None:
+    """the last year its commitments name, or the quotes they were confirmed from"""
+    quoted = {c.id: c.source_excerpt for c in r.group}
+    years = [c.deadline_year or profile.deadline_year(quoted.get(c.candidate_id) or "")
+             for c in r.commitments]
+    return max((y for y in years if y), default=None)
+
+
+def _deadline(r: Row, this_year: int) -> str | None:
+    """where a tracked commitment stands against its year. "passed" says only that the year is
+    over and no accepted source shows the work completed, not that it wasn't done. None without
+    a year, and once it is done"""
+    if r.deadline_year is None or r.verdict in (None, "done"):
+        return None
+    if r.deadline_year < this_year:
+        return "passed"
+    return "soon" if r.deadline_year <= this_year + _SOON_YEARS else "later"
+
+
 def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
-               links: list, trail: list) -> list[Row]:
+               links: list, trail: list, profile: LanguageProfile | None = None,
+               this_year: int | None = None) -> list[Row]:
     """Group candidates, commitments, links and trail rows into one Row per commitment.
 
     Candidates with the same title and kind share a row, and each row keeps every source mention.
+    `profile` knows how the strategy's language writes a deadline; deadlines are measured
+    against `this_year`, the current one unless given.
     """
+    profile = profile or LanguageProfile.empty()
+    this_year = this_year or date.today().year
     com_by_cand: dict[int, list[Commitment]] = {}
     for c in commitments:
         if c.candidate_id is not None:
@@ -154,6 +187,8 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         row.stage = _stage(row)
         row.verdict = _verdict(row)
         row.searched = _covered(row)
+        row.deadline_year = _deadline_year(row, profile)
+        row.deadline = _deadline(row, this_year)
         # a row that already holds a commitment is never only a heading
         row.heading = (row.stage == "confirm" and not coms
                        and all(is_heading(c) for c in group))

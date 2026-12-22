@@ -27,7 +27,7 @@ def workspace(stage: str = "all", kind: str = Query("all", alias="type"), q: str
     """
     coms = commitments.commitments(state)
     rows = build_rows(candidates.candidates(None, state), coms,
-                      links.links(None, None, True, state), trail.trail(state))
+                      links.links(None, None, True, state), trail.trail(state), state.profile)
     shown = [r for r in rows if matches_filter(r, stage, kind, q, headings)]
     listed = rows if headings else [r for r in rows if not r.heading]
     return WorkspaceOut(

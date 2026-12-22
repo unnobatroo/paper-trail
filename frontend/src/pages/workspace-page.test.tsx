@@ -1,10 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { ThemeProvider } from "next-themes"
 import { MemoryRouter } from "react-router"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import type { WorkspaceRow } from "@/api/client"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { PrefsProvider } from "@/lib/prefs"
 import { WorkspacePage } from "@/pages/workspace-page"
@@ -20,10 +21,11 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 
 /** Stub fetch like the API: returns the rows for each stage and records every write. */
-function stubApi(meta: object = META) {
+function stubApi(meta: object = META, extra: WorkspaceRow[] = []) {
   const rows = [
     row({ kind: "measure", group: [candidate({ id: 1, normalized_title: "Fák ültetése" })] }),
     row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] }),
+    ...extra,
   ]
   const calls: { method: string; path: string; query: string }[] = []
   vi.stubGlobal("fetch", async (input: Request) => {
@@ -229,5 +231,68 @@ describe("WorkspacePage, the first time and the overview", () => {
     await userEvent.click(screen.getByRole("link", { name: "Review" }))
     expect(await screen.findByRole("tab", { name: "To confirm 1" })).toHaveAttribute("aria-selected", "true")
     expect(screen.getByRole("link", { name: "Review" })).toHaveAttribute("aria-current", "page")
+  })
+})
+
+/** A confirmed commitment with one confirmed source. */
+function tracked(id: number, title: string, over: Partial<WorkspaceRow>, confirmedAt: string | null): WorkspaceRow {
+  const commitment = { id: 100 + id, candidate_id: id, title, searched_at: "2026-12-03T09:00:00Z" }
+  const evidence = {
+    id: 1000 + id, url: "https://example.org/news", title: `Hír: ${title}`, publisher: "Municipality", published_on: "2026-11-02",
+    snippet: "A munka elkezdődött.", polarity: "affirmative", flags: [], procurement_ids: [],
+  }
+  return row({
+    stage: "done", verdict: "progress", evidence: 1, searched: true,
+    group: [candidate({ id, normalized_title: title, review_status: "accepted", source_excerpt: `${title} 2025-ig` })],
+    commitments: [commitment],
+    trail: [{
+      commitment, evidence: [evidence], relationships: ["direct_implementation"], confirmed_at: [confirmedAt], budgets: [],
+      status: "in_implementation", status_excerpt: null, gaps: [], financial_states: [], financially_executed: false, findings: [],
+    }],
+    ...over,
+  } as unknown as Partial<WorkspaceRow>)
+}
+
+describe("a commitment to follow", () => {
+  beforeEach(() => localStorage.setItem("paper-trail:intro-seen", "1"))
+  const late = tracked(5, "Fasor telepítése", { deadline: "passed", deadline_year: 2025 }, "2026-12-10T10:00:00")
+  const soon = tracked(6, "Kerékpárút építése", { deadline: "soon", deadline_year: 2027 }, null)
+
+  it("narrows the overview by deadline and by what changed, and opens the commitment's page", async () => {
+    stubApi(META, [late, soon])
+    renderPage("/?view=overview")
+    await userEvent.click(await screen.findByRole("button", { name: /^Due this year or next/ }))
+    expect(screen.getByRole("link", { name: "Kerékpárút építése" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Fasor telepítése" })).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Show all" }))
+
+    fireEvent.change(screen.getByLabelText("Evidence confirmed on or after"), { target: { value: "2026-12-01" } })
+    expect(await screen.findByText("1 commitment gained 1 confirmed source.")).toBeInTheDocument()
+    // the one confirmed before dates were kept is said to be uncounted, not taken for old
+    expect(screen.getByText(/1 confirmed source has no confirmation date/)).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Kerékpárút építése" })).toBeNull()
+
+    await userEvent.click(screen.getByRole("link", { name: "Fasor telepítése" }))
+    expect(await screen.findByRole("heading", { name: "Fasor telepítése", level: 2 })).toHaveFocus()
+  })
+
+  it("shows a linked commitment with its quote and its confirmed source, without the introduction", async () => {
+    localStorage.clear()
+    stubApi(META, [late])
+    renderPage("/?view=commitment&row=5")
+    expect(await screen.findByRole("heading", { name: "Fasor telepítése" })).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
+    expect(screen.getByText("Deadline 2025 passed")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
+    expect(screen.getByText("A munka elkezdődött.")).toBeInTheDocument()
+    await waitFor(() => expect(document.title).toBe("Fasor telepítése · test · Paper Trail"))
+  })
+
+  it("has no page for a promise nobody confirmed", async () => {
+    stubApi()
+    renderPage("/?view=commitment&row=1")
+    expect(await screen.findByRole("heading", { name: "No confirmed commitment here" })).toBeInTheDocument()
+    expect(screen.queryByText("Fák ültetése")).toBeNull()
   })
 })

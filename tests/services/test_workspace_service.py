@@ -217,3 +217,30 @@ def test_search_coverage_is_its_own_fact_not_the_verdict():
     assert row.verdict == "review" and not row.searched
     (row,) = build_rows([cand(7, "z", status=acc)], [searched], [link(30)], [])
     assert row.verdict == "review" and row.searched
+
+
+def test_deadlines_come_from_the_quote_and_never_from_a_finished_or_untracked_row():
+    from tests.profiles import HU
+
+    acc = ReviewStatus.ACCEPTED
+
+    def one(quote, trail=(), **com):
+        c = Commitment(id=40, candidate_id=9, kind=CandidateType.MEASURE, title="x", **com)
+        mention = cand(9, "x", status=acc)
+        mention.source_excerpt = quote
+        return build_rows([mention], [c], [], list(trail), HU, this_year=2026)[0]
+
+    assert (one("500 fa 2025-ig").deadline_year, one("500 fa 2025-ig").deadline) == (2025, "passed")
+    assert one("500 fa 2026 végéig").deadline == "soon"  # the year isn't over yet
+    assert one("500 fa 2027. december 31-ig").deadline == "soon"
+    assert one("500 fa 2030-ig").deadline == "later"
+    # a promise in stages is late only once its last year is over
+    assert one("40% 2025-ig, 80% 2030-ra").deadline == "later"
+    # a year that isn't a deadline isn't read as one
+    assert one("A 2020. évi felmérés szerint 500 fa").deadline is None
+    # a year recorded with the commitment wins over its quote
+    assert one("500 fa 2025-ig", deadline_year=2030).deadline == "later"
+    completed = SimpleNamespace(commitment=SimpleNamespace(id=40), evidence=[1],
+                                status="completed", relationships=[])
+    assert one("500 fa 2025-ig", trail=[completed]).deadline is None
+    assert one("500 fa 2025-ig", checkable=0.1).deadline is None  # nothing to look for
