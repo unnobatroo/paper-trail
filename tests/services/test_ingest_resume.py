@@ -317,3 +317,11 @@ def test_a_page_answered_unusably_counts_even_when_the_next_page_s_request_fails
         list(_llm(replies, window=4).extract_windows(PAGES, report=report))
     assert report.missed() == {1}
 
+
+def test_pages_without_text_are_named_so_a_lost_scan_is_noticed(policy):
+    pages = [PAGES[0], DocumentPage(page_number=2, text=" "), DocumentPage(page_number=3, text="")]
+    warnings: list[str] = []
+    IngestionService(policy, PageExtractor(), parser=SimpleNamespace(pages=lambda _: pages)).ingest(
+        b"pdf", "Strategy", "City", warnings=warnings)
+    [warning] = warnings
+    assert "pages: 2, 3" in warning
