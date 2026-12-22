@@ -40,7 +40,8 @@ def test_oversize_row_quarantined_not_split():
 def test_rrf_is_rank_based_and_stable():
     scores = reciprocal_rank_fusion([[1, 2], [2, 1]])
     assert scores[1] == scores[2] == 1 / 61 + 1 / 62
-    assert reciprocal_rank_fusion([[1, 1]])[1] == 1 / 61
+    # a repeat counts once, and doesn't move what follows it up
+    assert reciprocal_rank_fusion([[1, 1, 2]]) == {1: 1 / 61, 2: 1 / 63}
 
 
 class _RerankServer:

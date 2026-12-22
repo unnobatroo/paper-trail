@@ -13,7 +13,10 @@ def reciprocal_rank_fusion[K: Hashable](rankings: Iterable[Iterable[K]],
         raise ValueError("RRF constant must be positive")
     scores: dict[K, float] = defaultdict(float)
     for ranking in rankings:
-        # each key once per list, at its best rank
-        for rank, key in enumerate(dict.fromkeys(ranking), 1):
-            scores[key] += 1.0 / (constant + rank)
+        # each key once per list, at its best rank; a repeat still takes up its place
+        seen: set[K] = set()
+        for rank, key in enumerate(ranking, 1):
+            if key not in seen:
+                scores[key] += 1.0 / (constant + rank)
+                seen.add(key)
     return dict(scores)

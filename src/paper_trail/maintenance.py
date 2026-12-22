@@ -46,7 +46,10 @@ def _transaction(url: str, *, yes: bool) -> Iterator[psycopg.Connection]:
     """all or nothing: committed with `yes`, else rolled back, which makes it a dry run"""
     with connect(url) as conn:
         yield conn
-        if not yes:
+        # committed in here, so a commit that fails still closes the connection
+        if yes:
+            conn.commit()
+        else:
             conn.rollback()
 
 
