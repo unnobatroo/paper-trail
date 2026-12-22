@@ -48,7 +48,7 @@ def test_a_site_is_listed_through_its_index_each_url_once_with_its_kind_and_date
                          "https://x.hu/wp-sitemap.xml": INDEX,
                          "https://x.hu/wp-sitemap-posts-dontesek-1.xml": DECISIONS,
                          "https://x.hu/wp-sitemap-posts-post-1.xml": NEWS})
-    entries = list(list_site("x.hu", read))
+    entries = list(list_site("x.hu", read, read_robots=read))
     assert [(e.url, e.kind, e.listed_on) for e in entries] == [
         # the year in the address wins over the lastmod
         ("https://x.hu/dontes/699-2025/", "dontesek", date(2025, 1, 1)),
@@ -107,6 +107,26 @@ def _failing(status=None):
 def test_a_site_whose_robots_txt_cant_be_read_is_left_alone(status):
     with pytest.raises(requests.ConnectionError, match="nothing on the site was read"):
         robots_rules("x.hu", _failing(status))
+    with pytest.raises(requests.ConnectionError, match="nothing on the site was read"):
+        list(list_site("x.hu", lambda *_: pytest.fail("read a sitemap"), _failing(status)))
+
+
+def test_no_robots_txt_over_http_doesnt_excuse_a_failure_over_https():
+    def read(url, domains):
+        return _failing(503 if url.startswith("https") else 404)(url, domains)
+    with pytest.raises(requests.ConnectionError):
+        robots_rules("x.hu", read)
+
+
+def test_a_robots_txt_too_big_to_read_is_not_taken_for_a_missing_one(monkeypatch):
+    def get(url, domains):
+        if url.startswith("http:"):
+            _failing(404)(url, domains)
+        return SimpleNamespace(raise_for_status=lambda: None, close=lambda: None,
+                               iter_content=lambda _: [b"x" * (25 * 1024 * 1024 + 1)])
+    monkeypatch.setattr("paper_trail.sources.sitemaps.safe_get", get)
+    with pytest.raises(requests.ConnectionError):
+        robots_rules("x.hu")
 
 
 def test_a_site_that_says_it_has_no_robots_txt_may_be_read():
