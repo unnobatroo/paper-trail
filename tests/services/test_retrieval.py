@@ -12,8 +12,8 @@ import pytest
 from paper_trail.domain.enums import CandidateType, ReviewStatus, Status
 from paper_trail.domain.models import Commitment, OfficialSource
 from paper_trail.ml.embeddings import HashingProvider
+from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.repositories.index import PostgresPageStore
-from paper_trail.repositories.store import EvidenceRepository
 from paper_trail.services.evidence.finding import address
 from paper_trail.services.evidence.reading import _CHUNK_OVERLAP, CHUNK_CHARS
 from paper_trail.services.evidence.run import Run

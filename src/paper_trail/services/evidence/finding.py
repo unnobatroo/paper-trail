@@ -14,7 +14,7 @@ import requests
 from ...domain.models import Commitment, OfficialSource
 from ...ml.lang import LanguageProfile
 from ...ml.queries import frame_words, keyword_queries, stemmer_for
-from ...repositories.store import EvidenceRepository
+from ...repositories.evidence import EvidenceRepository
 from ...sources.site_records import SiteRecords
 from ...sources.web_search import SearchProvider, SearchUnavailable, allowed, host_of
 from .run import Run

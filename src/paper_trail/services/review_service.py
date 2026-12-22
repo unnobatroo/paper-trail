@@ -6,7 +6,8 @@ from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
 from ..domain.models import Commitment, PolicyCandidate
 from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
-from ..repositories.store import EvidenceRepository, PolicyRepository
+from ..repositories.evidence import EvidenceRepository
+from ..repositories.policy import PolicyRepository
 from .workspace_service import display_title
 
 # what a commitment inherits from its candidate as is

@@ -15,8 +15,9 @@ from ...ml.accountability import PassageAuditor
 from ...ml.judge import Judgement
 from ...ml.lang import LanguageProfile
 from ...ml.ner import NoNer
+from ...repositories.evidence import EvidenceRepository
 from ...repositories.index import Passage
-from ...repositories.store import EvidenceRepository
+from ...repositories.places import PlaceRepository
 from ...sources.fetch import FetchedPage
 from ..gazetteer import PlaceResolver
 from .finding import Sources
@@ -31,7 +32,7 @@ class MatchRecorder:
         self._ner = ner or NoNer()
         self._strategy_year = strategy_year
         self._auditor = PassageAuditor(profile)
-        self._places = PlaceResolver(repo, self._auditor)
+        self._places = PlaceResolver(PlaceRepository(repo.dsn), self._auditor)
 
     def record_all(self, commitment: Commitment, judged: list[tuple[Passage, Judgement | None]],
                    sources: Sources) -> list[EvidenceLink]:

@@ -20,8 +20,8 @@ from ..ml.embeddings import EmbeddingProvider
 from ..ml.judge import JevJudge
 from ..ml.lang import LanguageProfile
 from ..ml.rerank import Reranker
+from ..repositories.evidence import EvidenceRepository
 from ..repositories.index import Passage, PostgresPageStore, PostgresVectorIndex
-from ..repositories.store import EvidenceRepository
 from ..sources import fetch as fetching
 from ..sources.site_records import SiteRecords
 from ..sources.web_search import SearchProvider

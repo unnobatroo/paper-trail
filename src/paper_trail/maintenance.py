@@ -20,7 +20,8 @@ import typer
 from .domain.models import OfficialSource
 from .jobs.postgres import PostgresJobRunner
 from .repositories.db import connect
-from .repositories.store import EvidenceRepository, PolicyRepository
+from .repositories.evidence import EvidenceRepository
+from .repositories.policy import PolicyRepository
 from .services.workspace_service import display_title
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)

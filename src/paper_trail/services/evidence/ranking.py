@@ -14,8 +14,8 @@ from ...domain.ranking import reciprocal_rank_fusion
 from ...ml.embeddings import EmbeddingProvider
 from ...ml.lang import LanguageProfile
 from ...ml.rerank import Reranker
+from ...repositories.evidence import EvidenceRepository
 from ...repositories.index import Passage, PostgresVectorIndex
-from ...repositories.store import EvidenceRepository
 from ...sources.fetch import FetchedPage
 from .finding import can_be_evidence, strategy_addresses
 from .reading import CHUNK_CHARS

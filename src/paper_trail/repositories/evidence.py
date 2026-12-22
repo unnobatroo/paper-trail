@@ -1,0 +1,266 @@
+"""what official pages say about the commitments: the sources we search, the passages found there,
+the links between passages and commitments, and the money and contracts the passages name.
+
+once a person has decided on a link, a later search can't change its passage, score or money
+"""
+
+from __future__ import annotations
+
+from sqlalchemy import text
+from sqlalchemy.exc import DBAPIError
+
+from ..domain.enums import ArtifactStatus, EvidencePolarity, RelationshipType, ReviewStatus
+from ..domain.models import (
+    BudgetRecord,
+    EvidenceItem,
+    EvidenceLink,
+    ImplementationArtifact,
+    OfficialSource,
+)
+from .database import Repo, as_json
+from .mapping import ARTIFACT_RANK, POLARITY_STATUS, to_link, to_model
+
+
+class EvidenceRepository(Repo):
+    # what a search needs to know about the strategies and commitments
+
+    def strategy_urls(self) -> list[str]:
+        """where the strategies themselves were read from: never evidence of themselves"""
+        return [row["url"] for row in self._all("SELECT url FROM documents WHERE url <> ''")]
+
+    def strategy_titles(self) -> list[str]:
+        """the title of everything read from the strategies, decided or not. it shows which words
+        every commitment uses, and so which words tell one from another"""
+        rows = self._all("SELECT normalized_title FROM candidates")
+        return [row["normalized_title"] for row in rows]
+
+    def strategy_quote(self, commitment_id: int) -> str:
+        """the sentence of the strategy the commitment was read from, word for word"""
+        row = self._one("""
+            SELECT p.source_excerpt FROM commitments c
+            JOIN candidates p ON p.id = c.candidate_id
+            WHERE c.id = :id""", id=commitment_id)
+        return (row["source_excerpt"] or "").strip() if row else ""
+
+    def set_checkable(self, commitment_id: int, checkable: float) -> None:
+        self._exec("UPDATE commitments SET checkable = :p WHERE id = :id",
+                   id=commitment_id, p=checkable)
+
+    def mark_searched(self, commitment_id: int) -> None:
+        """the search finished for this commitment, whatever it found"""
+        self._exec("UPDATE commitments SET searched_at = now() WHERE id = :id", id=commitment_id)
+
+    # official sources: the sites and pages we search
+
+    def official_sources(self) -> list[OfficialSource]:
+        rows = self._all("SELECT * FROM official_sources ORDER BY sort_order, id")
+        return [to_model(OfficialSource, row) for row in rows]
+
+    def upsert_official_source(self, src: OfficialSource) -> None:
+        # a source found again without an owner keeps the owner it had
+        self._exec("""
+            INSERT INTO official_sources(url, title, publisher, sort_order, jurisdiction)
+            VALUES (:url, :title, :publisher, :sort_order, :j)
+            ON CONFLICT(url) DO UPDATE SET title=excluded.title, publisher=excluded.publisher,
+                sort_order=excluded.sort_order,
+                jurisdiction=COALESCE(excluded.jurisdiction, official_sources.jurisdiction)""",
+                   url=src.url, title=src.title, publisher=src.publisher,
+                   sort_order=src.sort_order, j=src.jurisdiction or None)
+
+    # evidence: one passage from one page, for one commitment
+
+    def add_evidence(self, ev: EvidenceItem) -> int:
+        """its id. a page found again for the same commitment gets the new passage"""
+        values = {
+            "commitment_id": ev.commitment_id, "url": ev.url, "title": ev.title,
+            "publisher": ev.publisher,
+            "published_on": ev.published_on.isoformat() if ev.published_on else None,
+            "snippet": ev.snippet, "orgs": as_json(ev.organisations),
+            "locs": as_json(ev.locations), "dates": as_json(ev.dates_mentioned),
+            "hint": ev.status_hint.value, "excerpt": ev.status_excerpt,
+            "polarity": ev.polarity.value, "flags": as_json(ev.flags),
+            "ids": as_json(ev.procurement_ids), "parcels": as_json(ev.parcels)}
+        with self._engine.begin() as conn:
+            conn.execute(text("""
+                INSERT INTO evidence(commitment_id, url, title, publisher, published_on, snippet,
+                    organisations, locations, dates_mentioned, status_hint, status_excerpt,
+                    polarity, flags, procurement_ids, parcels)
+                VALUES (:commitment_id, :url, :title, :publisher, :published_on, :snippet,
+                    :orgs, :locs, :dates, :hint, :excerpt,
+                    :polarity, :flags, :ids, :parcels)
+                ON CONFLICT(commitment_id, url) DO UPDATE SET snippet=excluded.snippet,
+                    organisations=excluded.organisations, locations=excluded.locations,
+                    dates_mentioned=excluded.dates_mentioned, status_hint=excluded.status_hint,
+                    status_excerpt=excluded.status_excerpt, polarity=excluded.polarity,
+                    flags=excluded.flags, procurement_ids=excluded.procurement_ids,
+                    parcels=excluded.parcels
+                WHERE NOT EXISTS (SELECT 1 FROM links l
+                    WHERE l.evidence_id = evidence.id AND l.review_status != 'unreviewed')"""),
+                values)
+            return conn.execute(text("SELECT id FROM evidence WHERE commitment_id=:c AND url=:u"),
+                                {"c": ev.commitment_id, "u": ev.url}).scalar_one()
+
+    def evidence(self, evidence_id: int) -> EvidenceItem | None:
+        row = self._one("SELECT * FROM evidence WHERE id=:id", id=evidence_id)
+        return to_model(EvidenceItem, row) if row else None
+
+    def evidence_many(self, ids: list[int]) -> dict[int, EvidenceItem]:
+        if not ids:
+            return {}
+        rows = self._all("SELECT * FROM evidence WHERE id IN :ids", ids=list(ids))
+        return {row["id"]: to_model(EvidenceItem, row) for row in rows}
+
+    def reviewed_evidence_id(self, commitment_id: int, url: str) -> int | None:
+        """the evidence from this page, when a person already decided on it"""
+        row = self._one("""
+            SELECT e.id FROM evidence e
+            JOIN links l ON l.evidence_id = e.id
+            WHERE e.commitment_id=:c AND e.url=:u AND l.review_status != 'unreviewed'
+            LIMIT 1""", c=commitment_id, u=url)
+        return row["id"] if row else None
+
+    # links: the suggestion that a passage says something about a commitment, and the decision
+
+    def add_link(self, link: EvidenceLink) -> int:
+        """its id. a link nobody decided on yet gets the new score and reasons"""
+        features = link.features
+        values = {
+            "c": link.commitment_id, "e": link.evidence_id, "score": link.score,
+            "sim": features.semantic_similarity, "orgs": as_json(features.shared_organisations),
+            "locs": as_json(features.shared_locations), "dates": as_json(features.shared_dates),
+            "rel": link.suggested_relationship.value, "reasons": as_json(link.reasons)}
+        with self._engine.begin() as conn:
+            conn.execute(text("""
+                INSERT INTO links(commitment_id, evidence_id, score, similarity,
+                    shared_organisations, shared_locations, shared_dates,
+                    suggested_relationship, reasons)
+                VALUES (:c, :e, :score, :sim, :orgs, :locs, :dates, :rel, :reasons)
+                ON CONFLICT(commitment_id, evidence_id) DO UPDATE SET score=excluded.score,
+                    similarity=excluded.similarity,
+                    shared_organisations=excluded.shared_organisations,
+                    shared_locations=excluded.shared_locations,
+                    shared_dates=excluded.shared_dates,
+                    suggested_relationship=excluded.suggested_relationship,
+                    reasons=excluded.reasons
+                WHERE links.review_status = 'unreviewed'"""), values)
+            return conn.execute(text("""
+                SELECT id FROM links WHERE commitment_id=:c AND evidence_id=:e"""),
+                {"c": link.commitment_id, "e": link.evidence_id}).scalar_one()
+
+    def links(self, status: ReviewStatus | None = None) -> list[EvidenceLink]:
+        where = " WHERE review_status=:s" if status else ""
+        rows = self._all(f"SELECT * FROM links{where} ORDER BY score DESC",
+                         s=status and status.value)
+        return [to_link(row) for row in rows]
+
+    def links_for(self, commitment_id: int) -> list[EvidenceLink]:
+        rows = self._all("SELECT * FROM links WHERE commitment_id=:c ORDER BY score DESC",
+                         c=commitment_id)
+        return [to_link(row) for row in rows]
+
+    def link(self, link_id: int) -> EvidenceLink | None:
+        row = self._one("SELECT * FROM links WHERE id=:id", id=link_id)
+        return to_link(row) if row else None
+
+    def decide_link(self, link_id: int, status: ReviewStatus,
+                    relationship: RelationshipType | None = None) -> None:
+        """save a person's decision"""
+        with self._engine.begin() as conn:
+            # add_budget takes the same lock, so no money can be added while this is being saved
+            evidence_id = conn.execute(text("SELECT evidence_id FROM links WHERE id=:id"),
+                                       {"id": link_id}).scalar()
+            if evidence_id is not None:
+                self._lock(conn, f"budget:{evidence_id}")
+            # changing only the relationship keeps the date: the evidence isn't new because of it
+            conn.execute(text("""
+                UPDATE links SET review_status=:s, relationship=:r,
+                    decided_at=CASE WHEN review_status=:s THEN decided_at ELSE now() END
+                WHERE id=:id"""),
+                {"s": status.value, "r": relationship.value if relationship else None,
+                 "id": link_id})
+
+    # budgets: the money a passage names
+
+    def add_budget(self, budget: BudgetRecord) -> int | None:
+        """its id, or None when a person decided on the evidence in the meantime"""
+        try:
+            return self._insert_budget(budget)
+        except DBAPIError as exc:
+            # PTR01 is our own database trigger refusing money on decided evidence (013)
+            if getattr(exc.orig, "sqlstate", None) == "PTR01":
+                return None
+            raise
+
+    def _insert_budget(self, budget: BudgetRecord) -> int:
+        values = {"e": budget.evidence_id, "kind": budget.kind.value, "raw": budget.amount_raw,
+                  "year": budget.fiscal_year, "desc": budget.description, "cur": budget.currency}
+        with self._engine.begin() as conn:
+            # a second search finds the same sum again: don't store it twice
+            self._lock(conn, f"budget:{budget.evidence_id}")
+            found = conn.execute(text("""
+                SELECT id FROM budgets
+                WHERE evidence_id=:e AND kind=:kind AND amount_raw=:raw
+                AND fiscal_year IS NOT DISTINCT FROM :year AND description=:desc
+                AND currency=:cur"""), values).scalar()
+            if found:
+                return found
+            return conn.execute(text("""
+                INSERT INTO budgets(evidence_id, kind, amount_huf, amount_raw, fiscal_year,
+                    description, source_url, currency, amount_native)
+                VALUES (:e, :kind, :huf, :raw, :year, :desc, :url, :cur, :native)
+                RETURNING id"""),
+                {**values, "huf": budget.amount_huf, "url": budget.source_url,
+                 "native": budget.amount_native}).scalar_one()
+
+    def budgets_for_evidence(self, evidence_id: int) -> list[BudgetRecord]:
+        rows = self._all("SELECT * FROM budgets WHERE evidence_id=:e ORDER BY id", e=evidence_id)
+        return [to_model(BudgetRecord, row) for row in rows]
+
+    def budgets_many(self, evidence_ids: list[int]) -> dict[int, list[BudgetRecord]]:
+        if not evidence_ids:
+            return {}
+        rows = self._all("SELECT * FROM budgets WHERE evidence_id IN :ids ORDER BY id",
+                         ids=list(evidence_ids))
+        return _by_evidence(rows, BudgetRecord)
+
+    # artifacts: public contracts, known by their procurement number. one contract can appear in
+    # the evidence of many commitments
+
+    def link_artifact(self, procurement_id: str, evidence_id: int,
+                      polarity: EvidencePolarity) -> ImplementationArtifact:
+        """note that a passage names this contract, and what it says happened to it"""
+        status = POLARITY_STATUS[polarity]
+        with self._engine.begin() as conn:
+            conn.execute(text("""
+                INSERT INTO implementation_artifacts(procurement_id) VALUES (:p)
+                ON CONFLICT(procurement_id) DO NOTHING"""), {"p": procurement_id})
+            row = conn.execute(text("""
+                SELECT * FROM implementation_artifacts WHERE procurement_id=:p FOR UPDATE"""),
+                {"p": procurement_id}).mappings().one()
+            # it can only get worse: active -> amended -> terminated
+            if ARTIFACT_RANK[status] > ARTIFACT_RANK[ArtifactStatus(row["status"])]:
+                row = conn.execute(text("""
+                    UPDATE implementation_artifacts SET status=:s, status_evidence_id=:e,
+                        updated_at=CURRENT_TIMESTAMP
+                    WHERE id=:id RETURNING *"""),
+                    {"s": status.value, "e": evidence_id, "id": row["id"]}).mappings().one()
+            conn.execute(text("""
+                INSERT INTO artifact_evidence(artifact_id, evidence_id) VALUES (:a, :e)
+                ON CONFLICT DO NOTHING"""), {"a": row["id"], "e": evidence_id})
+        return to_model(ImplementationArtifact, row)
+
+    def artifacts_many(self, evidence_ids: list[int]) -> dict[int, list[ImplementationArtifact]]:
+        if not evidence_ids:
+            return {}
+        rows = self._all("""
+            SELECT ae.evidence_id, a.* FROM artifact_evidence ae
+            JOIN implementation_artifacts a ON a.id = ae.artifact_id
+            WHERE ae.evidence_id IN :ids""", ids=list(evidence_ids))
+        return _by_evidence(rows, ImplementationArtifact)
+
+
+def _by_evidence(rows, model) -> dict[int, list]:
+    grouped: dict[int, list] = {}
+    for row in rows:
+        grouped.setdefault(row["evidence_id"], []).append(to_model(model, row))
+    return grouped

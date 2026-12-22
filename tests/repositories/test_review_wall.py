@@ -7,7 +7,7 @@ import pytest
 
 from paper_trail.domain.enums import BudgetKind, CandidateType, RelationshipType, ReviewStatus
 from paper_trail.domain.models import BudgetRecord, Commitment, EvidenceItem, EvidenceLink
-from paper_trail.repositories.store import EvidenceRepository
+from paper_trail.repositories.evidence import EvidenceRepository
 
 
 def _evidence(policy, evidence, url: str, status: ReviewStatus | None) -> int:

@@ -8,8 +8,8 @@ from __future__ import annotations
 from ...domain.models import Commitment
 from ...ml import judge as jev
 from ...ml.judge import JevJudge, Judgement, JudgeUnavailable, Source
+from ...repositories.evidence import EvidenceRepository
 from ...repositories.index import Passage
-from ...repositories.store import EvidenceRepository
 from .finding import Sources
 from .run import Run
 

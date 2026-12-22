@@ -5,7 +5,7 @@ import build_dataset
 
 from paper_trail.domain.enums import CandidateType, ReviewStatus
 from paper_trail.domain.models import DocumentPage, PolicyCandidate, SourceDocument
-from paper_trail.repositories.store import PolicyRepository
+from paper_trail.repositories.policy import PolicyRepository
 from tests.profiles import HU
 
 

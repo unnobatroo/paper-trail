@@ -22,6 +22,7 @@ from paper_trail.ml import entities
 from paper_trail.ml.accountability import FinancialAuditor, PassageAuditor
 from paper_trail.ml.embeddings import HashingProvider
 from paper_trail.repositories.index import Passage
+from paper_trail.repositories.places import PlaceRepository
 from paper_trail.services.evidence_service import EvidenceService
 from paper_trail.services.metrics_service import MetricsService, with_effective_flags
 from paper_trail.services.review_service import ReviewService
@@ -140,7 +141,8 @@ def test_umbrella_contract_cancellation_reaches_every_commitment(policy, evidenc
 
 
 def test_parcel_numbers_resolve_to_the_street_that_matching_sees(policy, evidence, tmp_path):
-    evidence.upsert_place("square", "Kálvária tér", "Kálvária tér", "VIII. kerület",
+    places = PlaceRepository(evidence.dsn)
+    places.upsert_place("square", "Kálvária tér", "Kálvária tér", "VIII. kerület",
                           None, None, "osm")
     first = FetchedPage("https://jozsefvaros.hu/a", "Terv",
                         "A Kálvária tér 36542/1 hrsz. zöldfelületének rekonstrukciója.")
@@ -150,7 +152,7 @@ def test_parcel_numbers_resolve_to_the_street_that_matching_sees(policy, evidenc
     svc = _service(evidence, tmp_path, [first, contract])
     svc.ranker.rank = lambda c, pages, domains, run: [Passage(first, first.text, 0.5)]
     svc.find_evidence(com)
-    assert evidence.resolve_parcel("36542/1") == "Kálvária tér"
+    assert places.resolve_parcel("36542/1") == "Kálvária tér"
     svc.ranker.rank = lambda c, pages, domains, run: [Passage(contract, contract.text, 0.5)]
     [link] = svc.find_evidence(com)
     # the contract never names the square, the gazetteer adds it

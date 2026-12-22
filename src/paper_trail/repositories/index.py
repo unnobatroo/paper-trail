@@ -9,7 +9,7 @@ from sqlalchemy import text
 
 from ..domain.ranking import reciprocal_rank_fusion
 from ..sources.fetch import FetchedPage
-from .store import Repo
+from .database import Repo
 
 # pgvector column width, shorter vectors get zero-padded (cosine doesn't care)
 VECTOR_DIM = 1024

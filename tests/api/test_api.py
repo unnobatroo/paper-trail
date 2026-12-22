@@ -27,7 +27,7 @@ def state(dsn, monkeypatch):
         monkeypatch.setenv(var, "")
     monkeypatch.setenv("DATABASE_URL", dsn)
     # the profile lives in the db now, load the fixture before the app boots
-    from paper_trail.repositories.store import PolicyRepository
+    from paper_trail.repositories.policy import PolicyRepository
     from tests.profiles import HU
     PolicyRepository(dsn).put_language_profile("hu", HU.to_dict())
     monkeypatch.setenv("EMBED_MODEL", "hashing")

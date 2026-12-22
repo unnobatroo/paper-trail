@@ -9,11 +9,11 @@ from __future__ import annotations
 import re
 
 from ..ml.accountability import PassageAuditor
-from ..repositories.store import EvidenceRepository
+from ..repositories.places import PlaceRepository
 
 
 class PlaceResolver:
-    def __init__(self, store: EvidenceRepository, auditor: PassageAuditor,
+    def __init__(self, store: PlaceRepository, auditor: PassageAuditor,
                  min_name_length: int = 5):
         self._store = store
         self._auditor = auditor

@@ -15,8 +15,9 @@ from .ml.ner import get_ner
 from .ml.prefilter import PagePrefilter, PrefilteredExtractor
 from .ml.rerank import get_reranker
 from .repositories.corpus import CorpusRepository
+from .repositories.evidence import EvidenceRepository
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
-from .repositories.store import EvidenceRepository, PolicyRepository
+from .repositories.policy import PolicyRepository
 from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
