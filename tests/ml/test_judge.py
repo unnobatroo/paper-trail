@@ -10,9 +10,9 @@ from paper_trail.ml.judge import (
     Judgement,
     JudgeUnavailable,
     Source,
-    decide,
     worth_searching,
 )
+from paper_trail.ml.labelling import label_from_answers
 
 
 def _answers(same, done=0.1, decided=0.1, plan=0.1):
@@ -29,7 +29,7 @@ def _answers(same, done=0.1, decided=0.1, plan=0.1):
     (_answers(0.9), True, Rel.SUPPORTING),            # a sum alone decides nothing
 ])
 def test_the_decision_table(answers, money, relationship):
-    assert decide(answers, money) == relationship
+    assert label_from_answers(answers, money) == relationship
 
 
 def test_an_unsure_judgement_says_so():
@@ -78,7 +78,7 @@ def test_one_request_per_commitment_asks_every_question_about_each_passage():
     session = _Session(_ok(0.9, 0.05))
     first, second = _judge(session).judge("Utcafásítás", "100 fa 2030-ig",
                                           [_src("a fák …"), _src("állás")])
-    assert first.relationship(money=False) == Rel.SUPPORTING and second.unrelated
+    assert first.answers["same_subject"] == 0.9 and not first.unrelated and second.unrelated
     (payload,) = session.sent  # the commitment is sent once
     assert payload["model"] == "jev-1.14.0" and len(payload["questions"]) == 2 * len(QUESTIONS)
     assert payload["state"]["sources"]["s2"]["passage"] == "állás"
