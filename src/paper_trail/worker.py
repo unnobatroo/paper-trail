@@ -3,7 +3,7 @@
 import logging
 import signal
 
-from .api.deps import _handlers, get_state
+from .api.deps import get_state, job_handlers
 from .jobs.postgres import PostgresWorker
 from .repositories.db import connect
 
@@ -20,7 +20,7 @@ def main():
             raise RuntimeError("worker credentials must have no review capabilities")
     if state.settings.process_role != "worker":
         raise RuntimeError("worker requires PROCESS_ROLE=worker")
-    worker = PostgresWorker(state.settings.database_url, _handlers())
+    worker = PostgresWorker(state.settings.database_url, job_handlers())
     for signum in (signal.SIGINT, signal.SIGTERM):
         signal.signal(signum, lambda *_: worker.stop.set())
     worker.run()

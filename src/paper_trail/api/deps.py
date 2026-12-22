@@ -3,14 +3,20 @@
 from __future__ import annotations
 
 import hmac
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import date
 from functools import lru_cache
 
 from fastapi import Depends, HTTPException, Request
 
 from ..bootstrap import AppState, build_state
+from ..domain.models import SourceDocument
+from ..jobs import Handler, JobQueue
 from ..jobs.local import JobRunner
+from ..jobs.postgres import PostgresJobRunner
 from ..services.corpus_service import CONTENT_KINDS
+from ..sources import pdf_page
 
 
 @lru_cache
@@ -26,7 +32,39 @@ def require_review_key(request: Request, state: AppState = Depends(get_state)) -
         raise HTTPException(403, "this deployment requires a review key for changes")
 
 
-def _handlers():
+def found[T](row: T | None, what: str) -> T:
+    """the row, or a 404 naming what isn't there ("unknown candidate 7")"""
+    if row is None:
+        raise HTTPException(404, f"unknown {what}")
+    return row
+
+
+def strategy_with_url(state: AppState, document_id: int) -> SourceDocument:
+    """the strategy, when there is an address to read its pdf from"""
+    doc = state.policy.document(document_id)
+    if doc is None or not doc.url:
+        raise HTTPException(404, "this strategy has no web address to read the page from")
+    return doc
+
+
+@contextmanager
+def source_page_errors() -> Iterator[None]:
+    """a strategy's page that can't be read, as the http answer for it"""
+    try:
+        yield
+    except pdf_page.PageMissing as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except pdf_page.PdfUnavailable as exc:
+        raise HTTPException(502, f"could not read the source page: {exc}") from exc
+
+
+def _strategy_start(state: AppState) -> date | None:
+    """the first day of the strategy's year: nothing older is worth reading into the corpus"""
+    year = state.evidence_svc.baseline_year
+    return date(year, 1, 1) if year else None
+
+
+def job_handlers() -> dict[str, Handler]:
     """kind -> handler. state resolves per call so a cleared cache can't go stale"""
 
     def ingest(payload: dict, progress) -> dict:
@@ -63,21 +101,18 @@ def _handlers():
         """every url an official site's sitemaps (or OParl papers) list, into the corpus queue.
         nothing older than the strategy is read, so an OParl listing doesn't ask for it"""
         state = get_state()
-        year = state.evidence_svc.baseline_year
         return {"listed": state.corpus.list_source(
-            payload["host"], progress, date(year, 1, 1) if year else None)}
+            payload["host"], progress, _strategy_start(state))}
 
     def build_corpus(payload: dict, progress) -> dict:
         """read and index the next batch of a site's listed documents; batches stay small so
         evidence searches never wait long behind them"""
         state = get_state()
-        year = state.evidence_svc.baseline_year
-        since = date(year, 1, 1) if year else None
         # the profile names the record collections worth reading (council decisions,
         # contracts, …); any site's posts, pages and documents are read too
         kinds = [*CONTENT_KINDS, *state.profile.record_types]
-        return state.corpus.build(payload["host"], int(payload.get("limit", 50)), since, kinds,
-                                  progress)
+        return state.corpus.build(payload["host"], int(payload.get("limit", 50)),
+                                  _strategy_start(state), kinds, progress)
 
     return {
         "ingest": ingest,
@@ -88,11 +123,9 @@ def _handlers():
 
 
 @lru_cache
-def get_jobs():
+def get_jobs() -> JobQueue:
     """the postgres queue + worker when JOB_MODE=external (prod), in-process otherwise"""
     settings = get_state().settings
     if settings.job_mode == "external":
-        from ..jobs.postgres import PostgresJobRunner
-
         return PostgresJobRunner(settings.database_url)
-    return JobRunner(_handlers())
+    return JobRunner(job_handlers())

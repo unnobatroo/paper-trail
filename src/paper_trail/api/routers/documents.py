@@ -6,9 +6,15 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response
 
 from ...bootstrap import AppState
 from ...domain.models import SourceDocument
-from ...jobs.local import JobRunner
+from ...jobs import JobQueue
 from ...sources import pdf_page
-from ..deps import get_jobs, get_state, require_review_key
+from ..deps import (
+    get_jobs,
+    get_state,
+    require_review_key,
+    source_page_errors,
+    strategy_with_url,
+)
 from ..schemas import IngestRequest, JobOut
 
 router = APIRouter(prefix="/api/documents", tags=["documents"])
@@ -23,15 +29,9 @@ def documents(state: AppState = Depends(get_state)) -> list[SourceDocument]:
 def page_image(document_id: int, page: int = Path(ge=1),
                state: AppState = Depends(get_state)) -> Response:
     """one page of the strategy's own pdf, drawn as a small image"""
-    doc = state.policy.document(document_id)
-    if doc is None or not doc.url:
-        raise HTTPException(404, "this strategy has no web address to read the page from")
-    try:
+    doc = strategy_with_url(state, document_id)
+    with source_page_errors():
         image = pdf_page.page_image(doc.url, page)
-    except pdf_page.PageMissing as exc:
-        raise HTTPException(404, str(exc)) from exc
-    except pdf_page.PdfUnavailable as exc:
-        raise HTTPException(502, f"could not read the source page: {exc}") from exc
     # the same page of the same file never changes, so browsers and the cdn may keep it
     return Response(image, media_type="image/webp",
                     headers={"Cache-Control": "public, max-age=86400"})
@@ -47,14 +47,10 @@ def available(state: AppState = Depends(get_state)) -> list[str]:
              dependencies=[Depends(require_review_key)])
 def ingest(req: IngestRequest,
            state: AppState = Depends(get_state),
-           jobs: JobRunner = Depends(get_jobs)) -> JobOut:
+           jobs: JobQueue = Depends(get_jobs)) -> JobOut:
     # fail fast on a missing file, the job re-reads it by name so the payload stays plain
     if state.docs.read(req.name) is None:
         raise HTTPException(
             404, f"{req.name} is not in the document store")
 
-    job = jobs.submit("ingest", {
-        "name": req.name, "title": req.title,
-        "publisher": req.publisher, "url": req.url,
-    })
-    return JobOut(**job.__dict__)
+    return JobOut.of(jobs.submit("ingest", req.model_dump()))
