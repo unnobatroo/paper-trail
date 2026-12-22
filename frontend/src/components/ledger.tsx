@@ -17,6 +17,8 @@ type Props = {
   rows: WorkspaceRow[]
   /** Whether the stage is shown on each row: only when the list mixes stages. */
   showStage: boolean
+  /** A search or a type is narrowing the list: an empty one says so. */
+  filtered?: boolean
   cursor: number | null
   selected: Set<number>
   onOpen: (id: number) => void
@@ -80,7 +82,7 @@ function pending(row: WorkspaceRow): string {
  * quote that makes it a commitment, so most can be judged without opening anything. A thin
  * trail runs down the page column, one node per commitment.
  */
-export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany, onSearch, searchDisabled, searching }: Props) {
+export function Ledger({ rows, filtered, showStage, cursor, selected, onOpen, onSelectMany, onSearch, searchDisabled, searching }: Props) {
   const { lang } = usePrefs()
   // moving with the keyboard must never leave the row out of sight
   useEffect(() => {
@@ -90,7 +92,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
     return (
       <Card className="type-secondary m-5 items-center gap-2 text-center">
         <InboxIcon className="size-8 text-muted-foreground/60" aria-hidden="true" />
-        Nothing to show here.
+        {filtered ? "Nothing matches these filters." : "Nothing to show here."}
       </Card>
     )
   }

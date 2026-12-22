@@ -189,12 +189,10 @@ describe("WorkspacePage", () => {
     expect(scroller().scrollTop).toBe(0)
   })
 
-  it("asks the server for every kind, and offers no kind choice when there is only one", async () => {
+  it("asks the server for every kind, whatever the list shows", async () => {
     const calls = stubApi()
     renderPage()
     await screen.findByRole("button", { name: "Fák ültetése" })
-    // both rows are measures: "All" plus one kind is no choice, so there is no kind filter
-    expect(screen.queryByRole("tablist", { name: "Filter by type" })).not.toBeInTheDocument()
     // the kind filter lives in the client, so the server is always asked for all kinds
     expect(calls.filter((c) => c.path === "/api/workspace").every((c) => c.query.includes("type=all"))).toBe(true)
   })

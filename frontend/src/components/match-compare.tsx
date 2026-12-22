@@ -16,9 +16,10 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useCanReview } from "@/lib/can-review"
 import { FLAG_HELP, FLAG_LABEL, REL_HELP, REL_LABEL, REL_TONE, STATUS_SENTENCE, evidenceKind } from "@/lib/labels"
-import { ToneDot } from "@/components/tone-badge"
+import { TONE_INK } from "@/components/tone-badge"
 import { rowCleanTitle, rowQuote, shown } from "@/lib/rows"
 import { isShortcut } from "@/lib/shortcuts"
+import { cn } from "@/lib/utils"
 
 type Relationship = Schemas["RelationshipType"]
 const RELATIONSHIPS = Object.keys(REL_LABEL) as Relationship[]
@@ -105,9 +106,13 @@ export function MatchCompare({ item, onDecided }: Props) {
             {RELATIONSHIPS.map((value, i) => (
               <FieldLabel key={value} className="cursor-pointer">
                 <Field orientation="horizontal">
-                  <RadioGroupItem value={value} aria-describedby={`${helpId}-${value}`} />
+                  {/* the button itself carries the colour of the choice, as in the list */}
+                  <RadioGroupItem
+                    value={value}
+                    aria-describedby={`${helpId}-${value}`}
+                    className={cn("border-2 border-current! data-checked:bg-current!", TONE_INK[REL_TONE[value] ?? "grey"])}
+                  />
                   <FieldTitle>
-                    <ToneDot tone={REL_TONE[value] ?? "grey"} />
                     {REL_LABEL[value]}
                     {value === link.suggested_relationship && <Badge variant="outline">Suggested</Badge>}
                   </FieldTitle>

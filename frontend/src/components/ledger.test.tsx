@@ -121,9 +121,11 @@ describe("Ledger", () => {
     expect(screen.getAllByText("Nothing found").length).toBeGreaterThan(0)
   })
 
-  it("says so when nothing matches", () => {
+  it("tells an empty list from one its filters emptied", () => {
     renderLedger({ rows: [] })
     expect(screen.getByText("Nothing to show here.")).toBeInTheDocument()
+    renderLedger({ rows: [], filtered: true })
+    expect(screen.getByText("Nothing matches these filters.")).toBeInTheDocument()
   })
 
   it("does not repeat a quote that is only the title again", () => {

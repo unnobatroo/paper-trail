@@ -375,8 +375,10 @@ export function WorkspacePage() {
       </p>
       <KindFilter counts={kindCounts} kind={kind} onKind={(k) => setParam("type", k, "all")}>
         {selected.size > 0 && (
-          <div role="region" aria-label="Bulk actions" className="layer-surface flex flex-wrap items-center gap-x-1 px-1 py-0.5 @xl:gap-x-2 @xl:px-2 pointer-coarse:py-0">
-            <span className="type-label px-1">{selected.size} selected</span>
+          <div role="region" aria-label="Bulk actions" className="layer-surface flex min-w-0 items-center gap-x-1 overflow-x-auto px-1 py-0.5 [scrollbar-width:none] @xl:gap-x-2 @xl:px-2 pointer-coarse:py-0">
+            <span className="type-label shrink-0 px-1">{selected.size} selected</span>
+            {/* right by the count: a long bar scrolls sideways, and this must stay in sight */}
+            <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
             {mentions.length > 0 && (
               <>
                 <Button size="sm" disabled={!canReview} onClick={() => askMentions("accept")}>
@@ -407,7 +409,6 @@ export function WorkspacePage() {
                 </Button>
               </>
             )}
-            <Button size="sm" variant="ghost" onClick={clear}>Clear</Button>
           </div>
         )}
         {selected.size === 0 && stage === "search" && rows.length > 0 && (
@@ -443,6 +444,7 @@ export function WorkspacePage() {
         ) : (
         <Ledger
           rows={rows}
+          filtered={q !== "" || kind !== "all"}
           showStage={stage === "all" || stage === "rejected"}
           cursor={cursor}
           selected={selected}
