@@ -73,6 +73,7 @@ docker run -d --name paper-trail-db -p 127.0.0.1:55432:5432 \
 make setup && make frontend-build
 cp .env.example .env
 export DATABASE_URL=postgresql://paper_trail:dev-only@localhost:55432/paper_trail
+until docker exec paper-trail-db pg_isready -h 127.0.0.1 -U paper_trail; do sleep 1; done
 uv run alembic -c db/alembic.ini upgrade head
 uv run python -m paper_trail.maintenance profile import tests/fixtures/profiles/hu.json
 make dev
