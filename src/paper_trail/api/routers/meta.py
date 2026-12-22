@@ -44,7 +44,6 @@ def meta(state: AppState = Depends(get_state)) -> MetaOut:
         search_provider=s.search_provider,
         llm_extraction=s.llm_configured,
         review_required=bool(s.review_key),
-        translation=s.translation,
         language_profile_loaded=loaded,
         language_name=profile.name if loaded else "",
         language_code=profile.code if loaded else "",

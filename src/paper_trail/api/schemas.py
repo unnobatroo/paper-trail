@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal
+from typing import Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field
 
 from ..domain.enums import CandidateType, RelationshipType
 from ..domain.models import (
@@ -89,11 +89,6 @@ class GlossaryTerm(DomainModel):
     meaning: str
 
 
-class TranslateRequest(BaseModel):
-    # public endpoint, so bounded: a page of ui strings, not a free translator
-    texts: list[Annotated[str, StringConstraints(max_length=4000)]] = Field(max_length=50)
-
-
 class JurisdictionOption(DomainModel):
     code: str
     label: str
@@ -108,7 +103,6 @@ class MetaOut(DomainModel):
     search_provider: str
     llm_extraction: bool
     review_required: bool  # mutations need X-Review-Key
-    translation: bool
     # false until `maintenance profile import`, the rules find nothing without one
     language_profile_loaded: bool
     language_name: str = ""  # "Hungarian", labels the original-language toggle

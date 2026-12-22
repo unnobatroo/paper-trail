@@ -897,49 +897,6 @@
         }
       }
     },
-    "/api/translate": {
-      "post": {
-        "tags": [
-          "translate"
-        ],
-        "summary": "Translate",
-        "operationId": "translate_api_translate_post",
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TranslateRequest"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "additionalProperties": true,
-                  "type": "object",
-                  "title": "Response Translate Api Translate Post"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/api/workspace": {
       "get": {
         "tags": [
@@ -2104,10 +2061,6 @@
             "type": "boolean",
             "title": "Review Required"
           },
-          "translation": {
-            "type": "boolean",
-            "title": "Translation"
-          },
           "language_profile_loaded": {
             "type": "boolean",
             "title": "Language Profile Loaded"
@@ -2151,7 +2104,6 @@
           "search_provider",
           "llm_extraction",
           "review_required",
-          "translation",
           "language_profile_loaded",
           "language_name",
           "language_code",
@@ -2420,24 +2372,6 @@
         ],
         "title": "TrailRow",
         "description": "a commitment + everything verified about it, the api returns it as is"
-      },
-      "TranslateRequest": {
-        "properties": {
-          "texts": {
-            "items": {
-              "type": "string",
-              "maxLength": 4000
-            },
-            "type": "array",
-            "maxItems": 50,
-            "title": "Texts"
-          }
-        },
-        "type": "object",
-        "required": [
-          "texts"
-        ],
-        "title": "TranslateRequest"
       },
       "ValidationError": {
         "properties": {
