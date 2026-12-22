@@ -15,8 +15,8 @@ def candidate_views(state: AppState, candidates: list[PolicyCandidate]) -> list[
 
 
 def link_views(state: AppState, links: list[EvidenceLink], lite: bool = False) -> list[LinkView]:
-    """links with their evidence, budgets and notes; `lite` leaves the long fields out. batch
-    lookups, per-link calls turn 500 links into 1000 round trips"""
+    """links with their evidence, budgets, saved copies and notes; `lite` leaves the long fields
+    out. batch lookups, per-link calls turn 500 links into 1000 round trips"""
     ids = sorted({l.evidence_id for l in links})
     ev_map = state.evidence.evidence_many(ids)
     with_effective_flags(state.evidence, ev_map)
@@ -28,12 +28,14 @@ def link_views(state: AppState, links: list[EvidenceLink], lite: bool = False) -
             ev.locations = []
             ev.dates_mentioned = []
     budget_map = {} if lite else state.evidence.budgets_many(ids)
+    copies = state.evidence.source_copies(ids)
     notes = state.policy.notes("link", [l.id for l in links])
     return [
         LinkView(link=l,
                  evidence=(ev := ev_map.get(l.evidence_id)),
                  budgets=(budget_map.get(l.evidence_id, [])
                           if ev else []),
+                 saved_copy=copies.get(l.evidence_id),
                  note=notes.get(l.id))
         for l in links
     ]

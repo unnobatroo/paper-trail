@@ -1970,6 +1970,16 @@
             "type": "array",
             "title": "Budgets"
           },
+          "saved_copy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SourceCopy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "note": {
             "anyOf": [
               {
@@ -1986,6 +1996,7 @@
           "link",
           "evidence",
           "budgets",
+          "saved_copy",
           "note"
         ],
         "title": "LinkView",
@@ -2220,6 +2231,31 @@
           "rejected"
         ],
         "title": "ReviewStatus"
+      },
+      "SourceCopy": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "captured_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Captured At"
+          },
+          "has_quote": {
+            "type": "boolean",
+            "title": "Has Quote"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "captured_at",
+          "has_quote"
+        ],
+        "title": "SourceCopy",
+        "description": "a confirmed source's page as the Wayback Machine keeps it"
       },
       "SourceDocument": {
         "properties": {

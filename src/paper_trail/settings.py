@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     max_fetch_workers: int = Field(default=2, ge=1, le=8,
                                    validation_alias="FETCH_WORKERS")
     enable_sitemaps: bool = Field(default=False, validation_alias="SITEMAPS")
+    # keep a copy of every confirmed source on the Wayback Machine
+    save_copies: bool = Field(default=True, validation_alias="SAVE_COPIES")
     document_dir: Path | None = Field(default=None, validation_alias="DOCUMENT_DIR")
 
     embed_model: str = Field(
