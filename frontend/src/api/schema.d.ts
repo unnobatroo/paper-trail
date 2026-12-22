@@ -434,26 +434,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/promises/{promise_id}/changes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Promise Changes
-         * @description the newest first, for the workspace row with this id
-         */
-        get: operations["promise_changes_api_promises__promise_id__changes_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/feed.xml": {
         parameters: {
             query?: never;
@@ -466,6 +446,46 @@ export interface paths {
          * @description the same as an Atom feed, one entry per promise per day
          */
         get: operations["feed_api_feed_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/promises/{promise_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changes
+         * @description what changed on its public record, the newest first
+         */
+        get: operations["changes_api_promises__promise_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/promises/{promise_id}/preview.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Image
+         * @description the picture shown with a shared link to it
+         */
+        get: operations["preview_image_api_promises__promise_id__preview_png_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1812,7 +1832,25 @@ export interface operations {
             };
         };
     };
-    promise_changes_api_promises__promise_id__changes_get: {
+    feed_api_feed_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changes_api_promises__promise_id__changes_get: {
         parameters: {
             query?: {
                 limit?: number;
@@ -1845,11 +1883,13 @@ export interface operations {
             };
         };
     };
-    feed_api_feed_xml_get: {
+    preview_image_api_promises__promise_id__preview_png_get: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                promise_id: number;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -1860,6 +1900,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

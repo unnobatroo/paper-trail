@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from ...bootstrap import AppState
 from ...services.changes_feed import atom_feed
 from ...services.changes_service import PublicChange
-from ..deps import found, get_state, site_url
+from ..deps import get_state, site_url
 
 router = APIRouter(prefix="/api", tags=["changes"])
 
@@ -17,13 +17,6 @@ def changes(limit: int = Query(50, ge=1, le=500),
             state: AppState = Depends(get_state)) -> list[PublicChange]:
     """the newest first"""
     return state.changes.latest(limit)
-
-
-@router.get("/promises/{promise_id}/changes")
-def promise_changes(promise_id: int, limit: int = Query(50, ge=1, le=500),
-                    state: AppState = Depends(get_state)) -> list[PublicChange]:
-    """the newest first, for the workspace row with this id"""
-    return found(state.changes.of_promise(promise_id, limit), f"promise {promise_id}")
 
 
 @router.get("/feed.xml", response_class=Response)

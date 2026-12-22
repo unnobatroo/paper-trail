@@ -3,5 +3,5 @@
   "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
   "regions": ["lhr1"],
-  "functions": { "api/index.py": { "maxDuration": 30 } }
+  "functions": { "api/index.py": { "maxDuration": 30, "includeFiles": "frontend/dist/index.html" } }
 }

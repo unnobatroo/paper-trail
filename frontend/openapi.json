@@ -1021,14 +1021,29 @@
         }
       }
     },
-    "/api/promises/{promise_id}/changes": {
+    "/api/feed.xml": {
       "get": {
         "tags": [
           "changes"
         ],
-        "summary": "Promise Changes",
-        "description": "the newest first, for the workspace row with this id",
-        "operationId": "promise_changes_api_promises__promise_id__changes_get",
+        "summary": "Feed",
+        "description": "the same as an Atom feed, one entry per promise per day",
+        "operationId": "feed_api_feed_xml_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/promises/{promise_id}/changes": {
+      "get": {
+        "tags": [
+          "promises"
+        ],
+        "summary": "Changes",
+        "description": "what changed on its public record, the newest first",
+        "operationId": "changes_api_promises__promise_id__changes_get",
         "parameters": [
           {
             "name": "promise_id",
@@ -1062,7 +1077,7 @@
                   "items": {
                     "$ref": "#/components/schemas/PublicChange"
                   },
-                  "title": "Response Promise Changes Api Promises  Promise Id  Changes Get"
+                  "title": "Response Changes Api Promises  Promise Id  Changes Get"
                 }
               }
             }
@@ -1080,17 +1095,38 @@
         }
       }
     },
-    "/api/feed.xml": {
+    "/api/promises/{promise_id}/preview.png": {
       "get": {
         "tags": [
-          "changes"
+          "promises"
         ],
-        "summary": "Feed",
-        "description": "the same as an Atom feed, one entry per promise per day",
-        "operationId": "feed_api_feed_xml_get",
+        "summary": "Preview Image",
+        "description": "the picture shown with a shared link to it",
+        "operationId": "preview_image_api_promises__promise_id__preview_png_get",
+        "parameters": [
+          {
+            "name": "promise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Promise Id"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
           }
         }
       }
