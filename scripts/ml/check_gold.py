@@ -19,7 +19,7 @@ from pathlib import Path
 
 from common import read_jsonl
 
-from paper_trail.ml.extraction import squash
+from paper_trail.ml.quotes import squash
 from paper_trail.sources.pdf import read_pages
 
 

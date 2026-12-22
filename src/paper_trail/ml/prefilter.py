@@ -16,7 +16,8 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from ..domain.models import DocumentPage
-from .extraction import Extractor, ReadReport, Window
+from .asking import ReadReport
+from .extraction import Extractor, Window
 
 
 class PagePrefilter:

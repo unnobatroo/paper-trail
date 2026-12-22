@@ -3,7 +3,8 @@ from pathlib import Path
 import eval_extraction
 
 from paper_trail.domain.models import DocumentPage
-from paper_trail.ml.extraction import LLMExtractor, _Item, _Reply
+from paper_trail.ml.asking import _Item, _Reply
+from paper_trail.ml.extraction import LLMExtractor
 from tests.profiles import HU
 
 

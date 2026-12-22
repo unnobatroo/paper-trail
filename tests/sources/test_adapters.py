@@ -5,7 +5,7 @@ import pytest
 import requests
 
 from paper_trail.domain.ranking import reciprocal_rank_fusion
-from paper_trail.ml.extraction import source_excerpt
+from paper_trail.ml.quotes import source_excerpt
 from paper_trail.ml.rerank import Reranker
 from paper_trail.sources.chunking import structure_chunks
 from paper_trail.sources.parsers import FallbackDocumentParser, ParsedDocument
