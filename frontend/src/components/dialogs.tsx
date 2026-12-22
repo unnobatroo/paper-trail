@@ -247,10 +247,10 @@ export function GlossaryDialog({ open, onOpenChange }: DialogProps) {
           <DialogTitle>Glossary</DialogTitle>
           <DialogDescription>Words and codes you will meet in the strategy.</DialogDescription>
         </DialogHeader>
-        <dl className="grid max-h-[60dvh] grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 overflow-y-auto type-body">
+        <dl className="scroll-fade grid max-h-[60dvh] grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 overflow-y-auto pr-4 type-body [--scroll-fade-size:1.25rem]">
           {meta.data?.glossary.map((g) => (
             <div key={g.term} className="contents">
-              <dt className="font-mono">{g.term}</dt>
+              <dt className="font-medium">{g.term}</dt>
               <dd>{g.meaning}</dd>
             </div>
           ))}

@@ -123,7 +123,7 @@ describe("Ledger", () => {
 
   it("says so when nothing matches", () => {
     renderLedger({ rows: [] })
-    expect(screen.getByText("Nothing matches these filters.")).toBeInTheDocument()
+    expect(screen.getByText("Nothing to show here.")).toBeInTheDocument()
   })
 
   it("does not repeat a quote that is only the title again", () => {

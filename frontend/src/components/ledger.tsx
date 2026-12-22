@@ -90,7 +90,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
     return (
       <Card className="type-secondary m-5 items-center gap-2 text-center">
         <InboxIcon className="size-8 text-muted-foreground/60" aria-hidden="true" />
-        Nothing matches these filters.
+        Nothing to show here.
       </Card>
     )
   }
@@ -118,7 +118,7 @@ export function Ledger({ rows, showStage, cursor, selected, onOpen, onSelectMany
           <TableHead scope="col" className={cn(HEAD, "hidden w-24 sm:table-cell")}>Page</TableHead>
           <TableHead scope="col" className={HEAD}>Commitment</TableHead>
           {trailing && (
-            <TableHead scope="col" className={cn(HEAD, "hidden w-32 pr-5 text-right lg:table-cell")}>
+            <TableHead scope="col" className={cn(HEAD, "hidden w-40 pr-5 text-right lg:table-cell")}>
               {showStage ? "Stage" : rows.every((r) => r.stage === "done") ? "Result" : "To do"}
             </TableHead>
           )}

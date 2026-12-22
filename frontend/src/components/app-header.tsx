@@ -181,19 +181,21 @@ export function AppHeader({
 
       {/* the stages get a row of their own, so the bar never wraps unpredictably */}
       {view === "review" && (
-        <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="w-full max-md:order-5" data-tour="stages">
-          <TabsList ref={stageList} aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
-            {stages.map((s) => {
-              const Icon = STAGE_ICON[s]
-              return (
-                <TabsTrigger key={s} value={s} title={STAGE_INFO[s].hint}>
-                  <Icon aria-hidden="true" className={TONE_INK[STAGE_INFO[s].tone]} />
-                  {STAGE_INFO[s].label}{" "}
-                  <span className="type-num text-muted-foreground in-data-active:text-brand-ink">{counts[s] ?? 0}</span>
-                </TabsTrigger>
-              )
-            })}
-          </TabsList>
+        <Tabs value={stage} onValueChange={(v) => onStage(String(v))} className="w-full max-md:order-5">
+          <div data-tour="stages" className="rounded-xl md:w-fit">
+            <TabsList ref={stageList} aria-label="Review stages" className="group-data-horizontal/tabs:h-auto md:flex-wrap max-md:w-full max-md:justify-start max-md:overflow-x-auto max-md:[scrollbar-width:none] max-md:pe-8 max-md:[mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]">
+              {stages.map((s) => {
+                const Icon = STAGE_ICON[s]
+                return (
+                  <TabsTrigger key={s} value={s} title={STAGE_INFO[s].hint}>
+                    <Icon aria-hidden="true" className={TONE_INK[STAGE_INFO[s].tone]} />
+                    {STAGE_INFO[s].label}{" "}
+                    <span className="type-num text-muted-foreground in-data-active:text-brand-ink">{counts[s] ?? 0}</span>
+                  </TabsTrigger>
+                )
+              })}
+            </TabsList>
+          </div>
         </Tabs>
       )}
     </header>
