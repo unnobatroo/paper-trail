@@ -32,7 +32,6 @@ from ..ml.embeddings import EmbeddingProvider
 from ..ml.judge import JevJudge, Judgement, JudgeUnavailable, Source, worth_searching
 from ..ml.lang import LanguageProfile
 from ..ml.ner import NoNer
-from ..ml.nlp import Analysis, HuSpacyAnalyzer
 from ..ml.queries import frame_words, keyword_queries, stemmer_for
 from ..ml.rerank import Reranker
 from ..repositories.index import Passage, PostgresPageStore, PostgresVectorIndex
@@ -113,7 +112,6 @@ class EvidenceService:
             baseline_year: int | None = None,
             profile: LanguageProfile | None = None,
             allowed_domains: tuple[str, ...] = (),
-            analyzer: HuSpacyAnalyzer | None = None,
             crawler=None,
             max_fetch_workers: int = 2,
             parser=None,
@@ -121,7 +119,6 @@ class EvidenceService:
             records: SiteRecords | None = None,
             judge: JevJudge | None = None,
     ):
-        self._analyzer = analyzer
         self._records = records
         self._judge = judge
         self._crawler = crawler
@@ -312,7 +309,6 @@ class EvidenceService:
     def _evidence(self, commitment: Commitment, page: FetchedPage, snippet: str,
                   registry: list[OfficialSource]) -> EvidenceItem:
         """entities, places and audit cues, passage only"""
-        analysis = self._analyzer.analyze(snippet) if self._analyzer else Analysis()
         found = self._ner.find(snippet)
         streets = found.places
         audit = self._auditor.audit(snippet)
@@ -323,10 +319,10 @@ class EvidenceService:
             publisher=self._publisher(page.url, registry),
             published_on=page.published_on,
             snippet=snippet,
-            organisations=list(dict.fromkeys(found.orgs + analysis.organisations)),
+            organisations=list(dict.fromkeys(found.orgs)),
             locations=list(dict.fromkeys(
-                streets + analysis.locations + self._places.resolve(snippet, page.url, streets))),
-            dates_mentioned=list(dict.fromkeys(found.dates + analysis.dates)),
+                streets + self._places.resolve(snippet, page.url, streets))),
+            dates_mentioned=list(dict.fromkeys(found.dates)),
             polarity=audit.polarity,
             flags=audit.flags,
             procurement_ids=audit.procurement_ids,

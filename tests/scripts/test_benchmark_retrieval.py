@@ -27,12 +27,17 @@ def test_rank_gives_every_system_a_full_ranking(dsn):
     assert len(ranked["dense"]["q1"]) == 3
 
 
+def _metrics(order, grades, k, min_grade=1):
+    return bench.mean_metrics({"c1": order}, {"c1": grades}, (k,), min_grade)
+
+
 def test_metrics_graded():
-    m = bench.metrics(["a", "b", "c"], {"b": 3, "x": 1, "c": 0}, 2)
-    assert m["recall"] == 0.5 and m["mrr"] == 0.5 and m["p@1"] == 0.0
-    assert m["judged"] == 0.5
-    assert 0 < m["ndcg"] < 1
-    assert bench.metrics(["b", "x"], {"b": 3, "x": 1}, 2)["ndcg"] == 1.0
+    m = _metrics(["a", "b", "c"], {"b": 3, "x": 1, "c": 0}, 2)
+    assert m["recall@2"] == 0.5 and m["mrr@2"] == 0.5 and m["p@1"] == 0.0
+    assert m["judged@2"] == 0.5
+    # a grade is worth 2^grade - 1, cut by the log of its place: (7 / log2 3) / (7 + 1 / log2 3)
+    assert m["ndcg@2"] == 0.579
+    assert _metrics(["b", "x"], {"b": 3, "x": 1}, 2)["ndcg@2"] == 1.0
 
 
 def test_auroc():
@@ -59,5 +64,5 @@ def test_pool_is_unjudged_top_pairs():
 
 
 def test_min_grade_drops_indirect():
-    m = bench.metrics(["a", "b"], {"a": 1, "b": 2}, 1, min_grade=2)
-    assert m["recall"] == 0.0 and m["mrr"] == 0.0
+    m = _metrics(["a", "b"], {"a": 1, "b": 2}, 1, min_grade=2)
+    assert m["recall@1"] == 0.0 and m["mrr@1"] == 0.0
