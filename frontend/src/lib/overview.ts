@@ -10,7 +10,7 @@ export type Verdict = NonNullable<WorkspaceRow["verdict"]>
 export const VERDICTS: { key: Verdict; label: string; hint: string; tone: Tone; icon: LucideIcon }[] = [
   { key: "done", label: "Done, with evidence", hint: "A confirmed source says the work was completed", tone: "green", icon: CircleCheckIcon },
   { key: "progress", label: "Evidence of progress", hint: "Confirmed sources show it planned, funded or under way", tone: "blue", icon: TrendingUpIcon },
-  { key: "gap", label: "Searched, no progress found", hint: "The official sources were searched and show nothing planned, funded or under way", tone: "amber", icon: SearchXIcon },
+  { key: "gap", label: "No evidence found yet", hint: "Our search of the official sources hasn't found any. That doesn't mean nothing was done", tone: "amber", icon: SearchXIcon },
   { key: "review", label: "Matches to review", hint: "The search found possible sources; a person hasn't judged them yet", tone: "purple", icon: ScaleIcon },
   { key: "unsearched", label: "Waiting for a search", hint: "Confirmed; its evidence search hasn't run yet, or hasn't finished for all of it", tone: "grey", icon: HourglassIcon },
 ]
