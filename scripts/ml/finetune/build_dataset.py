@@ -79,7 +79,7 @@ def gold_examples(rows: list[dict], docs: Path, profiles: Path) -> list[dict]:
         if page is None:
             print(f"{doc}: page {number} not in {pdf}, skipped", file=sys.stderr)
             continue
-        profile = LanguageProfile.from_dict(json.loads((profiles / f"{lang}.json").read_text()))
+        profile = LanguageProfile.load(profiles / f"{lang}.json")
         # gold has no commitment sentence, the quote beats the heading as `text`
         items = [{"type": g["kind"], "normalized_title": g["title"][:120],
                   "text": g["quote"][:400], "page": number, "excerpt": g["quote"][:300]}

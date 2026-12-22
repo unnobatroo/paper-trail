@@ -17,6 +17,8 @@ import zipfile
 from itertools import combinations
 from pathlib import Path
 
+from common import read_jsonl
+
 _BLOCK = re.compile(r"^=== \d+\. (\S+) / (\S+) ===$")
 _GRADE = re.compile(r"^(?:grade|you):\s*([0-3])\b")
 _DOCX_ID = re.compile(r"ID: (\S+) / (\S+)$")
@@ -53,8 +55,7 @@ def read_sheet(path: Path) -> dict[tuple[str, str], int]:
 
 
 def read_qrels(path: Path) -> dict[tuple[str, str], int]:
-    rows = (json.loads(line) for line in path.read_text().splitlines() if line.strip())
-    return {(r["query"], r["doc"]): int(r["grade"]) for r in rows}
+    return {(r["query"], r["doc"]): int(r["grade"]) for r in read_jsonl(path)}
 
 
 def kappa(a: list[int], b: list[int]) -> float | None:

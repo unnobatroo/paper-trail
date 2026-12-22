@@ -16,6 +16,8 @@ import json
 import time
 from pathlib import Path
 
+from common import read_jsonl
+
 from paper_trail.bootstrap import build_state
 from paper_trail.services.evidence_service import _Run
 
@@ -37,10 +39,8 @@ def main() -> None:
     state = build_state()
     new = state.evidence_svc
     records, new._records = new._records, None
-    done = {json.loads(line)["commitment_id"] for line in a.out.read_text().splitlines()
-            if line.strip()} if a.out.exists() else set()
-    ids = [json.loads(line)["commitment_id"] for line in a.sample.read_text().splitlines()
-           if line.strip()]
+    done = {row["commitment_id"] for row in read_jsonl(a.out)} if a.out.exists() else set()
+    ids = [row["commitment_id"] for row in read_jsonl(a.sample)]
     for i, cid in enumerate(c for c in ids if c not in done):
         com = state.policy.commitment(cid)
         new.crawl(com, _Run())  # as find_evidence does, outside the timing

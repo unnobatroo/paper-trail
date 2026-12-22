@@ -55,15 +55,18 @@ packages = ["src/paper_trail"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+# the scripts import their neighbours by name, as when run by path
+pythonpath = ["scripts/ml", "scripts/ml/finetune", "scripts/ops"]
 
 [tool.ruff]
 line-length = 100
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP"]
-# B008: fastapi's Depends() in defaults is the idiom. E741: `l` for link reads fine here
-ignore = ["B008", "E741"]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "PIE", "PTH", "RET", "RUF100", "SIM"]
+# B008: fastapi's Depends() in defaults is the idiom. E741: `l` for link reads fine here.
+# C408: dict(name=value) reads better than quoted keys for keyword arguments
+ignore = ["B008", "C408", "E741"]
 
 # cpu torch: the gpu belongs to goethe (8 gb, no room for docling), and the cuda wheels
 # add ~5 gb of nvidia libs that made the worker image too big to build on the server

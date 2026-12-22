@@ -33,13 +33,12 @@ from pathlib import Path
 from statistics import mean
 
 import openai
+from common import PROFILES, read_jsonl
 
 from paper_trail.ml.client import model_client
 from paper_trail.ml.extraction import LLMExtractor, norm, same_passage
 from paper_trail.ml.lang import LanguageProfile
 from paper_trail.sources.pdf import read_pages
-
-PROFILES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "profiles"
 
 
 def matches(gold: dict, cand) -> bool:
@@ -106,7 +105,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--gold", type=Path, required=True, help="check_gold.py output")
-    ap.add_argument("--docs", type=Path, default=Path("."), help="where gold pdfs live")
+    ap.add_argument("--docs", type=Path, default=Path(), help="where gold pdfs live")
     ap.add_argument("--profiles", type=Path, default=PROFILES, help="dir of <lang>.json")
     ap.add_argument("--base-url", required=True)
     ap.add_argument("--model", required=True)
@@ -121,8 +120,7 @@ def main() -> None:
     if args.ca:
         os.environ["MODEL_CA_BUNDLE"] = args.ca
     # "nothing here" pages are training data, there's nothing to find on them
-    gold = [g for g in (json.loads(line) for line in args.gold.read_text().splitlines()
-                        if line) if not g.get("empty")]
+    gold = [g for g in read_jsonl(args.gold) if not g.get("empty")]
 
     client = model_client(args.base_url, Path(args.key_file).read_text().strip())
     docs = {}
@@ -131,8 +129,7 @@ def main() -> None:
     per_doc = {}
     for name, golds in docs.items():
         lang = golds[0].get("lang", "hu")
-        profile = LanguageProfile.from_dict(
-            json.loads((args.profiles / f"{lang}.json").read_text()))
+        profile = LanguageProfile.load(args.profiles / f"{lang}.json")
         extractor = LLMExtractor(client, args.model, profile, window=1,
                                  concurrency=args.concurrency)
         try:

@@ -15,12 +15,12 @@ import json
 import math
 from pathlib import Path
 
+from common import PROFILES
+
 from paper_trail.domain.models import DocumentPage
 from paper_trail.ml.client import model_client
 from paper_trail.ml.extraction import LLMExtractor
 from paper_trail.ml.lang import LanguageProfile
-
-PROFILES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "profiles"
 
 
 def wilson(k: int, n: int, z: float = 1.96) -> list[float]:
@@ -48,8 +48,7 @@ def main() -> None:
 
     labels = json.loads(args.labels.read_text(encoding="utf-8"))
     sample = json.loads(args.sample.read_text(encoding="utf-8"))
-    profile = LanguageProfile.from_dict(
-        json.loads((PROFILES / f"{args.lang}.json").read_text(encoding="utf-8")))
+    profile = LanguageProfile.load(PROFILES / f"{args.lang}.json")
     ex = LLMExtractor(model_client(args.base_url, args.key), args.model, profile, window=1,
                       concurrency=args.concurrency)
     tp = fp = fn = tn = 0

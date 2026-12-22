@@ -21,6 +21,8 @@ import os
 import time
 from pathlib import Path
 
+from common import read_jsonl
+
 from paper_trail.ml.embeddings import get_provider
 from paper_trail.ml.rerank import get_reranker
 from paper_trail.repositories.index import PostgresPageStore, PostgresVectorIndex
@@ -36,10 +38,8 @@ def load_qrels(corpus: dict, paths: list[Path]) -> dict[str, dict[str, int]]:
         rel = q.get("relevant", [])
         qrels[q["id"]] = dict(rel) if isinstance(rel, dict) else dict.fromkeys(rel, 1)
     for path in paths:
-        for line in path.read_text().splitlines():
-            if line.strip():
-                row = json.loads(line)
-                qrels.setdefault(row["query"], {})[row["doc"]] = int(row["grade"])
+        for row in read_jsonl(path):
+            qrels.setdefault(row["query"], {})[row["doc"]] = int(row["grade"])
     return qrels
 
 

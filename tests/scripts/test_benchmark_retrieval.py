@@ -1,15 +1,9 @@
 """retrieval benchmark goes through the real index"""
-import importlib.util
 import json
-from pathlib import Path
+
+import benchmark_retrieval as bench
 
 from paper_trail.ml.embeddings import HashingProvider
-
-_spec = importlib.util.spec_from_file_location(
-    "benchmark_retrieval",
-    Path(__file__).resolve().parents[2] / "scripts" / "ml" / "benchmark_retrieval.py")
-bench = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(bench)
 
 CORPUS = {"documents": [{"id": "trees", "text": "fák ültetése a Bérkocsis utcában"},
                         {"id": "heat", "text": "távhő hőközpontok korszerűsítése"},

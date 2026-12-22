@@ -13,7 +13,3 @@ FIELDS = [r"Felel[őo]s", r"Határid[őo]", r"Időtáv", r"Finanszírozási\s+ig
 
 def field_count(text: str) -> int:
     return sum(bool(re.search(f, text, re.I)) for f in FIELDS)
-
-
-def is_commitment_page(text: str, min_fields: int = 2) -> bool:
-    return field_count(text) >= min_fields
