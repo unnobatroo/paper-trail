@@ -31,8 +31,6 @@ class Settings(BaseSettings):
         default="internal", validation_alias="JOB_MODE")
     parser: Literal["pypdf", "docling"] = Field(
         default="pypdf", validation_alias="PARSER")
-    nlp: Literal["rules", "huspacy"] = Field(
-        default="rules", validation_alias="NLP")
     # who/where/when in passages: gliner on cpu (prod worker, `uv sync --extra ner`),
     # none = bare years only. none by default so a fresh `make setup` just works
     ner: Literal["gliner", "none"] = Field(default="none", validation_alias="NER")
