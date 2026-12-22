@@ -171,7 +171,7 @@ export function Overview({ onOpen, onReview }: Props) {
   )
 }
 
-/** The one number the page leads with: how many tracked commitments have confirmed evidence. */
+/** The one number the page leads with: how many tracked commitments the record shows moving. */
 function Headline({ summary }: { summary: Summary }) {
   return (
     <div className="flex items-center gap-4">
@@ -180,9 +180,9 @@ function Headline({ summary }: { summary: Summary }) {
         <span className="text-2xl font-medium text-muted-foreground"> of {summary.tracked}</span>
       </p>
       <p className="type-secondary flex items-center gap-1.5">
-        with a paper trail
-        <InfoTip about="With a paper trail">
-          Tracked commitments with evidence, confirmed by a person, that they are planned, funded, under way or done.
+        show progress
+        <InfoTip about="Show progress">
+          Tracked commitments with a confirmed source that shows them planned, funded, under way or done. A confirmed source can also be about a commitment without showing progress.
         </InfoTip>
       </p>
     </div>
@@ -195,7 +195,7 @@ function Funnel({ summary }: { summary: Summary }) {
     { label: "Read from the strategy", hint: "Possible promises found in the strategy's text", value: summary.read },
     { label: "Confirmed as commitments", hint: "A person checked each against the page it came from", value: summary.confirmed },
     { label: "Searched in full", hint: "The official sources were searched for every part of it", value: summary.searched },
-    { label: "With confirmed evidence", hint: "A person confirmed a source showing it planned, funded, under way or done", value: summary.evidenced },
+    { label: "With evidence of progress", hint: "A person confirmed a source showing it planned, funded, under way or done", value: summary.evidenced },
   ]
   return (
     <Card data-tour="funnel" className="enter" style={{ "--i": 0 } as React.CSSProperties}>

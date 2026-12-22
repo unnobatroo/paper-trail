@@ -80,6 +80,10 @@ describe("quotes", () => {
   it("show a symbol font's private-use bullets as bullets, on one line", () => {
     expect(readableQuote("lakóházak csökken \n\uf0b7 lakóházak  kibocsátása")).toBe("lakóházak csökken • lakóházak kibocsátása")
   })
+
+  it("leave out the marks the parser put between pages", () => {
+    expect(readableQuote("<!-- page 6 -->\nA stratégia <!-- image --> célja")).toBe("A stratégia célja")
+  })
 })
 
 describe("titles", () => {

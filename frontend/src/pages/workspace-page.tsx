@@ -44,6 +44,8 @@ export function WorkspacePage() {
       : "overview"
   // an address to a row without a stage (an older link) looks in every stage, so the row opens
   const stage = params.get("stage") ?? (params.has("row") || params.has("match") ? "all" : "confirm")
+  // a plain address to the review names no stage: it opens on the first with something waiting
+  const unplaced = view === "review" && !["stage", "row", "match"].some((k) => params.has(k))
   const kind = params.get("type") ?? "all"
   const q = params.get("q") ?? ""
   const cursor = params.get("row") ? Number(params.get("row")) : null
@@ -85,7 +87,8 @@ export function WorkspacePage() {
     return n
   }, [stageRows])
   const rows = useMemo(() => (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [stageRows, kind])
-  const counts = ws.data?.stage_counts ?? {}
+  const stageCounts = ws.data?.stage_counts
+  const counts = stageCounts ?? {}
   const hiddenByKind = ws.data?.hidden_headings ?? {}
   const hiddenHeadings = kind === "all" ? Object.values(hiddenByKind).reduce((n, c) => n + c, 0) : (hiddenByKind[kind] ?? 0)
   const current = rows.find((r) => r.id === cursor) ?? null
@@ -123,6 +126,12 @@ export function WorkspacePage() {
   // a phone pays for its data: it only fetches what is opened
   usePrefetchSourcePages(isMobile ? [] : upcoming)
   const canReview = useCanReview()
+
+  useEffect(() => {
+    if (!unplaced || !stageCounts) return
+    // in the order a commitment travels
+    setParam("stage", (["confirm", "search", "review"] as const).find((s) => (stageCounts[s] ?? 0) > 0) ?? "done")
+  }, [unplaced, stageCounts, setParam])
 
   // the tab, the history and a screen reader tell the pages apart by their title
   const deployment = useMeta().data?.deployment
@@ -421,7 +430,7 @@ export function WorkspacePage() {
 
       {ws.isError ? (
         <Card className="m-5"><p role="alert" className="text-destructive">Could not load the workspace: {(ws.error as Error).message}</p></Card>
-      ) : !ws.data ? (
+      ) : !ws.data || unplaced ? (
         <Card className="m-5"><p className="text-muted-foreground" role="status">Loading…</p></Card>
       ) : (counts.confirm ?? 0) + (counts.search ?? 0) + (counts.review ?? 0) + (counts.done ?? 0) + (counts.rejected ?? 0) === 0 ? (
         <Card className="m-5 items-center gap-2 text-center">
@@ -501,9 +510,9 @@ export function WorkspacePage() {
                 p.delete("type")
                 p.delete("q")
                 p.delete("headings")
-                // the first stage with something waiting, in the order a commitment travels
-                const waiting = (["confirm", "search", "review"] as const).find((s) => (counts[s] ?? 0) > 0)
-                p.set("stage", waiting ?? "done")
+                p.delete("stage")
+                p.delete("row")
+                p.delete("match")
               })
             }}
           />
