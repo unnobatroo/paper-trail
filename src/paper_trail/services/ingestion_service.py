@@ -50,21 +50,23 @@ class IngestionService:
         if given_up:
             log.warning("giving up on pages %s of %r: unread in %d runs",
                         given_up, title, MAX_PAGE_MISSES)
-        added = self._read_and_save(to_ask, len(pages), record, say)
+        # this call's own report: in-process jobs share the extractor
+        report = ReadReport()
+        added = self._read_and_save(to_ask, len(pages), record, report, say)
+        if warnings is not None:
+            warnings.extend(_empty_item_warnings(report))
         if given_up:
             say(f"page {len(pages)}/{len(pages)}, skipped unreadable pages {given_up}")
         return doc_id, added
 
     def _read_and_save(self, to_ask: list[DocumentPage], total: int, record: PageRecord,
-                       say: Callable[[str], None]) -> int:
+                       report: ReadReport, say: Callable[[str], None]) -> int:
         """ask the model for these pages and save each window as it comes back. gives how many
         candidates are new"""
         finished = total - len(to_ask)
         unsaved = {p.page_number for p in to_ask}
         say(f"page {finished}/{total}")
         added = 0
-        # this call's own report: in-process jobs share the extractor
-        report = ReadReport()
         # closing: a raise here (lost lease) cancels the windows not yet sent to the model
         try:
             with closing(self._extractor.extract_windows(to_ask, report)) as windows:
@@ -115,6 +117,14 @@ def _blank_page_warnings(pages: list[DocumentPage]) -> list[str]:
         return []
     return [f"No text could be read on these pages: {', '.join(blank)}. "
             "If they are scans, any commitments on them are missing."]
+
+
+def _empty_item_warnings(report: ReadReport) -> list[str]:
+    if not report.empty_items:
+        return []
+    counts = ", ".join(f"{n} on page {page}" for page, n in sorted(report.empty_items.items()))
+    return [f"The model gave some items without a title or text, and they were left out: {counts}. "
+            "Check those pages for missing commitments."]
 
 
 def _pages_to_ask(pages: list[DocumentPage],
