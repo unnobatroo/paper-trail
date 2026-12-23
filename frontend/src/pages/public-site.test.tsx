@@ -260,3 +260,17 @@ describe("when the promises don't load", () => {
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument()
   })
 })
+
+describe("a browser that won't let the site save anything", () => {
+  it("still shows every page", async () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Access is denied for this document.", "SecurityError")
+    })
+    try {
+      renderSite("/")
+      expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})
