@@ -127,7 +127,11 @@ def source_add(source_url: str, publisher: Annotated[str, typer.Option()], title
                jurisdiction: Annotated[str | None, typer.Option(
                    help="asset owner (a code from the language profile's jurisdictions) whose "
                         "commitments search this source; omit for the municipality's own")]
-               = None) -> None:
+               = None,
+               progress_report: Annotated[bool, typer.Option(
+                   "--progress-report",
+                   help="the municipality's own progress report: the judge reads all of it for "
+                        "every commitment")] = False) -> None:
     """add or update a source"""
     if jurisdiction is not None:
         known = _jurisdiction_codes()
@@ -135,7 +139,8 @@ def source_add(source_url: str, publisher: Annotated[str, typer.Option()], title
             raise typer.BadParameter(f"{jurisdiction!r} isn't a jurisdiction in the stored "
                                      f"language profiles: {', '.join(sorted(known)) or 'none'}")
     EvidenceRepository(_owner_dsn()).upsert_official_source(OfficialSource(
-        url=source_url, publisher=publisher, title=title, jurisdiction=jurisdiction))
+        url=source_url, publisher=publisher, title=title, jurisdiction=jurisdiction,
+        progress_report=progress_report))
     source_list()
 
 
@@ -152,7 +157,8 @@ def _jurisdiction_codes() -> set[str]:
 def source_list() -> None:
     """print the registry with each source's asset owner"""
     for src in EvidenceRepository(_owner_dsn()).official_sources():
-        print(f"{(src.jurisdiction or 'all commitments'):26} {src.publisher:30} {src.url}")
+        print(f"{(src.jurisdiction or 'all commitments'):26} {src.publisher:30} {src.url}"
+              + ("  (progress report)" if src.progress_report else ""))
 
 
 @profile_app.command("import")

@@ -72,15 +72,18 @@ class EvidenceRepository(Repo):
         return [to_model(OfficialSource, row) for row in rows]
 
     def upsert_official_source(self, src: OfficialSource) -> None:
-        # a source found again without an owner keeps the owner it had
+        # a source found again without an owner or the report mark keeps the one it had
         self._exec("""
-            INSERT INTO official_sources(url, title, publisher, sort_order, jurisdiction)
-            VALUES (:url, :title, :publisher, :sort_order, :j)
+            INSERT INTO official_sources(url, title, publisher, sort_order, jurisdiction,
+                progress_report)
+            VALUES (:url, :title, :publisher, :sort_order, :j, :report)
             ON CONFLICT(url) DO UPDATE SET title=excluded.title, publisher=excluded.publisher,
                 sort_order=excluded.sort_order,
-                jurisdiction=COALESCE(excluded.jurisdiction, official_sources.jurisdiction)""",
+                jurisdiction=COALESCE(excluded.jurisdiction, official_sources.jurisdiction),
+                progress_report=excluded.progress_report OR official_sources.progress_report""",
                    url=src.url, title=src.title, publisher=src.publisher,
-                   sort_order=src.sort_order, j=src.jurisdiction or None)
+                   sort_order=src.sort_order, j=src.jurisdiction or None,
+                   report=src.progress_report)
 
     # evidence: one passage from one page, for one commitment
 

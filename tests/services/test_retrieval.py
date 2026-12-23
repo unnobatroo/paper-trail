@@ -580,41 +580,52 @@ class _ReportJudge(_Judge):
                            "decided": 0.1, "only_plan": 0.1}) for s in sources]
 
 
-def _with_report(tmp_path, evidence, policy, monkeypatch, judge):
+def _with_report(tmp_path, evidence, policy, judge):
     """a report of about thirty passages: the promise is planned in one, done in a later one"""
-    from paper_trail.domain.models import OfficialSource
-
     filler = [f"## {n}. fejezet\n\n" + "Utcafásítás és zöldfelületek általában. " * 50
               for n in range(30)]
     filler[20] = "## Fasor\n\n" + "A Népszínház utcai fasor terve készül. " * 40
     filler[25] = "## Fasor\n\n" + "A Népszínház utcai fasort átadtuk. " * 40
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=judge)
     PostgresPageStore(evidence.dsn).put(FetchedPage(REPORT, "Beszámoló", "\n\n".join(filler)))
-    monkeypatch.setattr(evidence, "official_sources", lambda: [
-        OfficialSource(url=REPORT, publisher="Rév8", progress_report=True)])
+    evidence.upsert_official_source(OfficialSource(url=REPORT, progress_report=True))
     return svc, com
 
 
 def test_a_progress_report_is_read_in_full_and_its_best_passage_kept(
-        policy, evidence, tmp_path, monkeypatch):
+        policy, evidence, tmp_path):
     judge = _ReportJudge("Népszínház")
-    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    svc, com = _with_report(tmp_path, evidence, policy, judge)
     (link,) = [x for x in svc.find_evidence(com)
                if evidence.evidence(x.evidence_id).url == REPORT]
     assert "átadtuk" in evidence.evidence(link.evidence_id).snippet
     assert sum(map(len, judge.batches)) >= 30 and max(map(len, judge.batches)) <= 5
 
 
+def test_a_source_is_marked_as_a_progress_report_and_stays_one(evidence, monkeypatch):
+    from typer.testing import CliRunner
+
+    from paper_trail.maintenance import app
+
+    monkeypatch.setenv("DATABASE_URL", evidence.dsn)
+    add = ["source", "add", REPORT, "--publisher", "Rév8"]
+    assert "(progress report)" not in CliRunner().invoke(app, add).output
+    assert "(progress report)" in CliRunner().invoke(app, [*add, "--progress-report"]).output
+    CliRunner().invoke(app, [*add, "--title", "Beszámoló"])  # as when it's found again
+    (source,) = evidence.official_sources()
+    assert source.progress_report and source.title == "Beszámoló"
+
+
 def test_a_report_that_says_nothing_about_the_commitment_is_not_a_match(
-        policy, evidence, tmp_path, monkeypatch):
-    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, _ReportJudge("metró"))
+        policy, evidence, tmp_path):
+    svc, com = _with_report(tmp_path, evidence, policy, _ReportJudge("metró"))
     assert REPORT not in {evidence.evidence(x.evidence_id).url for x in svc.find_evidence(com)}
 
 
 def test_when_the_judge_fails_midway_the_search_s_own_passages_stand(
-        policy, evidence, tmp_path, monkeypatch):
+        policy, evidence, tmp_path):
     judge = _ReportJudge("Népszínház", fail_after=2)
-    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    svc, com = _with_report(tmp_path, evidence, policy, judge)
     warnings: list[str] = []
     links = svc.find_evidence(com, warnings=warnings)
     assert REPORT in {evidence.evidence(x.evidence_id).url for x in links}
@@ -624,7 +635,7 @@ def test_when_the_judge_fails_midway_the_search_s_own_passages_stand(
 def test_a_report_a_person_decided_on_is_not_paid_for_again(
         policy, evidence, tmp_path, monkeypatch):
     judge = _ReportJudge("Népszínház")
-    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    svc, com = _with_report(tmp_path, evidence, policy, judge)
     monkeypatch.setattr(evidence, "reviewed_evidence_id", lambda _c, _url: 1)
     svc.find_evidence(com)
     assert judge.batches == []
@@ -633,7 +644,7 @@ def test_a_report_a_person_decided_on_is_not_paid_for_again(
 def test_the_report_check_stops_at_its_limit_and_says_so(policy, evidence, tmp_path, monkeypatch):
     monkeypatch.setattr("paper_trail.services.evidence.reports.MAX_PASSAGES", 10)
     judge = _ReportJudge("Népszínház")
-    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    svc, com = _with_report(tmp_path, evidence, policy, judge)
     warnings: list[str] = []
     svc.find_evidence(com, warnings=warnings)
     assert [len(b) for b in judge.batches][:2] == [5, 5] and len(judge.batches) <= 3
@@ -641,7 +652,7 @@ def test_the_report_check_stops_at_its_limit_and_says_so(policy, evidence, tmp_p
 
 
 def test_without_a_judge_a_progress_report_is_searched_like_any_page(
-        policy, evidence, tmp_path, monkeypatch):
-    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, None)
+        policy, evidence, tmp_path):
+    svc, com = _with_report(tmp_path, evidence, policy, None)
     links = svc.find_evidence(com)
     assert sum(evidence.evidence(x.evidence_id).url == REPORT for x in links) == 1
