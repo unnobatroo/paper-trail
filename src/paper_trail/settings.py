@@ -19,6 +19,8 @@ class Settings(BaseSettings):
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # pydantic's errors quote what was read, keys and passwords included
+        hide_input_in_errors=True,
     )
 
     environment: Literal["development", "test", "production"] = Field(
