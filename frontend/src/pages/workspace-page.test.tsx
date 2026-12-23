@@ -219,6 +219,44 @@ describe("WorkspacePage", () => {
     }))
   })
 
+  it("marks a whole promise as done after saying that it is public, and takes it back with a reason", async () => {
+    const open = tracked(5, "Fasor telepítése", {})
+    const calls = stubApi(undefined, [open])
+    const posted = () => calls.filter((c) => c.method === "POST")
+    renderPage("/review?stage=done&row=5")
+    await userEvent.click(await screen.findByRole("button", { name: "Mark as done" }))
+    const asks = within(await screen.findByRole("dialog", { name: "Is the whole promise done?" }))
+    expect(asks.getByText("Fasor telepítése")).toBeInTheDocument()
+    expect(asks.getByText("This will be public.")).toBeInTheDocument()
+    const reads = calls.length
+    // the stub answers a write with what the next read then shows
+    Object.assign(open, { verdict: "done", done_at: "2026-12-22T10:00:00Z" })
+    await userEvent.click(asks.getByRole("button", { name: "Mark as done" }))
+    await waitFor(() => expect(posted()).toMatchObject([{ path: "/api/promises/5/done", body: { done: true, reason: null } }]))
+    const takeBack = await screen.findByRole("button", { name: "Take it back" })
+    expect(calls.slice(reads).some((c) => c.path === "/api/workspace")).toBe(true)
+    expect(screen.getByText("22 December 2026")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull()
+
+    await userEvent.click(takeBack)
+    const back = within(await screen.findByRole("dialog", { name: "Take back that it’s done?" }))
+    await userEvent.type(back.getByRole("textbox", { name: /^Why/ }), "Only one street.")
+    await userEvent.click(back.getByRole("button", { name: "Take it back" }))
+    await waitFor(() => expect(posted()[1]).toMatchObject({ path: "/api/promises/5/done", body: { done: false, reason: "Only one street." } }))
+  })
+
+  it.each([
+    ["without direct evidence", META, "supporting"],
+    ["for someone who can only read", { ...META, review_required: true }, "direct_implementation"],
+  ])("has no way to mark a promise as done %s", async (_, meta, relationship) => {
+    const it = tracked(5, "Fasor telepítése", {})
+    it.trail[0].relationships = [relationship as never]
+    stubApi(meta, [it])
+    renderPage("/review?stage=done&row=5")
+    expect(await screen.findByText("1 confirmed source")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull()
+  })
+
   it("says so when a stage has nothing in it, and keeps the way to the others", async () => {
     stubApi()
     renderPage("/review?stage=done")

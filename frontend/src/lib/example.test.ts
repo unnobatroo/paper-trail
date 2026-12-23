@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { chooseExample, lookedUp } from "@/lib/example"
+import type { Result } from "@/lib/results"
 import { candidate, promise } from "@/test/fixtures"
 import { tracked } from "@/test/site"
 
@@ -15,6 +16,16 @@ describe("chooseExample", () => {
   it("shows no proof while there is none, even beside a confirmed source", () => {
     expect(chooseExample([promise(1, { mention: candidate({ excerpt_on_page: false }) }), promise(2)])).toMatchObject({ promise: { id: 2 }, proof: undefined })
     expect(chooseExample([proven(1, { result: "gap" })]).proof).toBeUndefined()
+  })
+
+  it("never takes the city's own word for proof", () => {
+    const own = (id: number, result: Result) => {
+      const p = proven(id, { result })
+      p.row.trail[0].evidence[0].progress_report = true
+      return p
+    }
+    expect(chooseExample([own(1, "reported"), own(2, "done"), proven(3)])).toMatchObject({ promise: { id: 3 }, proof: { ev: { id: 1003 } } })
+    expect(chooseExample([own(1, "reported"), own(2, "done")]).proof).toBeUndefined()
   })
 
   it("does without promises", () => expect(chooseExample([]).promise).toBeUndefined())

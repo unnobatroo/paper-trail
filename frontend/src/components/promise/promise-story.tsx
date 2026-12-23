@@ -4,6 +4,7 @@ import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, Link2Icon, QuoteIcon }
 
 import { Bilingual, SourceText } from "@/components/bilingual"
 import { Fold } from "@/components/fold"
+import { ContractNote, OwnReport } from "@/components/evidence-bits"
 import { PageLink } from "@/components/page-link"
 import { CouncilLetter } from "@/components/promise/council-letter"
 import { History } from "@/components/promise/history"
@@ -39,9 +40,10 @@ type Props = {
 export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
   const { row, result, page } = promise
   const sources = sourcesOf(row)
-  // proof is only shown for a promise whose result says so
-  const proof = isProven(result) ? sources.proof : []
-  const others = isProven(result) ? sources.others : [...sources.proof, ...sources.others]
+  // sources are only shown for a promise whose result rests on them, and only proof makes the mascot glad
+  const proven = isProven(result)
+  const shown = proven || result === "reported" ? sources.proof : []
+  const others = shown.length ? sources.others : [...sources.proof, ...sources.others]
   const findings = row.trail.flatMap((t) => t.findings)
 
   return (
@@ -78,12 +80,15 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
           <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
         </div>
         <div className="mb-4.5 flex items-center gap-4.5">
-          <Mascot size={78} lookAt={lookAt} mood={proof.length ? "glad" : "calm"} />
-          <p className="text-[1.625rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance narrow:text-[1.438rem]">{resultWording(result).sentence}</p>
+          <Mascot size={78} lookAt={lookAt} mood={proven && shown.length ? "glad" : "calm"} />
+          <div className="grid gap-1.5">
+            <p className="text-[1.625rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance narrow:text-[1.438rem]">{resultWording(result).sentence}</p>
+            {row.contract_changed && <ContractNote />}
+          </div>
         </div>
       </Rise>
-      {proof.map((source, i) => <Rise key={source.ev.id} order={4 + i}><SourceClipping source={source} /></Rise>)}
-      {!proof.length && <Rise order={4}><p className="text-pretty text-foreground/80">{stillOpen(promise)}</p></Rise>}
+      {shown.map((source, i) => <Rise key={source.ev.id} order={4 + i}><SourceClipping source={source} /></Rise>)}
+      {!shown.length && <Rise order={4}><p className="text-pretty text-foreground/80">{stillOpen(promise)}</p></Rise>}
       {findings.map((finding) => <Rise key={finding} order={5}><p className="mt-3 text-destructive">{finding}</p></Rise>)}
       <Rise order={5}>
         {others.length > 0 && <OtherPages sources={others} />}
@@ -131,11 +136,14 @@ function OtherPages({ sources }: { sources: Recorded[] }) {
   return (
     <Fold summary={`${sources.length} other ${sources.length === 1 ? "page" : "pages"} we read that didn’t show it`}>
       {sources.map(({ ev }) => (
-        <a key={ev.id} href={ev.url} target="_blank" rel="noreferrer" className="block border-t py-2 leading-[1.35] hover:underline pointer-coarse:py-3">
-          <SourceText>{ev.title || ev.url}</SourceText>
-          <ArrowUpRightIcon className="ml-1 inline size-3.5" aria-hidden="true" />
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
+        <div key={ev.id} className="border-t">
+          <a href={ev.url} target="_blank" rel="noreferrer" className="block py-2 leading-[1.35] hover:underline pointer-coarse:py-3">
+            <SourceText>{ev.title || ev.url}</SourceText>
+            <ArrowUpRightIcon className="ml-1 inline size-3.5" aria-hidden="true" />
+            <span className="sr-only"> (opens in a new tab)</span>
+          </a>
+          {ev.progress_report && <div className="pb-2.5"><OwnReport /></div>}
+        </div>
       ))}
     </Fold>
   )

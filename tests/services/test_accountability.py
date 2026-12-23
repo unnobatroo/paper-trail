@@ -141,8 +141,7 @@ def test_umbrella_contract_cancellation_reaches_every_commitment(policy, evidenc
     assert evidence.link(link_a.id).review_status == ReviewStatus.ACCEPTED
     row = next(r for r in MetricsService(policy, evidence, HU).trail()
                if r.commitment.id == first.id)
-    assert any("cancelled" in f for f in row.findings)
-    assert row.status.value == "unknown"
+    assert row.contract_changed
 
 
 def test_parcel_numbers_resolve_to_the_street_that_matching_sees(policy, evidence, tmp_path):

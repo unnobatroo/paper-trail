@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react"
 import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react"
 
 import { SourceText } from "@/components/bilingual"
+import { ContractNote, OwnReport } from "@/components/evidence-bits"
 import { SiteLink } from "@/components/site/site-link"
 import { promisePath } from "@/lib/address"
 import { ANSWERS } from "@/lib/answers"
@@ -64,6 +65,7 @@ export function ChangeEntry({ change: c, own = false }: Props) {
             <motion.ins variants={INKING} className="rounded-[0.3125rem] bg-mark px-2 text-ink no-underline">{ANSWERS[c.relationship_after].label}</motion.ins>
           </motion.p>
         )}
+        {c.contract_changed && <ContractNote />}
         {c.reason && <p className="max-w-[36em] break-words text-foreground/80">{c.reason}</p>}
         {c.source_url && (
           <a href={c.source_url} target="_blank" rel="noreferrer" className="mt-1 flex w-full flex-wrap items-baseline gap-x-3.5 gap-y-1 border-t pt-3 text-[0.9375rem] leading-[1.35] hover:underline">
@@ -72,6 +74,7 @@ export function ChangeEntry({ change: c, own = false }: Props) {
             <span className="sr-only">(opens in a new tab)</span>
           </a>
         )}
+        {c.progress_report && <OwnReport />}
       </div>
     </article>
   )

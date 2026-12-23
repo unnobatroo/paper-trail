@@ -5,7 +5,7 @@ import { SiteLink } from "@/components/site/site-link"
 import { promisePath } from "@/lib/address"
 import { inApp } from "@/lib/in-app"
 import type { CityPromise } from "@/lib/promises"
-import { resultWording } from "@/lib/results"
+import { CONTRACT_CHANGED, resultWording } from "@/lib/results"
 import type { Plan } from "@/lib/wall/arrange"
 import { directionOf, nearest } from "@/lib/wall/nearest"
 
@@ -50,7 +50,7 @@ export const WallLinks = memo(function WallLinks({ promises, plan, onPick, onOpe
         }}
         to={promisePath(p.id)}
         lang={lang}
-        aria-label={`${p.title}. ${resultWording(p.result).label}, page ${p.page}`}
+        aria-label={`${p.title}. ${resultWording(p.result).label}, page ${p.page}${p.row.contract_changed ? `. ${CONTRACT_CHANGED}` : ""}`}
         tabIndex={p.id === tabStop ? 0 : -1}
         className="absolute rounded-xs focus-visible:z-2 focus-visible:outline-offset-2"
         style={{ left: target.x, top: target.y, width: target.width, height: target.height }}

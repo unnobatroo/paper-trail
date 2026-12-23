@@ -23,7 +23,7 @@ export const PromiseRow = memo(function PromiseRow({ promise, to }: { promise: C
         <span data-searched className="line-clamp-2 text-[1.188rem] leading-[1.22] font-[640] tracking-[-0.03em] narrow:text-[1.062rem]">{promise.title}</span>
         <span data-searched className="truncate font-source text-base leading-[1.3] font-normal tracking-normal text-muted-foreground narrow:hidden">{promise.quote}</span>
       </SourceText>
-      <ResultTag result={promise.result} className="narrow:col-start-2 narrow:-mt-5.5 narrow:justify-self-start narrow:px-2.25 narrow:py-0.5 narrow:text-[0.7812rem]" />
+      <ResultTag result={promise.result} contractChanged={promise.row.contract_changed} className="narrow:col-start-2 narrow:-mt-5.5 narrow:justify-self-start narrow:px-2.25 narrow:py-0.5 narrow:text-[0.7812rem]" />
       <ArrowRightIcon className="size-5 text-muted-foreground/60 transition-[translate,color] duration-200 ease-settle group-hover:translate-x-1.25 group-hover:text-foreground narrow:hidden" aria-hidden="true" />
     </a>
   )

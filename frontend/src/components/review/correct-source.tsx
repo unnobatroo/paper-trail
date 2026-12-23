@@ -3,13 +3,11 @@ import { PenLineIcon, Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useReviewActions } from "@/api/hooks"
+import { PublicReason } from "@/components/review/public-reason"
 import { RelationshipChoice } from "@/components/review/relationship-choice"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import type { Relationship } from "@/lib/labels"
-
-/** What the API takes. */
-const LONGEST_REASON = 500
 
 type Props = { linkId: number; title: string; relationship: Relationship }
 
@@ -46,23 +44,7 @@ export function CorrectSource({ linkId, title, relationship }: Props) {
           <h3 id={`${id}-relates`} className="font-[600]">How does it relate?</h3>
           <RelationshipChoice value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
         </div>
-        {published && (
-          <div className="grid gap-1.5">
-            <label htmlFor={`${id}-reason`} className="font-[600]">Why? <span className="font-normal text-muted-foreground">Optional</span></label>
-            <textarea
-              id={`${id}-reason`}
-              aria-describedby={`${id}-public`}
-              value={reason}
-              onChange={(e) => setReason(e.target.value)}
-              maxLength={LONGEST_REASON}
-              className="field-sizing-content min-h-22 w-full resize-none rounded-[0.625rem] bg-background px-4 py-3 outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring"
-            />
-            <p id={`${id}-public`} className="flex justify-between gap-4 text-sm">
-              <span><b className="font-[640]">This will be public.</b> Anyone can read it under What changed and on the promise’s page.</span>
-              <span className="shrink-0 text-muted-foreground tabular-nums">{reason.length} of {LONGEST_REASON}</span>
-            </p>
-          </div>
-        )}
+        {published && <PublicReason value={reason} onChange={setReason} />}
         <div className="flex flex-wrap gap-2.5 narrow:*:flex-auto">
           <Button size="pill" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
           {published && <Button size="pill" variant="secondary" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>}

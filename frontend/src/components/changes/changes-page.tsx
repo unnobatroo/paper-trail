@@ -20,7 +20,7 @@ export function ChangesPage() {
     <div className="mx-auto max-w-[55rem] px-6 pt-30 pb-25 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
       <div className="mb-14 grid justify-items-start gap-4.5 narrow:mb-9.5">
         <h1 tabIndex={-1} className="text-[clamp(2.75rem,6vw,5.25rem)] leading-none font-[660] tracking-[-0.06em] outline-none">What <Highlight>changed</Highlight></h1>
-        <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Every source we add, correct or take back, in the open.</p>
+        <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Everything we add, correct or take back, in the open.</p>
         <a href={FEED} className={buttonVariants({ variant: "secondary", size: "pill" })}><RssIcon strokeWidth={2.3} aria-hidden="true" />Follow the feed</a>
       </div>
       {changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet." picture={mug}><p>Each source shows up here on the day it is added, corrected or taken back.</p></Notice>}

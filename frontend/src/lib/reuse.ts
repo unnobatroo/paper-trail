@@ -4,19 +4,20 @@ import type { Schemas, WorkspaceRow } from "@/api/client"
 import { promisePath } from "@/lib/address"
 import { day, readableQuote } from "@/lib/labels"
 import { NO_TOPIC, type Topic } from "@/lib/filters"
-import { resultWording } from "@/lib/results"
+import { CONTRACT_CHANGED, resultWording } from "@/lib/results"
 import { confirmed, folio, pagesOf, quoteOf, rowCleanTitle } from "@/lib/rows"
+import { countedSources } from "@/lib/trail"
 
 /** The mention that speaks for a row outside the site. */
 const spoken = (row: WorkspaceRow) => confirmed(row) ?? quoteOf(row)
-const resultOf = (row: WorkspaceRow) => (row.verdict ? resultWording(row.verdict).label : "")
+const resultOf = (row: WorkspaceRow) => (row.verdict ? [resultWording(row.verdict).label, row.contract_changed && CONTRACT_CHANGED].filter(Boolean).join(". ") : "")
 
 /** A promise's own address in full, whatever else the reader's address holds. */
 export const promiseUrl = (row: WorkspaceRow): string => new URL(promisePath(row.id), window.location.origin).href
 
 /** A promise as it is cited: its title, where it stands in the strategy, what the record says, and when that was read. */
 export function citation(row: WorkspaceRow, today = new Date()): string {
-  const says = [`“${rowCleanTitle(row, spoken(row))}”`, `Climate strategy, ${folio(row).toLowerCase()}`, resultOf(row)]
+  const says = [`“${rowCleanTitle(row, spoken(row))}”`, `Climate strategy, ${folio(row).toLowerCase()}`, resultOf(row).replace(/\.$/, "")]
   return `${says.filter(Boolean).join(". ")}. Paper Trail, ${promiseUrl(row)} (read ${day(today.toISOString())}).`
 }
 
@@ -64,7 +65,7 @@ export async function promisesCsv(rows: WorkspaceRow[], topics: Topic[]): Promis
     ...(topics.length && { Topic: (topics.find((t) => t.code === row.topic) ?? NO_TOPIC).label }),
     "Promised by": row.deadline_year ?? "",
     Result: resultOf(row),
-    "Confirmed sources": row.evidence,
+    "Confirmed sources": countedSources(row),
     Link: promiseUrl(row),
   }))
   // Excel reads a file as UTF-8 only when it starts with this mark

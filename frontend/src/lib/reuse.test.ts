@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest"
 import type { WorkspaceRow } from "@/api/client"
 import { citation, councilLetter, mailTo, promisesCsv } from "@/lib/reuse"
 import { candidate, row } from "@/test/fixtures"
+import { tracked } from "@/test/site"
 
 const promise = (excerpt: string, over: Partial<WorkspaceRow> = {}) =>
   row({ group: [candidate({ id: 45, source_page: 35, source_excerpt: excerpt, review_status: "accepted" })], verdict: "gap", ...over })
@@ -15,6 +16,12 @@ describe("citation", () => {
     expect(text).toContain("“Fák ültetése”. Climate strategy, page 35. No evidence found yet. Paper Trail, ")
     expect(text).toContain("/promises/45 (read ")
     expect(text).toMatch(/2026\)\.$/)
+  })
+
+  it("never says done without the contract that was cancelled", async () => {
+    const done = promise("500 fa", { verdict: "done", contract_changed: true })
+    expect(citation(done)).toContain("Evidence it’s done. A contract behind this was later amended or cancelled. Paper Trail, ")
+    expect(await promisesCsv([done], [])).toContain('"Evidence it’s done. A contract behind this was later amended or cancelled."')
   })
 })
 
@@ -48,10 +55,10 @@ describe("promisesCsv", () => {
     Papa.parse<Record<string, string>>((await promisesCsv(rows, topics)).slice(1), { header: true }).data
 
   it("gives each promise a line, with quotes, commas and accents intact", async () => {
-    const [line] = await parsed([promise('500 "fa", zöld', { topic: "green", deadline_year: 2030, evidence: 2 })])
+    const [line] = await parsed([promise('500 "fa", zöld', { topic: "green", deadline_year: 2030, evidence: 1, trail: tracked(45, "Fák", {}).trail })])
     expect(line).toMatchObject({
       Title: "Fák ültetése", Quote: '500 "fa", zöld', Pages: "35", Topic: "Trees and parks",
-      "Promised by": "2030", Result: "No evidence found yet", "Confirmed sources": "2",
+      "Promised by": "2030", Result: "No evidence found yet", "Confirmed sources": "1",
     })
     expect(line.Link).toMatch(/\/promises\/45$/)
   })

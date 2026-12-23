@@ -140,6 +140,32 @@ describe("a promise's page", () => {
     expect(screen.getByRole("button", { name: /1 other page we read/ })).toBeInTheDocument()
   })
 
+  it("shows what only the city reports as its own word, not as proof", async () => {
+    const own = structuredClone(fasor)
+    own.verdict = "reported"
+    own.trail[0].evidence[0].progress_report = true
+    stubApi(undefined, [own])
+    renderSite("/promises/5")
+    expect(await screen.findByText("The city says this is moving.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("City’s own progress report")
+    expect(screen.queryByText(/other page/)).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "City’s own progress report" }))
+    expect(await screen.findByText("The city wrote this about its own work.")).toBeInTheDocument()
+  })
+
+  it("says when a contract behind it was cancelled, in the list, on its page and in its history", async () => {
+    const said = "A contract behind this was later amended or cancelled."
+    const marked = { id: 1, happened_at: "2026-12-22T10:00:00", kind: "marked_done", promise_id: 5, promise_title: "Fasor", source_title: null, source_url: null, reason: null, contract_changed: true }
+    stubApi(undefined, [{ ...fasor, verdict: "done", contract_changed: true }, road], undefined, undefined, [marked])
+    renderSite("/promises")
+    expect(screen.queryByRole("link", { name: /Kerékpárút.*cancelled/ })).toBeNull()
+    await userEvent.click(await link(/Fasor telepítése.*Evidence it’s done.*later amended or cancelled/))
+    await heading("Fasor telepítése")
+    const page = within(document.querySelector<HTMLElement>("main[data-view=promise]") ?? document.body)
+    expect(page.getByText("We found evidence that this is done.").parentElement).toHaveTextContent(said)
+    expect(within(await screen.findByRole("region", { name: "History" })).getByText(said)).toBeInTheDocument()
+  })
+
   it("links to a saved copy only when the archive kept the quote", async () => {
     const copy = (has_quote: boolean) => ({ url: "https://web.archive.org/x", captured_at: "2026-12-20T09:00:00Z", has_quote })
     const kept = (has_quote: boolean) => ({ ...fasor, trail: [{ ...fasor.trail[0], saved_copies: [copy(has_quote)] }] }) as WorkspaceRow

@@ -3001,21 +3001,6 @@
             "type": "array",
             "title": "Budgets"
           },
-          "status": {
-            "$ref": "#/components/schemas/Status",
-            "default": "unknown"
-          },
-          "status_excerpt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Status Excerpt"
-          },
           "gaps": {
             "items": {
               "type": "string"
@@ -3057,8 +3042,6 @@
           "confirmed_at",
           "saved_copies",
           "budgets",
-          "status",
-          "status_excerpt",
           "gaps",
           "financial_states",
           "financially_executed",

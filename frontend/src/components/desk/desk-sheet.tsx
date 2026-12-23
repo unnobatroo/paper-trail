@@ -3,6 +3,7 @@ import { useRef, type CSSProperties } from "react"
 import clip from "@/assets/objects/clip.webp"
 import { SourceText } from "@/components/bilingual"
 import { DeskThing, useLanded, type DeskProps } from "@/components/desk/desk-thing"
+import { ContractNote } from "@/components/evidence-bits"
 import { Paper } from "@/components/paper/paper"
 import { promisePath } from "@/lib/address"
 import type { SheetSpot } from "@/lib/desk"
@@ -56,14 +57,15 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
         />
       </span>
       {spot.clipped && <img src={clip} alt="" draggable={false} className="pointer-events-none absolute -top-8.5 left-1/2 z-3 w-15.5 -translate-x-1/2 -rotate-27 drop-shadow-[0_3px_3px_#0004] dark:brightness-150 narrow:w-12.5" />}
-      <span aria-hidden="true" className="pointer-events-none absolute top-[calc(100%+0.5625rem)] left-1/2 w-max max-w-47.5 -translate-x-1/2 text-center text-[0.7812rem] leading-[1.3] font-[550] text-muted-foreground narrow:hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute top-[calc(100%+0.5625rem)] left-1/2 w-max max-w-47.5 -translate-x-1/2 text-center text-[0.7812rem] leading-[1.3] font-[550] text-muted-foreground narrow:hidden">
         {lifted ? (
           <>
             <SourceText>{promise.title}</SourceText>
             <small className="block text-xs font-medium">{resultWording(promise.result).label}</small>
+            {promise.row.contract_changed && <ContractNote className="text-left text-xs" />}
           </>
         ) : `page ${promise.page}`}
-      </span>
+      </div>
     </DeskThing>
   )
 }
