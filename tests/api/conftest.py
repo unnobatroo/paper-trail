@@ -1,7 +1,5 @@
 """the api on a throwaway database, offline"""
 
-from urllib.parse import urlsplit, urlunsplit
-
 import psycopg
 import pytest
 from fastapi.testclient import TestClient
@@ -13,6 +11,7 @@ from paper_trail.domain.models import (
     PolicyCandidate,
     SourceDocument,
 )
+from tests.logins import as_login
 
 
 @pytest.fixture
@@ -21,7 +20,7 @@ def state(dsn, monkeypatch):
     # empty strings defeat .env loading (setdefault) and mark the
     # services unconfigured → fully offline
     # empty strings beat whatever a local .env says, tests never call a real model
-    for var in ("LLM_BASE_URL", "LLM_MODEL", "EMBED_BASE_URL"):
+    for var in ("LLM_BASE_URL", "LLM_MODEL", "EMBED_BASE_URL", "PUBLIC_URL"):
         monkeypatch.setenv(var, "")
     monkeypatch.setenv("DATABASE_URL", dsn)
     # the profile lives in the db now, load the fixture before the app boots
@@ -80,5 +79,4 @@ def read_only_dsn(dsn) -> str:
             conn.execute("CREATE ROLE test_reader LOGIN PASSWORD 'test-only'")
         conn.execute("GRANT USAGE ON SCHEMA public TO test_reader")
         conn.execute("GRANT SELECT ON ALL TABLES IN SCHEMA public TO test_reader")
-    url = urlsplit(dsn)
-    return urlunsplit(url._replace(netloc=f"test_reader:test-only@{url.hostname}:{url.port}"))
+    return as_login(dsn, "test_reader")

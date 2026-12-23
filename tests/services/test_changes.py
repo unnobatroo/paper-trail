@@ -18,6 +18,7 @@ from paper_trail.maintenance import merge_duplicates
 from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.services.changes_service import ChangesService
 from paper_trail.services.review_service import ReviewService
+from tests.logins import as_login
 
 DIRECT, SUPPORTING = RelationshipType.DIRECT_IMPLEMENTATION, RelationshipType.SUPPORTING
 UNRELATED = RelationshipType.UNRELATED
@@ -121,6 +122,22 @@ def test_two_decisions_at_once_are_recorded_once(dsn, policy, evidence, history)
     for click in clicks:
         click.join()
     assert _said(history.latest()) == [(ADDED, None, DIRECT, None)]
+
+
+def test_accepting_keeps_a_relationship_chosen_just_before_it(
+        dsn, policy, evidence, review, history):
+    _, com = _promise(policy)
+    link = _match(evidence, com)
+    review.accept_link(link)
+    click = threading.Thread(target=review.accept_link, args=(link,))
+    # another reviewer's correction, not saved yet when the click comes
+    with psycopg.connect(dsn) as other:
+        other.execute("UPDATE links SET relationship = %s WHERE id = %s", (SUPPORTING.value, link))
+        click.start()
+        click.join(timeout=1)
+        assert click.is_alive(), "the click should be waiting for the correction"
+    click.join(timeout=10)
+    assert evidence.link(link).relationship == SUPPORTING
 
 
 def test_a_decision_that_cannot_be_recorded_is_not_saved(dsn, policy, evidence):
@@ -229,8 +246,7 @@ def test_nobody_but_the_owner_can_rewrite_the_history(dsn, role, may):
 def test_the_api_login_can_record_a_change(dsn, policy, evidence, history):
     _, com = _promise(policy)
     link = _match(evidence, com)
-    api = EvidenceRepository(dsn.replace("//paper_trail@", "//paper_trail_api:test-only@")
-                                .replace("//paper_trail:", "//paper_trail_api:"))
+    api = EvidenceRepository(as_login(dsn, "paper_trail_api"))
     api.decide_link(link, ReviewStatus.ACCEPTED, DIRECT)
     assert len(history.latest()) == 1
 

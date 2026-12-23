@@ -225,14 +225,18 @@ class EvidenceRepository(Repo):
     def decide_link(self, link_id: int, status: ReviewStatus,
                     relationship: RelationshipType | None = None,
                     reason: str | None = None) -> None:
-        """save a person's decision, and what it changes on the public record. a reason is kept
-        only with a correction"""
+        """save a person's decision, and what it changes on the public record. accepted without a
+        relationship, it keeps the one a person chose before, else takes the suggested one. a
+        reason is kept only with a correction"""
         with self._engine.begin() as conn:
             # locked, so two decisions at once can't both start from the same old state
             old = conn.execute(text("SELECT * FROM links WHERE id=:id FOR UPDATE"),
                                {"id": link_id}).mappings().first()
             if old is None:
                 return
+            if status == ReviewStatus.ACCEPTED and relationship is None:
+                relationship = RelationshipType(old["relationship"]
+                                                or old["suggested_relationship"])
             # add_budget takes the same lock, so no money can be added while this is being saved
             self._lock(conn, f"budget:{old['evidence_id']}")
             # changing only the relationship keeps the date: the evidence isn't new because of it

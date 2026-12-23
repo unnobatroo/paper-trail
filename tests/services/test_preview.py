@@ -63,6 +63,11 @@ def test_the_page_named_is_that_of_the_mention_a_person_confirmed():
     assert preview(group=group).detail == "Page 40 of Klímastratégia"
 
 
+@pytest.mark.parametrize("status", [ReviewStatus.UNREVIEWED, ReviewStatus.REJECTED])
+def test_a_promise_nobody_confirmed_has_no_preview(status):
+    assert preview(group=[mention(1, status=status), mention(2, status=status)]) is None
+
+
 @pytest.mark.parametrize("title, about, shown", [
     ("**M1.1.1 Fák**", {"code": "M1.1.1"}, "Fák"),
     ("2.1. Fák", {}, "Fák"),

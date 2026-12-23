@@ -40,10 +40,12 @@ class PromisePreview:
         return ". ".join(filter(None, [self.result, self.detail])) + "."
 
 
-def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview:
+def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview | None:
+    """None when no person confirmed the promise: a draft isn't ours to spread"""
     # the mention that speaks for the row: the first a person confirmed
-    mention = next((c for c in row.group if c.review_status == ReviewStatus.ACCEPTED),
-                   row.group[0])
+    mention = next((c for c in row.group if c.review_status == ReviewStatus.ACCEPTED), None)
+    if mention is None:
+        return None
     if row.verdict in RESULTS:
         verdict = row.verdict
         # not row.evidence: that also counts the sources confirmed as unrelated

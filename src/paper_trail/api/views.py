@@ -54,6 +54,6 @@ def workspace_rows(state: AppState, commitments: list[Commitment] | None = None)
 
 def promise_preview(state: AppState, promise_id: str) -> PromisePreview | None:
     """what a shared link to this promise shows. the id as the address has it, which can be
-    anything; None = no such promise"""
+    anything; None = no such promise, or none a person confirmed"""
     row = next((r for r in workspace_rows(state) if str(r.id) == promise_id), None)
     return row and preview_of(row, {d.id: d for d in state.policy.documents()})

@@ -25,7 +25,8 @@ def router_for(index: Path) -> APIRouter:
     def promises() -> HTMLResponse:
         return HTMLResponse(html())
 
-    # an id that isn't there gets the plain page: the app says so in its own words
+    # an id that isn't there gets the plain page: the app says so in its own words. so does a
+    # promise nobody confirmed yet
     @router.api_route("/promises/{promise_id}", methods=["GET", "HEAD"])
     def promise(promise_id: str, site: str = Depends(site_url),
                 state: AppState = Depends(get_state)) -> HTMLResponse:

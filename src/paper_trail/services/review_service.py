@@ -96,12 +96,9 @@ class ReviewService:
     def accept_link(self, link_id: int, relationship: RelationshipType | None = None,
                     reason: str | None = None) -> None:
         """accepted again without a relationship, it keeps the one a person chose before"""
-        link = self._evidence.link(link_id)
-        if link is None:
+        if self._evidence.link(link_id) is None:
             raise ValueError(f"unknown link {link_id}")
-        self._evidence.decide_link(link_id, ReviewStatus.ACCEPTED,
-                                   relationship or link.relationship
-                                   or link.suggested_relationship, reason)
+        self._evidence.decide_link(link_id, ReviewStatus.ACCEPTED, relationship, reason)
 
     def reject_link(self, link_id: int, reason: str | None = None) -> None:
         self._evidence.decide_link(link_id, ReviewStatus.REJECTED, reason=reason)

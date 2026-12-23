@@ -1,5 +1,8 @@
 """one commitment per row: confirming repeats of a passage, and merging the copies made before"""
 
+import psycopg
+import pytest
+
 from paper_trail.domain.enums import CandidateType, RelationshipType, ReviewStatus
 from paper_trail.domain.models import (
     Commitment,
@@ -13,6 +16,9 @@ from paper_trail.services.review_service import ReviewService
 
 TITLE = "M1.3. Klímabarát városvezetés"
 ACCEPTED, REJECTED = ReviewStatus.ACCEPTED, ReviewStatus.REJECTED
+DIRECT, INDIRECT = RelationshipType.DIRECT_IMPLEMENTATION, RelationshipType.INDIRECT
+UNRELATED = RelationshipType.UNRELATED
+CONFLICTS = "conflicting decisions (kept the more cautious)"
 
 
 def _mention(policy, doc, page):
@@ -36,9 +42,10 @@ def _commitment(policy, title=TITLE, parent=None):
         Commitment(kind=CandidateType.OBJECTIVE, title=title, parent_id=parent))
 
 
-def _match(evidence, cid, url, status=None, relationship=None):
+def _match(evidence, cid, url, status=None, relationship=None, suggested=INDIRECT):
     ev = evidence.add_evidence(EvidenceItem(commitment_id=cid, url=url, title=url))
-    link = evidence.add_link(EvidenceLink(commitment_id=cid, evidence_id=ev, score=0.5))
+    link = evidence.add_link(EvidenceLink(commitment_id=cid, evidence_id=ev, score=0.5,
+                                          suggested_relationship=suggested))
     if status is not None:
         evidence.decide_link(link, status, relationship)
     return link
@@ -85,6 +92,45 @@ def test_merging_keeps_every_decision_and_one_match_per_source(policy, evidence)
     # (see test_the_kept_commitment_takes_the_latest_search)
     # run again: nothing left to merge
     assert merge_duplicates(evidence.dsn, yes=True)["commitments merged"] == 0
+
+
+@pytest.mark.parametrize("kept, copied, stands, conflicts", [
+    # (status, relationship, suggestion). an older accepted match can hold only the suggestion
+    ((None, None, UNRELATED), (ACCEPTED, None, DIRECT), (ACCEPTED, DIRECT), 0),
+    ((ACCEPTED, DIRECT, DIRECT), (ACCEPTED, None, UNRELATED), (ACCEPTED, UNRELATED), 1),
+    ((ACCEPTED, DIRECT, UNRELATED), (ACCEPTED, None, DIRECT), (ACCEPTED, DIRECT), 0),
+    ((REJECTED, None, DIRECT), (REJECTED, None, UNRELATED), (REJECTED, None), 0),
+])
+def test_a_match_accepted_as_suggested_counts_as_what_was_suggested(
+        policy, evidence, kept, copied, stands, conflicts):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    for i in range(2):  # more decisions: kept
+        _match(evidence, keeper, f"https://x.hu/{i}", REJECTED)
+    for cid, (status, relationship, suggested) in ((keeper, kept), (copy, copied)):
+        link = _match(evidence, cid, "https://x.hu/a", status, relationship, suggested)
+        with psycopg.connect(evidence.dsn) as conn:
+            conn.execute("UPDATE links SET relationship = %s WHERE id = %s",
+                         (relationship and relationship.value, link))
+    assert merge_duplicates(evidence.dsn, yes=True)[CONFLICTS] == conflicts
+    assert _decisions(evidence, keeper)["https://x.hu/a"] == stands
+
+
+def test_a_decision_goes_to_a_kept_source_that_was_never_matched(policy, evidence):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    for i in range(2):  # more decisions: kept
+        _match(evidence, keeper, f"https://x.hu/{i}", REJECTED)
+    unmatched = evidence.add_evidence(
+        EvidenceItem(commitment_id=keeper, url="https://x.hu/a", title="A"))
+    link = _match(evidence, copy, "https://x.hu/a", ACCEPTED, DIRECT)
+    with psycopg.connect(evidence.dsn) as conn:
+        conn.execute("INSERT INTO notes(subject_kind, subject_id, title_en, summary_en, "
+                     "suggestion, author) VALUES ('link', %s, 'A', 'A', 'accept', 'T')", (link,))
+    counts = merge_duplicates(evidence.dsn, yes=True)
+    assert (counts["decisions carried over"], counts["repeated matches dropped"]) == (1, 1)
+    moved = evidence.link(link)
+    assert (moved.commitment_id, moved.evidence_id) == (keeper, unmatched)
+    assert (moved.review_status, moved.relationship) == (ACCEPTED, DIRECT)
+    assert link in policy.notes("link", [link])
 
 
 def test_the_kept_commitment_takes_the_latest_search(policy, evidence):

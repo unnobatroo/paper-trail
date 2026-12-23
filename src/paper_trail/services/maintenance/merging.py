@@ -8,8 +8,8 @@ from __future__ import annotations
 
 import psycopg
 
-from ...domain.enums import ChangeKind
-from ...repositories.mapping import published
+from ...domain.enums import ChangeKind, RelationshipType
+from ...repositories.mapping import accepted_as, published
 from ..workspace_service import display_title
 from .transaction import transaction
 
@@ -74,8 +74,11 @@ class CommitmentMerger:
             if kept is None:
                 self._move(source, keeper)
             else:
-                self._carry_decision(source, kept)
-                self._drop_repeated(source, kept)
+                if kept["link"] is None:
+                    self._move_match(source, keeper, kept["id"])
+                else:
+                    self._carry_decision(source, kept)
+                self._drop_repeated(source["id"], kept["id"])
         self._drop_commitment(keeper, copy)
 
     def _move(self, source: dict, keeper: int) -> None:
@@ -86,10 +89,18 @@ class CommitmentMerger:
                            (keeper, source["id"]))
         self.counts["matches moved"] += 1
 
+    def _move_match(self, source: dict, keeper: int, evidence_id: int) -> None:
+        """both have this source, but only the copy's was matched: its match goes to the kept one,
+        with the decision and the note on it"""
+        self._conn.execute("UPDATE links SET commitment_id = %s, evidence_id = %s WHERE id = %s",
+                           (keeper, evidence_id, source["link"]))
+        if source["review_status"] not in (None, "unreviewed"):
+            self.counts["decisions carried over"] += 1
+
     def _carry_decision(self, source: dict, kept: dict) -> None:
-        """both have this source: a person's decision on the copy's match goes to the kept one,
-        unless that has a decision claiming no more"""
-        if source["review_status"] in (None, "unreviewed") or kept["link"] is None:
+        """both matched this source: a person's decision on the copy's match goes to the kept
+        one, unless that has a decision claiming no more"""
+        if source["review_status"] in (None, "unreviewed"):
             return
         if kept["review_status"] == "unreviewed":
             self.counts["decisions carried over"] += 1
@@ -102,10 +113,12 @@ class CommitmentMerger:
                 self._record_correction(kept["id"], source, kept)
                 return
             self._record_correction(kept["id"], kept, source)
+        relationship = accepted_as(source)
         self._conn.execute("""
             UPDATE links SET review_status = %s, relationship = %s, decided_at = %s
             WHERE id = %s""",
-            (source["review_status"], source["relationship"], source["decided_at"], kept["link"]))
+            (source["review_status"], relationship and relationship.value, source["decided_at"],
+             kept["link"]))
 
     def _record_correction(self, evidence_id: int, dropped: dict, stands: dict) -> None:
         """readers saw both decisions, now only one: that goes on the public record too"""
@@ -122,10 +135,10 @@ class CommitmentMerger:
             (kind.value, before and before.value, after and after.value, _MERGE_REASON,
              evidence_id))
 
-    def _drop_repeated(self, source: dict, kept: dict) -> None:
+    def _drop_repeated(self, old: int, new: int) -> None:
         """the copy's version of a source both have goes. its contracts move to the kept one, and
-        so does its saved copy if both quote the same passage. its budgets and notes go with it"""
-        old, new = source["id"], kept["id"]
+        so does its saved copy if both quote the same passage. its budgets go with it, and so do
+        its match and the notes on that, unless the match was moved"""
         self._conn.execute("""
             UPDATE implementation_artifacts SET status_evidence_id = %s
             WHERE status_evidence_id = %s""", (new, old))
@@ -142,9 +155,9 @@ class CommitmentMerger:
             AND (SELECT count(DISTINCT snippet) FROM evidence
                  WHERE id IN (%(old)s, %(new)s)) = 1""", {"old": old, "new": new})
         self._conn.execute("DELETE FROM budgets WHERE evidence_id = %s", (old,))
-        if source["link"] is not None:
-            self._conn.execute("DELETE FROM notes WHERE subject_kind = 'link' AND subject_id = %s",
-                               (source["link"],))
+        self._conn.execute("""
+            DELETE FROM notes WHERE subject_kind = 'link'
+            AND subject_id IN (SELECT id FROM links WHERE evidence_id = %s)""", (old,))
         self._conn.execute("DELETE FROM links WHERE evidence_id = %s", (old,))
         self._conn.execute("DELETE FROM evidence WHERE id = %s", (old,))
         self.counts["repeated matches dropped"] += 1
@@ -182,12 +195,11 @@ class CommitmentMerger:
             {"keeper": keeper, "copy": copy})
 
 
-def _decision(match: dict) -> tuple[str, str | None]:
-    return match["review_status"], match["relationship"]
+def _decision(match: dict) -> tuple[str, RelationshipType | None]:
+    return match["review_status"], accepted_as(match)
 
 
 def _caution(match: dict) -> int:
     """how little the decision claims, higher is more cautious"""
-    if match["review_status"] == "rejected":
-        return len(_CLAIM)
-    return _CLAIM.index(match["relationship"]) if match["relationship"] in _CLAIM else 0
+    relationship = accepted_as(match)
+    return len(_CLAIM) if relationship is None else _CLAIM.index(relationship)

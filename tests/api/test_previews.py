@@ -6,6 +6,8 @@ import pytest
 from fastapi.testclient import TestClient
 from PIL import Image
 
+from paper_trail.domain.enums import ReviewStatus
+
 INDEX = b"<!doctype html>\r\n<head><title>Paper Trail</title></head>\n"
 
 
@@ -40,6 +42,14 @@ def test_a_promises_page_carries_its_preview(site, state, decide, match):
 def test_any_other_address_is_the_apps_own_page_unchanged(site, match, path):
     r = site().get(path)
     assert r.status_code == 200 and r.content == INDEX
+
+
+def test_a_promise_nobody_confirmed_has_the_plain_page_and_no_picture(site, state, match):
+    client = site()
+    for status in (ReviewStatus.UNREVIEWED, ReviewStatus.REJECTED):
+        state.policy.set_candidate_status(match[0], status)
+        assert client.get(f"/promises/{match[0]}").content == INDEX
+        assert client.get(f"/api/promises/{match[0]}/preview.png").status_code == 404
 
 
 def test_the_picture_is_a_cacheable_png(site, match):
