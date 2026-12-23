@@ -23,7 +23,9 @@ from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
 from .services.metrics_service import MetricsService
 from .services.review_service import ReviewService
+from .services.source_copies import SourceCopier
 from .settings import Settings, load
+from .sources.archive import WaybackArchive
 from .sources.document_store import DocumentStore
 from .sources.parsers import DoclingDocumentParser, FallbackDocumentParser, PypdfDocumentParser
 from .sources.site_records import SiteRecords
@@ -42,6 +44,7 @@ class AppState:
     ingestion: IngestionService
     evidence_svc: EvidenceService
     corpus: CorpusService
+    copier: SourceCopier
     metrics: MetricsService
     docs: DocumentStore
     profile: LanguageProfile
@@ -124,6 +127,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         ingestion=IngestionService(policy, extractor, parser=parser),
         evidence_svc=evidence_svc,
         corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc.reader),
+        copier=SourceCopier(evidence, WaybackArchive(parser)),
         metrics=MetricsService(policy, evidence, profile),
         docs=docs,
         profile=profile,
