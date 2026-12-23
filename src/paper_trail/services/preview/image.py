@@ -15,13 +15,14 @@ from .promise import PromisePreview
 
 WIDTH, HEIGHT = 1200, 630  # what sites that show previews ask for
 
-# the design: every colour, size and font of the picture is here
-GROUND = "#f3f3f3"
-DOT = "#d6d6d6"  # black at 12% on the ground, as on the site
-INK = "#141414"
-MUTED = "#636363"
-MARKER = "#ffe83d"
-EVIDENCE = "#0b7a3b"
+# the design: every colour, size and font of the picture is here.
+# the colours are the redesign's palette, from Radix Colors (MIT)
+GROUND = "#f1f0ef"
+DOT = "#d4d3d2"  # black at 12% on the ground, as on the site
+INK = "#21201c"
+MUTED = "#63635e"
+MARKER = "#ffe629"
+EVIDENCE = "#208368"
 WHITE = "#ffffff"
 FONT = Path(__file__).parent / "fonts" / "MonaSans.ttf"
 STRETCH, WEIGHT = 100, 660  # the font's two axes
