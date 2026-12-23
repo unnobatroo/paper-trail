@@ -1,6 +1,6 @@
 """the done mark: a person's word that a whole promise is done, standing on confirmed evidence"""
 
-import threading
+from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 import pytest
@@ -37,10 +37,18 @@ def promise(policy, review):
 
 
 @pytest.fixture
+def sibling(policy, review, promise):
+    """another commitment of the same promise: the strategy repeats it, and a person named this
+    one differently"""
+    cand = policy.candidate(promise[0]).model_copy(update={"id": None, "source_page": 2})
+    return review.accept_candidate(policy.add_candidate(cand), title="Fák máshol")
+
+
+@pytest.fixture
 def match(evidence, promise):
-    def add(url="https://x.hu/a"):
-        ev = evidence.add_evidence(EvidenceItem(commitment_id=promise[1], url=url, title=url))
-        return evidence.add_link(EvidenceLink(commitment_id=promise[1], evidence_id=ev, score=0.5,
+    def add(url="https://x.hu/a", commitment=promise[1]):
+        ev = evidence.add_evidence(EvidenceItem(commitment_id=commitment, url=url, title=url))
+        return evidence.add_link(EvidenceLink(commitment_id=commitment, evidence_id=ev, score=0.5,
                                               suggested_relationship=DIRECT))
     return add
 
@@ -89,19 +97,46 @@ def test_the_mark_goes_with_the_last_direct_source_and_does_not_come_back(
     assert marks() == [(WITHDRAWN, None), (MARKED, None)]
 
 
+@pytest.mark.parametrize("both_before_marking", [True, False])
+def test_the_mark_is_one_for_all_commitments_of_a_promise(
+        policy, review, promise, sibling, match, marks, both_before_marking):
+    first, second = match(), match(commitment=sibling)
+    review.accept_links([first, second] if both_before_marking else [first])
+    at = review.set_done(promise[0], True)
+    review.accept_link(second)
+    assert review.set_done(promise[0], True) == at
+    review.reject_link(first)
+    assert {policy.commitment(c).done_at for c in (promise[1], sibling)} == {at}
+    assert marks() == [(MARKED, None)]
+    review.reject_links([second])
+    assert {policy.commitment(c).done_at for c in (promise[1], sibling)} == {None}
+    assert marks() == [(WITHDRAWN, None), (MARKED, None)]
+
+
+def test_two_last_sources_withdrawn_at_once_end_the_mark_once(
+        policy, review, promise, sibling, match, marks):
+    links = [match(), match(commitment=sibling)]
+    for turn in range(1, 11):
+        review.accept_links(links)
+        review.set_done(promise[0], True)
+        with ThreadPoolExecutor() as pool:
+            for click in [pool.submit(review.reject_link, link) for link in links]:
+                click.result()
+        assert {policy.commitment(c).done_at for c in (promise[1], sibling)} == {None}
+        assert [kind for kind, _ in marks()] == [WITHDRAWN, MARKED] * turn
+
+
 def test_a_mark_and_a_withdrawal_at_once_never_leave_a_mark_without_a_source(
         dsn, policy, review, promise, match):
     link = match()
     for _ in range(10):
         review.accept_link(link, DIRECT)
-        clicks = [threading.Thread(target=EvidenceRepository(dsn).set_done,
-                                   args=([promise[1]], True)),
-                  threading.Thread(target=EvidenceRepository(dsn).decide_link,
-                                   args=(link, ReviewStatus.REJECTED))]
-        for click in clicks:
-            click.start()
-        for click in clicks:
-            click.join()
+        with ThreadPoolExecutor() as pool:
+            clicks = [pool.submit(EvidenceRepository(dsn).set_done, [promise[1]], True),
+                      pool.submit(EvidenceRepository(dsn).decide_link, link,
+                                  ReviewStatus.REJECTED)]
+            for click in clicks:
+                click.result()
         assert policy.commitment(promise[1]).done_at is None
 
 

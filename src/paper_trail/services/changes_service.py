@@ -2,13 +2,17 @@
 
 from __future__ import annotations
 
+from collections import defaultdict
 from datetime import datetime
+
+from pydantic import Field
 
 from ..domain.enums import ChangeKind, RelationshipType
 from ..domain.models import DomainModel
+from ..ml.accountability import PassageAuditor
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
-from .metrics_service import MetricsService
+from .metrics_service import MetricsService, TrailRow
 from .workspace_service import commitments_of_promises, display_title
 
 
@@ -33,6 +37,8 @@ class PublicChange(DomainModel):
     # on a "marked as done": a contract behind the promise's direct evidence has since been amended
     # or cancelled
     contract_changed: bool = False
+    # when that came onto the record, for the feed; None = not known
+    contract_changed_at: datetime | None = Field(default=None, exclude=True)
 
 
 class ChangesService:
@@ -59,11 +65,12 @@ class ChangesService:
                 limit: int | None) -> list[PublicChange]:
         promise_of = {c: promise for promise, ids in promises.items() for c in ids}
         changes = self._evidence.changes(commitment_ids, limit)
-        changed = set()
+        changed: dict[int, list[TrailRow]] = defaultdict(list)
         if any(change.kind == ChangeKind.MARKED_DONE for change in changes):
-            changed = {promise_of.get(t.commitment.id)
-                       for t in MetricsService(self._policy, self._evidence).trail()
-                       if t.contract_changed} - {None}
+            for row in MetricsService(self._policy, self._evidence).trail():
+                if row.contract_changed and row.commitment.id in promise_of:
+                    changed[promise_of[row.commitment.id]].append(row)
+        changed_at = {promise: self._contract_changed_at(rows) for promise, rows in changed.items()}
         return [PublicChange(
             **change.model_dump(include={"id", "happened_at", "kind", "source_title", "source_url",
                                          "progress_report", "relationship_before",
@@ -73,4 +80,19 @@ class ChangesService:
             promise_title=display_title(change.commitment_title),
             contract_changed=(change.kind == ChangeKind.MARKED_DONE
                               and promise_of.get(change.commitment_id) in changed),
+            contract_changed_at=(changed_at.get(promise_of.get(change.commitment_id))
+                                 if change.kind == ChangeKind.MARKED_DONE else None),
         ) for change in changes]
+
+    def _contract_changed_at(self, rows: list[TrailRow]) -> datetime | None:
+        """since when a promise's direct evidence names a changed contract: both the change and the
+        decision on the evidence have to be on the record"""
+        direct = [(e, confirmed) for row in rows
+                  for e, relationship, confirmed in zip(row.evidence, row.relationships,
+                                                        row.confirmed_at, strict=True)
+                  if relationship == RelationshipType.DIRECT_IMPLEMENTATION]
+        contracts = self._evidence.artifacts_many([e.id for e, _ in direct])
+        return min((max(filter(None, [contract.updated_at, confirmed]))
+                    for e, confirmed in direct
+                    for contract in PassageAuditor.changed_elsewhere(e, contracts.get(e.id, []))),
+                   default=None)

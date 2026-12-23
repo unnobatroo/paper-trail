@@ -17,7 +17,7 @@ type Wording = {
 export const RESULTS: Wording[] = [
   { key: "done", label: "Evidence it’s done", sentence: "We found evidence that this is done.", why: "A person read the source and confirmed that it shows this promise is done." },
   { key: "progress", label: "Evidence found", sentence: "We found evidence that this is moving.", why: "A person read the source and confirmed that it shows work on this promise." },
-  { key: "reported", label: "City reports progress", sentence: "The city says this is moving.", why: "The city’s own progress report says so. We found no independent source yet." },
+  { key: "reported", label: "City reports progress", sentence: "The city says this is moving.", why: "The city’s own progress report says so. We found no independent evidence of progress yet." },
   { key: "review", label: "Being checked", sentence: "We found something. A person still has to read it.", why: "The search found sources that look close. They stay out until a person has read them." },
   { key: "gap", label: "No evidence found yet", sentence: "No evidence found yet.", why: "We searched the city’s documents and nothing was confirmed. The city may still have done it." },
   { key: "unsearched", label: "Not looked up yet", sentence: "We haven’t looked this one up yet.", why: "The search for this one hasn’t run yet." },

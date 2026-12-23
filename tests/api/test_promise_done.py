@@ -58,5 +58,15 @@ def test_a_done_promise_whose_contract_was_cancelled_says_so_everywhere(
     assert (row["verdict"], row["contract_changed"]) == ("done", True)
     marked, added = client.get("/api/changes").json()
     assert (marked["contract_changed"], added["contract_changed"]) == (True, False)
+    assert "contract_changed_at" not in marked
     assert "later amended or cancelled" in client.get("/api/feed.xml").text
+    [contract] = state.evidence.artifacts_many([ev])[ev]
+    [mark, _] = state.changes.latest()
+    assert mark.contract_changed_at == contract.updated_at > mark.happened_at
+    # confirmed again after the cancellation, the source brings the warning only then
+    decide(link, decision="reject")
+    decide(link, decision="accept", relationship="direct_implementation")
+    client.post(f"/api/promises/{promise}/done", json={"done": True})
+    assert state.changes.latest()[0].contract_changed_at == (
+        state.evidence.link(link).decided_at) > contract.updated_at
     assert promise_preview(state, str(promise)).result is None  # a picture couldn't say it

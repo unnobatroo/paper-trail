@@ -43,20 +43,21 @@ _PROGRESS_REPORT = """EXISTS (SELECT 1 FROM official_sources s
     WHERE s.progress_report AND split_part(s.url, '#', 1) = {url}) AS progress_report"""
 _EVIDENCE = f"SELECT e.*, {_PROGRESS_REPORT.format(url='e.url')} FROM evidence e"
 
-# sql: a person confirmed direct evidence for commitment `c`, which its done mark needs
+# sql: a person confirmed direct evidence for one of the commitments {ids}, which a done mark needs
 _HAS_DIRECT = """EXISTS (SELECT 1 FROM links l
-    WHERE l.commitment_id = c.id AND l.review_status = 'accepted'
+    WHERE l.commitment_id = ANY({ids}) AND l.review_status = 'accepted'
     AND coalesce(l.relationship, l.suggested_relationship) = 'direct_implementation')"""
 
-# sql: take the done mark off commitment {id} when no direct evidence backs it any more, and say
-# so on the public record. for whatever takes a source away, in the same transaction
+# sql: a done mark is about a whole promise, so all its commitments {ids} carry it. take it off them
+# when no direct evidence backs any of them any more, and say so once on the public record. for
+# whatever takes a source away, in the same transaction
 CLEAR_UNBACKED_DONE = f"""
     WITH cleared AS (
-        UPDATE commitments c SET done_at = NULL
-        WHERE c.id = {{id}} AND c.done_at IS NOT NULL AND NOT {_HAS_DIRECT}
-        RETURNING c.id, c.title)
+        UPDATE commitments SET done_at = NULL
+        WHERE id = ANY({{ids}}) AND done_at IS NOT NULL AND NOT {_HAS_DIRECT}
+        RETURNING id, title)
     INSERT INTO changes(commitment_id, commitment_title, kind)
-    SELECT id, title, 'done_withdrawn' FROM cleared"""
+    SELECT id, title, 'done_withdrawn' FROM cleared ORDER BY id LIMIT 1"""
 
 
 class EvidenceRepository(Repo):
@@ -250,15 +251,17 @@ class EvidenceRepository(Repo):
 
     def decide_link(self, link_id: int, status: ReviewStatus,
                     relationship: RelationshipType | None = None,
-                    reason: str | None = None) -> None:
+                    reason: str | None = None, promise: list[int] | None = None) -> None:
         """save a person's decision, and what it changes on the public record. accepted without a
         relationship, it keeps the one a person chose before, else takes the suggested one. a
-        reason is kept only with a correction"""
+        reason is kept only with a correction. `promise`: the commitments that share a done mark
+        with this link's, none unless given"""
         with self._engine.begin() as conn:
-            # the commitment first, as in set_done: no mark is set on a source being withdrawn
+            # the commitments first, as in set_done: no mark is set on a source being withdrawn
             conn.execute(text("""
-                SELECT 1 FROM commitments WHERE id = (SELECT commitment_id FROM links WHERE id=:id)
-                FOR NO KEY UPDATE"""), {"id": link_id})
+                SELECT 1 FROM commitments WHERE id = ANY(:promise)
+                OR id = (SELECT commitment_id FROM links WHERE id=:id)
+                ORDER BY id FOR NO KEY UPDATE"""), {"id": link_id, "promise": promise or []})
             # locked, so two decisions at once can't both start from the same old state
             old = conn.execute(text("SELECT * FROM links WHERE id=:id FOR UPDATE"),
                                {"id": link_id}).mappings().first()
@@ -277,15 +280,17 @@ class EvidenceRepository(Repo):
                 {"s": status.value, "r": relationship.value if relationship else None,
                  "id": link_id}).mappings().one()
             self._record_change(conn, old["evidence_id"], published(old), published(new), reason)
-            conn.execute(text(CLEAR_UNBACKED_DONE.format(id=":id")), {"id": old["commitment_id"]})
+            conn.execute(text(CLEAR_UNBACKED_DONE.format(ids=":ids")),
+                         {"ids": [old["commitment_id"], *(promise or [])]})
 
     def set_done(self, commitment_ids: list[int], done: bool,
                  reason: str | None = None) -> datetime | None:
-        """mark these commitments, one promise's, as done or take that back, and put it on the
-        public record. gives the date of the mark; one set again keeps its first. only those with
-        confirmed direct evidence are marked, so None after marking means that none has any"""
-        change = (f"SET done_at = now() WHERE c.done_at IS NULL AND {_HAS_DIRECT}" if done
-                  else "SET done_at = NULL WHERE c.done_at IS NOT NULL")
+        """mark a promise, given as all its commitments, as done or take that back, and put it on
+        the public record once. gives the date of the mark; one set again keeps its first. None
+        after marking means that none of them has confirmed direct evidence"""
+        change = (f"""SET done_at = now() WHERE {_HAS_DIRECT.format(ids=":ids")} AND NOT EXISTS (
+                      SELECT 1 FROM commitments WHERE id = ANY(:ids) AND done_at IS NOT NULL)"""
+                  if done else "SET done_at = NULL WHERE done_at IS NOT NULL")
         kind = ChangeKind.MARKED_DONE if done else ChangeKind.DONE_WITHDRAWN
         ids = {"ids": commitment_ids}
         with self._engine.begin() as conn:
@@ -294,9 +299,9 @@ class EvidenceRepository(Repo):
                 FOR NO KEY UPDATE"""), ids)
             conn.execute(text(f"""
                 WITH changed AS (
-                    UPDATE commitments c {change} AND c.id = ANY(:ids) RETURNING c.id, c.title)
+                    UPDATE commitments {change} AND id = ANY(:ids) RETURNING id, title)
                 INSERT INTO changes(commitment_id, commitment_title, kind, reason)
-                SELECT id, title, :kind, :reason FROM changed"""),
+                SELECT id, title, :kind, :reason FROM changed ORDER BY id LIMIT 1"""),
                 {**ids, "kind": kind.value,
                  "reason": (reason or None) if kind.is_correction else None})
             return conn.execute(text("""

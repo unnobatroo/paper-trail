@@ -189,6 +189,25 @@ def test_a_done_mark_moves_along_and_goes_when_its_source_is_corrected(
     assert [c.kind for c in evidence.changes([keeper])].count("done_withdrawn") == (not still_done)
 
 
+@pytest.mark.parametrize("sibling_backs_it", [True, False])
+def test_merging_ends_a_mark_only_when_the_whole_promise_has_nothing_left(
+        policy, evidence, sibling_backs_it):
+    doc = policy.add_document(SourceDocument(title="Klímastratégia", publisher="JVÖ"))
+    keeper, copy, sibling = [policy.add_commitment(Commitment(
+        kind=CandidateType.OBJECTIVE, title=title, candidate_id=_mention(policy, doc, page)))
+        for page, title in enumerate([TITLE, TITLE, "Named differently"], 1)]
+    _match(evidence, keeper, "u1", REJECTED)
+    _match(evidence, keeper, "u2", ACCEPTED, INDIRECT)
+    _match(evidence, copy, "u2", ACCEPTED, DIRECT)  # judged twice: the cautious one is kept
+    _match(evidence, sibling, "u3", ACCEPTED, DIRECT if sibling_backs_it else INDIRECT)
+    marked = evidence.set_done([keeper, copy, sibling], True)
+    merge_duplicates(evidence.dsn, yes=True)
+    assert {c.id: c.done_at for c in policy.commitments()} == dict.fromkeys(
+        [keeper, sibling], marked if sibling_backs_it else None)
+    kinds = [c.kind for c in evidence.changes()]
+    assert (kinds.count("marked_done"), kinds.count("done_withdrawn")) == (1, not sibling_backs_it)
+
+
 def _parents(policy):
     return {c.id: c.parent_id for c in policy.commitments()}
 

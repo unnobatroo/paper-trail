@@ -98,6 +98,18 @@ def test_the_done_mark_is_told_without_a_source_and_a_city_report_is_named():
         "Source confirmed: A page (direct evidence, the city's own progress report)."]
 
 
+def test_a_contract_changed_later_updates_the_entry_and_the_feed():
+    mark = change(1, kind=ChangeKind.MARKED_DONE, source=None, url=None, after=None)
+    other = change(2, NOON + timedelta(days=1), promise=2)
+    _, _, [_, before] = read([other, mark])
+    later = NOON + timedelta(days=9)
+    _, updated, [_, entry] = read([other, mark.model_copy(
+        update={"contract_changed": True, "contract_changed_at": later})])
+    assert datetime.fromisoformat(updated) == entry["updated"] == later
+    assert (entry["id"], entry["published"]) == (before["id"], before["published"])
+    assert before["updated"] == NOON and entry["said"] != before["said"]
+
+
 def test_text_from_outside_cannot_break_the_feed_or_add_markup():
     _, _, [entry] = read([change(
         1, title="Fák & <b>parkok</b>\x02", source="<script>x</script>\x0b",

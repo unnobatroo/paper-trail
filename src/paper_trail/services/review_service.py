@@ -105,7 +105,7 @@ class ReviewService:
 
     def set_done(self, promise_id: int, done: bool, reason: str | None = None) -> datetime | None:
         """a person says the whole promise is done, or takes that back. gives the mark's date"""
-        promises = commitments_of_promises(self._policy.candidates(), self._policy.commitments())
+        promises = self._promises()
         if promise_id not in promises:
             raise UnknownPromise(f"unknown promise {promise_id}")
         done_at = self._evidence.set_done(promises[promise_id], done, reason)
@@ -113,25 +113,39 @@ class ReviewService:
             raise NothingConfirmed("confirm a source as direct evidence first")
         return done_at
 
+    def _promises(self) -> dict[int, list[int]]:
+        """promise id -> its commitments' ids"""
+        return commitments_of_promises(self._policy.candidates(), self._policy.commitments())
+
+    def _decide(self, link_ids: list[int], status: ReviewStatus,
+                relationships: dict[int, RelationshipType] | None = None,
+                reason: str | None = None) -> int:
+        """save the same decision on each, knowing which commitments share a promise's done mark"""
+        promises = self._promises().values() if link_ids else []
+        promise_of = {commitment: ids for ids in promises for commitment in ids}
+        for lid in link_ids:
+            link = self._evidence.link(lid)
+            if link is None:
+                if status == ReviewStatus.REJECTED:
+                    continue  # gone already
+                raise ValueError(f"unknown link {lid}")
+            self._evidence.decide_link(lid, status, (relationships or {}).get(lid), reason,
+                                       promise_of.get(link.commitment_id))
+        return len(link_ids)
+
     def accept_link(self, link_id: int, relationship: RelationshipType | None = None,
                     reason: str | None = None) -> None:
         """accepted again without a relationship, it keeps the one a person chose before"""
-        if self._evidence.link(link_id) is None:
-            raise ValueError(f"unknown link {link_id}")
-        self._evidence.decide_link(link_id, ReviewStatus.ACCEPTED, relationship, reason)
+        self._decide([link_id], ReviewStatus.ACCEPTED,
+                     {link_id: relationship} if relationship else None, reason)
 
     def reject_link(self, link_id: int, reason: str | None = None) -> None:
-        self._evidence.decide_link(link_id, ReviewStatus.REJECTED, reason=reason)
+        self._decide([link_id], ReviewStatus.REJECTED, reason=reason)
 
     def accept_links(self, link_ids: list[int],
                      relationships: dict[int, RelationshipType] | None = None) -> int:
         """batch accept, each keeps its suggested relationship unless overridden"""
-        relationships = relationships or {}
-        for lid in link_ids:
-            self.accept_link(lid, relationships.get(lid))
-        return len(link_ids)
+        return self._decide(link_ids, ReviewStatus.ACCEPTED, relationships)
 
     def reject_links(self, link_ids: list[int]) -> int:
-        for lid in link_ids:
-            self.reject_link(lid)
-        return len(link_ids)
+        return self._decide(link_ids, ReviewStatus.REJECTED)

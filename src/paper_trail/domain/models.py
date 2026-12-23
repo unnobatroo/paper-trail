@@ -164,6 +164,7 @@ class ImplementationArtifact(DomainModel):
     procurement_id: str
     status: ArtifactStatus = ArtifactStatus.ACTIVE
     status_evidence_id: int | None = None  # the passage that amended/terminated it
+    updated_at: datetime | None = None  # when its status last changed here
 
 
 class MatchFeatures(DomainModel):

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, date
+from datetime import UTC, date, datetime
 from html import escape
 from uuid import NAMESPACE_URL, uuid5
 
@@ -37,9 +37,10 @@ def atom_feed(changes: list[PublicChange], site: str, deployment: str = "") -> b
     feed.author(name="Paper Trail")
     feed.link(href=f"{site}/api/feed.xml", rel="self", type="application/atom+xml")
     feed.link(href=f"{site}/", rel="alternate", type="text/html")
-    if changes:
-        feed.updated(changes[0].happened_at)
-    for group in _by_promise_and_day(changes)[:MAX_ENTRIES]:
+    groups = _by_promise_and_day(changes)[:MAX_ENTRIES]
+    if groups:
+        feed.updated(max(map(_updated, groups)))
+    for group in groups:
         _add_entry(feed, group, site)
     return feed.atom_str(pretty=True)
 
@@ -54,6 +55,11 @@ def _by_promise_and_day(changes: list[PublicChange]) -> list[list[PublicChange]]
     return list(groups.values())
 
 
+def _updated(group: list[PublicChange]) -> datetime:
+    """when what its entry says last changed: a contract can change after the promise was marked"""
+    return max(at for c in group for at in (c.happened_at, c.contract_changed_at) if at)
+
+
 def _add_entry(feed: FeedGenerator, group: list[PublicChange], site: str) -> None:
     newest, first = group[0], group[-1]
     entry = feed.add_entry(order="append")
@@ -63,7 +69,7 @@ def _add_entry(feed: FeedGenerator, group: list[PublicChange], site: str) -> Non
     correction = "Correction: " if any(c.correction for c in group) else ""
     entry.title(_text(correction + newest.promise_title))
     entry.published(first.happened_at)
-    entry.updated(newest.happened_at)
+    entry.updated(_updated(group))
     page = f"{site}/" if newest.promise_id is None else f"{site}/promises/{newest.promise_id}"
     entry.link(href=page, rel="alternate", type="text/html")
     entry.content("".join(f"<p>{_sentence(c)}</p>" for c in group), type="html")
