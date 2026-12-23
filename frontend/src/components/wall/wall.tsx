@@ -28,8 +28,11 @@ const ARRANGEMENTS = [
 /** What stands above and below the pages when they are fitted to the window. In pixels. */
 const AROUND_PAGES = 270
 
+/** How many pages there seem to be, by the last one with a promise: for their room while the map is on its way. */
+const likely = (promises: CityPromise[]) => ({ pages: Math.max(...promises.map((p) => p.page)), page_width: 1, page_height: 1.4167 })
+
 /** The whole plan at once: every page with its promises marked, or the promises by topic or by result. */
-export function Wall({ promises }: { promises: CityPromise[] }) {
+export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComing: boolean }) {
   const go = useGo()
   const map = useContext(StrategyMapContext)
   const topics = useMeta().data?.topics
@@ -39,7 +42,7 @@ export function Wall({ promises }: { promises: CityPromise[] }) {
   const sheet = useRef<HTMLDivElement>(null)
 
   const [wanted, setWanted] = useState<Arrangement>("pages")
-  const arrangement = !map && wanted === "pages" ? "topics" : wanted
+  const arrangement = !map && !mapComing && wanted === "pages" ? "topics" : wanted
   const [picked, setPicked] = useState<number | null>(null)
 
   const [measure, { width }] = useMeasure<HTMLDivElement>()
@@ -50,12 +53,15 @@ export function Wall({ promises }: { promises: CityPromise[] }) {
     },
     [measure],
   )
+  const layout = useMemo(() => map ?? (mapComing ? likely(promises) : undefined), [map, mapComing, promises])
   const plan = useMemo(
     // the window's height counts when the width changes, not when a phone's address bar slides away
-    () => (width ? arrange(arrangement, { promises, topics: topics ?? [], map, room: { width, height: window.innerHeight - AROUND_PAGES } }) : undefined),
-    [arrangement, promises, topics, map, width],
+    () => (width ? arrange(arrangement, { promises, topics: topics ?? [], map: layout, room: { width, height: window.innerHeight - AROUND_PAGES } }) : undefined),
+    [arrangement, promises, topics, layout, width],
   )
-  const waiting = useWallMotion(plan, { field, pages, marks })
+  // the pages' room stays free until they can all be hung in their place
+  const free = mapComing && arrangement === "pages"
+  const waiting = useWallMotion(free ? undefined : plan, { field, pages, marks })
   const open = useCallback((id: number) => go(promisePath(id), { lifted: sheet.current?.getBoundingClientRect() }), [go])
   const promise = plan?.places.has(picked ?? -1) ? promises.find((p) => p.id === picked) : undefined
 
@@ -67,13 +73,13 @@ export function Wall({ promises }: { promises: CityPromise[] }) {
           <p className="mt-3.5 text-muted-foreground">
             {map && `${map.pages} pages, `}
             {promises.length} {promises.length === 1 ? "promise" : "promises"}.{" "}
-            <span className="[@media(hover:none)]:hidden">Point at {map ? "a page" : "one"} to pick it up.</span>
+            <span className="[@media(hover:none)]:hidden">Point at {layout ? "a page" : "one"} to pick it up.</span>
             <span className="[@media(hover:hover)]:hidden">Tap one to read it.</span>
           </p>
         </div>
         <Switch
           label="Arrange by"
-          choices={ARRANGEMENTS.filter((a) => map || a.key !== "pages")}
+          choices={ARRANGEMENTS.filter((a) => layout || a.key !== "pages")}
           value={arrangement}
           onChange={(to) => {
             setPicked(null)
@@ -89,7 +95,7 @@ export function Wall({ promises }: { promises: CityPromise[] }) {
         className={cn("relative", waiting && "*:opacity-0")}
         onPointerLeave={() => setPicked(null)}
       >
-        {plan && (
+        {plan && !free && (
           <>
             {map && plan.page && <Pages ref={pages} map={map} page={plan.page} promises={promises} faded={arrangement !== "pages"} />}
             <Marks ref={marks} promises={promises} plan={plan} picked={picked} />

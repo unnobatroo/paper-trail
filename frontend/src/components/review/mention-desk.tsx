@@ -78,7 +78,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
       ) : undefined}
     >
       <PromiseHalf row={row} mention={c} pdfUrl={pdfUrl} quote={c.source_excerpt} picker={picker} stamped>
-        {!open && <p className="text-sm text-muted-foreground">{c.review_status === "accepted" ? "Confirmed as a commitment" : "Rejected"}</p>}
+        {!open && <p className="text-sm text-muted-foreground">{c.review_status === "accepted" ? "Confirmed as a promise" : "Rejected"}</p>}
         {open && editing && <EditForm mention={c} commitments={commitments} confirmable={confirmable} onSave={confirm} />}
         <ModelNote note={c.note} />
       </PromiseHalf>

@@ -84,6 +84,10 @@ class LanguageProfile:
     # with a cue that begins a word of the title wins, so narrow topics come before wide ones
     topics: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
 
+    # the place whose promises these are, as readers call it: "Józsefváros". "" = not said, and the
+    # site says "the city"
+    place: str = ""
+
     # the letter a reader can send the council about a promise, in the language it reads:
     # {"subject": …, "body": …}. {page}, {quote} and {link} in the body are filled in. without
     # one the site offers its english letter

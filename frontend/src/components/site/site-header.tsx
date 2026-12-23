@@ -19,13 +19,14 @@ export function SiteHeader({ fixed, view }: Props) {
   return (
     <header
       className={cn(
-        "pointer-events-none inset-x-0 top-0 z-20 flex h-15 items-center justify-between px-6 *:pointer-events-auto narrow:px-4 print:hidden",
+        "pointer-events-none inset-x-0 top-0 z-20 flex h-15 items-center justify-between gap-4 px-6 *:pointer-events-auto narrow:px-4 print:hidden",
         fixed ? "fixed bg-linear-to-b from-background from-72% to-background/0" : "absolute",
       )}
     >
       <SiteLink to={HOME} className="flex min-h-11 items-center gap-2.25 text-lg font-bold whitespace-nowrap tracking-[-0.035em]">
         <Mascot size={26} />
-        Paper Trail
+        {/* the smallest phones have room for the character only */}
+        <span className="max-[23.4rem]:sr-only">Paper Trail</span>
       </SiteLink>
       <nav aria-label="Main" className="flex gap-6.5 text-[0.9375rem] narrow:gap-4.5">
         <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={LINK}>All promises</SiteLink>

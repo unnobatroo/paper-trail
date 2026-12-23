@@ -18,10 +18,12 @@ type Props = {
   next: string | undefined
   documents: Record<string, string>
   lifted?: Lifted
+  /** Where the sentence stands on its page isn't known yet. */
+  mapComing: boolean
 }
 
 /** One promise: the page it stands on to the left, its story to the right. */
-export function PromisePage({ promise, list, previous, next, documents, lifted }: Props) {
+export function PromisePage({ promise, list, previous, next, documents, lifted, mapComing }: Props) {
   const still = useReducedMotion()
   const map = useContext(StrategyMapContext)
   const sheet = useRef<HTMLDivElement>(null)
@@ -38,6 +40,7 @@ export function PromisePage({ promise, list, previous, next, documents, lifted }
         promise={promise}
         proof={sourcesOf(promise.row).proof.length}
         lifted={lifted}
+        coming={mapComing}
         pages={map?.document_id === documentId ? map.pages : undefined}
         sheetRef={sheet}
       />

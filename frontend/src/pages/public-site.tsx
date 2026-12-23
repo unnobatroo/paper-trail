@@ -20,6 +20,9 @@ import { findPromises, promiseOf, searchIndex, type CityPromise } from "@/lib/pr
 import { SiteNavigation, type Go, type Lifted } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
 
+/** A4, until the map says how tall the strategy's pages are. */
+const PAGE_TALL = 1.4167
+
 type View = "front" | "list" | "promise" | "changed" | "how" | "lost"
 
 const viewOf = (path: string): View => (path === HOME ? "front" : path === CHANGED ? "changed" : path === HOW ? "how" : path === PROMISES ? "list" : path.startsWith(`${PROMISES}/`) ? "promise" : "lost")
@@ -32,7 +35,7 @@ export function PublicSite() {
   const view = viewOf(pathname)
   const id = Number(useMatch(`${PROMISES}/:id`)?.params.id)
 
-  const { promises, map, documents, failed, retry } = useStrategy()
+  const { promises, map, mapComing, documents, failed, retry } = useStrategy()
   const { text, setText } = useSearchText(view === "list")
   const { filter, setTopic, showAll } = useListFilters()
   const { go, lifted, typing } = useSiteNavigation(view)
@@ -58,7 +61,7 @@ export function PublicSite() {
     front: () => failed ? waiting : (
       <>
         <Desk promises={promises} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
-        {promises ? promises.length > 0 && <Wall promises={promises} /> : <p role="status" className="sr-only">Loading the promises…</p>}
+        {promises ? promises.length > 0 && <Wall promises={promises} mapComing={mapComing} /> : <p role="status" className="sr-only">Loading the promises…</p>}
       </>
     ),
     list: () =>
@@ -88,6 +91,7 @@ export function PublicSite() {
           next={at < 0 ? undefined : addressOf(found[at + 1])}
           documents={documents ?? {}}
           lifted={lifted}
+          mapComing={mapComing}
         />
       ) : <Lost />,
     changed: () => <ChangesPage />,
@@ -100,7 +104,7 @@ export function PublicSite() {
       <SiteNavigation value={go}>
         <StrategyMapContext value={map}>
           <LayoutGroup>
-            <div className="min-h-dvh overflow-x-clip" style={map && ({ "--page-tall": map.page_height / map.page_width } as CSSProperties)}>
+            <div className="min-h-dvh overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
               <SkipLink />
               <SiteHeader fixed={view !== "front"} view={view} />
               <AnimatePresence mode="popLayout">

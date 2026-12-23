@@ -10,6 +10,7 @@ from pydantic import Field
 from ..domain.enums import BudgetKind, EvidenceFlag, RelationshipType, ReviewStatus, Status
 from ..domain.models import BudgetRecord, Commitment, DomainModel, EvidenceItem, SourceCopy
 from ..ml.accountability import FinancialAuditor, PassageAuditor
+from ..ml.entities import classify_status
 from ..ml.lang import LanguageProfile
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
@@ -20,6 +21,16 @@ def with_effective_flags(store: EvidenceRepository, ev_map: dict[int, EvidenceIt
     artifacts = store.artifacts_many(sorted(ev_map))
     for ev_id, ev in ev_map.items():
         ev.flags = PassageAuditor.effective_flags(ev, artifacts.get(ev_id, []))
+
+
+def with_full_quotes(ev_map: dict[int, EvidenceItem], profile: LanguageProfile) -> None:
+    """a quote saved before dates and lists were told from sentences breaks off or runs on: cut
+    it again from the passage, on read"""
+    for ev in ev_map.values():
+        if ev.status_excerpt:
+            status, quote = classify_status(ev.snippet, profile)
+            if quote and status == ev.status_hint:
+                ev.status_excerpt = quote
 
 
 def _dedupe(budgets) -> list[BudgetRecord]:
@@ -66,7 +77,8 @@ class MetricsService:
                  profile: LanguageProfile | None = None):
         self._policy = policy
         self._evidence = evidence
-        self._money = FinancialAuditor(profile or LanguageProfile.empty())
+        self._profile = profile or LanguageProfile.empty()
+        self._money = FinancialAuditor(self._profile)
 
     def trail(self) -> list[TrailRow]:
         # batch reads, per-link lookups = hundreds of queries per trail view
@@ -74,6 +86,7 @@ class MetricsService:
         ev_ids = sorted({l.evidence_id for l in links})
         ev_map = self._evidence.evidence_many(ev_ids)
         with_effective_flags(self._evidence, ev_map)
+        with_full_quotes(ev_map, self._profile)
         budget_map = self._evidence.budgets_many(ev_ids)
         copies = self._evidence.source_copies(ev_ids)
 
@@ -134,8 +147,6 @@ class MetricsService:
             gaps.append("No implementation evidence found yet.")
         elif all(e.status_hint != Status.COMPLETED for e in direct):
             gaps.append("No completion evidence found.")
-        if com.target_value is None:
-            gaps.append("No measurable target was stated.")
         if not budgets:
             gaps.append("No confirmed budget found.")
         return gaps

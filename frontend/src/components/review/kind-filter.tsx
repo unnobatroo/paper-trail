@@ -33,7 +33,7 @@ export function KindFilter({ counts, kind, onKind, children }: Props) {
           value={kind}
           onChange={onKind}
           // the bulk actions take its place, so the list below stays where it is
-          className="min-w-0 shrink group-has-[[role=region]]:hidden"
+          className="shrink-0 group-has-[[role=region]]:hidden"
           options={facets.map((f) => ({ value: f.value, label: `${f.label} (${f.count})` }))}
         />
       )}

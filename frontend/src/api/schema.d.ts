@@ -956,6 +956,11 @@ export interface components {
             jurisdictions: components["schemas"]["JurisdictionOption"][];
             /** Topics */
             topics: components["schemas"]["TopicOption"][];
+            /**
+             * Place
+             * @default
+             */
+            place: string;
             council_letter: components["schemas"]["CouncilLetter"] | null;
             /**
              * Currency

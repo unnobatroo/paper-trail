@@ -147,6 +147,8 @@ class MetaOut(DomainModel):
     jurisdictions: list[JurisdictionOption] = Field(default_factory=list)
     # what promises are about here, from the profile, in the order they are matched
     topics: list[TopicOption] = Field(default_factory=list)
+    # whose promises these are, as readers call the place; "" when the profile doesn't say
+    place: str = ""
     # the letter readers can send the council, in its own language; none without one
     council_letter: CouncilLetter | None = None
     # the local currency (ISO 4217), for formatting amounts

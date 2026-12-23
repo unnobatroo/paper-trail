@@ -14,8 +14,8 @@ export function useStrategy() {
   const meta = useMeta()
   const rows = workspace.data?.rows
   const map = useStrategyMap(useMemo(() => rows?.map(confirmed).find(Boolean)?.document_id, [rows]))
-  // the page works without the map, but it is worth the short wait: sheets are drawn from it
-  const ready = rows && meta.data && !map.isLoading
+  // not the map: it takes seconds when the server has to read the pdf first, and only draws the pages
+  const ready = rows && meta.data
 
   const promises = useMemo(
     () => (ready ? toPromises(rows, meta.data.topics, map.data) : undefined),
@@ -24,6 +24,7 @@ export function useStrategy() {
   return {
     promises,
     map: map.data,
+    mapComing: map.isLoading,
     documents: workspace.data?.documents,
     failed: (workspace.isError && !workspace.data) || (meta.isError && !meta.data),
     retry: () => {

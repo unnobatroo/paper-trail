@@ -24,7 +24,7 @@ export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 
 /** Stub fetch like the API: returns the rows for each stage and records every write. */
-export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: WorkspaceRow[], map?: object, changes: object[] = []) {
+export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: WorkspaceRow[], map?: object | Promise<object>, changes: object[] = []) {
   const rows = only ?? [
     row({ kind: "measure", group: [candidate({ id: 1, normalized_title: "Fák ültetése" })] }),
     row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] }),
@@ -35,7 +35,7 @@ export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: 
     const url = new URL(input.url)
     calls.push({ method: input.method, path: url.pathname, query: url.search, body: input.method === "POST" ? await input.clone().json().catch(() => undefined) : undefined })
     if (url.pathname === "/api/meta") return json(meta)
-    if (map && url.pathname === "/api/documents/1/map") return json(map)
+    if (map && url.pathname === "/api/documents/1/map") return json(await map)
     if (/^\/api\/(changes|promises\/\d+\/changes)$/.test(url.pathname)) return json(changes)
     if (url.pathname === "/api/jobs") return json([])
     if (url.pathname === "/api/workspace") {

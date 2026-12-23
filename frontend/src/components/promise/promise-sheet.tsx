@@ -20,13 +20,15 @@ type Props = {
   proof: number
   /** Where the page was picked up, when it was. */
   lifted?: Lifted
+  /** The page can't be laid with its sentence in the middle yet: it comes when it can. */
+  coming: boolean
   /** How many pages the strategy has, when that is known. */
   pages: number | undefined
   sheetRef: Ref<HTMLDivElement>
 }
 
 /** The page the promise stands on, large, with a marker running along the sentence. The page before it slides off the pile. */
-export function PromiseSheet({ promise, proof, lifted, pages, sheetRef }: Props) {
+export function PromiseSheet({ promise, proof, lifted, coming, pages, sheetRef }: Props) {
   const still = useReducedMotion()
   const first = useRef(true)
   useEffect(() => {
@@ -37,7 +39,7 @@ export function PromiseSheet({ promise, proof, lifted, pages, sheetRef }: Props)
   return (
     <div className="sticky top-0 h-dvh [--w:clamp(35rem,56vw,56.25rem)] narrow:relative narrow:h-[46dvh] narrow:overflow-clip narrow:[--w:132vw] print:hidden">
       <AnimatePresence>
-        <motion.div
+        {!coming && <motion.div
           key={promise.id}
           ref={sheetRef}
           className="absolute top-[calc(44dvh-var(--middle)*var(--w)*var(--page-tall))] right-0 z-1 w-(--w) narrow:top-[calc(27dvh-var(--middle)*var(--w)*var(--page-tall))] narrow:right-auto narrow:left-[calc(50%-var(--w)*0.55)]"
@@ -68,7 +70,7 @@ export function PromiseSheet({ promise, proof, lifted, pages, sheetRef }: Props)
               </Paper>
             </div>
           </FlyIn>
-        </motion.div>
+        </motion.div>}
       </AnimatePresence>
       <span className="absolute right-4 bottom-4.5 z-2 rounded-[0.875rem] bg-ink px-3 py-0.75 text-[0.8438rem] text-white narrow:bottom-3.5">
         Page {promise.page}{pages && ` of ${pages}`}

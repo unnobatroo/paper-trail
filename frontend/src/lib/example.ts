@@ -1,5 +1,6 @@
 import type { CityPromise } from "@/lib/promises"
 import { isProven } from "@/lib/results"
+import { verified } from "@/lib/rows"
 import { sourcesOf, type Recorded } from "@/lib/trail"
 
 export type Example = {
@@ -13,11 +14,11 @@ export type Example = {
 /** How many words a person would type to look something up. */
 const TYPED_WORDS = 4
 
-/** The promise that shows how the site works: one with proof if there is any, then one whose sentence is marked on its page. */
+/** The promise that shows how the site works: one with proof if there is any, then one whose sentence was found on its page. */
 export function chooseExample(promises: CityPromise[]): Example {
   const proven = promises.filter((p) => isProven(p.result) && sourcesOf(p.row).proof.length > 0)
-  const marked = (all: CityPromise[]) => all.find((p) => p.lines.length > 0)
-  const promise = marked(proven) ?? proven[0] ?? marked(promises) ?? promises[0]
+  const found = (all: CityPromise[]) => all.find((p) => verified(p.mention))
+  const promise = found(proven) ?? proven[0] ?? found(promises) ?? promises[0]
   if (!promise) return { promise: undefined, sources: [], proof: undefined }
   const { proof, others } = sourcesOf(promise.row)
   return { promise, sources: [...proof, ...others], proof: isProven(promise.result) ? proof[0] : undefined }

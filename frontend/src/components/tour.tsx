@@ -21,7 +21,7 @@ const STEPS: Step[] = [
   },
   {
     target: "stages",
-    title: "Four steps for each commitment",
+    title: "Four steps for each promise",
     body: "Confirm: check the promise against its page. Search: look for evidence on the official sites. Judge: decide what was found. Done: nothing left to do.",
   },
   {

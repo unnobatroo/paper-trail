@@ -2388,6 +2388,11 @@
             "type": "array",
             "title": "Topics"
           },
+          "place": {
+            "type": "string",
+            "title": "Place",
+            "default": ""
+          },
           "council_letter": {
             "anyOf": [
               {
@@ -2419,6 +2424,7 @@
           "glossary",
           "jurisdictions",
           "topics",
+          "place",
           "council_letter",
           "currency"
         ],

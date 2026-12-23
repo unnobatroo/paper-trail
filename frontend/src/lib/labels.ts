@@ -33,7 +33,7 @@ export const STAGE_INFO: Record<Stage, { tab: string; label: string; hint: strin
   search: { tab: "Search", label: "To search", hint: "Find official sources", tone: "blue" },
   review: { tab: "Judge", label: "To judge", hint: "Confirm or reject suggested matches", tone: "purple" },
   done: { tab: "Done", label: "Done", hint: "Nothing left to do", tone: "green" },
-  rejected: { tab: "Rejected", label: "Rejected", hint: "Not a commitment", tone: "grey" },
+  rejected: { tab: "Rejected", label: "Rejected", hint: "Not a promise", tone: "grey" },
 }
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -91,15 +91,15 @@ export const REL_TONE: Record<string, Tone> = {
 
 export const REL_HELP: Record<string, string> = {
   direct_implementation:
-    "The source directly documents work on this commitment. It may describe planned, ongoing or completed work; check the excerpt.",
+    "The source directly documents work on this promise. It may describe planned, ongoing or completed work; check the excerpt.",
   supporting:
     "The source adds relevant context or supporting detail, but does not directly establish implementation.",
   budget:
     "The source records an estimated cost, approved funding or reported spending. A money figure alone does not prove completion.",
   related_but_indirect:
-    "The source concerns related work, but its connection to this commitment is indirect.",
+    "The source concerns related work, but its connection to this promise is indirect.",
   probably_unrelated:
-    "The source does not establish a useful relationship to this commitment.",
+    "The source does not establish a useful relationship to this promise.",
 }
 
 /** Which trail group a relationship belongs to; anything unknown counts as supporting. */

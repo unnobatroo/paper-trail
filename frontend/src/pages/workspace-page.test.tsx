@@ -256,7 +256,7 @@ describe("WorkspacePage, the review without a stage in its address", () => {
     expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
     expect(stage("Search 1")).toHaveAttribute("aria-checked", "true")
     await userEvent.click(stage("Confirm 0"))
-    expect(await screen.findByText("Nothing to show here.")).toBeInTheDocument()
+    expect(await screen.findByText("Nothing to confirm.")).toBeInTheDocument()
     expect(stage("Confirm 0")).toHaveAttribute("aria-checked", "true")
   })
 })

@@ -14,7 +14,7 @@ export type Place = {
 
 export type PageGrid = { height: number; page: (n: number) => Box }
 
-type Sheet = { pages: number; page_width: number; page_height: number }
+export type Sheet = { pages: number; page_width: number; page_height: number }
 
 /** All pages in rows, as large as they fit the room; on a phone in 11 columns, however tall that gets. */
 export function pageGrid(sheet: Sheet, room: { width: number; height: number }, narrow: boolean): PageGrid {

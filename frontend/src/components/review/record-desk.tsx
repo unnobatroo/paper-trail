@@ -70,7 +70,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
       <Half side="right" labelledBy="desk-record" bar={{ title: sources ? `${sources} confirmed ${sources === 1 ? "source" : "sources"}` : "No confirmed sources" }}>
         <HalfName id="desk-record">On record</HalfName>
         {trail && <RecordedSources t={trail} />}
-        {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this commitment."}</p>}
+        {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this promise."}</p>}
         {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
         {trail && <Glance t={trail} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
         {trail && <GapsCard gaps={trail.gaps} />}

@@ -96,6 +96,13 @@
   --paper-drop: 0 0 0 1px #0000000f, 0 1px 1px #0000000d, 0 4px 6px -2px #00000014, 0 14px 28px -8px #0000002b;
   --card-drop: 0 0 0 1px #0000000d, 0 8px 18px -12px #00000033;
 }
+/* a grey ground takes some contrast from a colour: words on it are a shade darker, 4.5:1 again */
+.bg-soft {
+  --success: var(--jade-12);
+  --info: var(--sky-12);
+  --warning: var(--amber-12);
+  --destructive: var(--ruby-12);
+}
 .dark {
   color-scheme: dark;
   --background: var(--sand-2);

@@ -362,6 +362,7 @@
   {"code": "homes", "label": "Homes and buildings", "cues": ["épület", "középület", "lakóépület", "társasház", "lakóház", "lakás", "bérlakás", "lakhatás", "háztartás", "házon belül", "felújítás", "renohub"]},
   {"code": "people", "label": "People", "cues": ["iskol", "óvod", "oktatás", "nevelés", "környezeti nevelés", "képzés", "közösség", "lakosság", "szemléletform", "egészség", "tájékoztat", "partner", "család", "esély", "társadal", "kampány", "klímatudat", "környezettudat", "hajléktalan", "idős"]}
  ],
+ "place": "Józsefváros",
  "council_letter": {
   "subject": "Kérdés a klímastratégia egyik vállalásáról",
   "body": "Tisztelt Önkormányzat!\n\nA klímastratégia {page}. oldalán ez áll:\n\n„{quote}”\n\nHol tart ennek a megvalósítása, és melyik nyilvános dokumentum igazolja?\n\n{link}\n\nÜdvözlettel:"

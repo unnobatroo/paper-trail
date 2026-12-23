@@ -51,6 +51,7 @@ def meta(state: AppState = Depends(get_state)) -> MetaOut:
         jurisdictions=[JurisdictionOption(code=c, label=label)
                        for c, label, _ in profile.jurisdictions],
         topics=[TopicOption(code=c, label=label) for c, label, _ in profile.topics],
+        place=profile.place,
         council_letter=(CouncilLetter(**profile.council_letter)
                         if profile.council_letter else None),
         currency=profile.currency,

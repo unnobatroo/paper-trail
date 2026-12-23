@@ -407,6 +407,12 @@ def test_topics_are_the_profiles_and_each_row_names_its_own(client, state):
     assert row["topic"] == "trees"
 
 
+def test_the_place_is_the_profiles_and_never_the_deployments_name(client, state):
+    assert client.get("/api/meta").json()["place"] == "Józsefváros"
+    state.profile = replace(state.profile, place="")
+    assert client.get("/api/meta").json()["place"] == ""
+
+
 def test_the_council_letter_is_the_profiles(client, state):
     assert client.get("/api/meta").json()["council_letter"]["body"].startswith("Tisztelt")
     state.profile = replace(state.profile, council_letter={})

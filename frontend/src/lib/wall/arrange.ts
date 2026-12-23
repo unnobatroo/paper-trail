@@ -1,10 +1,10 @@
 /** The ways the plan can hang on the wall. */
 
 import { NO_TOPIC, type Topic } from "@/lib/filters"
-import type { CityPromise, StrategyMap } from "@/lib/promises"
+import type { CityPromise } from "@/lib/promises"
 import { RESULTS } from "@/lib/results"
 import type { Box } from "@/lib/wall/box"
-import { inGroups, onPages, pageGrid, type Group, type Place, type PlacedGroup } from "@/lib/wall/layout"
+import { inGroups, onPages, pageGrid, type Group, type Place, type PlacedGroup, type Sheet } from "@/lib/wall/layout"
 
 export type Arrangement = "pages" | "topics" | "results"
 
@@ -33,7 +33,7 @@ function groupsOf(promises: CityPromise[], arrangement: "topics" | "results", to
     .filter((group) => group.ids.length > 0)
 }
 
-type Wall = { promises: CityPromise[]; topics: Topic[]; map?: StrategyMap; room: { width: number; height: number } }
+type Wall = { promises: CityPromise[]; topics: Topic[]; map?: Sheet; room: { width: number; height: number } }
 
 export function arrange(arrangement: Arrangement, { promises, topics, map, room }: Wall): Plan {
   const narrow = room.width < NARROW

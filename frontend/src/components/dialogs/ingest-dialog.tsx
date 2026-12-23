@@ -26,7 +26,7 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
         <DialogHeader>
           <DialogTitle>Read a strategy</DialogTitle>
           <DialogDescription>
-            Paper Trail reads the PDF page by page and proposes commitments for you to confirm.
+            Paper Trail reads the PDF page by page and proposes promises for you to confirm.
           </DialogDescription>
         </DialogHeader>
         <form

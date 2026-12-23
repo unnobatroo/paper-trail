@@ -8,12 +8,12 @@ const STEPS = [
   {
     icon: ScrollTextIcon,
     title: "The promises, word for word",
-    body: "Every commitment in the strategy, with the page and the sentence it comes from.",
+    body: "Every promise in the strategy, with the page and the sentence it comes from.",
   },
   {
     icon: FileSearchIcon,
     title: "The public record",
-    body: "Council decisions, tenders, project pages and news from the official sites, matched to each commitment.",
+    body: "Council decisions, tenders, project pages and news from the official sites, matched to each promise.",
   },
   {
     icon: UserCheckIcon,
@@ -32,7 +32,7 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
     <Dialog open={open} onOpenChange={close}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Is the strategy being delivered?</DialogTitle>
+          <DialogTitle className="narrow:pt-3">Is the strategy being delivered?</DialogTitle>
           <DialogDescription className="text-pretty">
             Paper Trail checks a climate strategy against what the municipality and its partners publish.
           </DialogDescription>

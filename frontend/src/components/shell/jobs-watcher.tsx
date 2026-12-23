@@ -17,7 +17,7 @@ function report(job: Job) {
     else toast.success(result.links ? `Search done: ${result.links} possible matches.` : "Search done: nothing useful on the official sites.")
   } else {
     if (job.status === "failed") toast.error(`Ingest failed: ${job.error ?? "unknown error"}`)
-    else toast.success("Strategy read. Review the commitments it produced.")
+    else toast.success("Strategy read. Review the promises it found.")
   }
   result.warnings?.forEach((w) => toast.warning(w))
 }

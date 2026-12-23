@@ -48,7 +48,7 @@ export function useBulkActions(rows: WorkspaceRow[]) {
     setQuestion({
       title: accept ? `Confirm ${named}?` : `Reject ${named}?`,
       body: [
-        accept ? "Each becomes a commitment, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
+        accept ? "Each becomes a promise, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
         unfound > 0 && (accept
           ? `${unfound} more ${unfound === 1 ? "is" : "are"} left out: the quote wasn't found on its page.`
           : `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that wasn't found on its page.`),

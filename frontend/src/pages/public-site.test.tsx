@@ -70,6 +70,26 @@ describe("the wall", () => {
   })
 })
 
+describe("while the server still reads the pages", () => {
+  // the map hasn't answered: it takes seconds when the PDF has to be fetched first
+  const waiting = () => stubApi(undefined, [fasor, road], undefined, new Promise(() => {}))
+
+  it("shows the promises already", async () => {
+    waiting()
+    renderSite("/promises/5")
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+  })
+
+  it("keeps the wall's place, and can already arrange it another way", async () => {
+    waiting()
+    renderSite("/")
+    expect(await screen.findByRole("heading", { name: /whole plan/ })).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: "Pages" })).toBeChecked()
+    await userEvent.click(screen.getByRole("radio", { name: "Topics" }))
+    expect(screen.getByRole("radio", { name: "Topics" })).toBeChecked()
+  })
+})
+
 describe("the list", () => {
   it("opens an address with filters and a search on just those promises, and lets them all back", async () => {
     renderSite("/promises?by=2027&q=kerekpar")

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import { chooseExample, lookedUp } from "@/lib/example"
-import { promise } from "@/test/fixtures"
+import { candidate, promise } from "@/test/fixtures"
 import { tracked } from "@/test/site"
 
 const proven = (id: number, over = {}) => promise(id, { row: tracked(id, "Fasor", {}), result: "progress", ...over })
@@ -13,7 +13,7 @@ describe("chooseExample", () => {
   })
 
   it("shows no proof while there is none, even beside a confirmed source", () => {
-    expect(chooseExample([promise(1, { lines: [] }), promise(2)])).toMatchObject({ promise: { id: 2 }, proof: undefined })
+    expect(chooseExample([promise(1, { mention: candidate({ excerpt_on_page: false }) }), promise(2)])).toMatchObject({ promise: { id: 2 }, proof: undefined })
     expect(chooseExample([proven(1, { result: "gap" })]).proof).toBeUndefined()
   })
 

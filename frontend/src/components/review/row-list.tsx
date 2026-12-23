@@ -16,7 +16,7 @@ type Props = RowEntryActions & {
 export function RowList({ rows, filtered, cursor, selected, searching, ...actions }: Props) {
   if (!rows.length) return <p className="p-2.5 text-muted-foreground">{filtered ? "Nothing matches these filters." : "Nothing to show here."}</p>
   return (
-    <ul aria-label="Commitments, in the order of the strategy">
+    <ul aria-label="Promises, in the order of the strategy">
       {rows.map((row) => (
         <RowEntry
           key={row.id}
