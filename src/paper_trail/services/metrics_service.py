@@ -132,15 +132,14 @@ class MetricsService:
                 budgets=budgets,
                 status=status,
                 status_excerpt=excerpt,
-                gaps=self._gaps(com, items, budgets, direct),
+                gaps=self._gaps(items, budgets, direct),
                 financial_states=money.states,
                 financially_executed=money.executed,
                 findings=findings,
             ))
         return rows
 
-    def _gaps(self, com: Commitment, items: list[EvidenceItem],
-              budgets: list[BudgetRecord],
+    def _gaps(self, items: list[EvidenceItem], budgets: list[BudgetRecord],
               direct: list[EvidenceItem]) -> list[str]:
         gaps = []
         if not direct:
