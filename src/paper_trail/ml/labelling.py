@@ -34,14 +34,14 @@ def label_match(judgement: Judgement | None, features: MatchFeatures,
 
 def label_from_answers(answers: dict[str, float], has_money: bool) -> RelationshipType:
     """about something else is unrelated; unsure is indirect; about this commitment, the passage
-    is evidence it happened when it reports the work done, budget information when it records a
-    decision, contract or procurement that names a sum, and supporting otherwise (a decision
-    without money, a plan or a proposal for this very thing)"""
+    is evidence it happened when it reports the work done and isn't clearly only a plan, budget
+    information when it records a decision, contract or procurement that names a sum, and
+    supporting otherwise (a decision without money, a plan or a proposal for this very thing)"""
     if answers["same_subject"] < NO:
         return RelationshipType.UNRELATED
     if answers["same_subject"] < YES:
         return RelationshipType.INDIRECT
-    if answers["reports_done"] >= YES:
+    if answers["reports_done"] >= YES and answers["only_plan"] < YES:
         return RelationshipType.DIRECT_IMPLEMENTATION
     if answers["decided"] >= YES and has_money:
         return RelationshipType.BUDGET

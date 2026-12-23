@@ -26,6 +26,7 @@ def _answers(same, done=0.1, decided=0.1, plan=0.1):
     (_answers(0.9, decided=0.8), True, Rel.BUDGET),   # a decision that names a sum
     (_answers(0.9, decided=0.8), False, Rel.SUPPORTING),  # a decision without money isn't budget
     (_answers(0.9, plan=0.95), False, Rel.SUPPORTING),    # a plan for this very thing
+    (_answers(0.9, done=0.9, plan=0.95), False, Rel.SUPPORTING),  # clearly a plan, whatever else
     (_answers(0.9), True, Rel.SUPPORTING),            # a sum alone decides nothing
 ])
 def test_the_decision_table(answers, money, relationship):
