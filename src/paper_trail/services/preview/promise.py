@@ -41,10 +41,12 @@ class PromisePreview:
 
 
 def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview | None:
-    """None when no person confirmed the promise: a draft isn't ours to spread"""
+    """None when no person confirmed the promise, a draft isn't ours to spread, or it has no
+    words to show"""
     # the mention that speaks for the row: the first a person confirmed
     mention = next((c for c in row.group if c.review_status == ReviewStatus.ACCEPTED), None)
-    if mention is None:
+    title = mention and shorten(_title(row.title, mention), _LONGEST_TITLE, placeholder="…")
+    if not title:
         return None
     if row.verdict in RESULTS:
         verdict = row.verdict
@@ -55,7 +57,6 @@ def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview
         verdict = None
         # the page first: a long title gets shortened in the picture
         detail = f"Page {mention.source_page} of {documents[mention.document_id].title}"
-    title = shorten(_title(row.title, mention), _LONGEST_TITLE, placeholder="…")
     return PromisePreview(row.id, title, verdict, detail)
 
 

@@ -1,6 +1,7 @@
 """the public record: which decisions leave a trace on it, and which don't"""
 
 import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import psycopg
@@ -129,14 +130,14 @@ def test_accepting_keeps_a_relationship_chosen_just_before_it(
     _, com = _promise(policy)
     link = _match(evidence, com)
     review.accept_link(link)
-    click = threading.Thread(target=review.accept_link, args=(link,))
     # another reviewer's correction, not saved yet when the click comes
-    with psycopg.connect(dsn) as other:
+    with ThreadPoolExecutor() as reviewer, psycopg.connect(dsn) as other:
         other.execute("UPDATE links SET relationship = %s WHERE id = %s", (SUPPORTING.value, link))
-        click.start()
-        click.join(timeout=1)
-        assert click.is_alive(), "the click should be waiting for the correction"
-    click.join(timeout=10)
+        click = reviewer.submit(review.accept_link, link)
+        with pytest.raises(TimeoutError):  # it waits for the correction
+            click.result(timeout=1)
+        other.commit()
+        click.result(timeout=10)
     assert evidence.link(link).relationship == SUPPORTING
 
 

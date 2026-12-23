@@ -68,6 +68,10 @@ def test_a_promise_nobody_confirmed_has_no_preview(status):
     assert preview(group=[mention(1, status=status), mention(2, status=status)]) is None
 
 
+def test_a_promise_without_words_has_no_preview():
+    assert preview("** **", quote=" ") is None
+
+
 @pytest.mark.parametrize("title, about, shown", [
     ("**M1.1.1 Fák**", {"code": "M1.1.1"}, "Fák"),
     ("2.1. Fák", {}, "Fák"),
