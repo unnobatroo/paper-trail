@@ -62,12 +62,18 @@ class PassageRanker:
     def rank(self, commitment: Commitment, pages: list[FetchedPage], domains: set[str],
              run: Run) -> list[Passage]:
         """the best passage of each document, best first"""
-        question = " ".join([commitment.title, commitment.summary, commitment.code or ""])
-        candidates = self._candidate_passages(question, pages, domains)
-        # a menu or a cookie banner says nothing, yet the reranker can score it near 1
-        candidates = [p for p in candidates if _letters(p.text) >= MIN_PASSAGE_CHARS]
+        question = _question(commitment)
+        candidates = _with_text(self._candidate_passages(question, pages, domains))
         run.say("Ranking the best candidates…")
         return self._one_per_document(self._rerank(question, candidates, run))
+
+    def every_passage(self, commitment: Commitment, pages: list[FetchedPage],
+                      limit: int) -> list[Passage]:
+        """all passages of these pages, closest first"""
+        question = _question(commitment)
+        return _with_text(self._index.match(
+            self._embedder.embed([question])[0], question, self._embedder.model_name, CHUNK_CHARS,
+            pages, limit))
 
     def _candidate_passages(self, question: str, pages: list[FetchedPage],
                             domains: set[str]) -> list[Passage]:
@@ -128,6 +134,15 @@ class PassageRanker:
     def _title_words(self, title: str) -> set[str]:
         words = re.sub(r"[\W_]+", " ", title.lower()).split()
         return {w for w in words if len(w) > 1 and w not in self._profile.title_stopwords}
+
+
+def _question(commitment: Commitment) -> str:
+    return " ".join([commitment.title, commitment.summary, commitment.code or ""])
+
+
+def _with_text(passages: list[Passage]) -> list[Passage]:
+    """a menu or a cookie banner says nothing, yet the reranker can score it near 1"""
+    return [p for p in passages if _letters(p.text) >= MIN_PASSAGE_CHARS]
 
 
 def _letters(text: str) -> int:

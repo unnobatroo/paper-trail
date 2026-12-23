@@ -558,3 +558,90 @@ def test_the_corpus_and_the_fetched_pages_share_one_bounded_list(policy, evidenc
     svc.find_evidence(com)
     # both lists are full on their own, the reranker still reads at most the budget
     assert reranker.seen and max(reranker.seen) == 6
+
+
+REPORT = "https://rev8.hu/beszamolo-2025.pdf"
+
+
+class _ReportJudge(_Judge):
+    """a yes for the passages with this word, and it counts what it was asked about"""
+
+    def __init__(self, word, fail_after=None):
+        super().__init__(0.9)
+        self.word, self.fail_after, self.batches = word, fail_after, []
+
+    def judge(self, title, quote, sources):
+        from paper_trail.ml.judge import Judgement, JudgeUnavailable
+        if self.fail_after is not None and len(self.batches) >= self.fail_after:
+            raise JudgeUnavailable("503")
+        self.batches.append([s.passage for s in sources])
+        return [Judgement({"same_subject": 0.9 if self.word in s.passage else 0.5,
+                           "reports_done": 0.9 if "átadtuk" in s.passage else 0.2,
+                           "decided": 0.1, "only_plan": 0.1}) for s in sources]
+
+
+def _with_report(tmp_path, evidence, policy, monkeypatch, judge):
+    """a report of about thirty passages: the promise is planned in one, done in a later one"""
+    from paper_trail.domain.models import OfficialSource
+
+    filler = [f"## {n}. fejezet\n\n" + "Utcafásítás és zöldfelületek általában. " * 50
+              for n in range(30)]
+    filler[20] = "## Fasor\n\n" + "A Népszínház utcai fasor terve készül. " * 40
+    filler[25] = "## Fasor\n\n" + "A Népszínház utcai fasort átadtuk. " * 40
+    svc, com = _svc(tmp_path, evidence, policy, "fák " * 200, judge=judge)
+    PostgresPageStore(evidence.dsn).put(FetchedPage(REPORT, "Beszámoló", "\n\n".join(filler)))
+    monkeypatch.setattr(evidence, "official_sources", lambda: [
+        OfficialSource(url=REPORT, publisher="Rév8", progress_report=True)])
+    return svc, com
+
+
+def test_a_progress_report_is_read_in_full_and_its_best_passage_kept(
+        policy, evidence, tmp_path, monkeypatch):
+    judge = _ReportJudge("Népszínház")
+    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    (link,) = [x for x in svc.find_evidence(com)
+               if evidence.evidence(x.evidence_id).url == REPORT]
+    assert "átadtuk" in evidence.evidence(link.evidence_id).snippet
+    assert sum(map(len, judge.batches)) >= 30 and max(map(len, judge.batches)) <= 5
+
+
+def test_a_report_that_says_nothing_about_the_commitment_is_not_a_match(
+        policy, evidence, tmp_path, monkeypatch):
+    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, _ReportJudge("metró"))
+    assert REPORT not in {evidence.evidence(x.evidence_id).url for x in svc.find_evidence(com)}
+
+
+def test_when_the_judge_fails_midway_the_search_s_own_passages_stand(
+        policy, evidence, tmp_path, monkeypatch):
+    judge = _ReportJudge("Népszínház", fail_after=2)
+    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    warnings: list[str] = []
+    links = svc.find_evidence(com, warnings=warnings)
+    assert REPORT in {evidence.evidence(x.evidence_id).url for x in links}
+    assert any("judge couldn't be asked" in w for w in warnings)
+
+
+def test_a_report_a_person_decided_on_is_not_paid_for_again(
+        policy, evidence, tmp_path, monkeypatch):
+    judge = _ReportJudge("Népszínház")
+    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    monkeypatch.setattr(evidence, "reviewed_evidence_id", lambda _c, _url: 1)
+    svc.find_evidence(com)
+    assert judge.batches == []
+
+
+def test_the_report_check_stops_at_its_limit_and_says_so(policy, evidence, tmp_path, monkeypatch):
+    monkeypatch.setattr("paper_trail.services.evidence.reports.MAX_PASSAGES", 10)
+    judge = _ReportJudge("Népszínház")
+    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, judge)
+    warnings: list[str] = []
+    svc.find_evidence(com, warnings=warnings)
+    assert [len(b) for b in judge.batches][:2] == [5, 5] and len(judge.batches) <= 3
+    assert any("only the 10 closest" in w for w in warnings)
+
+
+def test_without_a_judge_a_progress_report_is_searched_like_any_page(
+        policy, evidence, tmp_path, monkeypatch):
+    svc, com = _with_report(tmp_path, evidence, policy, monkeypatch, None)
+    links = svc.find_evidence(com)
+    assert sum(evidence.evidence(x.evidence_id).url == REPORT for x in links) == 1
