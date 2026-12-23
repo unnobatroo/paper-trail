@@ -39,10 +39,10 @@ def decide(link_id: int, req: LinkDecisionRequest,
            state: AppState = Depends(get_state)) -> dict:
     found(state.evidence.link(link_id), f"link {link_id}")
     if req.decision == "accept":
-        state.review.accept_link(link_id, req.relationship)
+        state.review.accept_link(link_id, req.relationship, req.reason)
         queue_copies(state, [link_id])
     else:
-        state.review.reject_link(link_id)
+        state.review.reject_link(link_id, req.reason)
     return {"ok": True}
 
 

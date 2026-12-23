@@ -93,15 +93,15 @@ class ReviewService:
             raise ValueError(f"unknown commitment {commitment_id}")
         self._policy.set_commitment_jurisdiction(commitment_id, jurisdiction)
 
-    def accept_link(self, link_id: int, relationship: RelationshipType | None = None) -> None:
-        link = self._evidence.link(link_id)
-        if link is None:
+    def accept_link(self, link_id: int, relationship: RelationshipType | None = None,
+                    reason: str | None = None) -> None:
+        """accepted again without a relationship, it keeps the one a person chose before"""
+        if self._evidence.link(link_id) is None:
             raise ValueError(f"unknown link {link_id}")
-        self._evidence.decide_link(link_id, ReviewStatus.ACCEPTED,
-                                   relationship or link.suggested_relationship)
+        self._evidence.decide_link(link_id, ReviewStatus.ACCEPTED, relationship, reason)
 
-    def reject_link(self, link_id: int) -> None:
-        self._evidence.decide_link(link_id, ReviewStatus.REJECTED)
+    def reject_link(self, link_id: int, reason: str | None = None) -> None:
+        self._evidence.decide_link(link_id, ReviewStatus.REJECTED, reason=reason)
 
     def accept_links(self, link_ids: list[int],
                      relationships: dict[int, RelationshipType] | None = None) -> int:

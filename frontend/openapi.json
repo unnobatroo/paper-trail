@@ -970,6 +970,166 @@
           }
         }
       }
+    },
+    "/api/changes": {
+      "get": {
+        "tags": [
+          "changes"
+        ],
+        "summary": "Changes",
+        "description": "the newest first",
+        "operationId": "changes_api_changes_get",
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicChange"
+                  },
+                  "title": "Response Changes Api Changes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/feed.xml": {
+      "get": {
+        "tags": [
+          "changes"
+        ],
+        "summary": "Feed",
+        "description": "the same as an Atom feed, one entry per promise per day",
+        "operationId": "feed_api_feed_xml_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
+    "/api/promises/{promise_id}/changes": {
+      "get": {
+        "tags": [
+          "promises"
+        ],
+        "summary": "Changes",
+        "description": "what changed on its public record, the newest first",
+        "operationId": "changes_api_promises__promise_id__changes_get",
+        "parameters": [
+          {
+            "name": "promise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Promise Id"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicChange"
+                  },
+                  "title": "Response Changes Api Promises  Promise Id  Changes Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/promises/{promise_id}/preview.png": {
+      "get": {
+        "tags": [
+          "promises"
+        ],
+        "summary": "Preview Image",
+        "description": "the picture shown with a shared link to it",
+        "operationId": "preview_image_api_promises__promise_id__preview_png_get",
+        "parameters": [
+          {
+            "name": "promise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Promise Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1333,6 +1493,16 @@
         ],
         "title": "CandidateView",
         "description": "a candidate plus its plain-english note, if someone wrote one"
+      },
+      "ChangeKind": {
+        "type": "string",
+        "enum": [
+          "evidence_added",
+          "evidence_withdrawn",
+          "relationship_changed"
+        ],
+        "title": "ChangeKind",
+        "description": "what happened to a source on the public record"
       },
       "Commitment": {
         "properties": {
@@ -1940,6 +2110,19 @@
                 "type": "null"
               }
             ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why something already published changes. shown publicly, and kept only when it does"
           }
         },
         "type": "object",
@@ -2210,6 +2393,96 @@
         ],
         "title": "PageHighlight",
         "description": "where a candidate's quote sits on its source page, and where to get the page as an image"
+      },
+      "PublicChange": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "happened_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Happened At"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/ChangeKind"
+          },
+          "correction": {
+            "type": "boolean",
+            "title": "Correction"
+          },
+          "promise_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promise Id"
+          },
+          "promise_title": {
+            "type": "string",
+            "title": "Promise Title"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          },
+          "relationship_before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelationshipType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "relationship_after": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelationshipType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "happened_at",
+          "kind",
+          "correction",
+          "promise_id",
+          "promise_title",
+          "source_title",
+          "source_url",
+          "relationship_before",
+          "relationship_after",
+          "reason"
+        ],
+        "title": "PublicChange",
+        "description": "one change as readers see it, the api returns it as is"
       },
       "RelationshipType": {
         "type": "string",

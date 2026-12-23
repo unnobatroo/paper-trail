@@ -414,6 +414,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changes
+         * @description the newest first
+         */
+        get: operations["changes_api_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feed
+         * @description the same as an Atom feed, one entry per promise per day
+         */
+        get: operations["feed_api_feed_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/promises/{promise_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changes
+         * @description what changed on its public record, the newest first
+         */
+        get: operations["changes_api_promises__promise_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/promises/{promise_id}/preview.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Image
+         * @description the picture shown with a shared link to it
+         */
+        get: operations["preview_image_api_promises__promise_id__preview_png_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -537,6 +617,12 @@ export interface components {
             review_status: components["schemas"]["ReviewStatus"];
             note: components["schemas"]["Note"] | null;
         };
+        /**
+         * ChangeKind
+         * @description what happened to a source on the public record
+         * @enum {string}
+         */
+        ChangeKind: "evidence_added" | "evidence_withdrawn" | "relationship_changed";
         /**
          * Commitment
          * @description accepted objective/measure/target, parent_id is the whole hierarchy
@@ -744,6 +830,11 @@ export interface components {
             /** Decision */
             decision: string;
             relationship?: components["schemas"]["RelationshipType"] | null;
+            /**
+             * Reason
+             * @description why something already published changes. shown publicly, and kept only when it does
+             */
+            reason?: string | null;
         };
         /**
          * LinkView
@@ -860,6 +951,34 @@ export interface components {
             boxes: components["schemas"]["HighlightBox"][];
             /** Image Url */
             image_url: string;
+        };
+        /**
+         * PublicChange
+         * @description one change as readers see it, the api returns it as is
+         */
+        PublicChange: {
+            /** Id */
+            id: number;
+            /**
+             * Happened At
+             * Format: date-time
+             */
+            happened_at: string;
+            kind: components["schemas"]["ChangeKind"];
+            /** Correction */
+            correction: boolean;
+            /** Promise Id */
+            promise_id: number | null;
+            /** Promise Title */
+            promise_title: string;
+            /** Source Title */
+            source_title: string;
+            /** Source Url */
+            source_url: string;
+            relationship_before: components["schemas"]["RelationshipType"] | null;
+            relationship_after: components["schemas"]["RelationshipType"] | null;
+            /** Reason */
+            reason: string | null;
         };
         /**
          * RelationshipType
@@ -1686,6 +1805,117 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WorkspaceOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changes_api_changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_api_feed_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changes_api_promises__promise_id__changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                promise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_image_api_promises__promise_id__preview_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 from ..bootstrap import AppState
-from ..domain.models import EvidenceLink, PolicyCandidate, saved_id
+from ..domain.models import Commitment, EvidenceLink, PolicyCandidate, saved_id
 from ..services.metrics_service import with_effective_flags
+from ..services.preview.promise import PromisePreview, preview_of
+from ..services.workspace_service import Row, build_rows
 from .schemas import CandidateView, LinkView
 
 
@@ -39,3 +41,19 @@ def link_views(state: AppState, links: list[EvidenceLink], lite: bool = False) -
                  note=notes.get(l.id))
         for l in links
     ]
+
+
+def workspace_rows(state: AppState, commitments: list[Commitment] | None = None) -> list[Row]:
+    """every commitment with its mentions, matches and evidence"""
+    if commitments is None:
+        commitments = state.policy.commitments()
+    return build_rows(candidate_views(state, state.policy.candidates()), commitments,
+                      link_views(state, state.evidence.links(), lite=True), state.metrics.trail(),
+                      state.profile)
+
+
+def promise_preview(state: AppState, promise_id: str) -> PromisePreview | None:
+    """what a shared link to this promise shows. the id as the address has it, which can be
+    anything; None = no such promise, or none a person confirmed"""
+    row = next((r for r in workspace_rows(state) if str(r.id) == promise_id), None)
+    return preview_of(row, {saved_id(d.id): d for d in state.policy.documents()}) if row else None
