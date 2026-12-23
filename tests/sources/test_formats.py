@@ -3,6 +3,8 @@
 import sys
 
 import pytest
+import requests
+from requests.utils import get_encoding_from_headers
 
 from paper_trail.sources import fetch as fetching
 from paper_trail.sources import office
@@ -27,6 +29,28 @@ def test_an_office_document_is_known_by_its_name_or_its_content_type():
 def _serve(monkeypatch, final_url, kind, body):
     monkeypatch.setattr(fetching, "_download", lambda url, domains, may=None:
                         fetching.Download(final_url, kind, None, body))
+
+
+@pytest.mark.parametrize("header, page_says, encoding", [
+    ("text/html; charset=iso-8859-2", "", "iso-8859-2"),
+    # no charset in the header: the page's own word for it, or its bytes, decide
+    ("text/html", '<meta charset="utf-8">', "utf-8"),
+    ("text/html", '<meta charset="iso-8859-2">', "iso-8859-2"),
+    ("text/html", "", "utf-8"),
+])
+def test_a_page_keeps_its_letters_whether_or_not_its_header_names_a_charset(
+        monkeypatch, header, page_says, encoding):
+    text = "Józsefvárosban száz új fát ültettek, és a fűtést is felújították. " * 3
+    response = requests.Response()
+    response.status_code, response.url = 200, "https://x.hu/hirek/fasor/"
+    response.headers["content-type"] = header
+    response.encoding = get_encoding_from_headers(response.headers)  # as requests itself does
+    response._content = (f"<html><head>{page_says}<title>Fasor</title></head><body><article><p>"
+                         f"{text}</p></article></body></html>").encode(encoding)
+    response._content_consumed = True
+    monkeypatch.setattr(fetching, "safe_get", lambda url, domains, may=None: response)
+    page = fetching.fetch(response.url, ["x.hu"])
+    assert "Józsefvárosban száz új fát ültettek, és a fűtést" in page.text
 
 
 def test_an_office_document_is_read_as_one_not_as_html(monkeypatch):
