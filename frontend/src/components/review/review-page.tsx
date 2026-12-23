@@ -11,6 +11,7 @@ import { StageTabs } from "@/components/review/stage-tabs"
 import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
 import { InfoTip } from "@/components/tips"
+import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { ReviewWork } from "@/hooks/use-review-work"
@@ -83,7 +84,7 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
 
   // nothing in the whole stage, rather than nothing a search or a filter leaves
   const waiting = !ws.data || ws.isPlaceholderData || address.unplaced
-  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !work.hiddenHeadings && !(judging ? items : rows).length
+  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? items : rows).length
   const pile = <DeskStack id={open} stamp={stamp}>{desk}</DeskStack>
 
   return (
@@ -99,7 +100,7 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
         )}
         <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />
       </div>
-      {empty ? <Notice title={(EMPTY[address.stage as Stage] ?? EMPTY.rejected).title} picture={mug}><p>{(EMPTY[address.stage as Stage] ?? EMPTY.rejected).text}</p></Notice> : isMobile ? (
+      {empty ? <Notice title={(EMPTY[address.stage as Stage] ?? EMPTY.rejected).title} picture={mug}><p>{(EMPTY[address.stage as Stage] ?? EMPTY.rejected).text}</p>{work.hiddenHeadings > 0 && <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {work.hiddenHeadings} {work.hiddenHeadings === 1 ? "heading" : "headings"}</Button>}</Notice> : isMobile ? (
         <>
           <ReviewList address={address} work={work} />
           <Sheet open={!!desk} onOpenChange={(open) => !open && (judging ? address.openMatch(null) : address.openRow(null))}>

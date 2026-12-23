@@ -23,10 +23,10 @@ function Moment({ title, text, picture, children }: Props) {
   return (
     <div className="grid min-h-[calc(100dvh-7.75rem)] content-center justify-items-center gap-3.5 px-6 pt-27.5 pb-17.5 text-center">
       <div aria-hidden="true" className="relative mb-5.5 grid h-47.5 w-80 place-items-center">
-        <BlankSheet className="translate-[-86px_12px] -rotate-9" />
-        <BlankSheet className="translate-[86px_16px] rotate-8" />
+        <BlankSheet className="-translate-x-21.5 translate-y-3 -rotate-9" />
+        <BlankSheet className="translate-x-21.5 translate-y-4 rotate-8" />
         <Mascot size={124} mood={picture ? "lost" : "calm"} className="z-1" />
-        {picture && <img src={picture} alt="" className="absolute z-2 w-24 translate-[96px_58px] drop-shadow-[0_12px_10px_#0004]" />}
+        {picture && <img src={picture} alt="" className="absolute z-2 w-24 translate-x-24 translate-y-14.5 drop-shadow-[0_12px_10px_#0004]" />}
       </div>
       <h1 tabIndex={-1} className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.12] font-[660] tracking-[-0.06em] outline-none">{title}</h1>
       <p className="text-[1.1875rem] text-foreground/80">{text}</p>

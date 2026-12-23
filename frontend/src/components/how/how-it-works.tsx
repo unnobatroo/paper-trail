@@ -79,7 +79,7 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
         )}
       </Scene>
 
-      <Scene title="A person decides" text="Nothing counts as evidence until someone has read it and said so. If they got it wrong, it can be put right.">
+      <Scene title="A person decides" text="Nothing counts as evidence until someone has read it and said so. If they got it wrong, the correction is public too.">
         {({ on, still }) => (
           <div className="grid h-full content-center px-8.5 py-6.5 narrow:p-4.5">
             <Cutting source={proof} large />

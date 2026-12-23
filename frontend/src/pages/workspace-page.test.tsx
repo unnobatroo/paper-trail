@@ -221,7 +221,7 @@ describe("WorkspacePage", () => {
 
   it("says so when a stage has nothing in it, and keeps the way to the others", async () => {
     stubApi()
-    renderPage("/review?stage=done&headings=1")
+    renderPage("/review?stage=done")
     expect(await screen.findByRole("heading", { name: "Nothing decided yet." })).toBeInTheDocument()
     expect(stage("Confirm 1")).toBeInTheDocument()
   })

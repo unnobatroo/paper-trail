@@ -19,6 +19,6 @@ const LOOKS: Record<string, Look> = {
   water: { icon: DropletsIcon, color: "var(--teal-5)", words: "water rain drinking" },
   people: { icon: UsersIcon, color: "var(--pink-5)", words: "people health education community" },
 }
-const OTHER: Look = { icon: ShapesIcon, color: "var(--card)", words: "" }
+export const OTHER: Look = { icon: ShapesIcon, color: "var(--card)", words: "" }
 
 export const topicLook = (code: string): Look => LOOKS[code] ?? OTHER

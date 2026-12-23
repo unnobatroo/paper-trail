@@ -18,6 +18,7 @@ import { longDay } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
 import { isProven, resultWording } from "@/lib/results"
 import { citation, promiseUrl } from "@/lib/reuse"
+import { cn } from "@/lib/utils"
 import { lastSearched, sourcesOf, type Recorded } from "@/lib/trail"
 
 type Props = {
@@ -70,8 +71,8 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
         <p className="mt-3 text-[0.9062rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
       </Rise>
       <Rise order={3}>
-        <div className="flex items-center gap-0.5 *:mt-9 narrow:*:mt-7">
-          <Heading>What happened next</Heading>
+        <div className="mt-9 mb-3 flex items-center gap-0.5 narrow:mt-7">
+          <Heading className="m-0 narrow:m-0">What happened next</Heading>
           <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
         </div>
         <div className="mb-4.5 flex items-center gap-4.5">
@@ -115,7 +116,7 @@ const RISE = {
 
 const Rise = ({ order, children }: { order: number; children: ReactNode }) => <motion.div custom={order} variants={RISE}>{children}</motion.div>
 
-const Heading = ({ children }: { children: ReactNode }) => <h2 className="mt-9 mb-3 text-[0.9375rem] font-[600] text-muted-foreground narrow:mt-7">{children}</h2>
+const Heading = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cn("mt-9 mb-3 text-[0.9375rem] font-[600] text-muted-foreground narrow:mt-7", className)}>{children}</h2>
 
 /** To the promise before or after; at the end of the list it stays, faint, so the other one keeps its place. */
 function Step({ to, label, children }: { to: string | undefined; label: string; children: ReactNode }) {

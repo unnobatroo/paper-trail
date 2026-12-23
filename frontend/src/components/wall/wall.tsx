@@ -15,7 +15,7 @@ import type { CityPromise, StrategyMap } from "@/lib/promises"
 import type { Result } from "@/lib/results"
 import { useGo } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
-import { topicLook } from "@/lib/topics"
+import { OTHER, topicLook } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 import { arrange, type Arrangement, type Plan } from "@/lib/wall/arrange"
 
@@ -144,7 +144,7 @@ function Marks({ ref, promises, plan, picked }: MarksProps) {
             onPages
               ? "rounded-[1px] bg-mark mix-blend-multiply"
               : "rounded-[2px_2px_9px_2px/2px_2px_4px_2px] shadow-[0_1px_1px_#0000001a,0_6px_8px_-5px_#00000038] dark:shadow-none dark:brightness-92",
-            plan.arrangement === "topics" && "bg-(--note) dark:bg-[color-mix(in_srgb,var(--note),#fff_12%)]",
+            plan.arrangement === "topics" && (topicLook(byId.get(id)!.topic) === OTHER ? "bg-card dark:bg-(--sand-6)" : "light bg-(--note)"),
             plan.arrangement === "results" && TILE[byId.get(id)!.result],
             !onPages && id === picked && "outline-[2.5px] outline-offset-1 outline-foreground",
           )}

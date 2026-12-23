@@ -48,7 +48,8 @@ function DialogContent({
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      {/* also over a sheet it was opened from */}
+      <DialogOverlay forceRender />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
@@ -58,7 +59,7 @@ function DialogContent({
         )}
         {...props}
       >
-        <img src={clip} alt="" className="pointer-events-none absolute -top-10 left-1/2 z-1 w-18.5 -translate-x-1/2 -rotate-27 drop-shadow-[0_3px_3px_#0004] dark:brightness-150" />
+        <img src={clip} alt="" className="pointer-events-none absolute -top-10 left-1/2 z-1 w-18.5 -translate-x-1/2 -rotate-27 narrow:-top-8 narrow:w-14 drop-shadow-[0_3px_3px_#0004] dark:brightness-150" />
         <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-(--pad)">{children}</div>
         {showCloseButton && (
           <DialogPrimitive.Close

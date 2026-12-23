@@ -36,11 +36,11 @@ export function CorrectSource({ linkId, title, relationship }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="secondary" size="sm" />}><PenLineIcon aria-hidden="true" />Correct<span className="sr-only">: {title}</span></DialogTrigger>
+      <DialogTrigger render={<Button variant="secondary" size="sm" aria-label={`Correct: ${title}`} />}><PenLineIcon aria-hidden="true" />Correct</DialogTrigger>
       <DialogContent className="w-[min(52rem,100vw-1.75rem)]">
         <DialogHeader>
           <DialogTitle>Correct this source</DialogTitle>
-          <DialogDescription>{title}</DialogDescription>
+          <DialogDescription className="line-clamp-2">{title}</DialogDescription>
         </DialogHeader>
         <div className="@container grid gap-2.5">
           <h3 id={`${id}-relates`} className="font-[600]">How does it relate?</h3>
