@@ -13,6 +13,7 @@ from .enums import (
     ArtifactStatus,
     BudgetKind,
     CandidateType,
+    ChangeKind,
     EvidenceFlag,
     EvidencePolarity,
     RelationshipType,
@@ -182,6 +183,23 @@ class EvidenceLink(DomainModel):
     review_status: ReviewStatus = ReviewStatus.UNREVIEWED
     # when a person decided it; None = undecided, or decided before the date was recorded
     decided_at: datetime | None = None
+
+
+class Change(DomainModel):
+    """one entry of the public record. titles and url as they were then: the promise or the source
+    may be gone by now"""
+
+    id: int
+    happened_at: datetime
+    commitment_id: int
+    commitment_title: str
+    evidence_id: int
+    source_title: str
+    source_url: str
+    kind: ChangeKind
+    relationship_before: RelationshipType | None = None
+    relationship_after: RelationshipType | None = None  # None = withdrawn, or not recorded then
+    reason: str | None = None
 
 
 class BudgetRecord(DomainModel):

@@ -10,17 +10,19 @@ from contextlib import asynccontextmanager
 from asgi_correlation_id import CorrelationIdMiddleware, correlation_id
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import RedirectResponse
 
 from ..settings import load
 from .routers import (
     candidates,
+    changes,
     commitments,
     documents,
     jobs,
     links,
     meta,
+    pages,
+    promises,
     trail,
     workspace,
 )
@@ -65,11 +67,13 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def cache_reads(request, call_next):
-        """let a cdn cache successful GET /api responses, when the deployment is read-only"""
+        """let a cdn cache successful GET responses of the api and the promises' pages, when the
+        deployment is read-only"""
         response = await call_next(request)
         # a route that set its own caching (the page images) knows better than this default
         if (settings.api_cache_seconds and request.method == "GET"
-                and request.url.path.startswith("/api/") and response.status_code == 200
+                and request.url.path.startswith(("/api/", "/promises"))
+                and response.status_code == 200
                 and "cache-control" not in response.headers):
             ttl = settings.api_cache_seconds
             response.headers["cache-control"] = (
@@ -88,7 +92,7 @@ def create_app() -> FastAPI:
     )
     for r in (meta.router, documents.router, candidates.router,
               commitments.router, links.router, trail.router,
-              jobs.router, workspace.router):
+              jobs.router, workspace.router, changes.router, promises.router):
         app.include_router(r)
     # The old app's bookmarks still land in the right stage.
     for old_path, stage in (("commitments", "confirm"), ("evidence", "review"), ("trail", "done")):
@@ -97,10 +101,8 @@ def create_app() -> FastAPI:
     # the API routes win.
     index = settings.frontend_dir / "index.html"
     if index.is_file():
-        # its pages have addresses of their own, which it reads itself (vercel.json: the same list)
-        for page in ("/promises", "/promises/{promise}", "/how-it-works", "/review"):
-            app.add_api_route(page, lambda: FileResponse(index), include_in_schema=False)
-        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
+        app.include_router(pages.router_for(index))
+        app.mount("/", pages.SiteFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 
 

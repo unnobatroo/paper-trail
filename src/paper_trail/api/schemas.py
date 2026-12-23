@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from ..domain.enums import CandidateType, RelationshipType
 from ..domain.models import (
@@ -48,6 +48,9 @@ class JurisdictionRequest(BaseModel):
 class LinkDecisionRequest(BaseModel):
     decision: str = Field(pattern="^(accept|reject)$")
     relationship: RelationshipType | None = None
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = Field(
+        default=None, description="why something already published changes. shown publicly, and "
+                                  "kept only when it does")
 
 
 class BulkLinksRequest(BaseModel):

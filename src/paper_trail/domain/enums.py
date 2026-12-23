@@ -1,5 +1,7 @@
 """shared enums. nothing inferred without evidence, nothing counts without review"""
 
+from __future__ import annotations
+
 from enum import StrEnum
 
 
@@ -26,6 +28,36 @@ class RelationshipType(StrEnum):
     BUDGET = "budget"
     INDIRECT = "related_but_indirect"
     UNRELATED = "probably_unrelated"
+
+    @property
+    def is_evidence(self) -> bool:
+        """whether a source confirmed as this says anything about the promise. one a person
+        confirmed as unrelated proves nothing, so it is never published as a source of it"""
+        return self is not RelationshipType.UNRELATED
+
+
+class ChangeKind(StrEnum):
+    """what happened to a source on the public record"""
+
+    EVIDENCE_ADDED = "evidence_added"
+    EVIDENCE_WITHDRAWN = "evidence_withdrawn"
+    RELATIONSHIP_CHANGED = "relationship_changed"
+
+    @property
+    def is_correction(self) -> bool:
+        """something already published changed"""
+        return self is not ChangeKind.EVIDENCE_ADDED
+
+    @classmethod
+    def between(cls, before: RelationshipType | None,
+                after: RelationshipType | None) -> ChangeKind | None:
+        """what readers see happen when a source published as `before` becomes `after`. None as a
+        relationship = not published, None as the answer = nothing changed for them"""
+        if before == after:
+            return None
+        if before is None:
+            return cls.EVIDENCE_ADDED
+        return cls.EVIDENCE_WITHDRAWN if after is None else cls.RELATIONSHIP_CHANGED
 
 
 class Status(StrEnum):

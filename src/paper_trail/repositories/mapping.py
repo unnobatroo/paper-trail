@@ -7,7 +7,7 @@ from collections.abc import Mapping
 
 from pydantic import BaseModel
 
-from ..domain.enums import ArtifactStatus, EvidencePolarity
+from ..domain.enums import ArtifactStatus, EvidencePolarity, RelationshipType, ReviewStatus
 from ..domain.models import EvidenceLink, MatchFeatures
 
 # status only ever escalates: active -> amended -> terminated
@@ -37,3 +37,18 @@ def to_link(row: Mapping) -> EvidenceLink:
                                   **{k: r[k] for k in ("shared_organisations",
                                                        "shared_locations", "shared_dates")})
     return EvidenceLink.model_validate(r)
+
+
+def accepted_as(link: Mapping) -> RelationshipType | None:
+    """the relationship a person accepted this link with, None unless one did. an older row can
+    hold it only as the suggestion that was accepted"""
+    if link["review_status"] != ReviewStatus.ACCEPTED:
+        return None
+    return RelationshipType(link["relationship"] or link["suggested_relationship"])
+
+
+def published(link: Mapping) -> RelationshipType | None:
+    """how the public record shows this link's source: None unless a person accepted it as
+    evidence"""
+    relationship = accepted_as(link)
+    return relationship if relationship and relationship.is_evidence else None
