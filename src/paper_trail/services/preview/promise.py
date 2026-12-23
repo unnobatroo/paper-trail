@@ -45,7 +45,9 @@ def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview
                    row.group[0])
     if row.verdict in RESULTS:
         verdict = row.verdict
-        detail = f"{row.evidence} confirmed source{'' if row.evidence == 1 else 's'}"
+        # not row.evidence: that also counts the sources confirmed as unrelated
+        sources = sum(r.is_evidence for t in row.trail for r in t.relationships)
+        detail = f"{sources} confirmed source{'' if sources == 1 else 's'}"
     else:
         verdict = None
         # the page first: a long title gets shortened in the picture

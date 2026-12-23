@@ -14,13 +14,13 @@ from .changes_service import PublicChange
 
 MAX_ENTRIES = 50
 
-# the same words the app uses (REL_LABEL in frontend/src/lib/labels.ts)
+# the same words the app uses (REL_LABEL in frontend/src/lib/labels.ts). an unrelated source is
+# never on the record, so it has none
 _RELATIONSHIP = {
     RelationshipType.DIRECT_IMPLEMENTATION: "direct evidence",
     RelationshipType.SUPPORTING: "supporting evidence",
     RelationshipType.BUDGET: "budget information",
     RelationshipType.INDIRECT: "related, but indirect",
-    RelationshipType.UNRELATED: "probably unrelated",
 }
 # control characters a pdf's or a page's title can carry, which xml can't
 _NOT_XML = re.compile(r"[^\t\n\r\x20-\ud7ff\ue000-\ufffd\U00010000-\U0010ffff]")

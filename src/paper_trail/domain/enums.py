@@ -29,6 +29,12 @@ class RelationshipType(StrEnum):
     INDIRECT = "related_but_indirect"
     UNRELATED = "probably_unrelated"
 
+    @property
+    def is_evidence(self) -> bool:
+        """whether a source confirmed as this says anything about the promise. one a person
+        confirmed as unrelated proves nothing, so it is never published as a source of it"""
+        return self is not RelationshipType.UNRELATED
+
 
 class ChangeKind(StrEnum):
     """what happened to a source on the public record"""

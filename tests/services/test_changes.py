@@ -20,6 +20,7 @@ from paper_trail.services.changes_service import ChangesService
 from paper_trail.services.review_service import ReviewService
 
 DIRECT, SUPPORTING = RelationshipType.DIRECT_IMPLEMENTATION, RelationshipType.SUPPORTING
+UNRELATED = RelationshipType.UNRELATED
 ADDED, WITHDRAWN = ChangeKind.EVIDENCE_ADDED, ChangeKind.EVIDENCE_WITHDRAWN
 RELABELLED = ChangeKind.RELATIONSHIP_CHANGED
 SQL = Path(__file__).parents[2] / "db" / "sql" / "027_changes.sql"
@@ -84,6 +85,20 @@ def test_what_readers_never_saw_or_already_see_leaves_no_trace(policy, evidence,
     # accepted again without naming a relationship: the one a person chose stays
     review.accept_link(link)
     assert _said(history.latest()) == [(ADDED, None, SUPPORTING, None)]
+
+
+def test_a_source_confirmed_as_unrelated_is_never_on_the_record(policy, evidence, review, history):
+    _, com = _promise(policy)
+    link = _match(evidence, com, suggested=UNRELATED)
+    review.accept_link(link)  # as suggested
+    review.reject_link(link)
+    review.accept_link(link, UNRELATED)
+    assert history.latest() == []
+    review.accept_link(link, DIRECT)
+    review.accept_link(link, UNRELATED, "It is about another street.")
+    review.reject_link(link)
+    assert _said(history.latest()) == [
+        (WITHDRAWN, DIRECT, None, "It is about another street."), (ADDED, None, DIRECT, None)]
 
 
 def test_bulk_decisions_are_recorded_the_same_way(policy, evidence, review, history):
@@ -155,16 +170,45 @@ def test_merging_copies_keeps_their_history_and_records_what_it_corrects(
     assert _said(rest) == [(ADDED, None, DIRECT, None), (ADDED, None, SUPPORTING, None)]
 
 
+@pytest.mark.parametrize("kept, copied", [(UNRELATED, DIRECT), (DIRECT, UNRELATED)])
+def test_merging_withdraws_a_source_one_copy_called_unrelated(
+        dsn, policy, evidence, review, history, kept, copied):
+    promise, keeper = _promise(policy, page=1)
+    _, copy = _promise(policy, page=2)
+    review.accept_link(_match(evidence, keeper), kept)
+    review.accept_link(_match(evidence, copy), copied)
+    merge_duplicates(dsn, yes=True)
+    correction, *rest = history.of_promise(promise)
+    assert (correction.kind, correction.relationship_before, correction.relationship_after) == (
+        WITHDRAWN, DIRECT, None)
+    assert "judged twice" in correction.reason
+    assert _said(rest) == [(ADDED, None, DIRECT, None)]
+
+
+def test_merging_an_unrelated_source_with_a_rejected_one_corrects_nothing(
+        dsn, policy, evidence, review, history):
+    _, keeper = _promise(policy, page=1)
+    _, copy = _promise(policy, page=2)
+    review.accept_link(_match(evidence, keeper), UNRELATED)
+    review.reject_link(_match(evidence, copy))
+    assert merge_duplicates(dsn, yes=True)["conflicting decisions (kept the more cautious)"] == 1
+    assert history.latest() == []
+
+
 def test_older_confirmations_are_carried_over_only_with_their_real_date(
         dsn, policy, evidence, review, history):
     _, com = _promise(policy)
-    dated, undated, rejected = (_match(evidence, com, f"https://x.hu/{i}") for i in range(3))
-    review.accept_links([dated, undated])
+    dated, undated, rejected, unrelated, suggested = (
+        _match(evidence, com, f"https://x.hu/{i}") for i in range(5))
+    review.accept_links([dated, undated, unrelated, suggested], {unrelated: UNRELATED})
     review.reject_link(rejected)
     with psycopg.connect(dsn) as conn:
         conn.execute("DROP TABLE changes")
         conn.execute("UPDATE links SET decided_at = '2026-12-01T10:00Z' WHERE id = %s", (dated,))
         conn.execute("UPDATE links SET decided_at = NULL WHERE id = %s", (undated,))
+        # an older row can hold the relationship only as the suggestion that was accepted
+        conn.execute("UPDATE links SET relationship = NULL, suggested_relationship = %s "
+                     "WHERE id = %s", (UNRELATED.value, suggested))
         conn.execute(SQL.read_text())
     [change] = history.latest()
     assert (change.source_url, change.kind) == ("https://x.hu/0", ADDED)

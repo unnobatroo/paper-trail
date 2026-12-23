@@ -22,7 +22,8 @@ create index if not exists changes_newest on changes (happened_at desc, id desc)
 
 -- the sources confirmed before this table existed, on the date they were confirmed. those without
 -- a date are left out: a made-up one would be a false record. the relationship stays empty, since
--- the link knows only today's, and it may have been relabelled since
+-- the link knows only today's, and it may have been relabelled since. a source confirmed as
+-- unrelated was never evidence, so it isn't one here either
 insert into changes (happened_at, commitment_id, commitment_title, evidence_id, source_title,
                      source_url, kind)
 select l.decided_at, c.id, c.title, e.id, e.title, e.url, 'evidence_added'
@@ -30,6 +31,7 @@ from links l
 join evidence e on e.id = l.evidence_id
 join commitments c on c.id = l.commitment_id
 where l.review_status = 'accepted' and l.decided_at is not null
+  and coalesce(l.relationship, l.suggested_relationship) <> 'probably_unrelated'
 order by l.decided_at, l.id;
 
 DO $$

@@ -1,12 +1,13 @@
 """what a shared link shows: the words, the page's tags, and a picture nothing runs out of"""
 
 from io import BytesIO
+from types import SimpleNamespace
 
 import pytest
 from lxml import html
 from PIL import Image, ImageChops
 
-from paper_trail.domain.enums import CandidateType, ReviewStatus
+from paper_trail.domain.enums import CandidateType, RelationshipType, ReviewStatus
 from paper_trail.domain.models import PolicyCandidate, SourceDocument
 from paper_trail.services.preview import image
 from paper_trail.services.preview.page import with_preview
@@ -25,8 +26,11 @@ def mention(id=1, title="Fák", page=12, code=None, status=ReviewStatus.ACCEPTED
                            code=code, review_status=status)
 
 
-def preview(title="Fák", verdict=None, evidence=0, group=None, **about):
-    return preview_of(Row(id=7, title=title, kind="measure", verdict=verdict, evidence=evidence,
+def preview(title="Fák", verdict=None, evidence=0, unrelated=0, group=None, **about):
+    trail = SimpleNamespace(relationships=[RelationshipType.UNRELATED] * unrelated
+                            + [RelationshipType.DIRECT_IMPLEMENTATION] * evidence)
+    return preview_of(Row(id=7, title=title, kind="measure", verdict=verdict, trail=[trail],
+                          evidence=evidence + unrelated,
                           group=group or [mention(title=title, **about)]), DOCUMENTS)
 
 
@@ -47,6 +51,11 @@ def test_only_a_result_that_confirmed_sources_back_is_shown(verdict, evidence, s
     for silent in ("no progress", "0 confirmed", "Searched"):
         assert silent not in tags
     assert (shown.result is None) == (verdict not in ("done", "progress"))
+
+
+def test_sources_confirmed_as_unrelated_are_not_counted():
+    shown = preview(verdict="progress", evidence=1, unrelated=4)
+    assert shown.summary == "Evidence of progress. 1 confirmed source."
 
 
 def test_the_page_named_is_that_of_the_mention_a_person_confirmed():

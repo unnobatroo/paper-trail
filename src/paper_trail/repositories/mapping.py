@@ -40,7 +40,9 @@ def to_link(row: Mapping) -> EvidenceLink:
 
 
 def published(link: Mapping) -> RelationshipType | None:
-    """how the public record shows this link's source: None unless a person accepted it"""
+    """how the public record shows this link's source: None unless a person accepted it as
+    evidence"""
     if link["review_status"] != ReviewStatus.ACCEPTED:
         return None
-    return RelationshipType(link["relationship"] or link["suggested_relationship"])
+    relationship = RelationshipType(link["relationship"] or link["suggested_relationship"])
+    return relationship if relationship.is_evidence else None
