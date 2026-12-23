@@ -1,4 +1,4 @@
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
 import { STAGE_INFO, type Stage } from "@/lib/labels"
 
 type Props = { stage: string; counts: Record<string, number>; onStage: (stage: string) => void }
@@ -10,18 +10,26 @@ const WORK_STAGES: Stage[] = ["confirm", "search", "review", "done"]
 export function StageTabs({ stage, counts, onStage }: Props) {
   const stages = counts.rejected ? [...WORK_STAGES, "rejected" as const] : WORK_STAGES
   return (
-    <Tabs value={stage} onValueChange={(v) => onStage(String(v))} data-tour="stages" className="rounded-xl">
-      <TabsList aria-label="Review stages" className="flex h-auto! w-full gap-1 bg-transparent p-0">
-        {stages.map((s) => (
-          // the number is read after the word, and stands above it
-          <TabsTrigger key={s} value={s} title={STAGE_INFO[s].hint} className="group/stage h-auto min-w-0 flex-col-reverse gap-0 px-0.5 py-2 text-xs">
-            {STAGE_INFO[s].tab}{" "}
-            <span className="text-[1.1875rem] leading-tight font-[680] tracking-tight text-foreground tabular-nums group-data-active/stage:text-primary-foreground">
-              {counts[s] ?? 0}
-            </span>
-          </TabsTrigger>
-        ))}
-      </TabsList>
-    </Tabs>
+    <ToggleGroup
+      aria-label="Review stages"
+      data-tour="stages"
+      value={[stage]}
+      // one of them is always on: pressing it again changes nothing
+      onValueChange={([to]) => to && onStage(to)}
+      className="flex-wrap gap-1.5 rounded-full max-sm:w-full max-sm:flex-nowrap max-sm:gap-1"
+    >
+      {stages.map((s) => (
+        <ToggleGroupItem
+          key={s}
+          value={s}
+          title={STAGE_INFO[s].hint}
+          className="group/stage h-11 min-w-0 flex-row-reverse items-baseline gap-1.75 rounded-full bg-card px-4 text-base leading-11 font-medium text-muted-foreground shadow-[0_0_0_1px_var(--border)] hover:bg-soft aria-pressed:bg-foreground aria-pressed:text-background max-sm:flex-1 max-sm:gap-1 max-sm:px-1 max-sm:text-xs max-sm:leading-11"
+        >
+          {/* the number is read after the word, and stands before it */}
+          {STAGE_INFO[s].tab}{" "}
+          <b className="font-[680] text-foreground group-aria-pressed/stage:text-mark dark:group-aria-pressed/stage:text-background">{counts[s] ?? 0}</b>
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   )
 }

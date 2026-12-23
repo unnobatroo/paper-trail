@@ -1,28 +1,17 @@
-import { useCallback, useEffect, useRef, type RefObject } from "react"
-
-import type { View } from "@/lib/address"
+import { useCallback, useEffect, useRef } from "react"
+import { useNavigationType } from "react-router"
 
 /**
  * Moves focus when what had it goes away, so a keyboard or screen reader user goes on from there
- * and not from the top of the page: to the new view's heading after a switch, and to the next
- * detail after a decision. Returns the function to call when a decision was made.
+ * and not from the top of the page: into the review when a link led here, and to the next detail
+ * after a decision. Returns the function to call when a decision was made.
  */
-export function useFocusMoves({ arrivingRef, view, publishedTitle, detailId }: {
-  arrivingRef: RefObject<boolean>
-  view: View
-  publishedTitle: string | undefined
-  detailId: number | null | undefined
-}) {
+export function useFocusMoves(detailId: number | null | undefined) {
+  const arrivedByLink = useRef(useNavigationType() === "PUSH")
   useEffect(() => {
-    if (!arrivingRef.current) return
-    // a new view starts at its top; on a phone it's the page that scrolls, not the view
-    document.documentElement.scrollTop = 0
-    // a heading appears once its data has loaded; until then, the view itself
-    const title = document.getElementById(view === "review" ? "main" : `${view}-title`)
-    ;(title ?? document.getElementById("main"))?.focus({ preventScroll: true })
-    // a commitment that is still loading gets its focus when it comes (publishedTitle changes)
-    arrivingRef.current = !title && view === "commitment"
-  }, [arrivingRef, view, publishedTitle])
+    if (arrivedByLink.current) document.getElementById("main")?.focus({ preventScroll: true })
+    arrivedByLink.current = false
+  }, [])
 
   // the control that made a decision goes away with it: focus moves to what comes next
   const decided = useRef(false)

@@ -19,7 +19,7 @@ export function ConfirmDialog({ question, onClose }: { question: Question | null
               Cancel
             </Button>
             <Button
-              variant={question.reject ? "destructive" : "success"}
+              variant={question.reject ? "destructive" : "default"}
               onClick={() => {
                 question.onConfirm()
                 onClose()

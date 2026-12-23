@@ -1,0 +1,38 @@
+import type { CSSProperties } from "react"
+import { motion } from "motion/react"
+
+import { useMeta } from "@/api/hooks"
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { topicLook } from "@/lib/topics"
+
+type Props = { value: string | null; onChange: (code: string | null) => void }
+
+/** The topics to narrow the list to. Pressing the one that is on lets it go again. */
+export function TopicTabs({ value, onChange }: Props) {
+  const topics = useMeta().data?.topics ?? []
+  return (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }}>
+      <ToggleGroup
+        aria-label="Topic"
+        value={value ? [value] : []}
+        onValueChange={([code]) => onChange(code ?? null)}
+        className="mt-4 w-full flex-wrap justify-center gap-1.5 narrow:-mx-3.5 narrow:mt-3 narrow:scrollbar-none narrow:w-auto narrow:flex-nowrap narrow:justify-start narrow:overflow-x-auto narrow:px-3.5 narrow:py-0.75"
+      >
+        {topics.map(({ code, label }) => {
+          const { icon: Icon, color } = topicLook(code)
+          return (
+            <ToggleGroupItem
+              key={code}
+              value={code}
+              style={{ "--note": color } as CSSProperties}
+              className="h-9.5 gap-1.75 rounded-full bg-card px-3.25 text-[0.9062rem] font-[570] shadow-[0_0_0_1px_var(--border)] hover:bg-[color-mix(in_srgb,var(--note),var(--card)_55%)] aria-pressed:light aria-pressed:bg-(--note) aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--edge)] pointer-coarse:h-11 narrow:h-11"
+            >
+              <Icon strokeWidth={2.2} aria-hidden="true" />
+              {label}
+            </ToggleGroupItem>
+          )
+        })}
+      </ToggleGroup>
+    </motion.div>
+  )
+}

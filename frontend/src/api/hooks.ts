@@ -21,12 +21,26 @@ export const useMeta = () =>
     staleTime: Infinity,
   })
 
-export const useWorkspace = (f: Filters) =>
+export const useWorkspace = (f: Filters, staleTime?: number) =>
   useQuery({
     queryKey: ["workspace", f],
     queryFn: async () =>
       unwrap(await api.GET("/api/workspace", { params: { query: { stage: f.stage, type: f.type, q: f.q, headings: f.headings } } })),
     placeholderData: keepPreviousData,
+    staleTime,
+  })
+
+/** A document's pages as one picture, and where its promises stand on them. It never changes. */
+export const useStrategyMap = (documentId: number | undefined) =>
+  useQuery({
+    queryKey: ["map", documentId],
+    queryFn: async () => {
+      const map = unwrap(await api.GET("/api/documents/{document_id}/map", { params: { path: { document_id: documentId! } } }))
+      return { ...map, document_id: documentId! }
+    },
+    enabled: documentId !== undefined,
+    staleTime: Infinity,
+    retry: false,
   })
 
 /** Where a candidate's quote sits on its source page. The page never changes, so it is fetched once. */

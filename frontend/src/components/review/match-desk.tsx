@@ -1,38 +1,39 @@
-import { useEffect, useState } from "react"
-import { Building2Icon, CheckIcon, ScaleIcon, XIcon } from "lucide-react"
+import { useState } from "react"
+import { Building2Icon, CheckIcon, XIcon } from "lucide-react"
 
 import { useLinkDetail, useMeta } from "@/api/hooks"
 import { Chip } from "@/components/chip"
 import { ActionCard, Key } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
-import { PromiseCard } from "@/components/review/promise-card"
+import { PromiseHalf } from "@/components/review/promise-half"
 import { RelationshipChoice, RelationshipHelp } from "@/components/review/relationship-choice"
-import { SourceCard } from "@/components/review/source-card"
-import { SourcePage } from "@/components/source-page"
+import { SourceHalf } from "@/components/review/source-half"
 import { InfoTip } from "@/components/tips"
 import { Button } from "@/components/ui/button"
-import { CardTitle } from "@/components/ui/card"
 import { useMatchDecision } from "@/hooks/use-match-decision"
+import { useShortcut } from "@/hooks/use-shortcut"
 import { useCanReview } from "@/lib/can-review"
 import { RELATIONSHIPS, type Relationship } from "@/lib/labels"
 import { mentionOf, rowQuote, type ReviewItem } from "@/lib/rows"
-import { isShortcut } from "@/lib/shortcuts"
+import { REJECTED, answered, type VerdictStamp } from "@/lib/verdict-stamp"
 
 type Props = {
   item: ReviewItem
   documents: Record<string, string>
   /** "3 of 254": how far through the matches this one is. */
   position?: string
+  /** The one before it is still being stamped: nothing can be decided yet. */
+  covered: boolean
   onOpenMatch: (linkId: number) => void
   /** Called once the match is decided, so the next one can take its place. */
-  onDecided?: () => void
+  onDecided: (stamp: VerdictStamp) => void
 }
 
 /**
  * One match, judged by comparison: what the strategy promised beside what the source says, then
  * how the two relate. c confirms, r rejects, 1 to 5 pick the relationship.
  */
-export function MatchDesk({ item, documents, position, onOpenMatch, onDecided }: Props) {
+export function MatchDesk({ item, documents, position, covered, onOpenMatch, onDecided }: Props) {
   const detail = useLinkDetail(item.match.link.id!)
   const view = detail.data ?? item.match
   const { link, evidence } = view
@@ -49,65 +50,58 @@ export function MatchDesk({ item, documents, position, onOpenMatch, onDecided }:
   const owner = meta.data?.jurisdictions.find((j) => j.code === ownerCode)?.label ?? ownerCode
 
   const blocked = !canReview || pending || waiting
-  const judge = (decision: "accept" | "reject") => canReview && !waiting && decide(link.id!, decision, relationship, onDecided)
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (waiting || !isShortcut(e)) return
-      const picked = RELATIONSHIPS[Number(e.key) - 1]
-      if (picked) setRelationship(picked)
-      else if (e.key === "c") judge("accept")
-      else if (e.key === "r") judge("reject")
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  })
+  const judge = (decision: "accept" | "reject") => {
+    if (blocked || covered) return
+    decide(link.id!, decision, relationship, () => onDecided(decision === "accept" ? answered(relationship) : REJECTED))
+  }
+  useShortcut("1,2,3,4,5", (key) => setRelationship(RELATIONSHIPS[Number(key) - 1]), !waiting)
+  useShortcut("c", () => judge("accept"))
+  useShortcut("r", () => judge("reject"))
 
   return (
     <Desk
       action={
         <ActionCard
           aria-label="Decision"
-          long
           aside={position}
+          question={
+            <>
+              <span className="flex items-center gap-1">
+                <h2 id="desk-question" className="font-[600]">How does it relate?</h2>
+                <InfoTip about="What each answer means"><RelationshipHelp /></InfoTip>
+              </span>
+              <span>Match {Math.round(link.score * 100)}%</span>
+            </>
+          }
           buttons={
             <>
-              <Button size="lg" variant="success" title="Confirm match (c)" aria-keyshortcuts="c" disabled={blocked} onClick={() => judge("accept")}>
-                <CheckIcon />
+              <Button size="lg" title="Confirm match (c)" aria-keyshortcuts="c" disabled={blocked} onClick={() => judge("accept")}>
+                <CheckIcon strokeWidth={2.6} />
                 Confirm
-                <Key>c</Key>
+                <Key>C</Key>
               </Button>
-              <Button size="lg" variant="destructive" title="Reject (r)" aria-keyshortcuts="r" disabled={blocked} onClick={() => judge("reject")}>
-                <XIcon />
+              <Button size="lg" variant="secondary" title="Reject (r)" aria-keyshortcuts="r" disabled={blocked} onClick={() => judge("reject")}>
+                <XIcon strokeWidth={2.4} />
                 Reject
-                <Key>r</Key>
+                <Key>R</Key>
               </Button>
             </>
           }
         >
-          <CardTitle
-            id="desk-question"
-            icon={ScaleIcon}
-            info={<InfoTip about="What each answer means"><RelationshipHelp /></InfoTip>}
-            aside={<span className="text-sm">Match {Math.round(link.score * 100)}%</span>}
-          >
-            How does it relate?
-          </CardTitle>
           {/* there from the start, so nothing moves when the quote arrives */}
           <RelationshipChoice value={relationship} onChange={setRelationship} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting} />
         </ActionCard>
       }
     >
-      <PromiseCard
+      <PromiseHalf
         row={item.row}
         mention={mention}
         pdfUrl={pdfUrl}
         quote={rowQuote(item.row, mention)}
         chips={owner && <Chip><Building2Icon aria-hidden="true" />{owner}</Chip>}
-      >
-        <SourcePage key={mention.id} candidateId={mention.id!} pdfUrl={pdfUrl} page={mention.source_page} />
-      </PromiseCard>
-      <SourceCard row={item.row} view={view} waiting={waiting} onOpenMatch={onOpenMatch} />
+        pictured
+      />
+      <SourceHalf row={item.row} view={view} waiting={waiting} onOpenMatch={onOpenMatch} />
     </Desk>
   )
 }

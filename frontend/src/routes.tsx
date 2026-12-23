@@ -1,16 +1,24 @@
+import { Suspense, lazy } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
 
-import { PROMISES, REVIEW, movedAddress } from "@/lib/address"
-import { WorkspacePage } from "@/pages/workspace-page"
+import { HOME, HOW, PROMISES, REVIEW, isOldAddress, movedAddress } from "@/lib/address"
+import { PublicSite } from "@/pages/public-site"
 
-/** The addresses of the site. One page holds them all, so what is loaded stays when the reader moves. */
+// what only reviewers need is only loaded for them
+const WorkspacePage = lazy(() => import("@/pages/workspace-page").then((m) => ({ default: m.WorkspacePage })))
+
+/** The addresses of the site. One page holds the public ones, so what is loaded stays when the reader moves. */
 export function SiteRoutes() {
+  const { pathname, search } = useLocation()
+  if (pathname === HOME && isOldAddress(search)) return <Moved />
   return (
     <Routes>
-      <Route element={<WorkspacePage />}>
+      <Route element={<PublicSite />}>
+        <Route path={HOME} element={null} />
         <Route path={`${PROMISES}/:id?`} element={null} />
-        <Route path={REVIEW} element={null} />
+        <Route path={HOW} element={null} />
       </Route>
+      <Route path={REVIEW} element={<Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Loading the review…</p>}><WorkspacePage /></Suspense>} />
       <Route path="*" element={<Moved />} />
     </Routes>
   )

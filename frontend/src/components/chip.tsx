@@ -38,7 +38,7 @@ export function Chip({ tone, solid = false, className, ...props }: ChipProps) {
       className={cn(
         "inline-flex min-h-7.5 max-w-full items-center gap-2 rounded-md bg-soft px-2.5 py-1 text-sm font-[580] [&>svg]:size-4 [&>svg]:shrink-0",
         tone && !solid && TONE_TEXT[tone],
-        tone && solid && [TONE_FILL[tone], "text-on-status forced-colors:border"],
+        tone && solid && [TONE_FILL[tone], "text-background forced-colors:border"],
         className,
       )}
       {...props}

@@ -1,15 +1,15 @@
 import type { ReactNode } from "react"
-import { ChevronDownIcon } from "lucide-react"
 
-/** Something of less weight, folded away behind a line that says what it is. */
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+
+/** Something of less weight, folded away behind a line that says what it is. The browser's own search still finds what is in it. */
 export function Fold({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
-    <details className="group/fold">
-      <summary className="inline-flex cursor-pointer list-none items-center gap-2 rounded-sm font-[580] text-muted-foreground hover:text-foreground [&::-webkit-details-marker]:hidden">
-        <ChevronDownIcon className="size-4 shrink-0 group-open/fold:rotate-180" aria-hidden="true" />
-        {summary}
-      </summary>
-      <div className="flex flex-col gap-2 pt-2">{children}</div>
-    </details>
+    <Accordion hiddenUntilFound>
+      <AccordionItem>
+        <AccordionTrigger className="flex-none items-center gap-1.5 py-2.5 text-base text-muted-foreground hover:text-foreground hover:no-underline">{summary}</AccordionTrigger>
+        <AccordionContent className="grid gap-2 text-base [&_a]:no-underline [&_a]:hover:underline">{children}</AccordionContent>
+      </AccordionItem>
+    </Accordion>
   )
 }

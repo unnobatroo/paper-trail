@@ -5,6 +5,7 @@
   "rewrites": [
     { "source": "/promises", "destination": "/index.html" },
     { "source": "/promises/:promise", "destination": "/index.html" },
+    { "source": "/how-it-works", "destination": "/index.html" },
     { "source": "/review", "destination": "/index.html" }
   ],
   "regions": ["lhr1"],

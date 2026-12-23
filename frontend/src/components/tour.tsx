@@ -2,15 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 
-import type { View } from "@/lib/address"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle } from "@/components/ui/popover"
 
 type Step = {
   /** The `data-tour` name of what the step is about. */
   target: string
-  /** The view it lives in; the tour switches there first. */
-  view?: Exclude<View, "commitment">
   title: string
   body: string
 }
@@ -20,35 +17,15 @@ const STEPS: Step[] = [
   {
     target: "views",
     title: "Two pages, one record",
-    body: "Promises shows what the public record says about the strategy. Review is where that record is built, one commitment at a time.",
-  },
-  {
-    target: "funnel",
-    view: "overview",
-    title: "From promise to proof",
-    body: "How far the checking has come: promises read from the strategy, confirmed as commitments, searched, and backed by evidence a person confirmed.",
-  },
-  {
-    target: "split",
-    view: "overview",
-    title: "What the sources say",
-    body: "Each tracked commitment by what its sources show: done, progress, nothing found, or still open. Pick a line to list those commitments.",
-  },
-  {
-    target: "dates",
-    view: "overview",
-    title: "Deadlines and what changed",
-    body: "Which promises are past their year, and which gained confirmed evidence since a day you pick. In the list, a commitment's title opens its own page, with a link to share.",
+    body: "Promises is what every visitor sees. Review is where that record is built, one promise at a time.",
   },
   {
     target: "stages",
-    view: "review",
     title: "Four steps for each commitment",
     body: "Confirm: check the promise against its page. Search: look for evidence on the official sites. Judge: decide what was found. Done: nothing left to do.",
   },
   {
     target: "list",
-    view: "review",
     title: "The promises, in the strategy's order",
     body: "Pick one to see it beside the list: the page it was read from with the sentence marked, and the evidence found for it.",
   },
@@ -70,7 +47,7 @@ const FOCUSABLE = "a[href],button:not([disabled]),input,select,textarea,[tabinde
  * when asked, so focus moves into it; closing it hands focus back to what the last step pointed
  * at. Mounted for one run: each run starts at the first step.
  */
-export function Tour({ view, onView, onClose }: { view: View; onView: (v: Exclude<View, "commitment">) => void; onClose: () => void }) {
+export function Tour({ onClose }: { onClose: () => void }) {
   const [at, setAt] = useState(0)
   // which way the reader is going, so a step with nothing to point at is passed over that way
   const [dir, setDir] = useState<1 | -1>(1)
@@ -86,14 +63,10 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: Exclud
   const nextRef = useRef<HTMLButtonElement>(null)
   const step = STEPS[at]
 
-  // go to the step's view, then find what it points at. while the page is still loading
+  // find what the step points at. while the page is still loading
   // (`data-tour-pending`) the tour waits on this step, however long that takes; a step whose
   // target isn't there once it has loaded (no commitment confirmed yet, say) is passed over
   useEffect(() => {
-    if (step.view && step.view !== view) {
-      onView(step.view)
-      return
-    }
     let settled = 0
     let frame = 0
     const look = () => {
@@ -115,7 +88,7 @@ export function Tour({ view, onView, onClose }: { view: View; onView: (v: Exclud
     }
     look()
     return () => cancelAnimationFrame(frame)
-  }, [at, dir, step, view, onView, onClose])
+  }, [at, dir, step, onClose])
 
   // mark the target, bring it into view
   useLayoutEffect(() => {

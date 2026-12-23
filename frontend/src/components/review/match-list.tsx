@@ -24,7 +24,7 @@ export function MatchList({ items, cursor, onOpen }: Props) {
             open={row.pending.some((m) => m.link.id === cursor)}
             onOpen={() => onOpen(bestFirst(row)[0].link.id!)}
           >
-            <p className="text-sm text-muted-foreground">{folio(row)} · {n} {n === 1 ? "match" : "matches"}</p>
+            <p className="text-xs text-muted-foreground">{folio(row)} · {n} {n === 1 ? "match" : "matches"}</p>
           </ListItem>
         )
       })}

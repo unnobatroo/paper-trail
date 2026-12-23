@@ -3,12 +3,13 @@
 import type { Schemas, WorkspaceRow } from "@/api/client"
 import { promisePath } from "@/lib/address"
 import { day, readableQuote } from "@/lib/labels"
-import { NO_TOPIC, VERDICTS, verdictOf, type Topic } from "@/lib/overview"
+import { NO_TOPIC, type Topic } from "@/lib/filters"
+import { resultWording } from "@/lib/results"
 import { confirmed, folio, pagesOf, quoteOf, rowCleanTitle } from "@/lib/rows"
 
 /** The mention that speaks for a row outside the site. */
 const spoken = (row: WorkspaceRow) => confirmed(row) ?? quoteOf(row)
-const resultOf = (row: WorkspaceRow) => VERDICTS.find((v) => v.key === verdictOf(row))?.label ?? ""
+const resultOf = (row: WorkspaceRow) => (row.verdict ? resultWording(row.verdict).label : "")
 
 /** A promise's own address in full, whatever else the reader's address holds. */
 export const promiseUrl = (row: WorkspaceRow): string => new URL(promisePath(row.id), window.location.origin).href

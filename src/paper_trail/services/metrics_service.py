@@ -8,7 +8,7 @@ from datetime import datetime
 from pydantic import Field
 
 from ..domain.enums import BudgetKind, EvidenceFlag, RelationshipType, ReviewStatus, Status
-from ..domain.models import BudgetRecord, Commitment, DomainModel, EvidenceItem
+from ..domain.models import BudgetRecord, Commitment, DomainModel, EvidenceItem, SourceCopy
 from ..ml.accountability import FinancialAuditor, PassageAuditor
 from ..ml.lang import LanguageProfile
 from ..repositories.evidence import EvidenceRepository
@@ -47,6 +47,8 @@ class TrailRow(DomainModel):
     relationships: list[RelationshipType] = Field(default_factory=list)
     # when a person confirmed each, in step with `evidence`; None = before dates were recorded
     confirmed_at: list[datetime | None] = Field(default_factory=list)
+    # the copy kept of each, in step with `evidence`; None = none was made
+    saved_copies: list[SourceCopy | None] = Field(default_factory=list)
     budgets: list[BudgetRecord] = Field(default_factory=list)
     status: Status = Status.UNKNOWN
     status_excerpt: str | None = None
@@ -71,6 +73,7 @@ class MetricsService:
         ev_map = self._evidence.evidence_many(ev_ids)
         with_effective_flags(self._evidence, ev_map)
         budget_map = self._evidence.budgets_many(ev_ids)
+        copies = self._evidence.source_copies(ev_ids)
 
         by_commit: dict[int, list] = defaultdict(list)
         for link in links:
@@ -109,6 +112,7 @@ class MetricsService:
                 evidence=items,
                 relationships=[l.relationship or l.suggested_relationship for l, _ in pairs],
                 confirmed_at=[l.decided_at for l, _ in pairs],
+                saved_copies=[copies.get(e.id) for e in items],
                 budgets=budgets,
                 status=status,
                 status_excerpt=excerpt,

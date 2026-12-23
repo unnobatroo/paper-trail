@@ -2547,6 +2547,20 @@
             "type": "array",
             "title": "Confirmed At"
           },
+          "saved_copies": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SourceCopy"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Saved Copies"
+          },
           "budgets": {
             "items": {
               "$ref": "#/components/schemas/BudgetRecord"
@@ -2602,6 +2616,7 @@
           "evidence",
           "relationships",
           "confirmed_at",
+          "saved_copies",
           "budgets",
           "status",
           "status_excerpt",

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { FileCheckIcon, ScaleIcon, SearchIcon } from "lucide-react"
+import { ScaleIcon, SearchIcon } from "lucide-react"
 
 import type { Candidate, WorkspaceRow } from "@/api/client"
 import { ModelNote } from "@/components/bilingual"
@@ -8,12 +8,12 @@ import { Glance } from "@/components/promise/glance"
 import { RecordedSources } from "@/components/promise/recorded-sources"
 import { ActionCard } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
-import { PromiseCard } from "@/components/review/promise-card"
-import { SourcePage } from "@/components/source-page"
+import { Half, HalfName } from "@/components/review/half"
+import { OwnerSelect } from "@/components/review/owner-select"
+import { PromiseHalf } from "@/components/review/promise-half"
 import { Button } from "@/components/ui/button"
-import { Card, CardTitle } from "@/components/ui/card"
 import { useCanReview } from "@/lib/can-review"
-import { countedSources } from "@/lib/trail"
+import { inDateOrder } from "@/lib/trail"
 
 type Props = {
   row: WorkspaceRow
@@ -37,7 +37,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
   // row's (a repeated passage is one commitment); a rejected one has none
   const trail = row.trail.find((t) => t.commitment.candidate_id === mention.id)
     ?? (mention.review_status === "accepted" ? row.trail[0] : undefined)
-  const sources = trail ? countedSources(trail) : 0
+  const sources = trail ? inDateOrder(trail).counted.length : 0
 
   return (
     <Desk
@@ -64,20 +64,17 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
         />
       )}
     >
-      <PromiseCard row={row} mention={mention} pdfUrl={pdfUrl} quote={mention.source_excerpt} picker={picker}>
+      <PromiseHalf row={row} mention={mention} pdfUrl={pdfUrl} quote={mention.source_excerpt} picker={picker} pictured>
         <ModelNote note={mention.note} />
-        <SourcePage key={mention.id} candidateId={mention.id!} pdfUrl={pdfUrl} page={mention.source_page} />
-      </PromiseCard>
-      <div className="flex min-w-0 flex-col gap-3 rounded-2xl">
-        <Card aria-labelledby="desk-record">
-          <CardTitle id="desk-record" icon={FileCheckIcon} aside={sources > 0 && `${sources} ${sources === 1 ? "source" : "sources"}`}>On record</CardTitle>
-          {trail && <RecordedSources t={trail} />}
-          {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this commitment."}</p>}
-          {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
-        </Card>
-        {trail && <Glance t={trail} editable />}
+      </PromiseHalf>
+      <Half side="right" labelledBy="desk-record" bar={{ title: sources ? `${sources} confirmed ${sources === 1 ? "source" : "sources"}` : "No confirmed sources" }}>
+        <HalfName id="desk-record">On record</HalfName>
+        {trail && <RecordedSources t={trail} />}
+        {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this commitment."}</p>}
+        {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
+        {trail && <Glance t={trail} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
         {trail && <GapsCard gaps={trail.gaps} />}
-      </div>
+      </Half>
     </Desk>
   )
 }

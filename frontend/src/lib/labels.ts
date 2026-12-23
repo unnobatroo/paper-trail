@@ -177,6 +177,11 @@ export function day(iso: string): string {
   return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString(undefined, { dateStyle: "medium" })
 }
 
+/** A date in a sentence, in the site's own language: "22 April 2024". */
+export function longDay(iso: string): string {
+  return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString("en-GB", { dateStyle: "long" })
+}
+
 /** A label and a link that opens the strategy PDF at the page. */
 export function pageLink(docUrl: string | undefined, page: number): { text: string; href?: string } {
   if (!docUrl) return { text: `Source · page ${page}` }

@@ -1014,6 +1014,8 @@ export interface components {
             relationships: components["schemas"]["RelationshipType"][];
             /** Confirmed At */
             confirmed_at: (string | null)[];
+            /** Saved Copies */
+            saved_copies: (components["schemas"]["SourceCopy"] | null)[];
             /** Budgets */
             budgets: components["schemas"]["BudgetRecord"][];
             /** @default unknown */

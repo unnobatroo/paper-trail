@@ -22,7 +22,7 @@ export function ListItem({ title, open, onOpen, before, children }: Props) {
     <li
       ref={item}
       data-cursor={open ? "" : undefined}
-      className="relative flex gap-2.5 rounded-lg p-2.5 hover:bg-soft data-cursor:bg-soft data-cursor:shadow-[inset_0_0_0_1.5px_var(--primary)]"
+      className="relative flex gap-2.5 rounded-xl px-3.5 py-2.75 hover:bg-soft data-cursor:bg-card data-cursor:shadow-[0_0_0_1.5px_var(--edge)]"
     >
       {before}
       <div className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
@@ -30,7 +30,7 @@ export function ListItem({ title, open, onOpen, before, children }: Props) {
           type="button"
           onClick={onOpen}
           aria-current={open ? "true" : undefined}
-          className="line-clamp-2 text-left leading-[1.35] font-semibold outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+          className="line-clamp-2 text-left leading-tight font-[620] tracking-[-0.02em] outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
         >
           {title}
         </button>

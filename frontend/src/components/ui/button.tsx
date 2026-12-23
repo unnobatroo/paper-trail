@@ -3,34 +3,33 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-lg border border-transparent bg-clip-padding text-base font-[600] whitespace-nowrap transition-[color,background-color,border-color,box-shadow] outline-none select-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-full text-base font-[600] whitespace-nowrap select-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        outline:
-          "border-input bg-transparent hover:bg-soft aria-expanded:bg-soft",
-        secondary:
-          "bg-soft text-foreground hover:bg-soft-strong aria-expanded:bg-soft-strong",
+        default: "gel font-[650]",
+        outline: "edged bg-card text-foreground aria-expanded:bg-soft",
+        secondary: "edged bg-card text-foreground active:scale-[0.97] aria-expanded:bg-soft",
         ghost:
-          "text-muted-foreground hover:bg-soft hover:text-foreground aria-expanded:bg-soft aria-expanded:text-foreground",
-        success: "bg-success text-on-status hover:bg-success/90",
+          "text-muted-foreground transition-colors hover:bg-soft hover:text-foreground aria-expanded:bg-soft aria-expanded:text-foreground",
         destructive:
-          "bg-soft text-destructive hover:bg-soft-strong focus-visible:border-destructive/40 focus-visible:ring-destructive/20",
+          "edged bg-card text-destructive",
         link: "text-primary underline-offset-4 hover:underline",
       },
       size: {
         default:
           "h-9.5 gap-2 px-3.5",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-8 gap-1.5 rounded-md px-3 text-sm in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-4",
+        xs: "h-6 gap-1 px-2 text-xs has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-8 gap-1.5 px-3 text-sm [&_svg:not([class*='size-'])]:size-4",
         lg: "h-11 gap-2 px-5",
         icon: "size-9.5",
         "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
+          "size-6 [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
+          "size-7",
+        "icon-lg": "size-11 [&_svg:not([class*='size-'])]:size-4.5",
+        // the public pages, whose words are larger
+        pill: "h-12 gap-2.25 px-5 text-[1.0625rem] [&_svg:not([class*='size-'])]:size-4.5",
       },
     },
     defaultVariants: {

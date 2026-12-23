@@ -10,17 +10,16 @@ import { inStrategyOrder, mentionOf, reviewItems, shown } from "@/lib/rows"
 
 /**
  * What the review works on: the rows the address asks for, the matches in them, which one is open,
- * and the searches running for them. It lives with the app and not in the review page, so a bulk
- * decision or a search still on its way is not lost when the page is left.
+ * and the searches running for them. It lives with the page and not in the list or the desk, so a bulk
+ * decision or a search still on its way is not lost when another stage is opened.
  */
 export function useReviewWork(address: WorkspaceAddress) {
-  const { view, stage, unplaced, kind, q, headings, rowId, matchId, setStage, openRow, openMatch } = address
+  const { stage, unplaced, kind, q, headings, rowId, matchId, setStage, openRow, openMatch } = address
   const isMobile = useIsMobile()
 
   // The server filters by stage and search; the kind filter is applied here, so the kind
-  // counts stay whole while one kind is selected. A commitment's own page finds its row whatever
-  // the review was last filtered to.
-  const ws = useWorkspace(view === "commitment" ? { stage: "all", type: "all", q: "", headings: false } : { stage, type: "all", q, headings })
+  // counts stay whole while one kind is selected.
+  const ws = useWorkspace({ stage, type: "all", q, headings })
   const stageRows: WorkspaceRow[] = useMemo(() => inStrategyOrder(ws.data?.rows ?? []), [ws.data])
   const kindCounts = useMemo(() => {
     const n: Record<string, number> = {}
@@ -41,14 +40,13 @@ export function useReviewWork(address: WorkspaceAddress) {
   // the next two pages to look at, so they are ready when the reviewer gets there. a phone pays
   // for its data: it only fetches what is opened
   const upcoming = useMemo(() => {
-    if (view !== "review") return []
     if (judging) {
       const i = currentItem ? items.indexOf(currentItem) : -1
       return items.slice(i + 1, i + 3).map((it) => mentionOf(it).id!)
     }
     const i = current ? rows.indexOf(current) : -1
     return rows.slice(i + 1, i + 3).filter((r) => r.stage === "confirm").map((r) => shown(r).id!)
-  }, [view, judging, items, currentItem, rows, current])
+  }, [judging, items, currentItem, rows, current])
   usePrefetchSourcePages(isMobile ? [] : upcoming)
 
   const { findEvidence } = useReviewActions()
@@ -83,11 +81,11 @@ export function useReviewWork(address: WorkspaceAddress) {
   // A wide screen always has something on the desk: the first row or match, until one is picked.
   useEffect(() => {
     // placeholder rows are the previous stage's: picking one would replace the row asked for
-    if (isMobile || !ws.data || ws.isPlaceholderData || view !== "review") return
+    if (isMobile || !ws.data || ws.isPlaceholderData) return
     if (judging) {
       if (!currentItem && items.length) openMatch(items[0].match.link.id!)
     } else if (!current && rows.length) openRow(rows[0].id)
-  }, [isMobile, ws.data, ws.isPlaceholderData, view, judging, currentItem, items, openMatch, current, rows, openRow])
+  }, [isMobile, ws.data, ws.isPlaceholderData, judging, currentItem, items, openMatch, current, rows, openRow])
 
   return {
     ws, rows, kindCounts, hiddenHeadings, counts: (stageCounts ?? {}) as Record<string, number>,

@@ -1,0 +1,179 @@
+import { act, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import type { WorkspaceRow } from "@/api/client"
+import { renderSite, stubApi, tracked } from "@/test/site"
+
+const fasor = tracked(5, "Fasor telepítése", { topic: "green", deadline_year: 2025 })
+const road = tracked(6, "Kerékpárút építése", { deadline_year: 2027, verdict: "gap", trail: [], evidence: 0 })
+const heading = (name: string) => screen.findByRole("heading", { name, level: 1 })
+const box = () => screen.getByLabelText("Look up a promise")
+const link = (name: string | RegExp) => screen.findByRole("link", { name })
+
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", () => {})
+  stubApi(undefined, [fasor, road])
+})
+
+describe("the front page", () => {
+  it("asks the question, and leads to everything without an introduction in the way", async () => {
+    renderSite("/")
+    expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+    expect(await link("or read all 2")).toHaveAttribute("href", "/promises")
+    expect(await link("Trees and parks")).toHaveAttribute("href", "/promises?topic=green")
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("takes what is typed to the list, and the focus with it", async () => {
+    renderSite("/")
+    await userEvent.type(await screen.findByLabelText("Look up a promise"), "fasor{Enter}")
+    expect(await link(/Fasor telepítése/)).toHaveAttribute("href", "/promises/5?q=fasor")
+    // the front page fades out beside it
+    const list = within(document.querySelector<HTMLElement>("main[data-view=list]")!)
+    await waitFor(() => expect(list.getByLabelText("Look up a promise")).toHaveFocus())
+    expect(document.title).toBe("All promises | Paper Trail")
+  })
+})
+
+describe("the wall", () => {
+  beforeEach(() => {
+    // a wall needs a width to hang things on
+    vi.stubGlobal("ResizeObserver", class {
+      heard: ResizeObserverCallback
+      constructor(heard: ResizeObserverCallback) {
+        this.heard = heard
+      }
+      observe() {
+        setTimeout(() => this.heard([{ borderBoxSize: [{ inlineSize: 1300, blockSize: 600 }], contentRect: { width: 1300, height: 600 } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver))
+      }
+      unobserve() {}
+      disconnect() {}
+    })
+  })
+
+  it("is one stop for Tab, and the arrow keys walk it", async () => {
+    renderSite("/")
+    const wall = await screen.findByRole("group", { name: /^Every promise/ })
+    const links = await within(wall).findAllByRole("link")
+    expect(links).toHaveLength(2)
+    expect(links.filter((l) => l.tabIndex === 0)).toHaveLength(1)
+    const first = links.find((l) => l.tabIndex === 0)!
+    act(() => first.focus())
+    for (const key of ["{ArrowRight}", "{ArrowDown}", "{ArrowLeft}"]) {
+      await userEvent.keyboard(key)
+      if (document.activeElement !== first) break
+    }
+    expect(document.activeElement).not.toBe(first)
+    expect(links).toContain(document.activeElement)
+    expect(document.activeElement).toHaveAttribute("tabindex", "0")
+  })
+})
+
+describe("the list", () => {
+  it("opens an address with filters and a search on just those promises, and lets them all back", async () => {
+    renderSite("/promises?by=2027&q=kerekpar")
+    expect(await link(/Kerékpárút építése/)).toHaveAttribute("href", "/promises/6?by=2027&q=kerekpar")
+    expect(screen.queryByRole("link", { name: /Fasor/ })).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Show all" }))
+    expect(await link(/Fasor/)).toBeInTheDocument()
+    expect(box()).toHaveValue("")
+  })
+
+  it("narrows to a topic, and lets it go again", async () => {
+    renderSite("/promises")
+    const topic = await screen.findByRole("button", { name: "Trees and parks" })
+    await userEvent.click(topic)
+    expect(topic).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("1 promise")).toHaveAttribute("role", "status")
+    await userEvent.click(topic)
+    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+  })
+
+  it("keeps the review's search to the review, and brings it back with Back", async () => {
+    localStorage.setItem("paper-trail:intro-seen", "1")
+    const back = renderSite("/review?stage=all&q=fa")
+    expect(await screen.findByRole("searchbox")).toHaveValue("fa")
+    await userEvent.click(screen.getByRole("link", { name: "All promises" }))
+    expect(await link(/Fasor/)).toBeInTheDocument()
+    expect(box()).toHaveValue("")
+    act(() => back())
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveValue("fa"))
+  })
+})
+
+describe("a promise's page", () => {
+  it("shows its words and its confirmed source", async () => {
+    renderSite("/promises/5")
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+    expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
+    expect(screen.getByText("We found evidence that this is moving.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
+    expect(document.title).toBe("Fasor telepítése | Paper Trail")
+  })
+
+  it("shows no proof its result doesn't claim", async () => {
+    stubApi(undefined, [{ ...fasor, verdict: "gap" } as WorkspaceRow])
+    renderSite("/promises/5")
+    expect(await screen.findByText("No evidence found yet.")).toBeInTheDocument()
+    expect(screen.queryByText("Evidence found")).toBeNull()
+    expect(screen.getByRole("button", { name: /1 other page we read/ })).toBeInTheDocument()
+  })
+
+  it("links to a saved copy only when the archive kept the quote", async () => {
+    const copy = (has_quote: boolean) => ({ url: "https://web.archive.org/x", captured_at: "2026-12-20T09:00:00Z", has_quote })
+    const kept = (has_quote: boolean) => ({ ...fasor, trail: [{ ...fasor.trail[0], saved_copies: [copy(has_quote)] }] }) as WorkspaceRow
+    stubApi(undefined, [kept(true), { ...kept(false), id: 7, group: [{ ...fasor.group[0], id: 7 }] }])
+    renderSite("/promises/5")
+    expect(await link(/^Saved copy, 20 December 2026/)).toHaveAttribute("href", "https://web.archive.org/x")
+    await userEvent.keyboard("{ArrowRight}")
+    await waitFor(() => expect(screen.queryByRole("link", { name: /^Saved copy/ })).toBeNull())
+  })
+
+  it("goes to its neighbours with the arrow keys, its heading taking the focus", async () => {
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    await userEvent.keyboard("{ArrowRight}")
+    const next = await heading("Kerékpárút építése")
+    await waitFor(() => expect(next).toHaveFocus())
+    expect(screen.getByRole("link", { name: "Next promise" })).toHaveAttribute("aria-disabled", "true")
+  })
+
+  it("goes back with Escape to the list as it was", async () => {
+    renderSite("/promises/6?q=kerekpar")
+    await heading("Kerékpárút építése")
+    await userEvent.keyboard("{Escape}")
+    expect(await screen.findByLabelText("Look up a promise")).toHaveValue("kerekpar")
+  })
+
+  it("isn't there for a promise nobody confirmed", async () => {
+    renderSite("/promises/1")
+    expect(await heading("There’s no promise here.")).toBeInTheDocument()
+    expect(screen.queryByText("Fák ültetése")).toBeNull()
+  })
+
+  it("still opens at its address from before the pages had their own", async () => {
+    renderSite("/?view=commitment&row=5")
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+  })
+})
+
+describe("how it works", () => {
+  it("answers one question at a time, and lets the reader choose the colours", async () => {
+    renderSite("/how-it-works")
+    expect(await heading("How it works")).toBeInTheDocument()
+    const question = screen.getByRole("button", { name: /No evidence found yet/ })
+    await userEvent.click(question)
+    expect(question).toHaveAttribute("aria-expanded", "true")
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Colours" })).getByRole("radio", { name: /dark/i }))
+    await waitFor(() => expect(document.documentElement).toHaveClass("dark"))
+  })
+})
+
+describe("when the promises don't load", () => {
+  it("says so and offers to try again", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }))
+    renderSite("/promises")
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument()
+  })
+})

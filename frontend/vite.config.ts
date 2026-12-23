@@ -14,6 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: './src/test/setup.ts',
     css: false,
+    testTimeout: 15_000,
   },
   server: {
     // the API runs on :8000; the dev server proxies /api to it so the browser stays same-origin

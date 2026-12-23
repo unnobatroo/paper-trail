@@ -164,6 +164,12 @@ def test_a_link_comes_with_its_saved_copy(client, state, unreviewed_link):
                                                                         tzinfo=UTC)
     assert saved == {"url": copy["url"], "has_quote": True}
 
+    # and once confirmed, the public trail shows the copy beside its source
+    client.post(f"/api/links/{unreviewed_link.id}/decide", json={"decision": "accept"})
+    [row] = client.get("/api/trail").json()
+    assert len(row["evidence"]) == 1
+    assert row["saved_copies"][0]["url"] == copy["url"]
+
 
 def test_ingest_job_from_document_store(client, state, strategy_pdf):
     """a synced document ingests end to end, offline: no llm, so no candidates, and the job
@@ -292,7 +298,7 @@ def test_serves_the_built_frontend_and_keeps_api_errors(state, monkeypatch, tmp_
     client = TestClient(create_app())
     assert "<title>Paper Trail</title>" in client.get("/").text
     # a page's own address opens it too, on a reload or from a link
-    for page in ("/promises", "/promises/45?record=gap", "/review?stage=done"):
+    for page in ("/promises", "/promises/45?record=gap", "/how-it-works", "/review?stage=done"):
         assert "<title>Paper Trail</title>" in client.get(page).text
     assert client.get("/api/meta").json()["storage"] == "postgres"
     # A mistyped API path is a 404, never the app's HTML.

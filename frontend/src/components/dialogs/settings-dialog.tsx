@@ -1,5 +1,4 @@
 import { useState } from "react"
-import { useTheme } from "next-themes"
 import { toast } from "sonner"
 
 import { useMeta } from "@/api/hooks"
@@ -24,10 +23,9 @@ function Choice({ value, id, children }: { value: string; id: string; children: 
 
 const REVIEW_KEY_HELP = "Confirming or rejecting anything needs this key. Reading needs nothing."
 
-/** Review key, reading language and colour scheme, all kept in this browser. */
+/** Review key and reading language, both kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
   const { lang, setLang, reviewKey, setReviewKey } = usePrefs()
-  const { theme = "system", setTheme } = useTheme()
   const meta = useMeta()
   const [key, setKey] = useState(reviewKey)
 
@@ -74,15 +72,6 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
             <RadioGroup value={lang} onValueChange={(v) => setLang(v === "orig" ? "orig" : "en")}>
               <Choice value="en" id="lang-en">English reading aid, with the original underneath</Choice>
               <Choice value="orig" id="lang-orig">{meta.data?.language_name || "Original language"} only</Choice>
-            </RadioGroup>
-          </FieldSet>
-
-          <FieldSet>
-            <FieldLegend variant="label">Colour scheme</FieldLegend>
-            <RadioGroup value={theme} onValueChange={(v) => setTheme(String(v))}>
-              <Choice value="system" id="theme-system">Follow my device</Choice>
-              <Choice value="light" id="theme-light">Light</Choice>
-              <Choice value="dark" id="theme-dark">Dark</Choice>
             </RadioGroup>
           </FieldSet>
         </FieldGroup>

@@ -1,15 +1,43 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/schibsted-grotesk";
+@import "@fontsource-variable/mona-sans/standard.css";
 @import "@fontsource-variable/newsreader";
 
-/* paper is light: printing always uses the light colours */
-@custom-variant dark {
-  @media screen {
-    &:is(.dark *) {
-      @slot;
-    }
+/* Radix Colors. A scale turns dark inside .dark and light again inside .light, on any element.
+   The ones that only colour paper and ink have no dark side here. */
+@import "@radix-ui/colors/sand.css";
+@import "@radix-ui/colors/jade.css";
+@import "@radix-ui/colors/sky.css";
+@import "@radix-ui/colors/amber.css";
+@import "@radix-ui/colors/violet.css";
+@import "@radix-ui/colors/ruby.css";
+@import "@radix-ui/colors/yellow.css";
+@import "@radix-ui/colors/grass.css";
+@import "@radix-ui/colors/orange.css";
+@import "@radix-ui/colors/teal.css";
+@import "@radix-ui/colors/pink.css";
+@import "@radix-ui/colors/indigo.css";
+@import "@radix-ui/colors/sand-dark.css";
+@import "@radix-ui/colors/jade-dark.css";
+@import "@radix-ui/colors/sky-dark.css";
+@import "@radix-ui/colors/amber-dark.css";
+@import "@radix-ui/colors/violet-dark.css";
+@import "@radix-ui/colors/ruby-dark.css";
+
+@custom-variant dark (&:is(.dark *));
+
+/* too narrow for things to lie side by side: phones, and tablets held upright */
+@custom-variant narrow {
+  @media (width <= 56.25rem) {
+    @slot;
+  }
+}
+
+/* a desk too small for everything on it */
+@custom-variant tight {
+  @media (width <= 73.75rem) {
+    @slot;
   }
 }
 
@@ -22,59 +50,78 @@
 }
 
 /*
+ * A desk with paper on it: ink on a warm ground, white sheets, and one marker.
+ *   mark (yellow)      the marker: the promise itself, what is chosen, and the button to press
+ *   primary (ink)      where you are, and the outline of what you point at
  * Colour as signal. Each colour means one thing everywhere, and never stands alone: every
  * coloured mark also has a word.
- *   primary (pine)     actions and focus: navigate, search, select
- *   success (green)    done, confirmed, direct evidence; the Confirm buttons
- *   info (blue)        progress, supporting evidence, a running search
- *   warning (amber)    no progress found, a passed deadline, an indirect relationship
+ *   success (jade)     evidence a person confirmed
+ *   info (sky)         supporting evidence, a running search
+ *   warning (amber)    a passed deadline, an indirect relationship
  *   review (violet)    matches a person still has to judge
- *   wait (grey)        not searched yet, unrelated
- *   destructive (red)  reject, cancellations, audit findings
- *   mark (yellow)      the marker: word-for-word quotes, the headline's number, the logo
+ *   wait (sand)        not searched yet, unrelated
+ *   destructive (ruby) reject, cancellations, audit findings
+ * Paper stays white and the wall stays dark in both themes: they carry .light and .dark themselves.
  */
-/* light-dark() below follows these. the build writes it out for older browsers from what stands
-   here, not from the inline style the theme switch sets */
-:root {
-  color-scheme: light;
-}
-@media screen {
-  :root.dark {
-    color-scheme: dark;
-  }
-}
-
-:root {
-  --background: light-dark(#dfe9e1, #0c1512);
-  --foreground: light-dark(#10231c, #eaf2ec);
-  --muted-foreground: light-dark(#4a5d54, #a5b8ad);
-  --glass: light-dark(#ffffffa8, #1a2a2499);
-  --card: light-dark(#ffffffd9, #1d2e27cc);
-  --popover: light-dark(#fbfdfb, #1c2c26);
-  --edge: light-dark(#ffffffe6, #ffffff1f);
-  --border: light-dark(#10231c1c, #ffffff1c);
+:root, .light, .dark {
+  --foreground: var(--sand-12);
+  --muted-foreground: var(--sand-11);
+  --primary: var(--sand-12);
+  --primary-foreground: var(--sand-1);
+  --border: var(--sand-6);
   /* the edge of a field is what shows it is one: 3:1 on a card (WCAG 1.4.11) */
-  --input: light-dark(#6d8177, #7f9488);
-  --primary: light-dark(#14493a, #a9dcc4);
-  --primary-foreground: light-dark(#ffffff, #0c1f18);
-  --soft: light-dark(#14493a12, #a9dcc41c);
-  --soft-strong: light-dark(#14493a22, #a9dcc433);
-  --mark: light-dark(#f4ea5b, #d8cf3f);
-  --success: light-dark(#177a43, #54c98a);
-  --info: light-dark(#12699a, #62b8ea);
-  --warning: light-dark(#9c520c, #eba65a);
-  --review: light-dark(#7046b8, #b69af0);
-  --wait: light-dark(#5a6a62, #9fb1a7);
-  --destructive: light-dark(#b3263c, #f58a98);
-  /* words on a status colour */
-  --on-status: light-dark(#ffffff, #05200f);
-  --radius: 0.75rem;
-  --card-drop: 0 1px 2px light-dark(#10231c0d, #00000066), 0 10px 30px -14px light-dark(#10231c38, #000000aa);
+  --input: var(--sand-9);
+  --soft: var(--sand-4);
+  --soft-strong: var(--sand-5);
+  --ring: var(--indigo-9);
+  --mark: var(--yellow-9);
+  --success: var(--jade-11);
+  --info: var(--sky-11);
+  --warning: var(--amber-11);
+  --review: var(--violet-11);
+  --wait: var(--sand-11);
+  --destructive: var(--ruby-11);
+}
+:root, .light {
+  color-scheme: light;
+  --background: var(--sand-3);
+  --card: #fff;
+  --popover: #fff;
+  --edge: var(--sand-12);
+  --dots: #0000001f;
+  /* the search bar while one types in it: an inked edge and a glow of the marker */
+  --focus-edge: var(--sand-12);
+  --focus-glow: 69%;
+  --card-drop: 0 0 0 1px #00000014, 0 8px 18px -12px #00000033;
+  /* a sheet of paper lying on the desk */
+  --paper-drop: 0 0 0 1px #0000000f, 0 1px 1px #0000000d, 0 4px 6px -2px #00000014, 0 14px 28px -8px #0000002b;
   --overlay-drop: 0 14px 34px -12px #00000066;
+}
+.dark {
+  color-scheme: dark;
+  --background: var(--sand-2);
+  --card: var(--sand-3);
+  --popover: var(--sand-3);
+  --edge: var(--sand-8);
+  --dots: #ffffff1c;
+  --focus-edge: var(--mark);
+  --focus-glow: 24%;
+  --card-drop: 0 0 0 1px var(--sand-6);
+  --overlay-drop: 0 14px 34px -12px #000;
+}
+:root {
+  --radius: 0.75rem;
+  /* ink on the marker and on coloured paper, whatever the theme: sand-12 as it is in light */
+  --ink: #21201c;
+  /* white paper is a little less bright at night */
+  --paper-light: 1;
+}
+html.dark {
+  --paper-light: 0.9;
 }
 
 @theme inline {
-  --font-sans: "Schibsted Grotesk Variable", system-ui, sans-serif;
+  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-source: "Newsreader Variable", Georgia, serif;
   --text-xs: 0.8125rem;
@@ -101,7 +148,7 @@
   --color-soft-strong: var(--soft-strong);
   --color-border: var(--border);
   --color-input: var(--input);
-  --color-ring: var(--primary);
+  --color-ring: var(--ring);
   --color-mark: var(--mark);
   --color-success: var(--success);
   --color-info: var(--info);
@@ -109,13 +156,17 @@
   --color-review: var(--review);
   --color-wait: var(--wait);
   --color-destructive: var(--destructive);
-  --color-on-status: var(--on-status);
+  --color-ink: var(--ink);
+  --color-edge: var(--edge);
   --radius-sm: 0.4375rem;
   --radius-md: 0.5625rem;
   --radius-lg: var(--radius);
   --radius-xl: 0.875rem;
   --radius-2xl: 1.125rem;
   --shadow-card: var(--card-drop);
+  --shadow-paper: var(--paper-drop);
+  /* how things come to rest */
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
   --shadow-overlay: var(--overlay-drop);
 }
 
@@ -129,7 +180,9 @@
     @apply font-sans antialiased;
   }
   body {
-    @apply bg-background text-base text-foreground;
+    @apply bg-background text-base font-medium tracking-[-0.012em] text-foreground;
+    background-image: radial-gradient(var(--dots) 0.9px, transparent 1.1px);
+    background-size: 1.75rem 1.75rem;
     /* quotes from the web carry long unbroken strings (urls, file names): break them rather
        than let them push past their box */
     overflow-wrap: break-word;
@@ -141,12 +194,12 @@
     text-wrap: balance;
   }
   :where(a, button, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--primary);
-    outline-offset: 2px;
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
   }
   /* a fingertip needs more room than a mouse pointer: 44px on touch screens */
   @media (pointer: coarse) {
-    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a, summary) {
+    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a, summary) {
       min-block-size: 2.75rem;
     }
     :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"]) {
@@ -155,23 +208,69 @@
   }
 }
 
-/* Surfaces. Only the header blurs what is behind it; what pops up is solid, because it covers text. */
-@utility layer-header {
-  @apply rounded-2xl border border-(--edge) bg-(--glass) shadow-card backdrop-blur-[28px] backdrop-saturate-150;
-  @media (prefers-reduced-transparency: reduce) {
-    @apply bg-popover backdrop-blur-none;
-  }
-  @supports not (backdrop-filter: blur(1px)) {
-    @apply bg-popover;
+/* Surfaces. */
+@utility layer-card {
+  @apply rounded-2xl bg-card shadow-card;
+  @media print {
+    @apply break-inside-avoid border border-border shadow-none;
   }
 }
-@utility layer-card {
-  @apply rounded-2xl border border-(--edge) bg-card shadow-card;
-  @media (prefers-reduced-transparency: reduce) {
-    @apply border-border bg-popover;
+/* a sheet of the strategy. it also carries .light: paper is white in both themes */
+@utility paper {
+  @apply rounded-[3px] bg-white text-foreground shadow-paper;
+}
+/* coloured paper, in the colour of --note; it carries .light as well */
+@utility note-paper {
+  color: var(--ink);
+  background: linear-gradient(172deg, color-mix(in srgb, var(--note), #fff 28%), var(--note) 62%);
+  box-shadow: 0 1px 1px #0000001a, 0 10px 16px -8px #00000038;
+  filter: brightness(var(--paper-light));
+}
+/* a window on the desk, with an inked edge */
+@utility panel {
+  @apply rounded-2xl bg-card;
+  box-shadow: 0 0 0 1.5px var(--edge), 0 26px 50px -22px #00000066;
+}
+/* shaped like the strategy's own pages; the site sets how tall they are for their width */
+@utility page-shape {
+  aspect-ratio: 1 / var(--page-tall, 1.4167);
+}
+/* a thing on the desk lies around its spot, which a phone may have elsewhere */
+@utility on-desk {
+  position: absolute;
+  left: calc(50% + var(--x) * 1%);
+  top: calc(50% + var(--y) * 1%);
+  translate: -50% -50%;
+  @variant tight {
+    scale: 0.78;
   }
-  @media print {
-    @apply break-inside-avoid border-border shadow-none;
+  @variant narrow {
+    scale: 1;
+    left: calc(50% + var(--phone-x, var(--x)) * 1%);
+    top: calc(50% + var(--phone-y, var(--y)) * 1%);
+  }
+}
+/* the edge of a pill or card one can press: a hairline that turns to ink */
+@utility edged {
+  box-shadow: 0 0 0 1px var(--border);
+  transition: box-shadow 0.15s, scale 0.12s;
+  &:hover:not([aria-disabled="true"], :disabled) {
+    box-shadow: 0 0 0 1.5px var(--foreground);
+  }
+}
+/* the one button to press: a glossy marker */
+@utility gel {
+  color: var(--ink);
+  background: linear-gradient(var(--yellow-4), var(--yellow-9) 46%, var(--yellow-10) 52%, var(--yellow-9));
+  box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 3px 1px 1px #ffffffd9, inset 0 -7px 10px -4px color-mix(in srgb, var(--orange-9) 35%, transparent), 0 5px 10px -4px #0000004d;
+  transition: translate 0.12s, scale 0.12s, filter 0.12s;
+  &:hover {
+    filter: brightness(1.05) saturate(1.1);
+    translate: 0 -1px;
+  }
+  &:active {
+    translate: 0 1px;
+    scale: 0.98;
   }
 }
 @utility layer-overlay {
@@ -192,18 +291,14 @@
   @apply font-source text-[1.1875rem] leading-[1.45];
 }
 
-/* the marker, as a pen would leave it. dark ink on it in dark mode, where the page's own is light */
+/* the marker, as a pen would leave it */
 @utility marked {
-  background: linear-gradient(var(--mark), var(--mark)) 0 86% / 100% 46% no-repeat;
-  padding-inline: 0.1em;
-  margin-inline: -0.04em;
+  background: var(--mark);
+  color: var(--ink);
+  padding: 0.08em 0.12em;
+  margin-inline: -0.12em;
   box-decoration-break: clone;
   print-color-adjust: exact;
-  @variant dark {
-    background: var(--mark);
-    color: #16210f;
-    border-radius: 4px;
-  }
 }
 
 /* a fill that carries data keeps its colour in forced colours and on paper */
@@ -220,7 +315,7 @@
 /* forced colours drop fills and shadows, so what is current, chosen or focused gets an outline.
    outside the layers, so a component's own outline-none doesn't win */
 @media (forced-colors: active) {
-  [data-slot="tabs-trigger"][data-active], nav a[aria-current="page"], [data-cursor], button[aria-pressed="true"], label:has([data-checked]) {
+  nav a[aria-current="page"], [data-cursor], button[aria-pressed="true"], label:has([data-checked]) {
     outline: 2px solid Highlight;
     outline-offset: -2px;
   }
@@ -238,18 +333,44 @@
   }
 }
 
-/* switching pages cross-fades (view transitions); still when asked */
+@theme {
+  --animate-blink: blink 5.2s infinite;
+  --animate-dart: dart 2.6s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* the mascot's eyes: a blink, and looking left and right for something */
+  @keyframes blink {
+    0%, 95.5%, 100% {
+      transform: scaleY(1);
+    }
+    97.5% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes dart {
+    0%, 18% {
+      transform: translateX(-8px);
+    }
+    26%, 55% {
+      transform: translateX(8px);
+    }
+    63%, 100% {
+      transform: none;
+    }
+  }
+}
+
+/* the design's own movements stop where asked; motion's are stopped by MotionConfig */
 @media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
+  *,
+  ::before,
+  ::after {
     animation: none !important;
+    transition-duration: 0.01ms !important;
   }
 }
 
 /* what a step of the tour is about: an outline around it */
 [data-tour-active] {
-  outline: 2px solid var(--primary);
+  outline: 2px solid var(--ring);
   outline-offset: 3px;
   scroll-margin: 8px;
   @media (forced-colors: active) {
@@ -258,9 +379,6 @@
 }
 
 @media print {
-  html {
-    color-scheme: light !important;
-  }
   body {
     background: none;
   }

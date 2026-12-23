@@ -1,12 +1,16 @@
-import { useMeta } from "@/api/hooks"
+import { Link } from "react-router"
 
-/** The name of the site, its second word under the marker, and whose strategy this one follows. */
+import { useMeta } from "@/api/hooks"
+import { Mascot } from "@/components/site/mascot"
+import { HOME } from "@/lib/address"
+
+/** The name of the site, and whose strategy this one follows. */
 export function Logo() {
   const deployment = useMeta().data?.deployment
   return (
-    <p className="flex items-baseline gap-3 text-[1.1875rem] font-[720] tracking-[-0.03em] whitespace-nowrap max-sm:mr-auto">
-      <span>Paper <span className="marked">Trail</span></span>
-      {deployment && <span className="text-sm font-normal tracking-normal text-muted-foreground max-xl:hidden">{deployment}</span>}
+    <p className="flex items-center gap-3 whitespace-nowrap max-sm:mr-auto">
+      <Link to={HOME} className="flex min-h-11 items-center gap-2.25 text-lg font-bold tracking-[-0.035em]"><Mascot size={26} />Paper Trail</Link>
+      {deployment && <span className="text-sm text-muted-foreground max-xl:hidden">{deployment}</span>}
     </p>
   )
 }

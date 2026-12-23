@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react"
+import { MotionConfig } from "motion/react"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
@@ -7,13 +8,13 @@ import { IngestDialog } from "@/components/dialogs/ingest-dialog"
 import { SettingsDialog } from "@/components/dialogs/settings-dialog"
 import { ShortcutsDialog } from "@/components/dialogs/shortcuts-dialog"
 import { Intro } from "@/components/intro"
-import { Overview } from "@/components/overview"
-import { NoPromise } from "@/components/promise/no-promise"
-import { PromisePage } from "@/components/promise/promise-page"
 import { ReviewPage } from "@/components/review/review-page"
 import { AppHeader } from "@/components/shell/app-header"
+import { JobsWatcher } from "@/components/shell/jobs-watcher"
 import { SearchBox } from "@/components/shell/search-box"
 import { Tour } from "@/components/tour"
+import { Toaster } from "@/components/ui/sonner"
+import { TooltipProvider } from "@/components/ui/tooltip"
 import { useFocusMoves } from "@/hooks/use-focus-moves"
 import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
@@ -21,29 +22,18 @@ import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
 import { useCanReview } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
 import { STAGE_INFO, type Stage } from "@/lib/labels"
-import { confirmed, rowCleanTitle } from "@/lib/rows"
 
 type OpenDialog = "settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null
 
-/**
- * The site: every promise and what the record says about it, one promise on a page of its own
- * (what a link points at), or the review where that record is built.
- */
+/** The review, where the record is built: the list, what is open beside it, and the tools around them. */
 export function WorkspacePage() {
   const address = useWorkspaceAddress()
-  const { view, stage, rowId, matchId } = address
+  const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
-  const { ws, rows, items, judging, current, currentItem, bulk } = work
+  const { rows, items, judging, current, currentItem, bulk } = work
   const canReview = useCanReview()
 
-  // only what a person confirmed has a page of its own; any of its mentions leads to it
-  const published = view === "commitment" ? ws.data?.rows.find((r) => r.commitments.length > 0 && confirmed(r) && r.group.some((m) => m.id === rowId)) : undefined
-  const publishedTitle = published && rowCleanTitle(published, confirmed(published))
-
-  const [dialog, setDialog] = useState<OpenDialog>(
-    // someone sent a link to one promise came to read it, not to be shown around
-    () => (introSeen() || view === "commitment" ? null : "intro"),
-  )
+  const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
   const dialogProps = (name: OpenDialog) => ({ open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
   const [touring, setTouring] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
@@ -51,21 +41,14 @@ export function WorkspacePage() {
   // the tab, the history and a screen reader tell the pages apart by their title
   const deployment = useMeta().data?.deployment
   useEffect(() => {
-    const place =
-      view === "overview" ? "Promises"
-      : view === "commitment" ? publishedTitle ?? "Promise"
-      : `${STAGE_INFO[stage as Stage]?.label ?? "All promises"} · Review`
-    document.title = [place, deployment, "Paper Trail"].filter(Boolean).join(" · ")
-  }, [view, stage, deployment, publishedTitle])
+    const place = STAGE_INFO[stage as Stage]?.label ?? "All promises"
+    document.title = [place, "Review", deployment, "Paper Trail"].filter(Boolean).join(" · ")
+  }, [stage, deployment])
 
-  const focusNextDetail = useFocusMoves({
-    arrivingRef: address.arrivingRef, view, publishedTitle,
-    detailId: judging ? currentItem?.match.link.id : current?.id,
-  })
+  const focusNextDetail = useFocusMoves(judging ? currentItem?.match.link.id : current?.id)
 
   // while judging, j and k walk the matches
   useReviewShortcuts({
-    inReview: view === "review",
     ids: judging ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id),
     openId: judging ? matchId : rowId,
     onOpen: judging ? address.openMatch : address.openRow,
@@ -85,14 +68,14 @@ export function WorkspacePage() {
     : searches > 0 ? `Finding evidence (${searches} ${searches === 1 ? "job" : "jobs"})` : null
 
   return (
-    <div className="flex h-svh flex-col gap-3 p-3 compact:h-auto compact:min-h-svh compact:gap-2 compact:p-2 print:block print:h-auto print:p-0">
+    <MotionConfig reducedMotion="user">
+    <TooltipProvider>
+    <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-popover focus:px-3 focus:py-2">
         Skip to main content
       </a>
       <AppHeader
-        view={view}
-        onView={address.goToView}
-        search={view !== "commitment" && <SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
+        search={<SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
         progress={progress}
         ingesting={ingestJobs.length > 0}
         onIngest={() => setDialog("ingest")}
@@ -103,25 +86,7 @@ export function WorkspacePage() {
         onSettings={() => setDialog("settings")}
       />
 
-      {view === "review" ? (
-        <ReviewPage address={address} work={work} onMovingOn={focusNextDetail} />
-      ) : (
-        // keyed: another page starts at its top
-        <main key={view} id="main" tabIndex={-1} className="pane @container flex-1 rounded-2xl outline-none">
-          {view === "overview" ? (
-            <Overview q={address.q} onClearSearch={() => address.setText("")} onOpen={address.openCommitment} onReview={address.startReview} />
-          ) : published ? (
-            <PromisePage
-              row={published}
-              documents={ws.data!.documents}
-              onOverview={() => address.goToView("overview")}
-              onReview={() => address.openInReview(published)}
-            />
-          ) : (
-            <NoPromise error={ws.error} loading={!ws.data || ws.isPlaceholderData} onOverview={() => address.goToView("overview")} />
-          )}
-        </main>
-      )}
+      <ReviewPage address={address} work={work} onMovingOn={focusNextDetail} />
 
       <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
       <SettingsDialog {...dialogProps("settings")} />
@@ -129,8 +94,11 @@ export function WorkspacePage() {
       <ShortcutsDialog {...dialogProps("shortcuts")} />
       <GlossaryDialog {...dialogProps("glossary")} />
       <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
-      {/* the tour switches views itself, and keeps focus in its card while it does */}
-      {touring && <Tour view={view} onView={(v) => address.goToView(v, false)} onClose={() => setTouring(false)} />}
+      {touring && <Tour onClose={() => setTouring(false)} />}
+      <JobsWatcher />
+      <Toaster position="top-center" />
     </div>
+    </TooltipProvider>
+    </MotionConfig>
   )
 }

@@ -45,8 +45,8 @@ function wrap(children: ReactNode) {
   )
 }
 
-const desk = (item: ReviewItem, onOpenMatch = vi.fn()) =>
-  render(wrap(<MatchDesk item={item} documents={{ "1": "https://city.example/strategy.pdf" }} position="1 of 2" onOpenMatch={onOpenMatch} />))
+const desk = (item: ReviewItem, onOpenMatch = vi.fn(), covered = false) =>
+  render(wrap(<MatchDesk item={item} documents={{ "1": "https://city.example/strategy.pdf" }} position="1 of 2" covered={covered} onDecided={vi.fn()} onOpenMatch={onOpenMatch} />))
 
 describe("matches to judge", () => {
   it("are listed by promise, and a promise opens on its best match", async () => {
@@ -80,7 +80,7 @@ describe("the match desk", () => {
     expect(screen.getByText("The trees were planted.", { exact: false })).toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^supporting/i })).toBeChecked() // the suggestion
     await userEvent.keyboard("1")
-    expect(screen.getByRole("radio", { name: /direct evidence/ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: "Direct evidence" })).toBeChecked()
   })
 
   it("waits for the quote before anything can be judged", async () => {
@@ -109,7 +109,20 @@ describe("the match desk", () => {
     expect(screen.queryByRole("status", { name: "Loading the quote" })).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^supporting/i })).toBeChecked() // the 1 was ignored
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
-    expect(screen.getByRole("list", { name: "Why it was matched" })).toHaveTextContent("same place")
+    expect(screen.getByText("same place")).toHaveTextContent("Why it was matched: same place")
+  })
+})
+
+describe("while the pair before it is still being stamped", () => {
+  it("nothing is decided about the one coming in", async () => {
+    const asked: string[] = []
+    vi.stubGlobal("fetch", async (request: Request) => {
+      asked.push(request.method)
+      return new Response(JSON.stringify({ detail: "x" }), { status: 404 })
+    })
+    desk(reviewItems([trees])[0], vi.fn(), true)
+    await userEvent.keyboard("cr")
+    expect(asked).not.toContain("POST")
   })
 })
 
@@ -160,6 +173,6 @@ describe("the match desk of a row with several mentions", () => {
     desk(reviewItems([two])[0])
     expect(screen.getByText("Accepted wording.", { exact: false })).toBeInTheDocument()
     expect(screen.queryByText("Rejected wording.", { exact: false })).not.toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /^Page 9/ })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^page 9/i })).toBeInTheDocument()
   })
 })
