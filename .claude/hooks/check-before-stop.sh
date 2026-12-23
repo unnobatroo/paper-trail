@@ -38,10 +38,11 @@ frontend_changed() {
 }
 
 if frontend_changed; then
-    if [ -d frontend/node_modules ] && command -v npm >/dev/null; then
+    bin=frontend/node_modules/.bin
+    if [ -x $bin/tsc ] && [ -x $bin/oxlint ] && command -v node >/dev/null; then
         cd frontend || exit 0
         check "frontend types" node_modules/.bin/tsc -b
-        check "frontend lint" npm run --silent lint
+        check "frontend lint" node_modules/.bin/oxlint
         cd ..
     else
         skipped="$skipped frontend"
