@@ -70,6 +70,8 @@ class TrailRow(DomainModel):
     financial_states: list[BudgetKind] = Field(default_factory=list)
     financially_executed: bool = False
     findings: list[str] = Field(default_factory=list)
+    # a contract or project behind its direct evidence was later amended or cancelled
+    contract_changed: bool = False
 
 
 class MetricsService:
@@ -136,6 +138,7 @@ class MetricsService:
                 financial_states=money.states,
                 financially_executed=money.executed,
                 findings=findings,
+                contract_changed=bool(regressed),
             ))
         return rows
 

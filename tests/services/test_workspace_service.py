@@ -26,7 +26,8 @@ def link(commitment_id, status=ReviewStatus.UNREVIEWED, evidence=True):
 
 
 def trail_row(commitment_id, n_evidence):
-    return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), evidence=[1] * n_evidence,
+    return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), contract_changed=False,
+                           evidence=[1] * n_evidence,
                            status="unknown", relationships=["supporting"] * n_evidence)
 
 
@@ -190,7 +191,7 @@ def test_the_verdict_counts_only_evidence_a_person_accepted():
     def trail(*sources):
         """accepted sources, each (what a person confirmed it as, whether the city wrote it)"""
         return SimpleNamespace(
-            commitment=SimpleNamespace(id=20), status="completed",
+            commitment=SimpleNamespace(id=20), status="completed", contract_changed=False,
             evidence=[SimpleNamespace(progress_report=city) for _, city in sources],
             relationships=[relationship for relationship, _ in sources])
 

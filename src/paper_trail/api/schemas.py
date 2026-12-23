@@ -204,6 +204,9 @@ class WorkspaceRow(DomainModel):
     # progress reports show progress
     verdict: Literal["done", "progress", "reported", "gap", "review", "unsearched"] | None = None
     done_at: datetime | None = None  # when it was marked as done
+    # a contract behind its direct evidence was later amended or cancelled: show it next to the
+    # verdict, "done" too
+    contract_changed: bool = False
     # search coverage: every commitment of the row searched, or with nothing to search
     searched: bool = False
     # the last year it was promised by. "passed": the year is over and nobody

@@ -1,6 +1,8 @@
 """marking a promise as done over http, and what its row then says"""
 
-from paper_trail.domain.models import OfficialSource
+from paper_trail.api.views import promise_preview
+from paper_trail.domain.enums import EvidencePolarity
+from paper_trail.domain.models import EvidenceItem, OfficialSource
 
 
 def test_a_city_report_is_reported_until_a_person_says_the_promise_is_done(
@@ -39,3 +41,22 @@ def test_a_city_report_is_reported_until_a_person_says_the_promise_is_done(
 def test_the_mark_needs_the_review_key(client, state, match):
     state.settings.review_key = "k"
     assert client.post(f"/api/promises/{match[0]}/done", json={"done": True}).status_code == 403
+
+
+def test_a_done_promise_whose_contract_was_cancelled_says_so_everywhere(
+        client, state, decide, match):
+    promise, link = match
+    decide(link, decision="accept", relationship="direct_implementation")
+    client.post(f"/api/promises/{promise}/done", json={"done": True})
+    assert promise_preview(state, str(promise)).result == "Done, with evidence"
+    ev = state.evidence.link(link).evidence_id
+    other = state.evidence.add_evidence(EvidenceItem(
+        commitment_id=state.evidence.link(link).commitment_id, url="https://x.hu/end", title="End"))
+    state.evidence.link_artifact("EKR1", ev, EvidencePolarity.AFFIRMATIVE)
+    state.evidence.link_artifact("EKR1", other, EvidencePolarity.TERMINATION)
+    [row] = client.get("/api/workspace").json()["rows"]
+    assert (row["verdict"], row["contract_changed"]) == ("done", True)
+    marked, added = client.get("/api/changes").json()
+    assert (marked["contract_changed"], added["contract_changed"]) == (True, False)
+    assert "later amended or cancelled" in client.get("/api/feed.xml").text
+    assert promise_preview(state, str(promise)).result is None  # a picture couldn't say it

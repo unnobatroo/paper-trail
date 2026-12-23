@@ -70,6 +70,9 @@ class Row:
     heading: bool = False
     # when a person marked it as done as a whole; None = nobody has
     done_at: datetime | None = None
+    # a contract behind its direct evidence was later amended or cancelled: a done mark stays a
+    # person's word, but is never shown without this
+    contract_changed: bool = False
     # what the record says, for the overview (see _verdict); None when it isn't tracked
     verdict: str | None = None
     # every commitment of it searched (or with nothing to search): the search coverage
@@ -190,6 +193,7 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
                   trail=trails, pending=[lv for m in coms for lv in pending.get(m.id, [])],
                   evidence=sum(len(t.evidence) for t in trails),
                   done_at=max((m.done_at for m in coms if m.done_at), default=None),
+                  contract_changed=any(t.contract_changed for t in trails),
                   # a commitment Jev reads as a goal or a heading isn't searched
                   searchable=group[0].suggested_type in SEARCHABLE
                   and (not coms or any(worth_searching(c.checkable) for c in coms)))

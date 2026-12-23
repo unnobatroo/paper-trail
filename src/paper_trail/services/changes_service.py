@@ -8,6 +8,7 @@ from ..domain.enums import ChangeKind, RelationshipType
 from ..domain.models import DomainModel
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
+from .metrics_service import MetricsService
 from .workspace_service import commitments_of_promises, display_title
 
 
@@ -29,6 +30,9 @@ class PublicChange(DomainModel):
     # None = withdrawn, or added before relationships were recorded here
     relationship_after: RelationshipType | None
     reason: str | None
+    # on a "marked as done": a contract behind the promise's direct evidence has since been amended
+    # or cancelled
+    contract_changed: bool = False
 
 
 class ChangesService:
@@ -54,6 +58,12 @@ class ChangesService:
     def _public(self, promises: dict[int, list[int]], commitment_ids: list[int] | None,
                 limit: int | None) -> list[PublicChange]:
         promise_of = {c: promise for promise, ids in promises.items() for c in ids}
+        changes = self._evidence.changes(commitment_ids, limit)
+        changed = set()
+        if any(change.kind == ChangeKind.MARKED_DONE for change in changes):
+            changed = {promise_of.get(t.commitment.id)
+                       for t in MetricsService(self._policy, self._evidence).trail()
+                       if t.contract_changed} - {None}
         return [PublicChange(
             **change.model_dump(include={"id", "happened_at", "kind", "source_title", "source_url",
                                          "progress_report", "relationship_before",
@@ -61,4 +71,6 @@ class ChangesService:
             correction=change.kind.is_correction,
             promise_id=promise_of.get(change.commitment_id),
             promise_title=display_title(change.commitment_title),
-        ) for change in self._evidence.changes(commitment_ids, limit)]
+            contract_changed=(change.kind == ChangeKind.MARKED_DONE
+                              and promise_of.get(change.commitment_id) in changed),
+        ) for change in changes]

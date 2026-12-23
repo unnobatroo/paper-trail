@@ -87,6 +87,8 @@ def _sentence(change: PublicChange) -> str:
                     f"to “{after}”.")
         case ChangeKind.MARKED_DONE:
             said = "A reviewer marked this promise as done, based on its confirmed sources."
+            if change.contract_changed:
+                said += " A contract behind them was later amended or cancelled."
         case ChangeKind.DONE_WITHDRAWN:
             said = "Correction: this promise is no longer marked as done."
     return said + (f" Reason: {escape(_text(change.reason))}" if change.reason else "")

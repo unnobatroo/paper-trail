@@ -1085,6 +1085,11 @@ export interface components {
             relationship_after: components["schemas"]["RelationshipType"] | null;
             /** Reason */
             reason: string | null;
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
         };
         /**
          * QuoteMark
@@ -1206,6 +1211,11 @@ export interface components {
             financially_executed: boolean;
             /** Findings */
             findings: string[];
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -1276,6 +1286,11 @@ export interface components {
             verdict: ("done" | "progress" | "reported" | "gap" | "review" | "unsearched") | null;
             /** Done At */
             done_at: string | null;
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
             /**
              * Searched
              * @default false

@@ -2728,6 +2728,11 @@
               }
             ],
             "title": "Reason"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           }
         },
         "type": "object",
@@ -2743,7 +2748,8 @@
           "progress_report",
           "relationship_before",
           "relationship_after",
-          "reason"
+          "reason",
+          "contract_changed"
         ],
         "title": "PublicChange",
         "description": "one change as readers see it, the api returns it as is"
@@ -3035,6 +3041,11 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           }
         },
         "type": "object",
@@ -3051,7 +3062,8 @@
           "gaps",
           "financial_states",
           "financially_executed",
-          "findings"
+          "findings",
+          "contract_changed"
         ],
         "title": "TrailRow",
         "description": "a commitment + everything verified about it, the api returns it as is"
@@ -3241,6 +3253,11 @@
             ],
             "title": "Done At"
           },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
+          },
           "searched": {
             "type": "boolean",
             "title": "Searched",
@@ -3300,6 +3317,7 @@
           "heading",
           "verdict",
           "done_at",
+          "contract_changed",
           "searched",
           "deadline_year",
           "deadline",

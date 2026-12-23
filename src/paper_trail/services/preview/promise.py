@@ -49,7 +49,8 @@ def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview
     title = mention and shorten(_title(row.title, mention), _LONGEST_TITLE, placeholder="…")
     if not title:
         return None
-    if row.verdict in RESULTS:
+    # a picture has no room to say that a contract behind the result was cancelled
+    if row.verdict in RESULTS and not row.contract_changed:
         verdict = row.verdict
         # not row.evidence: that also counts the sources confirmed as unrelated
         sources = sum(r.is_evidence for t in row.trail for r in t.relationships)
