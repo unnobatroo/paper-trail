@@ -67,7 +67,7 @@ export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComi
 
   return (
     <section aria-labelledby="wall-title" className="relative z-6 px-10 pt-16 pb-24 narrow:px-3.5 narrow:pt-10 narrow:pb-15">
-      <div className="mb-7.5 flex items-end justify-between gap-6 narrow:grid narrow:justify-items-start narrow:gap-4.5">
+      <div className="mb-7.5 flex items-end justify-between gap-6 narrow:grid narrow:justify-center narrow:justify-items-center narrow:text-center narrow:gap-4.5">
         <div>
           <h2 id="wall-title" className="text-[clamp(2.125rem,4vw,3.625rem)] leading-none font-[660] tracking-[-0.055em] narrow:text-[2.375rem]">Here’s the <Highlight>whole plan</Highlight></h2>
           <p className="mt-3.5 text-muted-foreground">
