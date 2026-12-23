@@ -6,7 +6,6 @@ import subprocess
 import sys
 import time
 import uuid
-from urllib.parse import urlsplit, urlunsplit
 
 import psycopg
 import pytest
@@ -14,6 +13,7 @@ import pytest
 from paper_trail import worker
 from paper_trail.api.deps import get_state
 from paper_trail.jobs.postgres import PostgresJobRunner
+from tests.logins import as_login
 from tests.sources.pdfs import make_pdf
 
 NO_REVIEW = "worker credentials must have no review capabilities"
@@ -57,8 +57,7 @@ def stranger_dsn(dsn):
     with psycopg.connect(dsn, autocommit=True) as conn:
         conn.execute(f"CREATE ROLE {name} LOGIN PASSWORD 'test-only'")
         conn.execute(f"GRANT SELECT ON language_profiles, documents TO {name}")
-    u = urlsplit(dsn)
-    yield urlunsplit(u._replace(netloc=f"{name}:test-only@{u.hostname}:{u.port}"))
+    yield as_login(dsn, name)
     with psycopg.connect(dsn, autocommit=True) as conn:
         conn.execute(f"DROP OWNED BY {name}")
         conn.execute(f"DROP ROLE {name}")

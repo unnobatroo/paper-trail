@@ -1,0 +1,79 @@
+"""the promises' own addresses: the app's page, with tags for whoever unfolds a shared link"""
+
+from io import BytesIO
+
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from paper_trail.domain.enums import ReviewStatus
+
+INDEX = b"<!doctype html>\r\n<head><title>Paper Trail</title></head>\n"
+
+
+@pytest.fixture
+def site(state, monkeypatch, tmp_path):
+    """the api with a built app beside it"""
+    from paper_trail.api.app import create_app
+
+    (tmp_path / "index.html").write_bytes(INDEX)
+    monkeypatch.setenv("FRONTEND_DIR", str(tmp_path))
+    return lambda: TestClient(create_app())
+
+
+def test_a_promises_page_carries_its_preview(site, state, decide, match):
+    promise, link = match
+    client = site()
+    waiting = client.get(f"/promises/{promise}")
+    assert waiting.headers["content-type"].startswith("text/html")
+    assert 'content="Page 3 of S."' in waiting.text and "confirmed source" not in waiting.text
+    ev = state.evidence.link(link).evidence_id
+    with state.evidence._engine.begin() as conn:
+        conn.exec_driver_sql("UPDATE evidence SET status_hint = 'completed' WHERE id = %s", (ev,))
+    decide(link, decision="accept", relationship="direct_implementation")
+    done = client.get(f"/promises/{promise}").text
+    assert 'content="Done, with evidence. 1 confirmed source."' in done
+    assert f'content="http://testserver/api/promises/{promise}/preview.png"' in done
+    assert client.head(f"/promises/{promise}").status_code == 200
+
+
+@pytest.mark.parametrize("path", ["/promises", "/promises/9999", "/promises/abc",
+                                  "/promises/%22%3E"])
+def test_any_other_address_is_the_apps_own_page_unchanged(site, match, path):
+    r = site().get(path)
+    assert r.status_code == 200 and r.content == INDEX
+
+
+def test_a_promise_nobody_confirmed_has_the_plain_page_and_no_picture(site, state, match):
+    client = site()
+    for status in (ReviewStatus.UNREVIEWED, ReviewStatus.REJECTED):
+        state.policy.set_candidate_status(match[0], status)
+        assert client.get(f"/promises/{match[0]}").content == INDEX
+        assert client.get(f"/api/promises/{match[0]}/preview.png").status_code == 404
+
+
+def test_the_picture_is_a_cacheable_png(site, match):
+    client = site()
+    r = client.get(f"/api/promises/{match[0]}/preview.png")
+    assert r.headers["content-type"] == "image/png" and "max-age" in r.headers["cache-control"]
+    assert Image.open(BytesIO(r.content)).size == (1200, 630)
+    assert client.get("/api/promises/9999/preview.png").status_code == 404
+
+
+def test_the_pages_are_not_part_of_the_api_and_a_read_only_site_caches_them(
+        site, match, monkeypatch):
+    monkeypatch.setenv("API_CACHE_SECONDS", "120")
+    client = site()
+    assert not [p for p in client.get("/openapi.json").json()["paths"] if p.startswith("/promises")]
+    assert "s-maxage=120" in client.get(f"/promises/{match[0]}").headers["cache-control"]
+
+
+def test_a_login_that_can_only_read_serves_the_previews(
+        site, read_only_dsn, match, monkeypatch):
+    from paper_trail.api.deps import get_state
+
+    monkeypatch.setenv("DATABASE_URL", read_only_dsn)
+    get_state.cache_clear()
+    client = site()
+    for path in (f"/promises/{match[0]}", f"/api/promises/{match[0]}/preview.png"):
+        assert client.get(path).status_code == 200, path

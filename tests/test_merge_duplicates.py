@@ -1,7 +1,11 @@
 """one commitment per row: confirming repeats of a passage, and merging the copies made before"""
 
-from paper_trail.domain.enums import CandidateType, RelationshipType, ReviewStatus
+import psycopg
+import pytest
+
+from paper_trail.domain.enums import BudgetKind, CandidateType, RelationshipType, ReviewStatus
 from paper_trail.domain.models import (
+    BudgetRecord,
     Commitment,
     EvidenceItem,
     EvidenceLink,
@@ -13,6 +17,9 @@ from paper_trail.services.review_service import ReviewService
 
 TITLE = "M1.3. Klímabarát városvezetés"
 ACCEPTED, REJECTED = ReviewStatus.ACCEPTED, ReviewStatus.REJECTED
+DIRECT, INDIRECT = RelationshipType.DIRECT_IMPLEMENTATION, RelationshipType.INDIRECT
+UNRELATED = RelationshipType.UNRELATED
+CONFLICTS = "conflicting decisions (kept the more cautious)"
 
 
 def _mention(policy, doc, page):
@@ -36,9 +43,10 @@ def _commitment(policy, title=TITLE, parent=None):
         Commitment(kind=CandidateType.OBJECTIVE, title=title, parent_id=parent))
 
 
-def _match(evidence, cid, url, status=None, relationship=None):
+def _match(evidence, cid, url, status=None, relationship=None, suggested=INDIRECT):
     ev = evidence.add_evidence(EvidenceItem(commitment_id=cid, url=url, title=url))
-    link = evidence.add_link(EvidenceLink(commitment_id=cid, evidence_id=ev, score=0.5))
+    link = evidence.add_link(EvidenceLink(commitment_id=cid, evidence_id=ev, score=0.5,
+                                          suggested_relationship=suggested))
     if status is not None:
         evidence.decide_link(link, status, relationship)
     return link
@@ -85,6 +93,77 @@ def test_merging_keeps_every_decision_and_one_match_per_source(policy, evidence)
     # (see test_the_kept_commitment_takes_the_latest_search)
     # run again: nothing left to merge
     assert merge_duplicates(evidence.dsn, yes=True)["commitments merged"] == 0
+
+
+@pytest.mark.parametrize("kept, copied, stands, conflicts", [
+    # (status, relationship, suggestion). an older accepted match can hold only the suggestion
+    ((None, None, UNRELATED), (ACCEPTED, None, DIRECT), (ACCEPTED, DIRECT), 0),
+    ((ACCEPTED, DIRECT, DIRECT), (ACCEPTED, None, UNRELATED), (ACCEPTED, UNRELATED), 1),
+    ((ACCEPTED, DIRECT, UNRELATED), (ACCEPTED, None, DIRECT), (ACCEPTED, DIRECT), 0),
+    ((REJECTED, None, DIRECT), (REJECTED, None, UNRELATED), (REJECTED, None), 0),
+])
+def test_a_match_accepted_as_suggested_counts_as_what_was_suggested(
+        policy, evidence, kept, copied, stands, conflicts):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    for i in range(2):  # more decisions: kept
+        _match(evidence, keeper, f"https://x.hu/{i}", REJECTED)
+    for cid, (status, relationship, suggested) in ((keeper, kept), (copy, copied)):
+        link = _match(evidence, cid, "https://x.hu/a", status, relationship, suggested)
+        with psycopg.connect(evidence.dsn) as conn:
+            conn.execute("UPDATE links SET relationship = %s WHERE id = %s",
+                         (relationship and relationship.value, link))
+    assert merge_duplicates(evidence.dsn, yes=True)[CONFLICTS] == conflicts
+    [link] = [l for l in evidence.links_for(keeper)
+              if evidence.evidence(l.evidence_id).url == "https://x.hu/a"]
+    # what the public record reads: the stored relationship, or the suggestion that was accepted
+    shown = link.relationship or link.suggested_relationship
+    assert (link.review_status, shown if link.review_status == ACCEPTED else None) == stands
+
+
+@pytest.mark.parametrize("kept, copied, stands", [
+    ("no match", ACCEPTED, "copy"),
+    (None, ACCEPTED, "copy"),
+    (ACCEPTED, REJECTED, "copy"),  # the more cautious
+    (REJECTED, ACCEPTED, "keeper"),
+    (ACCEPTED, ACCEPTED, "keeper"),
+    (ACCEPTED, None, "keeper"),
+    ("no match", None, "copy"),
+    (None, None, "keeper"),
+])
+def test_a_source_both_have_is_kept_whole_as_the_version_that_stands(
+        policy, evidence, kept, copied, stands):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    for i in range(2):  # more decisions: kept
+        _match(evidence, keeper, f"https://x.hu/{i}", REJECTED)
+    versions = {}
+    for name, cid, status in (("keeper", keeper, kept), ("copy", copy, copied)):
+        # each quotes a passage of its own from the same page, with its own money and note
+        ev = evidence.add_evidence(EvidenceItem(commitment_id=cid, url="https://x.hu/a",
+                                                title="A", snippet=f"passage of the {name}"))
+        evidence.add_budget(BudgetRecord(evidence_id=ev, kind=BudgetKind.ESTIMATED_COST,
+                                         amount_raw=name))
+        link = None
+        if status != "no match":
+            link = evidence.add_link(EvidenceLink(commitment_id=cid, evidence_id=ev, score=0.5))
+            if status is not None:
+                evidence.decide_link(link, status, DIRECT if status == ACCEPTED else None)
+            with psycopg.connect(evidence.dsn) as conn:
+                conn.execute("INSERT INTO notes(subject_kind, subject_id, title_en, summary_en, "
+                             "suggestion, author) VALUES ('link', %s, 'A', 'A', 'accept', 'T')",
+                             (link,))
+        versions[name] = (ev, link, status)
+
+    merge_duplicates(evidence.dsn, yes=True)
+
+    ev, link, status = versions.pop(stands)
+    [(dropped, dropped_link, _)] = versions.values()
+    assert evidence.evidence(ev).commitment_id == keeper
+    assert evidence.evidence(ev).snippet == f"passage of the {stands}"
+    assert [b.amount_raw for b in evidence.budgets_for_evidence(ev)] == [stands]
+    assert [(l.id, l.review_status) for l in evidence.links_for(keeper) if l.evidence_id == ev] == [
+        (link, status or ReviewStatus.UNREVIEWED)]
+    assert evidence.evidence(dropped) is None
+    assert set(policy.notes("link", [link, dropped_link or 0])) == {link}
 
 
 def test_the_kept_commitment_takes_the_latest_search(policy, evidence):

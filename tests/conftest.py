@@ -17,6 +17,7 @@ import pytest
 from paper_trail.repositories.database import engine
 from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.repositories.policy import PolicyRepository
+from tests.logins import as_login
 
 ROOT = Path(__file__).parents[1]
 TEMPLATE = "pt_template"
@@ -68,8 +69,7 @@ def dsn(template_db):
 @pytest.fixture
 def worker_dsn(dsn) -> str:
     """the same database as the restricted worker login: prod's grants and triggers apply"""
-    u = urlsplit(dsn)
-    return urlunsplit(u._replace(netloc=f"paper_trail_worker:test-only@{u.hostname}:{u.port}"))
+    return as_login(dsn, "paper_trail_worker")
 
 
 @pytest.fixture

@@ -93,6 +93,9 @@ class Settings(BaseSettings):
     # seconds a cdn may cache GET /api responses. only for read-only deployments (a public demo):
     # with reviewers working, 0 keeps every response fresh
     api_cache_seconds: int = Field(default=0, ge=0, validation_alias="API_CACHE_SECONDS")
+    # the address readers know the site by, for the links in the feed and in shared previews.
+    # unset = the address each request came in on
+    public_url: str | None = Field(default=None, validation_alias="PUBLIC_URL")
     # the built review app (`npm run build` in frontend/); served at / when it exists
     frontend_dir: Path = Field(
         default=PROJECT_ROOT / "frontend" / "dist", validation_alias="FRONTEND_DIR")
@@ -117,11 +120,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_runtime(self):
-        for name in ("embed_base_url", "llm_base_url", "searxng_url", "rerank_base_url"):
+        for name in ("embed_base_url", "llm_base_url", "searxng_url", "rerank_base_url",
+                     "public_url"):
             value = getattr(self, name)
             if value and (urlsplit(value).scheme not in ("http", "https")
                           or not urlsplit(value).hostname):
-                raise ValueError(f"{name} must be an HTTP(S) endpoint")
+                raise ValueError(f"{name} must be an HTTP(S) address")
         if not self.database_url.startswith(("postgresql://", "postgres://")):
             raise ValueError("database_url must use PostgreSQL")
         if self.search_provider == "searxng" and not self.searxng_url:

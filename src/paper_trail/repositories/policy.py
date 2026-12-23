@@ -133,7 +133,7 @@ class PolicyRepository(Repo):
 
     def candidates(self, status: ReviewStatus | None = None) -> list[PolicyCandidate]:
         where = " WHERE review_status=:s" if status else ""
-        rows = self._all(f"SELECT * FROM candidates{where} ORDER BY source_page",
+        rows = self._all(f"SELECT * FROM candidates{where} ORDER BY source_page, id",
                          s=status and status.value)
         return [to_model(PolicyCandidate, row) for row in rows]
 
