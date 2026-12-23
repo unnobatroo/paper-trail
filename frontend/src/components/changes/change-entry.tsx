@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import { motion } from "motion/react"
+import { motion, useReducedMotion } from "motion/react"
 import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react"
 
 import { SourceText } from "@/components/bilingual"
@@ -12,6 +12,10 @@ import { INKED } from "@/lib/motion"
 import { siteOf } from "@/lib/trail"
 import { cn } from "@/lib/utils"
 
+/** A correction, once it comes into view: the old word is struck through, then the new one is inked. */
+const STRIKING = { before: { scaleX: 0 }, after: { scaleX: 1, transition: { ...INKED, delay: 0.15 } } }
+const INKING = { before: { clipPath: "inset(0 100% 0 0)" }, after: { clipPath: "inset(0 0% 0 0)", transition: { ...INKED, delay: 0.4 } } }
+
 type Props = {
   change: Change
   /** On the promise's own page: smaller, dated, and without the promise. */
@@ -20,6 +24,7 @@ type Props = {
 
 /** One change on the public record: what happened, to which promise, why, and with which source. */
 export function ChangeEntry({ change: c, own = false }: Props) {
+  const still = useReducedMotion()
   const { label, icon: Icon, color } = CHANGES[c.kind]
   const title = <SourceText>{c.promise_title}</SourceText>
   return (
@@ -50,16 +55,13 @@ export function ChangeEntry({ change: c, own = false }: Props) {
           </h3>
         )}
         {c.kind === "relationship_changed" && c.relationship_before && c.relationship_after && (
-          <motion.p initial="before" whileInView="after" viewport={{ once: true, amount: 1 }} className="flex flex-wrap items-center gap-2 font-[600]">
+          <motion.p initial={still ? false : "before"} whileInView="after" viewport={{ once: true, amount: 1 }} className="flex flex-wrap items-center gap-2 font-[600]">
             <del className="relative text-muted-foreground no-underline">
               {ANSWERS[c.relationship_before].label}
-              <Ink delay={0.15} className="top-[54%] h-[0.1em] bg-current" />
+              <motion.i aria-hidden="true" variants={STRIKING} className="absolute inset-x-0 top-[54%] h-[0.1em] origin-left bg-current keep-color" />
             </del>
             <ArrowRightIcon className="size-4" role="img" aria-label="is now" />
-            <ins className="relative isolate px-2 text-ink no-underline">
-              <Ink delay={0.4} className="inset-y-0 -z-1 rounded-[0.3125rem] bg-mark" />
-              {ANSWERS[c.relationship_after].label}
-            </ins>
+            <motion.ins variants={INKING} className="rounded-[0.3125rem] bg-mark px-2 text-ink no-underline">{ANSWERS[c.relationship_after].label}</motion.ins>
           </motion.p>
         )}
         {c.reason && <p className="max-w-[36em] break-words text-foreground/80">{c.reason}</p>}
@@ -72,8 +74,3 @@ export function ChangeEntry({ change: c, own = false }: Props) {
     </article>
   )
 }
-
-/** A line of the pen or the marker, drawn once from left to right when its paragraph comes into view. */
-const Ink = ({ delay, className }: { delay: number; className: string }) => (
-  <motion.i aria-hidden="true" variants={{ before: { scaleX: 0 }, after: { scaleX: 1, transition: { ...INKED, delay } } }} className={cn("absolute inset-x-0 origin-left keep-color", className)} />
-)
