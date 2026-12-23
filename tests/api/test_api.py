@@ -378,6 +378,22 @@ def test_the_maps_image_is_a_cacheable_webp_of_every_page(client, state, city_pd
     assert "max-age" in r.headers["cache-control"]
 
 
+def test_a_cdn_keeps_the_map_and_its_pictures_only_when_the_deployment_asks(
+        client, state, city_pdf):
+    doc_id, _ = _strategy_with_a_quote(state)
+    base = f"/api/documents/{doc_id}"
+
+    def kept(path):
+        return client.get(base + path).headers.get("cache-control", "")
+
+    # where people review, a decision shows on the map at once
+    assert not [p for p in ("/map", "/map/image", "/pages/1/image") if "s-maxage" in kept(p)]
+    state.settings = state.settings.model_copy(update={"api_cache_seconds": 60})
+    assert kept("/map") == "public, s-maxage=60, stale-while-revalidate=604800"
+    assert "s-maxage=2592000" in kept("/map/image") and "s-maxage=2592000" in kept("/pages/1/image")
+    assert "s-maxage" not in client.get(f"{base}/pages/9/image").headers.get("cache-control", "")
+
+
 def test_a_strategy_without_an_address_has_no_page_to_show(client, state, city_pdf):
     doc_id, cand_id = _strategy_with_a_quote(state, url="")
     assert client.get(f"/api/candidates/{cand_id}/highlight").status_code == 404
