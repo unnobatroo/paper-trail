@@ -1,5 +1,7 @@
 /** Display wording for the values the API returns. Presentation only: no rules live here. */
 
+import type { Schemas } from "@/api/client"
+
 export type Tone = "grey" | "blue" | "amber" | "green" | "purple" | "teal" | "red"
 
 export const KIND_LABEL: Record<string, string> = {
@@ -25,12 +27,13 @@ export const KIND_ORDER = ["objective", "target", "measure", "indicator", "backg
 export const STAGES = ["confirm", "search", "review", "done", "rejected"] as const
 export type Stage = (typeof STAGES)[number]
 
-export const STAGE_INFO: Record<Stage, { label: string; hint: string; tone: Tone }> = {
-  confirm: { label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
-  search: { label: "To search", hint: "Find official sources", tone: "blue" },
-  review: { label: "To review", hint: "Confirm or reject suggested matches", tone: "purple" },
-  done: { label: "Done", hint: "Nothing left to do", tone: "green" },
-  rejected: { label: "Rejected", hint: "Not a commitment", tone: "grey" },
+/** `tab` names the step, `label` a commitment that waits in it. */
+export const STAGE_INFO: Record<Stage, { tab: string; label: string; hint: string; tone: Tone }> = {
+  confirm: { tab: "Confirm", label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
+  search: { tab: "Search", label: "To search", hint: "Find official sources", tone: "blue" },
+  review: { tab: "Judge", label: "To judge", hint: "Confirm or reject suggested matches", tone: "purple" },
+  done: { tab: "Done", label: "Done", hint: "Nothing left to do", tone: "green" },
+  rejected: { tab: "Rejected", label: "Rejected", hint: "Not a promise", tone: "grey" },
 }
 
 export const STATUS_LABEL: Record<string, string> = {
@@ -67,11 +70,16 @@ export const STATUS_TONE: Record<string, Tone> = {
 
 export const REL_LABEL: Record<string, string> = {
   direct_implementation: "direct evidence",
-  supporting: "supporting evidence",
-  budget: "budget information",
+  supporting: "supporting",
+  budget: "budget",
   related_but_indirect: "related, but indirect",
   probably_unrelated: "probably unrelated",
 }
+
+export type Relationship = Schemas["RelationshipType"]
+
+/** In the order of the keys that pick them, 1 to 5. */
+export const RELATIONSHIPS = Object.keys(REL_LABEL) as Relationship[]
 
 export const REL_TONE: Record<string, Tone> = {
   direct_implementation: "green",
@@ -83,15 +91,15 @@ export const REL_TONE: Record<string, Tone> = {
 
 export const REL_HELP: Record<string, string> = {
   direct_implementation:
-    "The source directly documents work on this commitment. It may describe planned, ongoing or completed work; check the excerpt.",
+    "The source directly documents work on this promise. It may describe planned, ongoing or completed work; check the excerpt.",
   supporting:
     "The source adds relevant context or supporting detail, but does not directly establish implementation.",
   budget:
     "The source records an estimated cost, approved funding or reported spending. A money figure alone does not prove completion.",
   related_but_indirect:
-    "The source concerns related work, but its connection to this commitment is indirect.",
+    "The source concerns related work, but its connection to this promise is indirect.",
   probably_unrelated:
-    "The source does not establish a useful relationship to this commitment.",
+    "The source does not establish a useful relationship to this promise.",
 }
 
 /** Which trail group a relationship belongs to; anything unknown counts as supporting. */
@@ -151,6 +159,11 @@ export function readableQuote(text: string): string {
   return text.replace(/<!--.*?-->/gs, " ").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
 }
 
+/** Whether a quote reads as a sentence: a bare item of a list only names a thing, and says nothing about it. */
+export function isSentence(text: string): boolean {
+  return /[.!?…]["'“”„’»«]*$/.test(text.trim())
+}
+
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
 export function goal(c: {
   target_value?: number | null
@@ -167,6 +180,11 @@ export function goal(c: {
 export function day(iso: string): string {
   // a bare date is that day wherever it is read, not midnight in Greenwich
   return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString(undefined, { dateStyle: "medium" })
+}
+
+/** A date in a sentence, in the site's own language: "22 April 2024". */
+export function longDay(iso: string): string {
+  return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString("en-GB", { dateStyle: "long" })
 }
 
 /** A label and a link that opens the strategy PDF at the page. */

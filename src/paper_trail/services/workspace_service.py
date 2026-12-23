@@ -75,6 +75,8 @@ class Row:
     # the last year it was promised by, and where that stands (see _deadline)
     deadline_year: int | None = None
     deadline: str | None = None
+    # the profile's topic its title names; None when it names none
+    topic: str | None = None
 
 
 def _stage(r: Row) -> str:
@@ -190,6 +192,7 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         row.searched = _covered(row)
         row.deadline_year = _deadline_year(row, profile)
         row.deadline = _deadline(row, this_year)
+        row.topic = profile.topic(display_title(row.title))
         # a row that already holds a commitment is never only a heading
         row.heading = (row.stage == "confirm" and not coms
                        and all(is_heading(c) for c in group))
@@ -215,4 +218,5 @@ def matches_filter(row: Row, stage: str, kind: str, q: str, headings: bool = Fal
         return False
     q = q.strip().lower()
     return not q or q in row.title.lower() or any(
-        q in (c.text or "").lower() or q in (c.code or "").lower() for c in row.group)
+        q in " ".join((said or "").lower().split())
+        for c in row.group for said in (c.text, c.code, c.source_excerpt))

@@ -21,12 +21,28 @@ export const useMeta = () =>
     staleTime: Infinity,
   })
 
-export const useWorkspace = (f: Filters) =>
+export const useWorkspace = (f: Filters, staleTime?: number) =>
   useQuery({
     queryKey: ["workspace", f],
     queryFn: async () =>
       unwrap(await api.GET("/api/workspace", { params: { query: { stage: f.stage, type: f.type, q: f.q, headings: f.headings } } })),
     placeholderData: keepPreviousData,
+    staleTime,
+  })
+
+/** A document's pages as one picture, and where its promises stand on them. It never changes. */
+export const useStrategyMap = (documentId: number | undefined) =>
+  useQuery({
+    queryKey: ["map", documentId],
+    queryFn: async () => {
+      const map = unwrap(await api.GET("/api/documents/{document_id}/map", { params: { path: { document_id: documentId! } } }))
+      return { ...map, document_id: documentId! }
+    },
+    enabled: documentId !== undefined,
+    staleTime: Infinity,
+    // the site does without one: a server that couldn't make it isn't asked at every return to the tab
+    retry: false,
+    refetchOnWindowFocus: false,
   })
 
 /** Where a candidate's quote sits on its source page. The page never changes, so it is fetched once. */
@@ -80,12 +96,30 @@ export const useActiveJobs = (kind: "ingest" | "find_evidence") =>
     refetchInterval: 2000,
   })
 
+/** As many changes as the page shows; the feed has them all. */
+export const LATEST_CHANGES = 200
+
+/** What changed on the public record, on every promise, the newest first. */
+export const useChanges = () =>
+  useQuery({
+    queryKey: ["changes"],
+    queryFn: async () => unwrap(await api.GET("/api/changes", { params: { query: { limit: LATEST_CHANGES } } })),
+  })
+
+/** The same, on one promise. */
+export const usePromiseChanges = (promiseId: number) =>
+  useQuery({
+    queryKey: ["changes", promiseId],
+    queryFn: async () => unwrap(await api.GET("/api/promises/{promise_id}/changes", { params: { path: { promise_id: promiseId } } })),
+  })
+
 /** Every review action, each refreshing the workspace when it succeeds. */
 export function useReviewActions() {
   const qc = useQueryClient()
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["workspace"] })
     void qc.invalidateQueries({ queryKey: ["link"] })
+    void qc.invalidateQueries({ queryKey: ["changes"] })
   }
   const useAction = <V, R>(fn: (v: V) => Promise<R>, mutationKey?: readonly unknown[]) =>
     useMutation({ mutationFn: fn, mutationKey, onSuccess: refresh })
@@ -110,11 +144,11 @@ export function useReviewActions() {
       unwrap(await api.POST("/api/candidates/bulk", { body: { ...v, reject_rest: false } })),
     ),
     decideLink: useAction(
-      async (v: { id: number; decision: "accept" | "reject"; relationship?: Schemas["RelationshipType"] }) =>
+      async (v: { id: number; decision: "accept" | "reject"; relationship?: Schemas["RelationshipType"]; reason?: string }) =>
         unwrap(
           await api.POST("/api/links/{link_id}/decide", {
             params: { path: { link_id: v.id } },
-            body: { decision: v.decision, relationship: v.relationship ?? null },
+            body: { decision: v.decision, relationship: v.relationship ?? null, reason: v.reason ?? null },
           }),
         ),
       MATCH_DECISION,

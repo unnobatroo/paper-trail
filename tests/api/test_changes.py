@@ -17,6 +17,13 @@ def test_a_correction_shows_its_reason_on_the_promise(client, decide, match):
     assert len(client.get("/api/changes", params={"limit": 1}).json()) == 1
 
 
+def test_the_record_names_the_decision_that_corrects_each_source(client, decide, match):
+    _, link = match
+    decide(link, decision="accept", relationship="direct_implementation")
+    trail = client.get("/api/workspace").json()["rows"][0]["trail"][0]
+    assert trail["link_ids"] == [link]
+
+
 def test_a_blank_reason_is_no_reason_and_a_long_one_is_refused(client, decide, match):
     promise, link = match
     decide(link, decision="accept", relationship="direct_implementation")

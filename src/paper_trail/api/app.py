@@ -11,7 +11,6 @@ from asgi_correlation_id import CorrelationIdMiddleware, correlation_id
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
-from fastapi.staticfiles import StaticFiles
 
 from ..settings import load
 from .routers import (
@@ -103,7 +102,7 @@ def create_app() -> FastAPI:
     index = settings.frontend_dir / "index.html"
     if index.is_file():
         app.include_router(pages.router_for(index))
-        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
+        app.mount("/", pages.SiteFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 
 

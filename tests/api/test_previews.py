@@ -44,6 +44,20 @@ def test_any_other_address_is_the_apps_own_page_unchanged(site, match, path):
     assert r.status_code == 200 and r.content == INDEX
 
 
+@pytest.mark.parametrize("path", ["/what-changed", "/how-it-works", "/review"])
+def test_the_other_pages_are_the_apps_own(site, path):
+    assert site().get(path).content == INDEX
+
+
+def test_an_address_nobody_knows_gets_the_page_that_says_so(site):
+    client = site()
+    r = client.get("/nowhere")
+    assert r.status_code == 404 and r.content == INDEX
+    for missing in ("/assets/gone.js", "/api/gone"):
+        r = client.get(missing)
+        assert r.status_code == 404 and r.content != INDEX
+
+
 def test_a_promise_nobody_confirmed_has_the_plain_page_and_no_picture(site, state, match):
     client = site()
     for status in (ReviewStatus.UNREVIEWED, ReviewStatus.REJECTED):

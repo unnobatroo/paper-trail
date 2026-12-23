@@ -1,224 +1,210 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
-@import "@fontsource-variable/inter";
+@import "@fontsource-variable/mona-sans/standard.css";
+@import "@fontsource-variable/newsreader";
 
-/* paper is light: printing always uses the light colours */
-@custom-variant dark {
-  @media screen {
-    &:is(.dark *) {
-      @slot;
-    }
-  }
-}
+/* Radix Colors. A scale turns dark inside .dark and light again inside .light, on any element.
+   The ones that only colour paper and ink have no dark side here. */
+@import "@radix-ui/colors/sand.css";
+@import "@radix-ui/colors/jade.css";
+@import "@radix-ui/colors/sky.css";
+@import "@radix-ui/colors/amber.css";
+@import "@radix-ui/colors/violet.css";
+@import "@radix-ui/colors/ruby.css";
+@import "@radix-ui/colors/yellow.css";
+@import "@radix-ui/colors/grass.css";
+@import "@radix-ui/colors/orange.css";
+@import "@radix-ui/colors/teal.css";
+@import "@radix-ui/colors/pink.css";
+@import "@radix-ui/colors/indigo.css";
+@import "@radix-ui/colors/sand-dark.css";
+@import "@radix-ui/colors/jade-dark.css";
+@import "@radix-ui/colors/sky-dark.css";
+@import "@radix-ui/colors/amber-dark.css";
+@import "@radix-ui/colors/violet-dark.css";
+@import "@radix-ui/colors/ruby-dark.css";
 
-/* too little room to keep the header on screen: the page scrolls as one, and the header with it.
-   the same as useIsMobile */
-@custom-variant compact {
-  @media (width < 48rem), (height < 31.25rem) {
+@custom-variant dark (&:is(.dark *));
+
+/* too narrow for things to lie side by side: phones, and tablets held upright */
+@custom-variant narrow {
+  @media (width <= 56.25rem) {
     @slot;
   }
 }
 
-@theme inline {
-    --font-heading: var(--font-sans);
-    --font-sans: 'Inter Variable', sans-serif;
-    --color-ring: var(--ring);
-    --color-input: var(--input);
-    --color-border: var(--border);
-    --color-destructive: var(--destructive);
-    --color-accent-foreground: var(--accent-foreground);
-    --color-accent: var(--accent);
-    --color-muted-foreground: var(--muted-foreground);
-    --color-muted: var(--muted);
-    --color-secondary-foreground: var(--secondary-foreground);
-    --color-secondary: var(--secondary);
-    --color-primary-foreground: var(--primary-foreground);
-    --color-primary: var(--primary);
-    --color-popover-foreground: var(--popover-foreground);
-    --color-popover: var(--popover);
-    --color-card-foreground: var(--card-foreground);
-    --color-card: var(--card);
-    --color-foreground: var(--foreground);
-    --color-background: var(--background);
-    /*
-     * Colour as signal. Each hue means one thing everywhere, so a reviewer reads the state of a
-     * row before reading its words (pre-attentive processing), and colour is never the only cue:
-     * every coloured mark also has a word.
-     *   brand (ink blue)   neutral actions and focus: navigate, search, select
-     *   success (green)    done, confirmed, "direct evidence", completed; the Confirm buttons
-     *   destructive (red)  rejected, reject, cancellations, audit findings
-     *   warning (amber)    needs attention: a decision (To confirm), a gap, an indirect relationship
-     *   info (blue)        information or in progress: To search, searching, supporting evidence,
-     *                      money, plans and work under way
-     *   review (violet)    only To review: a judgement in progress
-     *   muted (grey)       metadata; yellow is only the marker on the source page
-     */
-    --color-success: var(--success);
-    --color-success-foreground: var(--success-foreground);
-    --color-success-ink: var(--success-ink);
-    --color-warning: var(--warning);
-    --color-warning-foreground: var(--warning-foreground);
-    --color-warning-ink: var(--warning-ink);
-    --color-info: var(--info);
-    --color-info-foreground: var(--info-foreground);
-    --color-info-ink: var(--info-ink);
-    --color-review: var(--review);
-    --color-review-foreground: var(--review-foreground);
-    --color-review-ink: var(--review-ink);
-    --color-destructive-ink: var(--destructive-ink);
-    --color-brand: var(--brand);
-    --color-brand-foreground: var(--brand-foreground);
-    --color-brand-line: var(--brand-line);
-    --color-brand-ink: var(--brand-ink);
-    --color-surface: var(--surface);
-    --color-raised: var(--raised);
-    --shadow-panel: var(--panel-hl), var(--panel-drop);
-    --shadow-glass: var(--panel-hl), var(--glass-drop);
-    --shadow-raised: var(--raised-drop);
-    --shadow-overlay: var(--panel-hl), var(--overlay-drop);
-    --radius-sm: calc(var(--radius) * 0.6);
-    --radius-md: calc(var(--radius) * 0.8);
-    --radius-lg: var(--radius);
-    --radius-xl: calc(var(--radius) * 1.4);
-    --radius-2xl: calc(var(--radius) * 1.8);
-    --radius-3xl: calc(var(--radius) * 2.2);
-    --radius-4xl: calc(var(--radius) * 2.6);
-}
-
-:root {
-    --background: oklch(0.99 0.004 270);
-    --foreground: oklch(0.18 0.02 270);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(0.995 0.002 270);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: var(--brand);
-    --primary-foreground: var(--brand-foreground);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.45 0.02 270);
-    --accent: oklch(0.18 0.02 270 / 6%);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.514 0.222 16.94);
-    --border: oklch(0.18 0.02 270 / 10%);
-    /* the edge of a field or a box is what shows it is one: 3:1 on the page (WCAG 1.4.11) */
-    --input: oklch(0.63 0.02 270);
-    --ring: var(--brand-line);
-    --radius: 0.75rem;
-    --brand: oklch(0.36 0.09 258);
-    --brand-foreground: oklch(0.985 0.003 258);
-    --brand-line: oklch(0.5 0.1 258);
-    --brand-ink: oklch(0.36 0.09 258);
-    --panel: oklch(1 0 0 / 0.42);
-    --panel-edge: oklch(1 0 0 / 0.7);
-    --glass: oklch(1 0 0 / 0.5);
-    --glass-edge: oklch(1 0 0 / 0.8);
-    --glass-drop: 0 1px 2px oklch(0.3 0.05 270 / 0.05), 0 6px 20px -10px oklch(0.3 0.05 270 / 0.16);
-    --panel-hl: inset 0 1px 0 oklch(1 0 0 / 0.7);
-    --panel-drop: 0 1px 2px oklch(0.3 0.05 270 / 0.06), 0 8px 24px -8px oklch(0.3 0.05 270 / 0.14);
-    --surface: oklch(0.18 0.02 270 / 0.04);
-    --raised: oklch(1 0 0 / 0.92);
-    --raised-drop: 0 0 0 1px oklch(0.18 0.02 270 / 0.06), 0 1px 3px oklch(0.3 0.05 270 / 0.12);
-    --overlay-drop: 0 24px 64px -16px oklch(0.3 0.05 270 / 0.3);
-    --success: oklch(0.52 0.13 152);
-    --success-foreground: oklch(0.99 0.01 152);
-    --success-ink: oklch(0.44 0.11 152);
-    --warning: oklch(0.76 0.15 75);
-    --warning-foreground: oklch(0.25 0.06 60);
-    --warning-ink: oklch(0.5 0.11 62);
-    --info: oklch(0.58 0.12 238);
-    --info-foreground: oklch(0.99 0.01 238);
-    --info-ink: oklch(0.45 0.12 240);
-    --review: oklch(0.55 0.16 296);
-    --review-foreground: oklch(0.99 0.01 296);
-    --review-ink: oklch(0.47 0.16 296);
-    --destructive-ink: oklch(0.48 0.19 20);
-}
-
-@media screen {
-  .dark {
-    --background: oklch(0.16 0.015 270);
-    --foreground: oklch(0.97 0.005 270);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.235 0.015 270);
-    --popover-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.74 0.015 270);
-    --accent: oklch(1 0 0 / 6%);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.712 0.194 13.43);
-    --border: oklch(1 0 0 / 9%);
-    --input: oklch(0.55 0.015 270);
-    --brand: oklch(0.76 0.09 252);
-    --brand-foreground: oklch(0.18 0.03 258);
-    --brand-line: oklch(0.68 0.1 252);
-    --brand-ink: oklch(0.82 0.07 252);
-    --panel: oklch(0.2 0.015 270 / 0.45);
-    --panel-edge: oklch(1 0 0 / 0.1);
-    --glass: oklch(1 0 0 / 0.05);
-    --glass-edge: oklch(1 0 0 / 0.09);
-    --glass-drop: 0 6px 20px -10px oklch(0 0 0 / 0.5);
-    --panel-hl: inset 0 1px 0 oklch(1 0 0 / 0.06);
-    --panel-drop: 0 8px 32px -8px oklch(0 0 0 / 0.5);
-    --surface: oklch(1 0 0 / 0.04);
-    --raised: oklch(0.3 0.015 270 / 0.85);
-    --raised-drop: 0 0 0 1px oklch(1 0 0 / 0.08), 0 2px 8px oklch(0 0 0 / 0.35);
-    --overlay-drop: 0 24px 64px -12px oklch(0 0 0 / 0.6);
-    --success: oklch(0.72 0.15 152);
-    --success-foreground: oklch(0.2 0.05 152);
-    --success-ink: oklch(0.8 0.13 152);
-    --warning: oklch(0.8 0.14 78);
-    --warning-foreground: oklch(0.22 0.05 60);
-    --warning-ink: oklch(0.84 0.12 80);
-    --info: oklch(0.72 0.11 238);
-    --info-foreground: oklch(0.18 0.04 238);
-    --info-ink: oklch(0.8 0.09 238);
-    --review: oklch(0.72 0.14 296);
-    --review-foreground: oklch(0.18 0.05 296);
-    --review-ink: oklch(0.8 0.11 296);
-    --destructive-ink: oklch(0.78 0.15 20);
+/* a desk too small for everything on it */
+@custom-variant tight {
+  @media (width <= 73.75rem) {
+    @slot;
   }
+}
+
+/* too little room for panes that scroll on their own: the page scrolls as one.
+   the same as useIsMobile */
+@custom-variant compact {
+  @media (width < 52rem), (height < 31.25rem) {
+    @slot;
+  }
+}
+
+/*
+ * A desk with paper on it: ink on a warm ground, white sheets, and one marker.
+ *   mark (yellow)      the marker: the promise itself, what is chosen, and the button to press
+ *   primary (ink)      where you are, and the outline of what you point at
+ * Colour as signal. Each colour means one thing everywhere, and never stands alone: every
+ * coloured mark also has a word.
+ *   success (jade)     evidence a person confirmed
+ *   info (sky)         supporting evidence, a running search
+ *   warning (amber)    a passed deadline, an indirect relationship
+ *   review (violet)    matches a person still has to judge
+ *   wait (sand)        not searched yet, unrelated
+ *   destructive (ruby) reject, cancellations, audit findings
+ * Paper stays white in both themes: it carries .light itself.
+ */
+:root, .light, .dark {
+  --foreground: var(--sand-12);
+  --muted-foreground: var(--sand-11);
+  --primary: var(--sand-12);
+  --primary-foreground: var(--sand-1);
+  --border: var(--sand-6);
+  /* the edge of a field is what shows it is one: 3:1 on a card (WCAG 1.4.11) */
+  --input: var(--sand-9);
+  --soft: var(--sand-4);
+  --soft-strong: var(--sand-5);
+  --ring: var(--indigo-9);
+  --mark: var(--yellow-9);
+  --success: var(--jade-11);
+  --info: var(--sky-11);
+  --warning: var(--amber-11);
+  --review: var(--violet-11);
+  --wait: var(--sand-11);
+  --destructive: var(--ruby-11);
+}
+:root, .light {
+  color-scheme: light;
+  --background: var(--sand-3);
+  --card: #fff;
+  --popover: #fff;
+  --edge: var(--sand-12);
+  --dots: #0000001f;
+  /* the search bar while one types in it: an inked edge and a glow of the marker */
+  --focus-edge: var(--sand-12);
+  --focus-glow: 69%;
+  /* the one shadow of everything white, and the lighter one of small things that lie close together */
+  --paper-drop: 0 0 0 1px #0000000f, 0 1px 1px #0000000d, 0 4px 6px -2px #00000014, 0 14px 28px -8px #0000002b;
+  --card-drop: 0 0 0 1px #0000000d, 0 8px 18px -12px #00000033;
+}
+/* a grey ground takes some contrast from a colour: words on it are a shade darker, 4.5:1 again */
+.bg-soft {
+  --success: var(--jade-12);
+  --info: var(--sky-12);
+  --warning: var(--amber-12);
+  --destructive: var(--ruby-12);
+}
+.dark {
+  color-scheme: dark;
+  --background: var(--sand-2);
+  --card: var(--sand-3);
+  --popover: var(--sand-3);
+  --edge: var(--sand-8);
+  --dots: #ffffff1c;
+  --focus-edge: var(--mark);
+  --focus-glow: 24%;
+  --paper-drop: 0 0 0 1px #0006, 0 14px 28px -8px #000c;
+  --card-drop: 0 0 0 1px var(--sand-6), 0 8px 18px -12px #0009;
+}
+:root {
+  --radius: 0.75rem;
+  /* ink on the marker and on coloured paper, whatever the theme: sand-12 as it is in light */
+  --ink: #21201c;
+  /* white paper is a little less bright at night */
+  --paper-light: 1;
+}
+html.dark {
+  --paper-light: 0.9;
+}
+
+@theme inline {
+  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-source: "Newsreader Variable", Georgia, serif;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.4;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.45;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--soft);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--soft);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--soft);
+  --color-accent-foreground: var(--foreground);
+  --color-soft: var(--soft);
+  --color-soft-strong: var(--soft-strong);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-mark: var(--mark);
+  --color-success: var(--success);
+  --color-info: var(--info);
+  --color-warning: var(--warning);
+  --color-review: var(--review);
+  --color-wait: var(--wait);
+  --color-destructive: var(--destructive);
+  --color-ink: var(--ink);
+  --color-edge: var(--edge);
+  --radius-sm: 0.4375rem;
+  --radius-md: 0.5625rem;
+  --radius-lg: var(--radius);
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.125rem;
+  --shadow-card: var(--card-drop);
+  --shadow-paper: var(--paper-drop);
+  /* how things come to rest */
+  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
-    /* thin, on no track of its own: the thumb is 3:1 on the page, like a field's edge */
+    @apply border-border;
     scrollbar-width: thin;
     scrollbar-color: var(--input) transparent;
-    }
+  }
+  html {
+    @apply font-sans antialiased;
+  }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-base font-medium tracking-[-0.012em] text-foreground;
+    background-image: radial-gradient(var(--dots) 0.9px, transparent 1.1px);
+    background-size: 1.75rem 1.75rem;
     /* quotes from the web carry long unbroken strings (urls, file names): break them rather
-       than let them push past their box. anywhere only where such strings are the content */
+       than let them push past their box */
     overflow-wrap: break-word;
-    /* soft colour behind the translucent panels, so the frosted glass has something to frost */
-    background-image:
-      radial-gradient(60rem 40rem at 5% -10%, oklch(0.85 0.06 250 / 0.75), transparent),
-      radial-gradient(55rem 40rem at 100% 0%, oklch(0.88 0.05 295 / 0.65), transparent),
-      radial-gradient(55rem 45rem at 55% 115%, oklch(0.89 0.045 215 / 0.65), transparent);
-    }
+  }
   :where(a, code, kbd) {
     overflow-wrap: anywhere;
   }
-  .dark body {
-    background-image:
-      radial-gradient(60rem 40rem at 5% -10%, oklch(0.38 0.1 255 / 0.6), transparent),
-      radial-gradient(55rem 40rem at 100% 0%, oklch(0.34 0.09 295 / 0.5), transparent),
-      radial-gradient(55rem 45rem at 55% 115%, oklch(0.34 0.07 215 / 0.5), transparent);
-    }
-  html {
-    /* where the page itself scrolls, what has focus stays out from under a list's sticky header */
-    @apply font-sans compact:scroll-pt-9;
-    }
+  :where(h1, h2, h3) {
+    text-wrap: balance;
+  }
+  :where(a, button, summary, [tabindex]):focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 3px;
+  }
   /* a fingertip needs more room than a mouse pointer: 44px on touch screens */
   @media (pointer: coarse) {
-    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"], [data-slot="tabs-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a) {
+    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a, summary) {
       min-block-size: 2.75rem;
     }
     :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"]) {
@@ -227,93 +213,138 @@
   }
 }
 
-/* forced colours drop fills and shadows, so what is current, chosen or focused gets an outline.
-   outside the layers, so a component's own outline-none doesn't win */
-@media (forced-colors: active) {
-  [data-slot="tabs-trigger"][data-active], nav a[aria-current="page"], tr[data-cursor], button[aria-pressed="true"] {
-    outline: 2px solid Highlight;
-    outline-offset: -2px;
-  }
-  /* the focus rings are shadows too */
-  :focus-visible {
-    outline: 3px solid Highlight !important;
-    outline-offset: 2px !important;
+/* Surfaces. */
+@utility layer-card {
+  @apply rounded-2xl bg-card shadow-card;
+  @media print {
+    @apply break-inside-avoid border border-border shadow-none;
   }
 }
-
-/*
- * Layers, back to front. The panels blur. A card doesn't: it lies on a
- * panel that already did, so its own blur would cost much and show nothing.
- *   canvas  the body and its colour wash
- *   panel   header and the two panes: frosted glass
- *   glass   a card on a panel: a clearer pane with a lit edge
- *   surface a quiet inset inside a panel (tab tracks, quotes, notes, the PDF frame)
- *   raised  what lifts off a surface (the active tab, the cursor row, search, outline buttons)
- *   overlay dialogs and popups: solid, because what they cover is text and text shows through glass
- */
-@utility layer-panel {
-  @apply rounded-2xl border border-(--panel-edge) bg-(--panel) shadow-panel backdrop-blur-2xl backdrop-saturate-150;
-  @media (prefers-reduced-transparency: reduce) {
-    @apply bg-background backdrop-blur-none;
-  }
-  @supports not (backdrop-filter: blur(1px)) {
-    @apply bg-background;
+/* a sheet of the strategy. it also carries .light: paper is white in both themes */
+@utility paper {
+  @apply rounded-[3px] bg-white text-foreground shadow-paper;
+}
+/* coloured paper, in the colour of --note; it carries .light as well */
+@utility note-paper {
+  color: var(--ink);
+  background: linear-gradient(172deg, color-mix(in srgb, var(--note), #fff 28%), var(--note) 62%);
+  box-shadow: 0 1px 1px #0000001a, 0 10px 16px -8px #00000038;
+  filter: brightness(var(--paper-light));
+}
+/* a larger white sheet that holds something */
+@utility panel {
+  @apply rounded-[0.875rem] bg-card shadow-paper;
+}
+/* a yellow slip: a small explanation, stuck beside what it explains */
+@utility slip {
+  max-width: min(17.5rem, calc(100dvw - 1rem));
+  padding: 0.875rem 1rem;
+  color: var(--ink);
+  background: linear-gradient(172deg, #fff6c2, var(--amber-5) 70%);
+  border-radius: 2px 2px 14px 2px / 2px 2px 5px 2px;
+  box-shadow: 0 1px 1px #0000001a, 0 16px 24px -12px #00000059;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+  transform-origin: var(--transform-origin);
+  transition: opacity 0.14s, scale 0.18s var(--ease-settle), rotate 0.18s var(--ease-settle);
+  &[data-starting-style], &[data-ending-style] {
+    opacity: 0;
+    scale: 0.92;
+    rotate: -2deg;
   }
 }
-@utility layer-glass {
-  @apply rounded-xl border border-(--glass-edge) bg-(--glass) shadow-glass;
-  @media (prefers-reduced-transparency: reduce) {
-    @apply border-border bg-background;
+/* shaped like the strategy's own pages; the site sets how tall they are for their width */
+@utility page-shape {
+  aspect-ratio: 1 / var(--page-tall, 1.4167);
+}
+/* a thing on the desk lies around its spot, which a phone may have elsewhere */
+@utility on-desk {
+  position: absolute;
+  left: calc(50% + var(--x) * 1%);
+  top: calc(50% + var(--y) * 1%);
+  translate: -50% -50%;
+  @variant tight {
+    scale: 0.78;
+  }
+  @variant narrow {
+    scale: 1;
+    left: calc(50% + var(--phone-x, var(--x)) * 1%);
+    top: calc(50% + var(--phone-y, var(--y)) * 1%);
   }
 }
-@utility layer-surface {
-  @apply rounded-xl bg-surface;
+/* the edge of a pill or card one can press: a hairline that turns to ink */
+@utility edged {
+  box-shadow: 0 0 0 1px var(--border);
+  transition: box-shadow 0.15s, scale 0.12s;
+  &:hover:not([aria-disabled="true"], :disabled) {
+    box-shadow: 0 0 0 1.5px var(--foreground);
+  }
 }
-@utility layer-raised {
-  @apply bg-raised shadow-raised;
+/* the one button to press: a glossy marker */
+@utility gel {
+  color: var(--ink);
+  background: linear-gradient(var(--yellow-4), var(--yellow-9) 46%, var(--yellow-10) 52%, var(--yellow-9));
+  box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 3px 1px 1px #ffffffd9, inset 0 -7px 10px -4px color-mix(in srgb, var(--orange-9) 35%, transparent), 0 5px 10px -4px #0000004d;
+  transition: translate 0.12s, scale 0.12s, filter 0.12s;
+  &:hover {
+    filter: brightness(1.05) saturate(1.1);
+    translate: 0 -1px;
+  }
+  &:active {
+    translate: 0 1px;
+    scale: 0.98;
+  }
 }
 @utility layer-overlay {
-  @apply rounded-2xl border border-(--panel-edge) bg-popover shadow-overlay;
+  @apply rounded-xl bg-popover shadow-paper;
 }
 
-/* a fill that carries data (bars, dots) keeps its colour in forced colours and on paper */
+/* Type. Everything else is the body size, or text-sm for what stands beside it. */
+@utility type-page {
+  @apply text-[clamp(1.625rem,1.1rem+1.2vw,2.3rem)] leading-[1.1] font-[720] tracking-[-0.03em];
+}
+@utility type-title {
+  @apply text-[1.375rem] leading-[1.2] font-[690] tracking-[-0.02em];
+}
+@utility type-head {
+  @apply text-base font-[680] tracking-[-0.01em];
+}
+@utility type-source {
+  @apply font-source text-[1.1875rem] leading-[1.45];
+}
+
+/* the marker, as a pen would leave it */
+@utility marked {
+  background: var(--mark);
+  color: var(--ink);
+  padding: 0.08em 0.12em;
+  margin-inline: -0.12em;
+  box-decoration-break: clone;
+  print-color-adjust: exact;
+}
+
+/* a fill that carries data keeps its colour in forced colours and on paper */
 @utility keep-color {
   forced-color-adjust: none;
   print-color-adjust: exact;
 }
 
-/* Five type roles; nothing in the app sets its own size. Named type-*, not text-*, so tailwind-merge keeps them. */
-@utility type-title {
-  @apply text-lg/snug font-semibold tracking-tight;
-}
-@utility type-body {
-  @apply text-sm/6;
-}
-@utility type-secondary {
-  @apply text-sm/6 text-muted-foreground;
-}
-@utility type-label {
-  @apply text-xs/5 font-medium text-muted-foreground;
-}
-@utility type-num {
-  @apply font-medium tabular-nums;
+/* a pane that scrolls on its own where there is room, and is part of the page where there is not */
+@utility pane {
+  @apply min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
 }
 
-/* the overview's segmented bar: the signal colours, and in dark mode one step each at the same
-   lightness so no part outshines another (checked for colour-blind separation, dataviz validator) */
-:root {
-  --bar-green: var(--success);
-  --bar-blue: var(--info);
-  --bar-amber: var(--warning);
-  --bar-purple: var(--review);
-  --bar-grey: color-mix(in oklch, var(--muted-foreground) 50%, var(--card));
-}
-@media screen {
-  .dark {
-    --bar-green: oklch(0.66 0.15 152);
-    --bar-blue: oklch(0.66 0.11 238);
-    --bar-amber: oklch(0.66 0.13 78);
-    --bar-purple: oklch(0.66 0.14 296);
+/* forced colours drop fills and shadows, so what is current, chosen or focused gets an outline.
+   outside the layers, so a component's own outline-none doesn't win */
+@media (forced-colors: active) {
+  nav a[aria-current="page"], [data-cursor], button[aria-pressed="true"], label:has([data-checked]) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  :focus-visible {
+    outline: 3px solid Highlight !important;
+    outline-offset: 2px !important;
   }
 }
 
@@ -325,26 +356,82 @@
   }
 }
 
-/* switching between Overview and Review cross-fades (view transitions); still when asked */
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*),
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation: none !important;
+@theme {
+  --animate-blink: blink 5.2s infinite;
+  --animate-dart: dart 2.6s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-stroke: stroke 1.5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* the marker running along while something loads */
+  @keyframes stroke {
+    0% {
+      transform: scaleX(0);
+    }
+    60% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: none;
+      opacity: 0;
+    }
+  }
+  /* the mascot's eyes: a blink, and looking left and right for something */
+  @keyframes blink {
+    0%, 95.5%, 100% {
+      transform: scaleY(1);
+    }
+    97.5% {
+      transform: scaleY(0.08);
+    }
+  }
+  @keyframes dart {
+    0%, 18% {
+      transform: translateX(-8px);
+    }
+    26%, 55% {
+      transform: translateX(8px);
+    }
+    63%, 100% {
+      transform: none;
+    }
   }
 }
 
-/* what the step is about, marked by more than colour: an outline around it */
+/* the words a search found, painted by the browser */
+::highlight(found) {
+  color: var(--ink);
+  background-color: var(--mark);
+}
+
+/* another theme: the page fades over once, and can be used meanwhile */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+
+/* the design's own movements stop where asked; motion's are stopped by MotionConfig */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* what a step of the tour is about: an outline around it */
 [data-tour-active] {
   outline: 2px solid var(--ring);
-  outline-offset: 4px;
-  /* room for the outline when the tour scrolls to it */
+  outline-offset: 3px;
   scroll-margin: 8px;
-  /* the list fills its pane, which would cut off an outline around it */
-  &[data-tour="list"] {
-    outline-offset: -2px;
-  }
   @media (forced-colors: active) {
     outline-color: Highlight;
+  }
+}
+
+@media print {
+  body {
+    background: none;
   }
 }

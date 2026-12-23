@@ -1,6 +1,7 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
 import { cn } from "@/lib/utils"
+import clip from "@/assets/objects/clip.webp"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
@@ -29,7 +30,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-background/78 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -47,24 +48,27 @@ function DialogContent({
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      {/* also over a sheet it was opened from */}
+      <DialogOverlay forceRender />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 layer-overlay p-4 text-sm text-popover-foreground duration-100 outline-none overflow-y-auto overscroll-contain sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          // a sheet of paper held by a clip, put down on the desk a little askew. what is on it scrolls, not the clip
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-5.5rem)] w-[min(30rem,100vw-1.75rem)] -translate-1/2 -rotate-[0.6deg] flex-col rounded-[4px] bg-popover text-base text-popover-foreground shadow-[var(--paper-drop),0_40px_80px_-24px_#0006] outline-none transition-[opacity,translate,rotate] duration-280 ease-settle [--pad:2.125rem] narrow:[--pad:1.25rem] data-ending-style:-translate-y-[calc(50%-3.75rem)] data-ending-style:rotate-4 data-ending-style:opacity-0 data-starting-style:-translate-y-[calc(50%-3.75rem)] data-starting-style:rotate-4 data-starting-style:opacity-0",
           className
         )}
         {...props}
       >
-        {children}
+        <img src={clip} alt="" className="pointer-events-none absolute -top-10 left-1/2 z-1 w-18.5 -translate-x-1/2 -rotate-27 narrow:-top-8 narrow:w-14 drop-shadow-[0_3px_3px_#0004] dark:brightness-150" />
+        <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-(--pad)">{children}</div>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
             render={
               <Button
-                variant="ghost"
-                className="absolute top-2 right-2"
-                size="icon-sm"
+                variant="secondary"
+                className="absolute top-[calc(var(--pad)-0.375rem)] right-(--pad)"
+                size="icon-lg"
               />
             }
           >
@@ -103,7 +107,7 @@ function DialogFooter({
         // stays in sight while a tall dialog scrolls; also, a button that has focus on opening doesn't
         // scroll the dialog to its end. not in a dialog with fields, which it would cover, nor where the
         // window has room for little else
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-[color-mix(in_oklab,var(--muted)_50%,var(--popover))] p-4 sm:flex-row sm:justify-end [@media(height>=20rem)]:sticky [@media(height>=20rem)]:-bottom-4 [[data-slot=dialog-content]:has(input)_&]:static",
+        "-mx-(--pad) -mb-(--pad) flex flex-col-reverse gap-2.5 rounded-b-[4px] bg-popover px-(--pad) pt-2 pb-(--pad) sm:flex-row sm:justify-end [@media(height>=20rem)]:sticky [@media(height>=20rem)]:-bottom-(--pad) [[data-slot=dialog-content]:has(input)_&]:static",
         className
       )}
       {...props}
@@ -123,7 +127,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "pr-8 font-heading text-base leading-none font-medium",
+        "pr-14 text-[1.875rem] leading-[1.1] font-[660] tracking-[-0.05em]",
         className
       )}
       {...props}
@@ -139,7 +143,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "pr-14 text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

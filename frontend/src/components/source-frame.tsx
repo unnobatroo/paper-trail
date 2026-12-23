@@ -8,7 +8,7 @@ export function SourceFrame({ url, page }: { url: string; page: number }) {
         src={src}
         loading="lazy"
         referrerPolicy="no-referrer"
-        className="min-h-96 w-full flex-1 rounded-xl bg-surface ring-1 ring-border"
+        className="min-h-60 w-full flex-1 rounded-lg border bg-white"
       />
     </section>
   )

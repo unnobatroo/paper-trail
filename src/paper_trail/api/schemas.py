@@ -89,6 +89,24 @@ class PageHighlight(DomainModel):
     image_url: str
 
 
+class QuoteMark(DomainModel):
+    """where one confirmed quote sits in its strategy"""
+    candidate_id: int
+    page: int
+    boxes: list[HighlightBox]  # empty when the page's own text doesn't contain the quote
+
+
+class StrategyMap(DomainModel):
+    """every page of a strategy in one image, a grid of equal cells filled row by row, and every
+    confirmed quote's place on its page"""
+    image_url: str
+    pages: int
+    columns: int
+    page_width: int  # of one cell, in the image's pixels
+    page_height: int
+    marks: list[QuoteMark]
+
+
 class GlossaryTerm(DomainModel):
     term: str
     meaning: str
@@ -97,6 +115,17 @@ class GlossaryTerm(DomainModel):
 class JurisdictionOption(DomainModel):
     code: str
     label: str
+
+
+class TopicOption(DomainModel):
+    code: str
+    label: str
+
+
+class CouncilLetter(DomainModel):
+    """a letter about a promise, its {page}, {quote} and {link} still to be filled in"""
+    subject: str
+    body: str
 
 
 class MetaOut(DomainModel):
@@ -116,6 +145,12 @@ class MetaOut(DomainModel):
     glossary: list[GlossaryTerm] = Field(default_factory=list)
     # who can own a commitment's work here, from the profile; the first is the municipality
     jurisdictions: list[JurisdictionOption] = Field(default_factory=list)
+    # what promises are about here, from the profile, in the order they are matched
+    topics: list[TopicOption] = Field(default_factory=list)
+    # whose promises these are, as readers call the place; "" when the profile doesn't say
+    place: str = ""
+    # the letter readers can send the council, in its own language; none without one
+    council_letter: CouncilLetter | None = None
     # the local currency (ISO 4217), for formatting amounts
     currency: str = ""
 
@@ -158,6 +193,7 @@ class WorkspaceRow(DomainModel):
     # shows it completed; "soon": due this year or next. None without a year, or once done
     deadline_year: int | None = None
     deadline: Literal["passed", "soon", "later"] | None = None
+    topic: str | None = None  # one of GET /api/meta's topics; None when its title names none
 
 
 class WorkspaceOut(DomainModel):

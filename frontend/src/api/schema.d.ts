@@ -92,6 +92,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{document_id}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Strategy Map
+         * @description the whole strategy at a glance: its pages in one image, and where on them every
+         *     confirmed quote sits
+         */
+        get: operations["strategy_map_api_documents__document_id__map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/map/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Strategy Map Image
+         * @description every page of the strategy, small, in one image
+         */
+        get: operations["strategy_map_image_api_documents__document_id__map_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/available": {
         parameters: {
             query?: never;
@@ -667,6 +708,16 @@ export interface components {
             checkable: number | null;
         };
         /**
+         * CouncilLetter
+         * @description a letter about a promise, its {page}, {quote} and {link} still to be filled in
+         */
+        CouncilLetter: {
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /**
          * EvidenceFlag
          * @description warnings for the reviewer, they never decide anything
          * @enum {string}
@@ -903,6 +954,14 @@ export interface components {
             glossary: components["schemas"]["GlossaryTerm"][];
             /** Jurisdictions */
             jurisdictions: components["schemas"]["JurisdictionOption"][];
+            /** Topics */
+            topics: components["schemas"]["TopicOption"][];
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            council_letter: components["schemas"]["CouncilLetter"] | null;
             /**
              * Currency
              * @default
@@ -981,6 +1040,18 @@ export interface components {
             reason: string | null;
         };
         /**
+         * QuoteMark
+         * @description where one confirmed quote sits in its strategy
+         */
+        QuoteMark: {
+            /** Candidate Id */
+            candidate_id: number;
+            /** Page */
+            page: number;
+            /** Boxes */
+            boxes: components["schemas"]["HighlightBox"][];
+        };
+        /**
          * RelationshipType
          * @description how a source relates to a commitment
          * @enum {string}
@@ -1030,6 +1101,32 @@ export interface components {
          */
         Status: "announced" | "planned" | "in_preparation" | "in_implementation" | "completed" | "budget_evidence" | "background_only" | "unknown";
         /**
+         * StrategyMap
+         * @description every page of a strategy in one image, a grid of equal cells filled row by row, and every
+         *     confirmed quote's place on its page
+         */
+        StrategyMap: {
+            /** Image Url */
+            image_url: string;
+            /** Pages */
+            pages: number;
+            /** Columns */
+            columns: number;
+            /** Page Width */
+            page_width: number;
+            /** Page Height */
+            page_height: number;
+            /** Marks */
+            marks: components["schemas"]["QuoteMark"][];
+        };
+        /** TopicOption */
+        TopicOption: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /**
          * TrailRow
          * @description a commitment + everything verified about it, the api returns it as is
          */
@@ -1039,8 +1136,12 @@ export interface components {
             evidence: components["schemas"]["EvidenceItem"][];
             /** Relationships */
             relationships: components["schemas"]["RelationshipType"][];
+            /** Link Ids */
+            link_ids: number[];
             /** Confirmed At */
             confirmed_at: (string | null)[];
+            /** Saved Copies */
+            saved_copies: (components["schemas"]["SourceCopy"] | null)[];
             /** Budgets */
             budgets: components["schemas"]["BudgetRecord"][];
             /** @default unknown */
@@ -1135,6 +1236,8 @@ export interface components {
             deadline_year: number | null;
             /** Deadline */
             deadline: ("passed" | "soon" | "later") | null;
+            /** Topic */
+            topic: string | null;
         };
     };
     responses: never;
@@ -1236,6 +1339,66 @@ export interface operations {
             path: {
                 document_id: number;
                 page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strategy_map_api_documents__document_id__map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strategy_map_image_api_documents__document_id__map_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
             };
             cookie?: never;
         };
