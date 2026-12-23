@@ -10,10 +10,11 @@ from ...domain.enums import ReviewStatus
 from ...domain.models import PolicyCandidate, SourceDocument
 from ..workspace_service import Row, display_title
 
-# only what confirmed sources back, in the app's words (VERDICTS in frontend/src/lib/overview.ts).
+# only what confirmed sources back, in the words of the app's redesign (VERDICTS in
+# frontend/src/lib/overview.ts, which says "Evidence of progress" until that is merged).
 # every other verdict says something is missing, which can be our own search falling short, and a
 # shared picture outlives its correction. so those show neither a result nor how many sources
-RESULTS = {"done": "Done, with evidence", "progress": "Evidence of progress"}
+RESULTS = {"done": "Done, with evidence", "progress": "Evidence found"}
 
 # a dotted section number in front of a title ("2.1."), never part of what it says like "CO2"
 _SECTION_NUMBER = re.compile(r"^\d+(?:\.\d+)+\.?\s+")

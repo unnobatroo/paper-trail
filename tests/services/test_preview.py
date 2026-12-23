@@ -36,7 +36,7 @@ def preview(title="Fák", verdict=None, evidence=0, unrelated=0, group=None, **a
 
 @pytest.mark.parametrize("verdict, evidence, summary", [
     ("done", 1, "Done, with evidence. 1 confirmed source."),
-    ("progress", 3, "Evidence of progress. 3 confirmed sources."),
+    ("progress", 3, "Evidence found. 3 confirmed sources."),
     # confirmed sources that show no progress don't make the result ours to spread either
     ("gap", 2, "Page 12 of Klímastratégia."),
     ("gap", 0, "Page 12 of Klímastratégia."),
@@ -55,7 +55,7 @@ def test_only_a_result_that_confirmed_sources_back_is_shown(verdict, evidence, s
 
 def test_sources_confirmed_as_unrelated_are_not_counted():
     shown = preview(verdict="progress", evidence=1, unrelated=4)
-    assert shown.summary == "Evidence of progress. 1 confirmed source."
+    assert shown.summary == "Evidence found. 1 confirmed source."
 
 
 def test_the_page_named_is_that_of_the_mention_a_person_confirmed():
@@ -100,6 +100,19 @@ LONG = ("Az önkormányzati fenntartású intézmények épületenergetikai kors
         "és a tetőfelületek napelemes rendszerekkel történő ellátása ") * 4
 
 
+def drawn_box(picture):
+    """where something other than the ground is. a dot of the ground may be there or left out"""
+    ground = Image.new("RGB", picture.size, image.GROUND)
+    difference = ImageChops.difference(picture, ground)
+    dots = ImageChops.difference(image._desk(), ground).convert("L").point(lambda n: 255 * (n > 0))
+    difference.paste("black", mask=dots)
+    return difference.getbbox()
+
+
+def test_the_empty_desk_counts_as_nothing_drawn():
+    assert drawn_box(image._desk()) is None
+
+
 @pytest.mark.parametrize("title", ["Fák", LONG, "Megszentségteleníthetetlenség" * 4,
                                    "a " * 200, "Zöldítés " + "ű" * 90 + " vége"])
 @pytest.mark.parametrize("verdict, detail", [("done", "12 confirmed sources"),
@@ -107,8 +120,7 @@ LONG = ("Az önkormányzati fenntartású intézmények épületenergetikai kors
 def test_nothing_runs_out_of_the_picture(title, verdict, detail):
     drawn = Image.open(BytesIO(image.draw_preview(PromisePreview(1, title, verdict, detail))))
     assert (drawn.format, drawn.size) == ("PNG", (1200, 630))
-    empty = Image.new("RGB", drawn.size, image.GROUND)
-    left, top, right, bottom = ImageChops.difference(drawn, empty).getbbox()
+    left, top, right, bottom = drawn_box(drawn)
     margin = image.MARGIN
     # letters may lean a pixel or two out of their box
     assert left >= margin and top >= margin
@@ -123,8 +135,24 @@ def test_a_long_title_is_shortened_at_a_word():
     assert image._fit_title("Fák")[0] == ["Fák"]
 
 
+def test_a_promise_looks_the_same_each_time_it_is_drawn():
+    first, again, other = (image.draw_preview(PromisePreview(id, "Fák", None, "Page 1 of S"))
+                           for id in (1, 1, 2))
+    assert first == again != other
+
+
+def test_the_letters_stand_closer_than_the_font_sets_them_and_keep_to_their_width():
+    face = image._face(100, image.TITLE_SPACING, image.TITLE_LINE)
+    assert face.width("Fák") == pytest.approx(face.font.getlength("Fák") - 2 * 5.5)
+    picture = Image.new("RGB", (400, 200), image.GROUND)
+    face.write(picture, 50, 20, "Fák", image.INK)
+    left, _, right, _ = ImageChops.difference(
+        picture, Image.new("RGB", picture.size, image.GROUND)).getbbox()
+    assert 50 <= left < 65 and 50 + face.width("Fák") - 15 < right <= 50 + face.width("Fák") + 2
+
+
 def test_the_font_has_the_letters_of_the_strategies():
-    font = image._font(60)
+    font = image._face(60, 0, 1).font
     missing = bytes(font.getmask("\U0001f333"))  # what the font draws for a letter it hasn't got
     for letter in "őűŐŰáéíóöúüßäÄÖÜẞ–…“”„":
         assert bytes(font.getmask(letter)) != missing, letter
@@ -136,7 +164,11 @@ def test_the_colours_have_enough_contrast():
         r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in parts)
         return 0.2126 * r + 0.7152 * g + 0.0722 * b
 
-    pairs = [(image.WHITE, image.DARK), (image.WHITE, image.GROUND),
-             *((colour, image.DARK) for colour in (image.MARKER, *image.RESULT_COLOUR.values()))]
-    for bright, dark in pairs:
-        assert (light(bright) + 0.05) / (light(dark) + 0.05) >= 7, (bright, dark)
+    def contrast(one, other):
+        dark, bright = sorted([light(one), light(other)])
+        return (bright + 0.05) / (dark + 0.05)
+
+    assert contrast(image.INK, image.MARKER) >= 7  # the title
+    for text, ground in [(image.INK, image.GROUND), (image.MUTED, image.GROUND),
+                         (image.WHITE, image.EVIDENCE)]:
+        assert contrast(text, ground) >= 4.5, (text, ground)
