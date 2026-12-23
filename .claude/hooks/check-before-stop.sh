@@ -38,15 +38,15 @@ frontend_changed() {
 }
 
 if frontend_changed; then
-    bin=frontend/node_modules/.bin
-    if [ -x $bin/tsc ] && [ -x $bin/oxlint ] && command -v node >/dev/null; then
-        cd frontend || exit 0
-        check "frontend types" node_modules/.bin/tsc -b
-        check "frontend lint" node_modules/.bin/oxlint
-        cd ..
-    else
-        skipped="$skipped frontend"
-    fi
+    cd frontend || exit 0
+    for command in "tsc -b" oxlint; do
+        tool=${command%% *}
+        if [ -x "node_modules/.bin/$tool" ] && command -v node >/dev/null; then
+            check "$tool" node_modules/.bin/$command # unquoted, so -b is its own argument
+        else
+            skipped="$skipped $tool"
+        fi
+    done
 fi
 
 [ -z "$skipped" ] || skipped="Not checked, not installed here:$skipped"
