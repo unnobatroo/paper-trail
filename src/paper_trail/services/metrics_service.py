@@ -45,6 +45,8 @@ class TrailRow(DomainModel):
     commitment: Commitment
     evidence: list[EvidenceItem] = Field(default_factory=list)
     relationships: list[RelationshipType] = Field(default_factory=list)
+    # the decision on each, in step with `evidence`: what POST /api/links/{id}/decide corrects
+    link_ids: list[int] = Field(default_factory=list)
     # when a person confirmed each, in step with `evidence`; None = before dates were recorded
     confirmed_at: list[datetime | None] = Field(default_factory=list)
     # the copy kept of each, in step with `evidence`; None = none was made
@@ -111,6 +113,7 @@ class MetricsService:
                 commitment=com,
                 evidence=items,
                 relationships=[l.relationship or l.suggested_relationship for l, _ in pairs],
+                link_ids=[l.id for l, _ in pairs],
                 confirmed_at=[l.decided_at for l, _ in pairs],
                 saved_copies=[copies.get(e.id) for e in items],
                 budgets=budgets,

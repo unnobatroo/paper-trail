@@ -10,7 +10,7 @@ type Props = {
   value: Relationship
   onChange: (value: Relationship) => void
   /** The one the search suggests, marked as such. */
-  suggested: Relationship
+  suggested?: Relationship
   labelledBy: string
   disabled?: boolean
 }

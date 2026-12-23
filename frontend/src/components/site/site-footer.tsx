@@ -1,7 +1,7 @@
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
 import { ThemeChoice } from "@/components/site/theme-choice"
-import { HOW, PROMISES, REVIEW } from "@/lib/address"
+import { CHANGED, HOW, PROMISES, REVIEW } from "@/lib/address"
 
 const SOURCE_CODE = "https://github.com/unnobatroo/paper-trail"
 const LINK = "py-2 text-muted-foreground hover:text-foreground narrow:py-2.5"
@@ -19,6 +19,7 @@ export function SiteFooter() {
       </div>
       <nav aria-label="More" className="flex flex-wrap gap-x-6.5 gap-y-1.5">
         <SiteLink to={PROMISES} className={LINK}>All promises</SiteLink>
+        <SiteLink to={CHANGED} className={LINK}>What changed</SiteLink>
         <SiteLink to={HOW} className={LINK}>How it works</SiteLink>
         <a href={REVIEW} className={LINK}>Review</a>
         <a href={SOURCE_CODE} className={LINK}>Source code</a>

@@ -1131,6 +1131,8 @@ export interface components {
             evidence: components["schemas"]["EvidenceItem"][];
             /** Relationships */
             relationships: components["schemas"]["RelationshipType"][];
+            /** Link Ids */
+            link_ids: number[];
             /** Confirmed At */
             confirmed_at: (string | null)[];
             /** Saved Copies */

@@ -8,6 +8,8 @@ export type Recorded = {
   bucket: string
   confirmedAt: string | null
   relationship: Relationship | undefined
+  /** The decision that put it here. */
+  linkId: number
   /** The page as an archive kept it, when it did. */
   savedCopy: Schemas["SourceCopy"] | null
 }
@@ -18,7 +20,7 @@ const UNRELATED = "Probably unrelated"
 export function inDateOrder(t: TrailRow): { counted: Recorded[]; unrelated: Recorded[] } {
   // the evidence, its relationships and its confirmations run in step
   const all = t.evidence
-    .map((ev, i) => ({ ev, bucket: BUCKET[t.relationships[i] ?? ""] ?? "Supporting", confirmedAt: t.confirmed_at[i] ?? null, relationship: t.relationships[i], savedCopy: t.saved_copies[i] ?? null }))
+    .map((ev, i) => ({ ev, bucket: BUCKET[t.relationships[i] ?? ""] ?? "Supporting", confirmedAt: t.confirmed_at[i] ?? null, relationship: t.relationships[i], linkId: t.link_ids[i], savedCopy: t.saved_copies[i] ?? null }))
     .sort((a, b) => (a.ev.published_on ?? "9999").localeCompare(b.ev.published_on ?? "9999"))
   return { counted: all.filter((r) => r.bucket !== UNRELATED), unrelated: all.filter((r) => r.bucket === UNRELATED) }
 }

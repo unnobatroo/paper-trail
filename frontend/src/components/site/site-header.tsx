@@ -1,6 +1,6 @@
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
-import { HOME, HOW, PROMISES, REVIEW } from "@/lib/address"
+import { CHANGED, HOME, HOW, PROMISES, REVIEW } from "@/lib/address"
 import { useCanReview } from "@/lib/can-review"
 import { cn } from "@/lib/utils"
 
@@ -29,6 +29,7 @@ export function SiteHeader({ fixed, view }: Props) {
       </SiteLink>
       <nav aria-label="Main" className="flex gap-6.5 text-[0.9375rem] narrow:gap-4.5">
         <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={LINK}>All promises</SiteLink>
+        <SiteLink to={CHANGED} aria-current={view === "changed" ? "page" : undefined} className={LINK}>What changed</SiteLink>
         <SiteLink to={HOW} aria-current={view === "how" ? "page" : undefined} className={LINK}>How it works</SiteLink>
         {canReview && <a href={REVIEW} className={cn(LINK, "narrow:hidden")}>Review</a>}
       </nav>

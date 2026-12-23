@@ -4,13 +4,16 @@ import { Fold } from "@/components/fold"
 import { SourceLink } from "@/components/source-link"
 import { TONE_TEXT } from "@/components/chip"
 import { SourceText } from "@/components/bilingual"
+import { CorrectSource } from "@/components/review/correct-source"
 import { Quote } from "@/components/quote"
+import { useCanReview } from "@/lib/can-review"
 import { BUCKET_TONE, day } from "@/lib/labels"
 import { inDateOrder, type Recorded } from "@/lib/trail"
 import { cn } from "@/lib/utils"
 
 /** One confirmed source: what it shows, when it was published, and its own words. */
-function Source({ source: { ev, bucket, confirmedAt } }: { source: Recorded }) {
+function Source({ source: { ev, bucket, confirmedAt, linkId, relationship } }: { source: Recorded }) {
+  const canReview = useCanReview()
   const quote = ev.snippet || ev.status_excerpt
   const about = [ev.publisher, confirmedAt && `confirmed ${day(confirmedAt)}`].filter(Boolean).join(" · ")
   return (
@@ -24,6 +27,7 @@ function Source({ source: { ev, bucket, confirmedAt } }: { source: Recorded }) {
       <EvidenceWarnings ev={ev} />
       <SourceLink url={ev.url} title={ev.title} />
       {about && <p className="text-sm text-muted-foreground">{about}</p>}
+      {canReview && relationship && <CorrectSource key={relationship} linkId={linkId} title={ev.title || ev.url} relationship={relationship} />}
     </article>
   )
 }

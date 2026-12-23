@@ -94,12 +94,30 @@ export const useActiveJobs = (kind: "ingest" | "find_evidence") =>
     refetchInterval: 2000,
   })
 
+/** As many changes as the page shows; the feed has them all. */
+export const LATEST_CHANGES = 200
+
+/** What changed on the public record, on every promise, the newest first. */
+export const useChanges = () =>
+  useQuery({
+    queryKey: ["changes"],
+    queryFn: async () => unwrap(await api.GET("/api/changes", { params: { query: { limit: LATEST_CHANGES } } })),
+  })
+
+/** The same, on one promise. */
+export const usePromiseChanges = (promiseId: number) =>
+  useQuery({
+    queryKey: ["changes", promiseId],
+    queryFn: async () => unwrap(await api.GET("/api/promises/{promise_id}/changes", { params: { path: { promise_id: promiseId } } })),
+  })
+
 /** Every review action, each refreshing the workspace when it succeeds. */
 export function useReviewActions() {
   const qc = useQueryClient()
   const refresh = () => {
     void qc.invalidateQueries({ queryKey: ["workspace"] })
     void qc.invalidateQueries({ queryKey: ["link"] })
+    void qc.invalidateQueries({ queryKey: ["changes"] })
   }
   const useAction = <V, R>(fn: (v: V) => Promise<R>, mutationKey?: readonly unknown[]) =>
     useMutation({ mutationFn: fn, mutationKey, onSuccess: refresh })
@@ -124,11 +142,11 @@ export function useReviewActions() {
       unwrap(await api.POST("/api/candidates/bulk", { body: { ...v, reject_rest: false } })),
     ),
     decideLink: useAction(
-      async (v: { id: number; decision: "accept" | "reject"; relationship?: Schemas["RelationshipType"] }) =>
+      async (v: { id: number; decision: "accept" | "reject"; relationship?: Schemas["RelationshipType"]; reason?: string }) =>
         unwrap(
           await api.POST("/api/links/{link_id}/decide", {
             params: { path: { link_id: v.id } },
-            body: { decision: v.decision, relationship: v.relationship ?? null },
+            body: { decision: v.decision, relationship: v.relationship ?? null, reason: v.reason ?? null },
           }),
         ),
       MATCH_DECISION,

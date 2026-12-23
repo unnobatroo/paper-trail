@@ -24,7 +24,7 @@ export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
 
 /** Stub fetch like the API: returns the rows for each stage and records every write. */
-export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: WorkspaceRow[], map?: object) {
+export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: WorkspaceRow[], map?: object, changes: object[] = []) {
   const rows = only ?? [
     row({ kind: "measure", group: [candidate({ id: 1, normalized_title: "Fák ültetése" })] }),
     row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] }),
@@ -36,6 +36,7 @@ export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: 
     calls.push({ method: input.method, path: url.pathname, query: url.search, body: input.method === "POST" ? await input.clone().json().catch(() => undefined) : undefined })
     if (url.pathname === "/api/meta") return json(meta)
     if (map && url.pathname === "/api/documents/1/map") return json(map)
+    if (/^\/api\/(changes|promises\/\d+\/changes)$/.test(url.pathname)) return json(changes)
     if (url.pathname === "/api/jobs") return json([])
     if (url.pathname === "/api/workspace") {
       const stage = url.searchParams.get("stage") ?? "all"
@@ -88,7 +89,7 @@ export function tracked(id: number, title: string, over: Partial<WorkspaceRow>, 
     group: [candidate({ id, normalized_title: title, review_status: "accepted", source_excerpt: `${title} 2025-ig` })],
     commitments: [commitment],
     trail: [{
-      commitment, evidence: [evidence], relationships: ["direct_implementation"], confirmed_at: [confirmedAt], saved_copies: [null], budgets: [],
+      commitment, evidence: [evidence], relationships: ["direct_implementation"], link_ids: [2000 + id], confirmed_at: [confirmedAt], saved_copies: [null], budgets: [],
       status: "in_implementation", status_excerpt: null, gaps: [], financial_states: [], financially_executed: false, findings: [],
     }],
     ...over,

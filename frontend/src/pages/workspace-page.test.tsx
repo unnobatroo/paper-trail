@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { candidate, row } from "@/test/fixtures"
-import { META, renderSite, stubApi } from "@/test/site"
+import { META, renderSite, stubApi, tracked } from "@/test/site"
 
 const renderPage = (path = "/review?stage=all") => renderSite(path)
 /** The button of a stage, with how much is in it. */
@@ -201,6 +201,22 @@ describe("WorkspacePage", () => {
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()
     await userEvent.keyboard("c")
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
+  })
+
+  it("corrects a confirmed source, with a reason that is said to be public", async () => {
+    const calls = stubApi(undefined, [tracked(5, "Fasor telepítése", {})])
+    renderPage("/review?stage=done&row=5")
+    await userEvent.click(await screen.findByRole("button", { name: /^Correct: / }))
+    const dialog = within(await screen.findByRole("dialog", { name: "Correct this source" }))
+    expect(dialog.getByRole("button", { name: "Save correction" })).toBeDisabled()
+    await userEvent.click(dialog.getByRole("radio", { name: "Supporting" }))
+    const reason = dialog.getByRole("textbox", { name: /^Why/ })
+    expect(reason).toHaveAccessibleDescription(/This will be public/)
+    await userEvent.type(reason, "It only announces the work.")
+    await userEvent.click(dialog.getByRole("button", { name: "Save correction" }))
+    await waitFor(() => expect(calls.find((c) => c.method === "POST")).toMatchObject({
+      path: "/api/links/2005/decide", body: { decision: "accept", relationship: "supporting", reason: "It only announces the work." },
+    }))
   })
 
   it("says so when a stage has nothing in it, and keeps the way to the others", async () => {

@@ -6,6 +6,7 @@ import { Bilingual, SourceText } from "@/components/bilingual"
 import { Fold } from "@/components/fold"
 import { PageLink } from "@/components/page-link"
 import { CouncilLetter } from "@/components/promise/council-letter"
+import { History } from "@/components/promise/history"
 import { MoreAbout } from "@/components/promise/more-about"
 import { SourceClipping } from "@/components/promise/source-clipping"
 import { CopyButton } from "@/components/site/copy-button"
@@ -86,6 +87,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
         <MoreAbout row={row} pdf={pdf} />
       </Rise>
       <Rise order={6}>
+        <History promiseId={promise.id} />
         <div className="mt-7.5 flex flex-wrap gap-2.5 narrow:*:flex-auto print:hidden">
           <CouncilLetter row={row} />
           <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />

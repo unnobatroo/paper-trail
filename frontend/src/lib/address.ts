@@ -3,6 +3,7 @@ import { bestFirst } from "@/lib/rows"
 
 export const HOME = "/"
 export const PROMISES = "/promises"
+export const CHANGED = "/what-changed"
 export const REVIEW = "/review"
 export const HOW = "/how-it-works"
 

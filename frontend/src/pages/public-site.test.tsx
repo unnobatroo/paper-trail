@@ -32,7 +32,7 @@ describe("the front page", () => {
     // the front page fades out beside it
     const list = within(document.querySelector<HTMLElement>("main[data-view=list]")!)
     await waitFor(() => expect(list.getByLabelText("Look up a promise")).toHaveFocus())
-    expect(document.title).toBe("All promises | Paper Trail")
+    expect(document.title).toBe("All promises · Paper Trail")
   })
 })
 
@@ -109,7 +109,7 @@ describe("a promise's page", () => {
     expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
     expect(screen.getByText("We found evidence that this is moving.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
-    expect(document.title).toBe("Fasor telepítése | Paper Trail")
+    expect(document.title).toBe("Fasor telepítése · Paper Trail")
   })
 
   it("shows no proof its result doesn't claim", async () => {
@@ -171,6 +171,46 @@ describe("a promise's page", () => {
   })
 })
 
+describe("what changed", () => {
+  const change = (over: object) => ({
+    id: 1, happened_at: "2026-12-22T10:00:00", kind: "evidence_added", correction: false, promise_id: 5, promise_title: "Fasor telepítése",
+    source_title: "Hír", source_url: "https://example.org/news", relationship_before: null, relationship_after: "supporting", reason: null, ...over,
+  })
+  const corrected = change({ id: 2, kind: "relationship_changed", correction: true, relationship_before: "direct_implementation", reason: "It only announces the work." })
+  const stub = (changes: object[]) => stubApi(undefined, [fasor], undefined, undefined, changes)
+
+  it("tells each change with its reason, and leads to the promise and the feed", async () => {
+    stub([corrected, change({ promise_id: null, promise_title: "Gone" })])
+    renderSite("/what-changed")
+    expect(await heading("What changed")).toBeInTheDocument()
+    expect(await screen.findByText("It only announces the work.")).toBeInTheDocument()
+    expect(screen.getByText("Direct evidence").tagName).toBe("DEL")
+    expect(await link("Fasor telepítése")).toHaveAttribute("href", "/promises/5")
+    // a promise that is no longer there has no page to go to
+    expect(screen.getByRole("heading", { name: "Gone" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Gone" })).toBeNull()
+    expect(await link("Follow the feed")).toHaveAttribute("href", "/api/feed.xml")
+  })
+
+  it("says so when nothing changed yet, and leaves the history out of a promise", async () => {
+    stub([])
+    renderSite("/what-changed")
+    expect(await screen.findByRole("heading", { name: "Nothing has changed yet." })).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole("link", { name: "All promises" })[0])
+    await userEvent.click(await screen.findByRole("link", { name: /Fasor telepítése/ }))
+    await heading("Fasor telepítése")
+    expect(screen.queryByRole("heading", { name: "History" })).toBeNull()
+  })
+
+  it("is the history on the promise's own page", async () => {
+    stub([corrected])
+    renderSite("/promises/5")
+    const history = within(await screen.findByRole("region", { name: "History" }))
+    expect(history.getByText("22 December 2026")).toBeInTheDocument()
+    expect(history.getByText("It only announces the work.")).toBeInTheDocument()
+  })
+})
+
 describe("how it works", () => {
   it("answers one question at a time, and lets the reader choose the colours", async () => {
     renderSite("/how-it-works")
@@ -187,7 +227,7 @@ describe("an address nobody knows", () => {
   it("says so and leads back to the desk", async () => {
     renderSite("/nowhere")
     expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
-    expect(document.title).toBe("Page not found | Paper Trail")
+    expect(document.title).toBe("Page not found · Paper Trail")
     await userEvent.click(screen.getByRole("link", { name: "Back to the desk" }))
     expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
   })

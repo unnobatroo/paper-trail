@@ -7,7 +7,7 @@ const source = (id: number, published_on: string | null, status_hint = "unknown"
 
 /** A trail of sources, each with the relationship a person gave it. */
 const trail = (...sources: [ReturnType<typeof source>, string][]) =>
-  ({ evidence: sources.map(([ev]) => ev), relationships: sources.map(([, r]) => r), confirmed_at: sources.map(([ev]) => `2026-12-0${ev.id}`), saved_copies: sources.map(() => null) }) as unknown as TrailRow
+  ({ evidence: sources.map(([ev]) => ev), relationships: sources.map(([, r]) => r), link_ids: sources.map(([ev]) => ev.id), confirmed_at: sources.map(([ev]) => `2026-12-0${ev.id}`), saved_copies: sources.map(() => null) }) as unknown as TrailRow
 
 describe("a trail's sources", () => {
   const t = trail(

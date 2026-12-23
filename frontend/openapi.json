@@ -2805,6 +2805,13 @@
             "type": "array",
             "title": "Relationships"
           },
+          "link_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Link Ids"
+          },
           "confirmed_at": {
             "items": {
               "anyOf": [
@@ -2888,6 +2895,7 @@
           "commitment",
           "evidence",
           "relationships",
+          "link_ids",
           "confirmed_at",
           "saved_copies",
           "budgets",

@@ -2,7 +2,7 @@ import { Suspense, lazy } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
 
 import { Loading } from "@/components/site/moment"
-import { HOME, HOW, PROMISES, REVIEW, isOldAddress, movedAddress } from "@/lib/address"
+import { CHANGED, HOME, HOW, PROMISES, REVIEW, isOldAddress, movedAddress } from "@/lib/address"
 import { PublicSite } from "@/pages/public-site"
 
 // what only reviewers need is only loaded for them
@@ -17,6 +17,7 @@ export function SiteRoutes() {
       <Route element={<PublicSite />}>
         <Route path={HOME} element={null} />
         <Route path={`${PROMISES}/:id?`} element={null} />
+        <Route path={CHANGED} element={null} />
         <Route path={HOW} element={null} />
         {/* an address this site doesn't know: it says so */}
         <Route path="*" element={null} />

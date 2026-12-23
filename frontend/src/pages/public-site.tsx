@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, 
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
 import { useLocation, useMatch, useNavigate, useNavigationType } from "react-router"
 
+import { ChangesPage } from "@/components/changes/changes-page"
 import { Desk } from "@/components/desk/desk"
 import { HowItWorks } from "@/components/how/how-it-works"
 import { PromiseList } from "@/components/list/promise-list"
@@ -14,18 +15,18 @@ import { useListFilters } from "@/hooks/use-list-filters"
 import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
 import { useStrategy } from "@/hooks/use-strategy"
-import { HOME, HOW, PROMISES, promisePath } from "@/lib/address"
+import { CHANGED, HOME, HOW, PROMISES, promisePath } from "@/lib/address"
 import { findPromises, promiseOf, searchIndex, type CityPromise } from "@/lib/promises"
 import { SiteNavigation, type Go, type Lifted } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
 
-type View = "front" | "list" | "promise" | "how" | "lost"
+type View = "front" | "list" | "promise" | "changed" | "how" | "lost"
 
-const viewOf = (path: string): View => (path === HOME ? "front" : path === HOW ? "how" : path === PROMISES ? "list" : path.startsWith(`${PROMISES}/`) ? "promise" : "lost")
+const viewOf = (path: string): View => (path === HOME ? "front" : path === CHANGED ? "changed" : path === HOW ? "how" : path === PROMISES ? "list" : path.startsWith(`${PROMISES}/`) ? "promise" : "lost")
 
-const TITLES = { front: "Did the city keep its promises?", list: "All promises", how: "How it works", lost: "Page not found" }
+const TITLES = { front: "Did the city keep its promises?", list: "All promises", changed: "What changed", how: "How it works", lost: "Page not found" }
 
-/** The pages anyone can read: the front page, every promise, one promise, and how it works. One component, so things travel between them. */
+/** The pages anyone can read: the front page, every promise, one promise, what changed, and how it works. One component, so things travel between them. */
 export function PublicSite() {
   const { pathname, search } = useLocation()
   const view = viewOf(pathname)
@@ -46,7 +47,7 @@ export function PublicSite() {
 
   const title = view === "promise" ? (promise?.title ?? (promises ? TITLES.lost : "Promise")) : TITLES[view]
   useEffect(() => {
-    document.title = `${title} | Paper Trail`
+    document.title = `${title} · Paper Trail`
   }, [title])
   useFocusAfterNavigation(pathname, view, typing)
 
@@ -89,6 +90,7 @@ export function PublicSite() {
           lifted={lifted}
         />
       ) : <Lost />,
+    changed: () => <ChangesPage />,
     how: () => (promises ? <HowItWorks promises={promises} /> : waiting),
     lost: () => <Lost />,
   }
@@ -106,7 +108,7 @@ export function PublicSite() {
                   {pages[view]()}
                 </motion.main>
               </AnimatePresence>
-              {(view !== "promise" || !promise) && (promises || failed || view === "lost") && <SiteFooter />}
+              {(view !== "promise" || !promise) && (promises || failed || view === "lost" || view === "changed") && <SiteFooter />}
             </div>
           </LayoutGroup>
         </StrategyMapContext>
