@@ -123,8 +123,8 @@ class CommitmentMerger:
              evidence_id))
 
     def _drop_repeated(self, source: dict, kept: dict) -> None:
-        """the copy's version of a source both have goes. its contracts move to the kept one, its
-        budgets and notes go with it"""
+        """the copy's version of a source both have goes. its contracts move to the kept one, and
+        so does its saved copy if both quote the same passage. its budgets and notes go with it"""
         old, new = source["id"], kept["id"]
         self._conn.execute("""
             UPDATE implementation_artifacts SET status_evidence_id = %s
@@ -135,6 +135,12 @@ class CommitmentMerger:
                 SELECT 1 FROM artifact_evidence k
                 WHERE k.artifact_id = ae.artifact_id AND k.evidence_id = %s)""", (new, old, new))
         self._conn.execute("DELETE FROM artifact_evidence WHERE evidence_id = %s", (old,))
+        self._conn.execute("""
+            UPDATE source_copies SET evidence_id = %(new)s
+            WHERE evidence_id = %(old)s
+            AND NOT EXISTS (SELECT 1 FROM source_copies WHERE evidence_id = %(new)s)
+            AND (SELECT count(DISTINCT snippet) FROM evidence
+                 WHERE id IN (%(old)s, %(new)s)) = 1""", {"old": old, "new": new})
         self._conn.execute("DELETE FROM budgets WHERE evidence_id = %s", (old,))
         if source["link"] is not None:
             self._conn.execute("DELETE FROM notes WHERE subject_kind = 'link' AND subject_id = %s",

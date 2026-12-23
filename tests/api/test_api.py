@@ -83,6 +83,55 @@ def test_find_evidence_job_and_link_review(client, state):
     assert confirmed_at is not None
 
 
+@pytest.fixture
+def unreviewed_link(state):
+    from paper_trail.domain.enums import CandidateType
+    from paper_trail.domain.models import Commitment, EvidenceItem, EvidenceLink
+    cid = state.policy.add_commitment(Commitment(kind=CandidateType.MEASURE, title="Fák"))
+    ev = state.evidence.add_evidence(EvidenceItem(commitment_id=cid, url=EVIDENCE_URL, title="t"))
+    return state.evidence.link(state.evidence.add_link(EvidenceLink(commitment_id=cid,
+                                                                    evidence_id=ev)))
+
+
+@pytest.mark.parametrize(("path", "body"), [
+    ("/api/links/{id}/decide", lambda _id: {"decision": "accept"}),
+    ("/api/links/bulk", lambda id: {"accept": [id]}),
+])
+def test_accepting_a_link_queues_a_copy_and_survives_a_broken_queue(
+        client, state, unreviewed_link, monkeypatch, path, body):
+    from paper_trail.api import deps
+    queued = []
+
+    class BrokenQueue:
+        def submit(self, kind, payload):
+            queued.append((kind, payload))
+            raise RuntimeError("the queue is down")
+
+    monkeypatch.setattr(state.settings, "save_copies", True)
+    monkeypatch.setattr(deps, "get_jobs", BrokenQueue)
+    link = unreviewed_link
+    assert client.post(path.format(id=link.id), json=body(link.id)).status_code == 200
+    assert queued == [("save_copy", {"evidence_id": link.evidence_id})]
+    assert client.get(f"/api/links/{link.id}").json()["link"]["review_status"] == "accepted"
+
+
+def test_a_link_comes_with_its_saved_copy(client, state, unreviewed_link):
+    from datetime import UTC, datetime
+
+    from paper_trail.domain.models import SourceCopy
+    [view] = client.get("/api/links").json()
+    assert view["saved_copy"] is None
+    copy = {"url": f"https://web.archive.org/web/20260102030405/{EVIDENCE_URL}",
+            "captured_at": "2026-01-02T03:04:05Z", "has_quote": True}
+    state.evidence.put_source_copy(unreviewed_link.evidence_id, SourceCopy(
+        **{**copy, "captured_at": datetime(2026, 1, 2, 3, 4, 5, tzinfo=UTC)}))
+    [view] = client.get("/api/links").json()
+    saved = view["saved_copy"]
+    assert datetime.fromisoformat(saved.pop("captured_at")) == datetime(2026, 1, 2, 3, 4, 5,
+                                                                        tzinfo=UTC)
+    assert saved == {"url": copy["url"], "has_quote": True}
+
+
 def test_ingest_job_from_document_store(client, state, strategy_pdf):
     """a synced document ingests end to end, offline: no llm, so no candidates, and the job
     says why instead of looking like a silent bug"""

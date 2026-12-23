@@ -845,6 +845,7 @@ export interface components {
             evidence: components["schemas"]["EvidenceItem"] | null;
             /** Budgets */
             budgets: components["schemas"]["BudgetRecord"][];
+            saved_copy: components["schemas"]["SourceCopy"] | null;
             note: components["schemas"]["Note"] | null;
         };
         /**
@@ -990,6 +991,21 @@ export interface components {
          * @enum {string}
          */
         ReviewStatus: "unreviewed" | "accepted" | "rejected";
+        /**
+         * SourceCopy
+         * @description a confirmed source's page as the Wayback Machine keeps it
+         */
+        SourceCopy: {
+            /** Url */
+            url: string;
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /** Has Quote */
+            has_quote: boolean;
+        };
         /**
          * SourceDocument
          * @description an ingested official document

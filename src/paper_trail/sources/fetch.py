@@ -89,9 +89,17 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     document's. `may(url)` is asked before that second request: a crawler's robots.txt rules and
     crawl delay hold for it too
     """
+    def shown(address: str) -> Download | None:
+        return _download(address, allowed_domains, may) if may is None or may(address) else None
+
     got = _download(url, allowed_domains, may)
-    if got is None:
-        return None
+    return read(url, got, parser, shown) if got is not None else None
+
+
+def read(url: str, got: Download, parser,
+         shown: Callable[[str], Download | None]) -> FetchedPage | None:
+    """the text of what came back for `url`, None if it has none. `shown` downloads the document
+    a short page shows"""
     # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
     if _is_pdf(got.url, got.content_type, got.content, asked=url):
         return _read_pdf(url, got.content, parser)
@@ -102,26 +110,24 @@ def fetch(url: str, allowed_domains: Collection[str], parser=None,
     page = _read_html(url, markup)
     if page is not None and len(page.text) >= _COVER_CHARS:
         return page
-    document = _shown_document(markup, got.url, allowed_domains, parser, may)
+    document = _shown_document(markup, got.url, parser, shown)
     if document is None:
         return page
     return _cover_with_document(url, markup, page, document)
 
 
-def _shown_document(markup: str, base: str, allowed_domains: Collection[str], parser,
-                    may: Callable[[str], bool] | None) -> FetchedPage | None:
+def _shown_document(markup: str, base: str, parser,
+                    shown: Callable[[str], Download | None]) -> FetchedPage | None:
     """the pdf a page shows in a viewer, downloaded and read. None when it shows none, or several,
     or this one can't be had"""
     # a viewer's own url carries the document as file=…; the document keeps its own query (a
     # token, a version)
-    shown = {full_address(base, html.unescape(unquote(m)).split("file=", 1)[-1])
-             for m in _SHOWN_DOCUMENT.findall(markup)} - {None}
-    if len(shown) != 1:
+    urls = {full_address(base, html.unescape(unquote(m)).split("file=", 1)[-1])
+            for m in _SHOWN_DOCUMENT.findall(markup)} - {None}
+    if len(urls) != 1:
         return None
-    url = shown.pop()
-    if may is not None and not may(url):
-        return None
-    got = _download(url, allowed_domains, may)
+    url = urls.pop()
+    got = shown(url)
     if got is None or not _is_pdf(got.url, got.content_type, got.content, asked=url):
         return None
     return _read_pdf(url, got.content, parser)

@@ -47,6 +47,12 @@ def template_db() -> str:
     return TEMPLATE
 
 
+@pytest.fixture(autouse=True)
+def no_saved_copies(monkeypatch):
+    """confirming a source in a test never asks archive.org for a copy"""
+    monkeypatch.setenv("SAVE_COPIES", "false")
+
+
 @pytest.fixture
 def dsn(template_db):
     name = f"t_{uuid.uuid4().hex[:12]}"

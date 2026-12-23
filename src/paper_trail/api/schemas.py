@@ -15,6 +15,7 @@ from ..domain.models import (
     EvidenceLink,
     Note,
     PolicyCandidate,
+    SourceCopy,
 )
 from ..jobs import Job
 from ..services.metrics_service import TrailRow
@@ -63,6 +64,7 @@ class LinkView(DomainModel):
     link: EvidenceLink
     evidence: EvidenceItem | None = None
     budgets: list[BudgetRecord] = Field(default_factory=list)
+    saved_copy: SourceCopy | None = None
     note: Note | None = None
 
 

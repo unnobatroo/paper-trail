@@ -84,6 +84,18 @@ def rerun(ingest: Annotated[list[str], typer.Option(help="document to extract ag
     print(f"{len(queued)} jobs queued or already waiting, the worker picks them up")
 
 
+@app.command("save-copies")
+def save_copies(limit: Annotated[int, typer.Option(help="sources to queue")] = 25) -> None:
+    """queue keeping a copy of confirmed sources that have none, on the Wayback Machine. each can
+    take a minute or two, so evidence searches queued after them wait: go in small batches"""
+    dsn = _owner_dsn()
+    jobs = PostgresJobRunner(dsn)
+    ids = EvidenceRepository(dsn).without_copy(limit)
+    for evidence_id in ids:
+        jobs.submit("save_copy", {"evidence_id": evidence_id})
+    print(f"{len(ids)} jobs queued or already waiting, the worker picks them up")
+
+
 @corpus_app.command("list")
 def corpus_list(host: str) -> None:
     """queue listing every url a site's sitemaps name (cheap: a few hundred requests)"""

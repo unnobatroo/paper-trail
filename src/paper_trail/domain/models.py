@@ -138,6 +138,15 @@ class EvidenceItem(DomainModel):
     parcels: list[str] = Field(default_factory=list)  # hrsz numbers as written
 
 
+class SourceCopy(DomainModel):
+    """a confirmed source's page as the Wayback Machine keeps it"""
+
+    url: str
+    captured_at: datetime
+    # the confirmed passage is in the copy, word for word. without it the copy proves nothing
+    has_quote: bool
+
+
 class ImplementationArtifact(DomainModel):
     """contract/lot/funded project, keyed by its official id
 

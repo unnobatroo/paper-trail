@@ -5,7 +5,7 @@ from pathlib import Path
 from alembic import op
 
 revision = "0020_changes"
-down_revision = "0018_link_decided_at"
+down_revision = "0019_source_copies"
 branch_labels = None
 depends_on = None
 

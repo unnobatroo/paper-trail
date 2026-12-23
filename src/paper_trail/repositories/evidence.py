@@ -24,9 +24,16 @@ from ..domain.models import (
     EvidenceLink,
     ImplementationArtifact,
     OfficialSource,
+    SourceCopy,
 )
 from .database import Repo, as_json
 from .mapping import ARTIFACT_RANK, POLARITY_STATUS, published, to_link, to_model
+
+# sql: which evidence `e` gets a saved copy. a person accepted it, and not as unrelated: that
+# proves nothing about its commitment
+_WORTH_A_COPY = """EXISTS (SELECT 1 FROM links l
+    WHERE l.evidence_id = e.id AND l.review_status = 'accepted'
+    AND l.relationship IS DISTINCT FROM 'probably_unrelated')"""
 
 
 class EvidenceRepository(Repo):
@@ -126,6 +133,51 @@ class EvidenceRepository(Repo):
             WHERE e.commitment_id=:c AND e.url=:u AND l.review_status != 'unreviewed'
             LIMIT 1""", c=commitment_id, u=url)
         return row["id"] if row else None
+
+    # source copies: a confirmed source's page, kept on the Wayback Machine
+
+    def evidence_to_copy(self, evidence_id: int) -> EvidenceItem | None:
+        """the evidence, when it is worth a copy"""
+        row = self._one(f"""
+            SELECT * FROM evidence e WHERE id=:id AND {_WORTH_A_COPY}""", id=evidence_id)
+        return to_model(EvidenceItem, row) if row else None
+
+    def source_copies(self, evidence_ids: list[int]) -> dict[int, SourceCopy]:
+        if not evidence_ids:
+            return {}
+        rows = self._all("SELECT * FROM source_copies WHERE evidence_id IN :ids",
+                         ids=list(evidence_ids))
+        return {row["evidence_id"]: to_model(SourceCopy, row) for row in rows}
+
+    def copies_of(self, url: str) -> list[str]:
+        """the newest copies stored for this page, whichever commitment it was confirmed for"""
+        rows = self._all("""
+            SELECT DISTINCT c.url, c.captured_at FROM source_copies c
+            JOIN evidence e ON e.id = c.evidence_id
+            WHERE e.url = :url ORDER BY c.captured_at DESC LIMIT 3""", url=url)
+        return [row["url"] for row in rows]
+
+    def put_source_copy(self, evidence_id: int, copy: SourceCopy) -> None:
+        """a copy without the quote never replaces one that has it"""
+        self._exec("""
+            INSERT INTO source_copies(evidence_id, url, captured_at, has_quote)
+            VALUES (:e, :url, :at, :has_quote)
+            ON CONFLICT(evidence_id) DO UPDATE SET url=excluded.url,
+                captured_at=excluded.captured_at, has_quote=excluded.has_quote
+            WHERE excluded.has_quote OR NOT source_copies.has_quote""",
+                   e=evidence_id, url=copy.url, at=copy.captured_at, has_quote=copy.has_quote)
+
+    def without_copy(self, limit: int) -> list[int]:
+        """evidence worth a copy that has none, the least often tried first: pages that can't
+        be archived mustn't keep the others waiting"""
+        rows = self._all(f"""
+            SELECT e.id FROM evidence e
+            WHERE {_WORTH_A_COPY}
+            AND NOT EXISTS (SELECT 1 FROM source_copies c WHERE c.evidence_id = e.id)
+            ORDER BY (SELECT count(*) FROM jobs j WHERE j.kind = 'save_copy'
+                AND j.payload->>'evidence_id' = e.id::text), e.id
+            LIMIT :limit""", limit=limit)
+        return [row["id"] for row in rows]
 
     # links: the suggestion that a passage says something about a commitment, and the decision
 

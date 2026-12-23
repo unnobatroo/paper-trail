@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends
 
 from ...bootstrap import AppState
 from ...domain.enums import ReviewStatus
-from ..deps import found, get_state, require_review_key
+from ..deps import found, get_state, queue_copies, require_review_key
 from ..schemas import BulkLinksRequest, LinkDecisionRequest, LinkView
 from ..views import link_views
 
@@ -40,6 +40,7 @@ def decide(link_id: int, req: LinkDecisionRequest,
     found(state.evidence.link(link_id), f"link {link_id}")
     if req.decision == "accept":
         state.review.accept_link(link_id, req.relationship, req.reason)
+        queue_copies(state, [link_id])
     else:
         state.review.reject_link(link_id, req.reason)
     return {"ok": True}
@@ -48,7 +49,9 @@ def decide(link_id: int, req: LinkDecisionRequest,
 @router.post("/bulk", dependencies=[Depends(require_review_key)])
 def bulk(req: BulkLinksRequest,
          state: AppState = Depends(get_state)) -> dict:
-    return {
+    done = {
         "accepted": state.review.accept_links(req.accept, req.relationships),
         "rejected": state.review.reject_links(req.reject),
     }
+    queue_copies(state, req.accept)
+    return done

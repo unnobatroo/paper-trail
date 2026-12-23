@@ -20,7 +20,7 @@ from pathlib import Path
 TABLES = [
     "documents", "candidates", "commitments", "official_sources", "evidence", "budgets",
     "links", "implementation_artifacts", "artifact_evidence", "places", "language_profiles",
-    "notes", "changes",
+    "notes", "changes", "source_copies",
 ]
 # Statements the read-only demo doesn't need; their functions aren't copied either.
 SKIPPED = re.compile(r"^(CREATE TRIGGER|CREATE POLICY)\b|ENABLE ROW LEVEL SECURITY", re.I)
