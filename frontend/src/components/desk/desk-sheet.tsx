@@ -26,7 +26,7 @@ function clippingStyle(promise: CityPromise, spot: SheetSpot) {
 export function DeskSheet({ promise, spot, ...thing }: Props) {
   const go = useGo()
   const page = useRef<HTMLSpanElement>(null)
-  const landed = useLanded()
+  const landed = useLanded(thing.settled)
   const lifted = thing.over === "this"
   const clipping = spot.cutFrom !== undefined
   return (
@@ -40,6 +40,9 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
       <span className={cn("light block", clipping && "relative paper aspect-[1/var(--shape)] overflow-clip")}>
         <span
           ref={page}
+          // a clipping shows too little of the page for it to come back to
+          data-home={clipping ? undefined : promise.id}
+          data-tilt={spot.tilt}
           className={cn("block page-shape", clipping
             ? "absolute top-[calc(var(--top)*var(--page)*var(--page-tall)*-1+var(--margin-top))] left-[calc(var(--left)*var(--page)*-1+var(--margin-left))] w-(--page) bg-white"
             : "relative w-full paper")}

@@ -3,6 +3,7 @@ import { motion, useReducedMotion } from "motion/react"
 
 import { useInk } from "@/hooks/use-ink"
 import { PEN } from "@/lib/pen"
+import { LAND } from "@/lib/motion"
 
 const SPOT = { "--x": 6, "--y": 37, width: PEN.width, height: PEN.height } as CSSProperties
 
@@ -33,7 +34,7 @@ export function Pen({ desk }: { desk: RefObject<HTMLElement | null> }) {
         dragMomentum={false}
         initial={still ? false : { opacity: 0, y: 160, rotate: 90 }}
         animate={{ opacity: 1, y: 0, rotate: held ? PEN.tilt.writing : PEN.tilt.lying }}
-        transition={{ type: "spring", stiffness: 260, damping: 24, mass: 0.9, delay: held ? 0 : 0.5 }}
+        transition={{ ...LAND, delay: held ? 0 : 0.5 }}
         onPointerDown={() => {
           setHeld(true)
           ink.startLine()

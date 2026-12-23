@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { motion } from "motion/react"
+import { motion, type HTMLMotionProps } from "motion/react"
 import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, Link2Icon, QuoteIcon } from "lucide-react"
 
 import { Bilingual, SourceText } from "@/components/bilingual"
@@ -29,12 +29,14 @@ type Props = {
   next: string | undefined
   /** The strategy itself, when it has an address. */
   pdf: string | undefined
+  /** The visitor points at the quote, or at the link to its page. */
+  onQuote: () => void
   /** What the mascot looks at instead of the visitor's pointer. */
   lookAt?: () => { x: number; y: number } | undefined
 }
 
 /** What the city promised and what happened next, told from top to bottom. */
-export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Props) {
+export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
   const { row, result, page } = promise
   const sources = sourcesOf(row)
   // proof is only shown for a promise whose result says so
@@ -63,7 +65,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
           <Bilingual text={promise.title} en={promise.mention.note?.title_en} />
         </h1>
       </Rise>
-      <Rise order={2}>
+      <Rise order={2} onPointerEnter={onQuote} onFocus={onQuote}>
         <Heading>What the city promised</Heading>
         <blockquote className="font-source text-[1.4375rem] leading-[1.42] font-normal tracking-[-0.005em] narrow:text-[1.312rem]">
           <SourceText className="marked">{promise.quote}</SourceText>
@@ -114,7 +116,7 @@ const RISE = {
   shown: (order: number) => ({ opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 32, delay: 0.16 + order * 0.07 } }),
 }
 
-const Rise = ({ order, children }: { order: number; children: ReactNode }) => <motion.div custom={order} variants={RISE}>{children}</motion.div>
+const Rise = ({ order, ...props }: { order: number } & HTMLMotionProps<"div">) => <motion.div custom={order} variants={RISE} {...props} />
 
 const Heading = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cn("mt-9 mb-3 text-[0.9375rem] font-[600] text-muted-foreground narrow:mt-7", className)}>{children}</h2>
 

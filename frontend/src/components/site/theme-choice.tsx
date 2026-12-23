@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom"
 import { useTheme } from "next-themes"
 import { Radio } from "@base-ui/react/radio"
 import { MoonIcon, SunIcon, SunMoonIcon } from "lucide-react"
@@ -10,11 +11,14 @@ const THEMES = [
   { key: "dark", label: "Dark", icon: MoonIcon },
 ]
 
+/** The browser fades from the page as it was to the page as it is; one that can't changes it at once. */
+const fadeOver = (change: () => void) => (document.startViewTransition ? void document.startViewTransition(() => flushSync(change)) : change())
+
 /** Light, dark, or whatever the device is set to. */
 export function ThemeChoice() {
   const { theme = "system", setTheme } = useTheme()
   return (
-    <RadioGroup aria-label="Colours" value={theme} onValueChange={(v) => setTheme(String(v))} className="flex w-fit gap-0 rounded-full bg-soft p-1 inset-ring inset-ring-border">
+    <RadioGroup aria-label="Colours" value={theme} onValueChange={(v) => fadeOver(() => setTheme(String(v)))} className="flex w-fit gap-0 rounded-full bg-soft p-1 inset-ring inset-ring-border">
       {THEMES.map(({ key, label, icon: Icon }) => (
         <Radio.Root
           key={key}

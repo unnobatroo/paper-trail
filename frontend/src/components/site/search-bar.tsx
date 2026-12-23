@@ -2,6 +2,8 @@ import type { ReactNode, Ref } from "react"
 import { motion } from "motion/react"
 import { SearchIcon } from "lucide-react"
 
+import { GLIDE } from "@/lib/motion"
+
 type Props = {
   value: string
   onChange: (value: string) => void
@@ -17,7 +19,7 @@ export function SearchBar({ value, onChange, onSubmit, inputRef, children }: Pro
     <motion.form
       role="search"
       layoutId="search"
-      transition={{ type: "spring", stiffness: 420, damping: 38 }}
+      transition={GLIDE}
       onSubmit={(e) => {
         e.preventDefault()
         onSubmit()

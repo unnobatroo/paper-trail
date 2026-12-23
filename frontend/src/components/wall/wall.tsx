@@ -120,7 +120,7 @@ const Pages = memo(function Pages({ ref, map, page, promises, faded }: PagesProp
     <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", faded && "opacity-0")}>
       {Array.from({ length: map.pages }, (_, i) => {
         const { x, y, width, height } = page(i + 1)
-        return <i key={i} className={cn("absolute rounded-xs bg-white dark:brightness-88", holding.has(i + 1) ? "shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040]" : "opacity-42 shadow-[0_0_0_1px_#0000001f] dark:opacity-22")} style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
+        return <i key={i} data-home-page={i + 1} className={cn("absolute rounded-xs bg-white dark:brightness-88", holding.has(i + 1) ? "shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040]" : "opacity-42 shadow-[0_0_0_1px_#0000001f] dark:opacity-22")} style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
       })}
     </div>
   )

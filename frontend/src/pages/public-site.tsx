@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
 import { useLocation, useMatch, useNavigate, useNavigationType } from "react-router"
 
@@ -7,16 +7,18 @@ import { Desk } from "@/components/desk/desk"
 import { HowItWorks } from "@/components/how/how-it-works"
 import { PromiseList } from "@/components/list/promise-list"
 import { PromisePage } from "@/components/promise/promise-page"
+import { ReturningPage } from "@/components/paper/returning-page"
 import { Failed, Loading, Lost } from "@/components/site/moment"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
 import { Wall } from "@/components/wall/wall"
 import { useListFilters } from "@/hooks/use-list-filters"
+import { useWayBack } from "@/hooks/use-way-back"
 import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
 import { useStrategy } from "@/hooks/use-strategy"
 import { CHANGED, HOME, HOW, PROMISES, promisePath } from "@/lib/address"
-import { findPromises, promiseOf, searchIndex, type CityPromise } from "@/lib/promises"
+import { findPromises, promiseOf, searchIndex, wordsFound, type CityPromise } from "@/lib/promises"
 import { SiteNavigation, type Go, type Lifted } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
 
@@ -38,12 +40,17 @@ export function PublicSite() {
   const { promises, map, mapComing, documents, failed, retry } = useStrategy()
   const { text, setText } = useSearchText(view === "list")
   const { filter, setTopic, showAll } = useListFilters()
-  const { go, lifted, typing } = useSiteNavigation(view)
-  usePageScroll()
-
   const promise = promises && promiseOf(promises, id)
+  // before the way back, which looks where things are on the page returned to
+  usePageScroll()
+  const { leave, flight, landed } = useWayBack(view, promise)
+  const { go, lifted, typing } = useSiteNavigation(view, leave)
+  const settled = useCameFrom(view) === "promise"
   const index = useMemo(() => searchIndex(promises ?? []), [promises])
-  const found = findPromises(promises ?? [], index, filter, text)
+  // what is found follows the typing, and never holds it up
+  const looked = useDeferredValue(text)
+  const found = useMemo(() => findPromises(promises ?? [], index, filter, looked), [promises, index, filter, looked])
+  const words = useMemo(() => wordsFound(index, looked), [index, looked])
   // a promise keeps the list's search and filters in its address, for its neighbours and the way back
   const addressOf = (p: CityPromise | undefined) => p && `${promisePath(p.id)}${search}`
   const at = found.findIndex((p) => p.id === promise?.id)
@@ -60,7 +67,7 @@ export function PublicSite() {
     // the question can be read, and typed in, while the promises are on their way
     front: () => failed ? waiting : (
       <>
-        <Desk promises={promises} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
+        <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
         {promises ? promises.length > 0 && <Wall promises={promises} mapComing={mapComing} /> : <p role="status" className="sr-only">Loading the promises…</p>}
       </>
     ),
@@ -69,6 +76,8 @@ export function PublicSite() {
         <PromiseList
           promises={promises}
           found={found}
+          words={words}
+          settled={settled}
           text={text}
           onText={setText}
           filter={filter}
@@ -77,8 +86,11 @@ export function PublicSite() {
             showAll()
             setText("")
           }}
-          addressOf={(p) => addressOf(p)!}
-          onOpenFirst={() => found[0] && go(addressOf(found[0])!)}
+          search={search}
+          onOpenFirst={() => {
+            const [first] = findPromises(promises, index, filter, text)
+            if (first) go(addressOf(first)!)
+          }}
         />
       ) : waiting,
     promise: () =>
@@ -86,6 +98,7 @@ export function PublicSite() {
       : promise ? (
         <PromisePage
           promise={promise}
+          at={at}
           list={`${PROMISES}${search}`}
           previous={addressOf(found[at - 1])}
           next={at < 0 ? undefined : addressOf(found[at + 1])}
@@ -112,6 +125,7 @@ export function PublicSite() {
                   {pages[view]()}
                 </motion.main>
               </AnimatePresence>
+              {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
               {(view !== "promise" || !promise) && (promises || failed || view === "lost" || view === "changed") && <SiteFooter />}
             </div>
           </LayoutGroup>
@@ -139,8 +153,15 @@ function SkipLink() {
   )
 }
 
+/** The page the visitor was on before this one. */
+function useCameFrom(view: View): View | undefined {
+  const [step, setStep] = useState<{ to: View; from?: View }>({ to: view })
+  if (step.to !== view) setStep({ to: view, from: step.to })
+  return step.from
+}
+
 /** Going from one public page to another, and what is taken along. */
-function useSiteNavigation(view: View) {
+function useSiteNavigation(view: View, leave: () => void) {
   const navigate = useNavigate()
   const arrivedBy = useNavigationType()
   const [taken, setTaken] = useState<{ lifted?: Lifted; typing?: boolean }>({})
@@ -150,11 +171,12 @@ function useSiteNavigation(view: View) {
       const page = document.querySelector<HTMLElement>(`main[data-view=${view}]`)
       // the page being left keeps its place while it fades, though the window goes back to the top
       if (page && viewOf(new URL(to, location.href).pathname) !== view) page.style.translate = `0 ${-window.scrollY}px`
+      leave()
       window.scrollTo(0, 0)
       setTaken(how)
       void navigate(to)
     },
-    [navigate, view],
+    [navigate, view, leave],
   )
   // Back and Forward bring nothing along
   return arrivedBy === "PUSH" ? { go, ...taken } : { go }

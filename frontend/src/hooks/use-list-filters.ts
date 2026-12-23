@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { useSearchParams } from "react-router"
 
 import { useMeta } from "@/api/hooks"
@@ -12,7 +13,7 @@ const FILTERS = ["record", "topic", "by", "due", "since"]
  */
 export function useListFilters() {
   const [params, setParams] = useSearchParams()
-  const topics = useMeta().data?.topics ?? []
+  const topics = useMeta().data?.topics
   const setTopic = (code: string | null) =>
     setParams((p) => {
       if (code) p.set("topic", code)
@@ -20,13 +21,13 @@ export function useListFilters() {
       return p
     }, { replace: true })
 
-  const filter: ListFilter = {
+  const filter = useMemo((): ListFilter => ({
     result: RESULTS.find((r) => r.key === params.get("record")) ?? null,
-    topic: topicOf(params.get("topic"), topics),
+    topic: topicOf(params.get("topic"), topics ?? []),
     by: yearOf(params.get("by")),
     due: DEADLINES.find((d) => d.key === params.get("due")) ?? null,
     since: asDay(params.get("since")),
-  }
+  }), [params, topics])
   return {
     filter,
     setTopic,

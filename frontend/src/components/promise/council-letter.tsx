@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useState, type CSSProperties } from "react"
 import { CopyIcon, MailIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
@@ -7,6 +7,16 @@ import { CopyButton } from "@/components/site/copy-button"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
 import { councilLetter, mailTo } from "@/lib/reuse"
+import { cn } from "@/lib/utils"
+
+/** Where the button is, seen from the middle of the window, where the letter goes. */
+function fromMiddle(button: HTMLElement) {
+  const { x, y, width, height } = button.getBoundingClientRect()
+  return { "--button-x": `${x + width / 2 - window.innerWidth / 2}px`, "--button-y": `${y + height / 2 - window.innerHeight / 2}px` } as CSSProperties
+}
+/** The letter is drawn out of the button it is asked for with, and put back into it. */
+const OUT_OF_BUTTON =
+  "transition-[opacity,translate,rotate,scale] data-starting-style:translate-x-[calc(-50%+var(--button-x))] data-starting-style:translate-y-[calc(-50%+var(--button-y))] data-starting-style:scale-20 data-ending-style:translate-x-[calc(-50%+var(--button-x))] data-ending-style:translate-y-[calc(-50%+var(--button-y))] data-ending-style:scale-20"
 
 /** Asks the council how a promise stands: a letter to change as one likes, and to send from one's own mail program. */
 export function CouncilLetter({ row }: { row: WorkspaceRow }) {
@@ -15,14 +25,15 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
   const letter = councilLetter(row, theirs)
   // kept here and not in the dialog, so closing it loses nothing
   const [changed, setChanged] = useState<string>()
+  const [button, setButton] = useState<CSSProperties>()
   const body = changed ?? letter.body
   return (
     <Dialog>
-      <DialogTrigger render={<Button size="pill" className="narrow:basis-full" />}>
+      <DialogTrigger onClick={(e) => setButton(fromMiddle(e.currentTarget))} render={<Button size="pill" className="narrow:basis-full" />}>
         <MailIcon strokeWidth={2.2} aria-hidden="true" />
         Ask the council about it
       </DialogTrigger>
-      <DialogContent className="w-[min(37.5rem,100vw-1.75rem)]">
+      <DialogContent style={button} className={cn("w-[min(37.5rem,100vw-1.75rem)]", OUT_OF_BUTTON)}>
         <DialogHeader>
           <DialogTitle>A letter to the council</DialogTitle>
           <DialogDescription>It{theirs && meta?.language_name ? `’s in ${meta.language_name} and` : ""} quotes the exact page. Change anything you like.</DialogDescription>

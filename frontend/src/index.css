@@ -396,6 +396,20 @@ html.dark {
   }
 }
 
+/* the words a search found, painted by the browser */
+::highlight(found) {
+  color: var(--ink);
+  background-color: var(--mark);
+}
+
+/* another theme: the page fades over once, and can be used meanwhile */
+::view-transition {
+  pointer-events: none;
+}
+::view-transition-old(root), ::view-transition-new(root) {
+  animation-duration: 0.2s;
+}
+
 /* the design's own movements stop where asked; motion's are stopped by MotionConfig */
 @media (prefers-reduced-motion: reduce) {
   *,

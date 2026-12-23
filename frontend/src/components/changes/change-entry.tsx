@@ -1,4 +1,5 @@
 import type { CSSProperties } from "react"
+import { motion } from "motion/react"
 import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react"
 
 import { SourceText } from "@/components/bilingual"
@@ -7,6 +8,7 @@ import { promisePath } from "@/lib/address"
 import { ANSWERS } from "@/lib/answers"
 import { CHANGES, type Change } from "@/lib/changes"
 import { longDay } from "@/lib/labels"
+import { INKED } from "@/lib/motion"
 import { siteOf } from "@/lib/trail"
 import { cn } from "@/lib/utils"
 
@@ -48,11 +50,17 @@ export function ChangeEntry({ change: c, own = false }: Props) {
           </h3>
         )}
         {c.kind === "relationship_changed" && c.relationship_before && c.relationship_after && (
-          <p className="flex flex-wrap items-center gap-2 font-[600]">
-            <del className="text-muted-foreground">{ANSWERS[c.relationship_before].label}</del>
+          <motion.p initial="before" whileInView="after" viewport={{ once: true, amount: 1 }} className="flex flex-wrap items-center gap-2 font-[600]">
+            <del className="relative text-muted-foreground no-underline">
+              {ANSWERS[c.relationship_before].label}
+              <Ink delay={0.15} className="top-[54%] h-[0.1em] bg-current" />
+            </del>
             <ArrowRightIcon className="size-4" role="img" aria-label="is now" />
-            <ins className="rounded-[0.3125rem] bg-mark px-2 text-ink no-underline">{ANSWERS[c.relationship_after].label}</ins>
-          </p>
+            <ins className="relative isolate px-2 text-ink no-underline">
+              <Ink delay={0.4} className="inset-y-0 -z-1 rounded-[0.3125rem] bg-mark" />
+              {ANSWERS[c.relationship_after].label}
+            </ins>
+          </motion.p>
         )}
         {c.reason && <p className="max-w-[36em] break-words text-foreground/80">{c.reason}</p>}
         <a href={c.source_url} target="_blank" rel="noreferrer" className="mt-1 flex w-full flex-wrap items-baseline gap-x-3.5 gap-y-1 border-t pt-3 text-[0.9375rem] leading-[1.35] hover:underline">
@@ -64,3 +72,8 @@ export function ChangeEntry({ change: c, own = false }: Props) {
     </article>
   )
 }
+
+/** A line of the pen or the marker, drawn once from left to right when its paragraph comes into view. */
+const Ink = ({ delay, className }: { delay: number; className: string }) => (
+  <motion.i aria-hidden="true" variants={{ before: { scaleX: 0 }, after: { scaleX: 1, transition: { ...INKED, delay } } }} className={cn("absolute inset-x-0 origin-left keep-color", className)} />
+)

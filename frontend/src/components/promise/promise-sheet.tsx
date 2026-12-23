@@ -1,18 +1,31 @@
-import { useEffect, useLayoutEffect, useRef, type CSSProperties, type Ref } from "react"
-import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from "motion/react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type Ref } from "react"
+import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion, type Variants } from "motion/react"
 import { CheckIcon } from "lucide-react"
 
 import { Paper } from "@/components/paper/paper"
 import { Stamp } from "@/components/site/stamp"
+import { BRING, LAY, TOSS } from "@/lib/motion"
 import { sentenceBox, type CityPromise } from "@/lib/promises"
 import { isProven, resultWording } from "@/lib/results"
 import type { Lifted } from "@/lib/site-navigation"
 import { READING } from "@/lib/reading"
 
-const SETTLE = { type: "spring", stiffness: 240, damping: 29 } as const
 /** The pages under the top one, waiting for their turn. */
 const UNDERNEATH = { x: 14, y: 10, rotate: 1.4, scale: 0.985 }
-const TOSSED = { x: "-115%", y: -40, rotate: -13, zIndex: 2, transition: { duration: 0.38, ease: [0.55, 0, 0.85, 0.4] as const } }
+const OFF = { x: "-115%", y: -40, rotate: -13, zIndex: 2 }
+const LYING = { x: 0, y: 0, rotate: -0.6, scale: 1, opacity: 1, zIndex: 1 }
+/** The marker once more, for a visitor who points at the words it marks. */
+const AGAIN = { delay: 0, duration: 0.4 }
+
+/** Onto the pile and off it: the next page lies under this one, the one before is brought back over it. */
+const PILE: Variants = {
+  // over the desk alone, when it had to be waited for
+  first: { ...UNDERNEATH, opacity: 0 },
+  enter: (back: boolean) => (back ? OFF : UNDERNEATH),
+  lie: (back: boolean) => ({ ...LYING, transition: back ? { ...BRING, zIndex: { delay: BRING.duration } } : LAY }),
+  // covered by the one brought back, it goes once nobody can see it
+  leave: (back: boolean) => (back ? { opacity: 0, transition: { delay: BRING.duration, duration: 0 } } : { ...OFF, transition: TOSS }),
+}
 
 type Props = {
   promise: CityPromise
@@ -22,15 +35,20 @@ type Props = {
   lifted?: Lifted
   /** The page can't be laid with its sentence in the middle yet: it comes when it can. */
   coming: boolean
+  /** The visitor goes back in the list. */
+  back: boolean
+  /** How often the visitor asked to see the sentence again. */
+  asked: number
   /** How many pages the strategy has, when that is known. */
   pages: number | undefined
   sheetRef: Ref<HTMLDivElement>
 }
 
 /** The page the promise stands on, large, with a marker running along the sentence. The page before it slides off the pile. */
-export function PromiseSheet({ promise, proof, lifted, coming, pages, sheetRef }: Props) {
+export function PromiseSheet({ promise, proof, lifted, coming, back, asked, pages, sheetRef }: Props) {
   const still = useReducedMotion()
   const first = useRef(true)
+  const [late, setLate] = useState(coming)
   useEffect(() => {
     first.current = false
   }, [])
@@ -38,20 +56,22 @@ export function PromiseSheet({ promise, proof, lifted, coming, pages, sheetRef }
 
   return (
     <div className="sticky top-0 h-dvh [--w:clamp(35rem,56vw,56.25rem)] narrow:relative narrow:h-[46dvh] narrow:overflow-clip narrow:[--w:132vw] print:hidden">
-      <AnimatePresence>
+      <AnimatePresence custom={back}>
         {!coming && <motion.div
           key={promise.id}
           ref={sheetRef}
           className="absolute top-[calc(44dvh-var(--middle)*var(--w)*var(--page-tall))] right-0 z-1 w-(--w) narrow:top-[calc(27dvh-var(--middle)*var(--w)*var(--page-tall))] narrow:right-auto narrow:left-[calc(50%-var(--w)*0.55)]"
           style={{ "--middle": sentence.y + sentence.h / 2 } as CSSProperties}
-          initial={first.current ? false : UNDERNEATH}
-          animate={{ x: 0, y: 0, rotate: -0.6, scale: 1 }}
-          exit={still ? { opacity: 0 } : TOSSED}
-          transition={SETTLE}
+          custom={back}
+          variants={PILE}
+          initial={first.current ? false : late ? "first" : "enter"}
+          animate="lie"
+          onAnimationComplete={() => setLate(false)}
+          exit={still ? { opacity: 0 } : "leave"}
         >
           <FlyIn from={first.current ? lifted : undefined}>
-            <div className="relative light paper page-shape shadow-[0_0_0_1px_#0000000f,0_2px_3px_#00000012,0_30px_60px_-18px_#00000042]">
-              <Paper promise={promise} large stroke={{ drawn: true, fresh: !still, ...READING }}>
+            <div data-sheet className="relative light paper page-shape shadow-[0_0_0_1px_#0000000f,0_2px_3px_#00000012,0_30px_60px_-18px_#00000042]">
+              <Paper promise={promise} large stroke={{ drawn: true, fresh: !still, again: asked, ...(asked ? AGAIN : READING) }}>
                 {isProven(promise.result) && proof > 0 && (
                   // in the margin, half off the paper, so it covers none of the words
                   <motion.div
@@ -96,7 +116,7 @@ function FlyIn({ from, children }: { from: Lifted | undefined; children: React.R
     x.jump(left + width / 2 - (place.x + place.width / 2))
     y.jump(top + height / 2 - (place.y + place.height / 2))
     scale.jump(width / place.width)
-    const flight = [animate(x, 0, SETTLE), animate(y, 0, SETTLE), animate(scale, 1, SETTLE)]
+    const flight = [animate(x, 0, LAY), animate(y, 0, LAY), animate(scale, 1, LAY)]
     return () => flight.forEach((f) => f.stop())
   }, [still, x, y, scale])
 

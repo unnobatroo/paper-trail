@@ -11,6 +11,8 @@ export type Stroke = {
   drawn: boolean
   /** It is drawn as soon as the page appears; otherwise the page may appear with it. */
   fresh?: boolean
+  /** Another number draws it once more. */
+  again?: number
   /** In seconds. */
   delay: number
   duration: number
@@ -35,7 +37,7 @@ export function Paper({ promise, large = false, stroke, children }: Props) {
     <>
       {map?.document_id === promise.mention.document_id && <span aria-hidden="true" className="absolute inset-0 rounded-[inherit] brightness-(--paper-light)" style={smallPage(map, promise.page)} />}
       {large && <LargePage key={promise.page} promise={promise} />}
-      {stroke ? <Strokes lines={promise.lines} stroke={stroke} /> : promise.lines.map((line, i) => <i key={i} className={INK} style={inkOver(line)} />)}
+      {stroke ? <Strokes key={stroke.again} lines={promise.lines} stroke={stroke} /> : promise.lines.map((line, i) => <i key={i} className={INK} style={inkOver(line)} />)}
       {children}
     </>
   )

@@ -3,7 +3,11 @@ import { motion } from "motion/react"
 
 import { useMeta } from "@/api/hooks"
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group"
+import { GLIDE } from "@/lib/motion"
 import { topicLook } from "@/lib/topics"
+
+const ROUND = 22 // pixels: half of the tallest
+const PILL = { borderTopLeftRadius: ROUND, borderTopRightRadius: ROUND, borderBottomLeftRadius: ROUND, borderBottomRightRadius: ROUND }
 
 type Props = { value: string | null; onChange: (code: string | null) => void }
 
@@ -11,7 +15,7 @@ type Props = { value: string | null; onChange: (code: string | null) => void }
 export function TopicTabs({ value, onChange }: Props) {
   const topics = useMeta().data?.topics ?? []
   return (
-    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }}>
+    <motion.div initial={value ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }}>
       <ToggleGroup
         aria-label="Topic"
         value={value ? [value] : []}
@@ -25,8 +29,9 @@ export function TopicTabs({ value, onChange }: Props) {
               key={code}
               value={code}
               style={{ "--note": color } as CSSProperties}
-              className="h-9.5 gap-1.75 light rounded-full bg-[color-mix(in_srgb,var(--note),#fff_45%)] px-3.25 text-[0.9062rem] font-[570] text-ink shadow-[0_0_0_1px_#0000000d] hover:bg-(--note) hover:text-ink aria-pressed:bg-(--note) aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--ink)] dark:brightness-90 pointer-coarse:h-11 narrow:h-11"
+              className="relative isolate h-9.5 gap-1.75 light rounded-full bg-[color-mix(in_srgb,var(--note),#fff_45%)] px-3.25 text-[0.9062rem] font-[570] text-ink shadow-[0_0_0_1px_#0000000d] hover:bg-(--note) hover:text-ink aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--ink)] dark:brightness-90 pointer-coarse:h-11 narrow:h-11"
             >
+              {value === code && <motion.i layoutId={`topic ${code}`} layoutDependency="list" transition={GLIDE} style={PILL} className="absolute inset-0 -z-1 bg-(--note)" />}
               <Icon strokeWidth={2.2} aria-hidden="true" />
               {label}
             </ToggleGroupItem>

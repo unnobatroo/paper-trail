@@ -1,11 +1,10 @@
 import { useRef } from "react"
-import { AnimatePresence, motion } from "motion/react"
 import { DownloadIcon, XIcon } from "lucide-react"
 
 import glass from "@/assets/objects/glass.webp"
 import mug from "@/assets/objects/mug.webp"
 import { useMeta } from "@/api/hooks"
-import { PromiseRow } from "@/components/list/promise-row"
+import { PromiseRows } from "@/components/list/promise-rows"
 import { TopicTabs } from "@/components/list/topic-tabs"
 import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
@@ -15,26 +14,26 @@ import { narrowedTo, type ListFilter } from "@/lib/filters"
 import type { CityPromise } from "@/lib/promises"
 import { download, promisesCsv } from "@/lib/reuse"
 
-/** Rows further down change places without anyone seeing it, so they don't travel there. */
-const TRAVELLING = 14
-const ARRIVING = 10
-
 type Props = {
   promises: CityPromise[]
   /** The ones the search and the filters leave. */
   found: CityPromise[]
+  /** The words the search found them by. */
+  words: Set<string>
+  /** The visitor comes back from a promise, to the list as it was. */
+  settled: boolean
   text: string
   onText: (text: string) => void
   filter: ListFilter
   onTopic: (code: string | null) => void
   onShowAll: () => void
-  /** The address of a promise, with this search and these filters to come back to. */
-  addressOf: (p: CityPromise) => string
+  /** This search and these filters as they stand in the address, to come back to from a promise. */
+  search: string
   onOpenFirst: () => void
 }
 
 /** Every promise, or the ones a visitor looks for. */
-export function PromiseList({ promises, found, text, onText, filter, onTopic, onShowAll, addressOf, onOpenFirst }: Props) {
+export function PromiseList({ promises, found, words, settled, text, onText, filter, onTopic, onShowAll, search, onOpenFirst }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const { data: meta } = useMeta()
   // the search and the topic show in their own places; the rest only here
@@ -82,22 +81,7 @@ export function PromiseList({ promises, found, text, onText, filter, onTopic, on
         )}
       </div>
 
-      <ol className="grid gap-1">
-        <AnimatePresence mode="popLayout">
-          {found.map((p, i) => (
-            <motion.li
-              key={p.id}
-              layout={i < TRAVELLING ? "position" : false}
-              initial={{ opacity: 0, y: i < ARRIVING ? 34 : 0 }}
-              animate={{ opacity: 1, y: 0, transition: { type: "spring", stiffness: 380, damping: 32, delay: Math.min(i, ARRIVING - 1) * 0.028 } }}
-              exit={{ opacity: 0, transition: { duration: 0.08 } }}
-              className="p-0.75 [contain-intrinsic-size:auto_7.625rem] [content-visibility:auto]"
-            >
-              <PromiseRow promise={p} to={addressOf(p)} />
-            </motion.li>
-          ))}
-        </AnimatePresence>
-      </ol>
+      <PromiseRows found={found} words={words} settled={settled} search={search} />
       {!found.length && (promises.length ? (
         <Notice title="I can’t find that one." picture={glass} lost>
           <p>The strategy is in {meta?.language_name || "the city’s own language"}, so try a topic above or a {meta?.language_name ? `${meta.language_name} ` : ""}word.</p>

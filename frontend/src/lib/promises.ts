@@ -30,7 +30,7 @@ export type CityPromise = {
 }
 
 /** Lower case and without accents, so "fak" finds "fák". */
-const plain = (text: string): string => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
+export const plain = (text: string): string => text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "")
 
 /** A title that stands in capitals in the strategy, in ordinary letters; every title with a capital first. */
 export function calmTitle(title: string): string {
@@ -79,6 +79,10 @@ export function findPromises(promises: CityPromise[], index: MiniSearch<CityProm
   const found = typed ? index.search(typed).map((hit) => byId.get(hit.id)!) : promises
   return found.filter((p) => passes(p.row, filter))
 }
+
+/** The words in the promises that a search text stands for: "fak" finds "fák", in plain letters. */
+export const wordsFound = (index: MiniSearch<CityPromise>, text: string): Set<string> =>
+  new Set(index.search(plain(text).trim()).flatMap((hit) => hit.terms))
 
 /** The promise an address names, by any of the mentions of it. */
 export const promiseOf = (promises: CityPromise[], id: number): CityPromise | undefined =>
