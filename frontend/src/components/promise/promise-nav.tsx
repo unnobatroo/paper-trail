@@ -2,6 +2,7 @@ import { ArrowLeftIcon } from "lucide-react"
 
 import { SiteLink } from "@/components/site/site-link"
 import { TopicList } from "@/components/topic-list"
+import { counted } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
 import { CONTRACT_CHANGED, resultWording, type Result } from "@/lib/results"
 import type { TopicGroup } from "@/lib/rows"
@@ -35,7 +36,7 @@ export function PromiseNav({ found, groups, openId, list, addressOf }: Props) {
     <nav aria-label="Promises in this list" className="sticky top-18 hidden h-[calc(100dvh-5.5rem)] min-w-0 flex-col gap-1.5 xl:flex print:hidden">
       <div className="flex min-h-9.5 items-center justify-between px-1 text-[0.9375rem] text-muted-foreground">
         <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
-        <p className="text-sm tabular-nums">{found.length} {found.length === 1 ? "promise" : "promises"}</p>
+        <p className="text-sm tabular-nums">{counted(found.length, "promise")}</p>
       </div>
       <div className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
         {groups.length > 0 && (

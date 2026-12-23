@@ -11,6 +11,7 @@ import { LiftedPage } from "@/components/wall/lifted-page"
 import { WallLinks } from "@/components/wall/wall-links"
 import { useWallMotion } from "@/hooks/use-wall-motion"
 import { promisePath } from "@/lib/address"
+import { counted } from "@/lib/labels"
 import { smallPage } from "@/lib/pages"
 import type { CityPromise, StrategyMap } from "@/lib/promises"
 import type { Result } from "@/lib/results"
@@ -89,7 +90,7 @@ export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
           <h2 id="wall-title" className="text-[clamp(2.125rem,4vw,3.625rem)] leading-none font-[660] tracking-[-0.055em] narrow:text-[2.375rem]">Here’s the <Highlight>whole plan</Highlight></h2>
           <p className="mt-3.5 text-muted-foreground">
             {map && `${map.pages} pages, `}
-            {promises.length} {promises.length === 1 ? "promise" : "promises"}.{" "}
+            {counted(promises.length, "promise")}.{" "}
             <span className="[@media(hover:none)]:hidden">Point at {arrangement === "pages" ? "a page" : "one"} to pick it up.</span>
             <span className="[@media(hover:hover)]:hidden">{byGroup ? "Tap a group to open it." : "Tap one to read it."}</span>
           </p>

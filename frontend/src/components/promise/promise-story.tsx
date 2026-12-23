@@ -18,7 +18,7 @@ import { Stamp } from "@/components/site/stamp"
 import { InfoTip } from "@/components/tips"
 import { buttonVariants } from "@/components/ui/button"
 import { NO_TOPIC, topicOf } from "@/lib/filters"
-import { longDay } from "@/lib/labels"
+import { counted, longDay } from "@/lib/labels"
 import { SLIDE } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
 import { READING } from "@/lib/reading"
@@ -162,7 +162,7 @@ function Step({ to, label, children }: { to: string | undefined; label: string; 
 
 function OtherPages({ sources }: { sources: Recorded[] }) {
   return (
-    <Fold summary={`${sources.length} other ${sources.length === 1 ? "page" : "pages"} we read that didn’t show it`}>
+    <Fold summary={`${counted(sources.length, "other page")} we read that didn’t show it`}>
       {sources.map(({ ev }) => (
         <div key={ev.id} className="border-t">
           <a href={ev.url} target="_blank" rel="noreferrer" className="block py-2 leading-[1.35] hover:underline pointer-coarse:py-3">

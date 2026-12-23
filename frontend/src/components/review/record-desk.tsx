@@ -15,7 +15,7 @@ import { OwnerSelect } from "@/components/review/owner-select"
 import { PromiseHalf } from "@/components/review/promise-half"
 import { Button } from "@/components/ui/button"
 import { useCanReview } from "@/lib/can-review"
-import { longDay } from "@/lib/labels"
+import { counted, longDay } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
 import { isChecked } from "@/lib/results"
 import { inDateOrder } from "@/lib/trail"
@@ -63,7 +63,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
               {waiting > 0 && (
                 <Button size="lg" onClick={() => onReview(row)}>
                   <ScaleIcon />
-                  Judge {waiting} {waiting === 1 ? "match" : "matches"}
+                  Judge {counted(waiting, "match", "matches")}
                 </Button>
               )}
               {searchable && (
@@ -81,7 +81,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
       <PromiseHalf row={row} mention={mention} pdfUrl={pdfUrl} quote={mention.source_excerpt} picker={picker} pictured>
         <ModelNote note={mention.note} />
       </PromiseHalf>
-      <Half side="right" labelledBy="desk-record" bar={{ title: sources ? `${sources} confirmed ${sources === 1 ? "source" : "sources"}` : "No confirmed sources" }}>
+      <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources" }}>
         <HalfName id="desk-record">On record</HalfName>
         {trail && <RecordedSources t={trail} />}
         {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this promise."}</p>}

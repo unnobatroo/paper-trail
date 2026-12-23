@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import type { WorkspaceRow } from "@/api/client"
 import { useReviewActions } from "@/api/hooks"
 import type { Question } from "@/components/dialogs/confirm-dialog"
-import type { Stage } from "@/lib/labels"
+import { counted, type Stage } from "@/lib/labels"
 import { verified } from "@/lib/rows"
 
 /**
@@ -44,7 +44,7 @@ export function useBulkActions(rows: WorkspaceRow[]) {
       toast.error("None of these can be confirmed: their quotes weren't found on their pages.")
       return
     }
-    const named = `${n} source ${n === 1 ? "mention" : "mentions"}`
+    const named = counted(n, "source mention")
     setQuestion({
       title: accept ? `Confirm ${named}?` : `Reject ${named}?`,
       body: [
@@ -69,7 +69,7 @@ export function useBulkActions(rows: WorkspaceRow[]) {
   const askMatches = (decision: "accept" | "reject") => {
     const accept = decision === "accept"
     const n = matchIds.length
-    const matches = `${n} ${n === 1 ? "match" : "matches"}`
+    const matches = counted(n, "match", "matches")
     setQuestion({
       title: accept ? `Confirm ${matches}?` : `Reject ${matches}?`,
       body: `${accept ? "Each counts as evidence, with the relationship suggested for it." : "They won't count as evidence."} This can't be undone here.`,

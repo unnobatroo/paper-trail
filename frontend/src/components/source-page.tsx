@@ -38,7 +38,7 @@ export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = fa
 
   // the page could not be drawn, or the drawing could not be fetched: the pdf's own viewer instead
   if (highlight.isError || broken) return pdfUrl ? <SourceFrame url={pdfUrl} page={page} /> : null
-  if (!highlight.data) return <Skeleton className={"min-h-60 w-full flex-1 rounded-none"} />
+  if (!highlight.data) return <Skeleton className="min-h-60 w-full flex-1 rounded-none" />
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">

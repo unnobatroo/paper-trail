@@ -1,6 +1,6 @@
-import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
-import { useLocation, useMatch, useNavigate, useNavigationType } from "react-router"
+import { useLocation, useMatch } from "react-router"
 
 import { ChangesPage } from "@/components/changes/changes-page"
 import { Desk } from "@/components/desk/desk"
@@ -11,26 +11,25 @@ import { ReturningPage } from "@/components/paper/returning-page"
 import { Failed, Loading, Lost } from "@/components/site/moment"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
+import { SkipLink } from "@/components/skip-link"
 import { Wall } from "@/components/wall/wall"
 import { useMeta } from "@/api/hooks"
 import { useListFilters } from "@/hooks/use-list-filters"
 import { useWayBack } from "@/hooks/use-way-back"
 import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
+import { pageHeading, useCameFrom, useFocusAfterNavigation, useSiteNavigation } from "@/hooks/use-site-navigation"
 import { useStrategy } from "@/hooks/use-strategy"
-import { CHANGED, HOME, HOW, PROMISES, promisePath } from "@/lib/address"
+import { PROMISES, promisePath } from "@/lib/address"
 import { countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
 import { byTopic } from "@/lib/rows"
-import { SiteNavigation, type Go, type Lifted } from "@/lib/site-navigation"
+import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
+import { viewOf, type View } from "@/lib/view"
 import type { Arrangement } from "@/lib/wall/arrange"
 
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
-
-type View = "front" | "list" | "promise" | "changed" | "how" | "lost"
-
-const viewOf = (path: string): View => (path === HOME ? "front" : path === CHANGED ? "changed" : path === HOW ? "how" : path === PROMISES ? "list" : path.startsWith(`${PROMISES}/`) ? "promise" : "lost")
 
 const TITLES = { front: "Did the city keep its promises?", list: "All promises", changed: "What changed", how: "How it works", lost: "Page not found" }
 
@@ -127,7 +126,8 @@ export function PublicSite() {
         <StrategyMapContext value={map}>
           <LayoutGroup>
             <div className="flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
-              <SkipLink />
+              {/* the address stays as it is, so the link moves the focus itself */}
+              <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
               <SiteHeader fixed={view !== "front"} view={view} />
               <AnimatePresence mode="popLayout">
                 <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
@@ -142,72 +142,4 @@ export function PublicSite() {
       </SiteNavigation>
     </MotionConfig>
   )
-}
-
-const heading = (view?: View) => document.querySelector<HTMLElement>(`main${view ? `[data-view=${view}]` : ""} h1`)
-
-/** Past the header to the page's heading. Not an anchor: the page's address stays as it is. */
-function SkipLink() {
-  return (
-    <a
-      href="#content"
-      onClick={(e) => {
-        e.preventDefault()
-        heading()?.focus()
-      }}
-      className="fixed -top-15 left-4 z-50 rounded-xl bg-foreground px-4 py-2.5 text-background focus:top-2.5 pointer-coarse:py-3 print:hidden"
-    >
-      Skip to content
-    </a>
-  )
-}
-
-/** The page the visitor was on before this one. */
-function useCameFrom(view: View): View | undefined {
-  const [step, setStep] = useState<{ to: View; from?: View }>({ to: view })
-  if (step.to !== view) setStep({ to: view, from: step.to })
-  return step.from
-}
-
-/** Going from one public page to another, and what is taken along. */
-function useSiteNavigation(view: View, leave: () => void) {
-  const navigate = useNavigate()
-  const arrivedBy = useNavigationType()
-  const [taken, setTaken] = useState<{ lifted?: Lifted; typing?: boolean }>({})
-
-  // one function for good: a new one would draw every row of the list again as it leaves
-  const now = useRef({ navigate, view, leave })
-  useLayoutEffect(() => {
-    now.current = { navigate, view, leave }
-  })
-  const go = useCallback<Go>(
-    (to, how = {}) => {
-      const { navigate, view, leave } = now.current
-      const page = document.querySelector<HTMLElement>(`main[data-view=${view}]`)
-      leave()
-      // the page being left keeps its place while it fades, though the window goes back to the top
-      if (page && viewOf(new URL(to, location.href).pathname) !== view) page.style.translate = `0 ${-window.scrollY}px`
-      window.scrollTo(0, 0)
-      setTaken(how)
-      void navigate(to)
-    },
-    [],
-  )
-  // who goes back before it has faded finds it in its own place again
-  useLayoutEffect(() => {
-    document.querySelector<HTMLElement>(`main[data-view=${view}]`)?.style.removeProperty("translate")
-  }, [view])
-  // Back and Forward bring nothing along
-  return arrivedBy === "PUSH" ? { go, ...taken } : { go }
-}
-
-/** After a move focus goes to the new page's heading, or on into the search. On a first visit it stays where the browser puts it. */
-function useFocusAfterNavigation(pathname: string, view: View, typing = false) {
-  const last = useRef(pathname)
-  useEffect(() => {
-    if (last.current === pathname) return
-    last.current = pathname
-    const target = typing ? document.querySelector<HTMLElement>("main[data-view=list] input") : heading(view)
-    target?.focus({ preventScroll: true })
-  }, [pathname, view, typing])
 }
