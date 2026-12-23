@@ -30,8 +30,9 @@ export function Explained({ about, info, children, className, ...props }: Explai
       >
         {children}
       </PopoverTrigger>
-      <PopoverContent className="gap-0.5 px-3 py-2.5 text-pretty">
-        <PopoverTitle>{about}</PopoverTitle>
+      <PopoverContent sideOffset={8} collisionPadding={14}>
+        {/* what it is about stands right beside it */}
+        <PopoverTitle className="sr-only">{about}</PopoverTitle>
         <PopoverDescription render={<div />}>{info}</PopoverDescription>
       </PopoverContent>
     </Popover>
@@ -46,9 +47,9 @@ export function InfoTip({ about, children }: { about: string; children: ReactNod
       info={children}
       aria-label={`About: ${about}`}
       className="pointer-coarse:after:-inset-x-2"
-      render={<Button variant="ghost" size="icon-xs" className="shrink-0 rounded-full print:hidden pointer-coarse:min-h-6 pointer-coarse:min-w-6" />}
+      render={<Button variant="ghost" size="icon" className="-my-2 size-8 shrink-0 hover:bg-transparent print:hidden pointer-coarse:min-h-8 pointer-coarse:min-w-8" />}
     >
-      <InfoIcon className="size-4" />
+      <InfoIcon className="size-4.25" strokeWidth={2.2} />
     </Explained>
   )
 }

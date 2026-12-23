@@ -148,8 +148,21 @@ describe("a promise's page", () => {
 
   it("isn't there for a promise nobody confirmed", async () => {
     renderSite("/promises/1")
-    expect(await heading("There’s no promise here.")).toBeInTheDocument()
+    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
     expect(screen.queryByText("Fák ültetése")).toBeNull()
+  })
+
+  it("asks the council in a letter the reader can change, which closing it doesn't lose", async () => {
+    renderSite("/promises/5")
+    await userEvent.click(await screen.findByRole("button", { name: "Ask the council about it" }))
+    const letter = await screen.findByRole("textbox", { name: "Letter" })
+    expect(letter).toHaveTextContent("Fasor telepítése 2025-ig")
+    await userEvent.type(letter, " Thanks!")
+    expect(decodeURIComponent(screen.getByRole("link", { name: "Open in email" }).getAttribute("href")!)).toMatch(/ Thanks!$/)
+    await userEvent.click(screen.getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await userEvent.click(screen.getByRole("button", { name: "Ask the council about it" }))
+    expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Letter" })).value).toMatch(/ Thanks!$/)
   })
 
   it("still opens at its address from before the pages had their own", async () => {
@@ -167,6 +180,16 @@ describe("how it works", () => {
     expect(question).toHaveAttribute("aria-expanded", "true")
     await userEvent.click(within(screen.getByRole("radiogroup", { name: "Colours" })).getByRole("radio", { name: /dark/i }))
     await waitFor(() => expect(document.documentElement).toHaveClass("dark"))
+  })
+})
+
+describe("an address nobody knows", () => {
+  it("says so and leads back to the desk", async () => {
+    renderSite("/nowhere")
+    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
+    expect(document.title).toBe("Page not found | Paper Trail")
+    await userEvent.click(screen.getByRole("link", { name: "Back to the desk" }))
+    expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
   })
 })
 

@@ -1,14 +1,15 @@
 /** The pen lying on the front page's desk. Another picture needs its own tip, size and ink: all of it is here. */
 
-import crayon from "@/assets/objects/crayon.webp"
+import highlighter from "@/assets/objects/highlighter.webp"
 
 export const PEN = {
-  picture: crayon,
+  picture: highlighter,
   /** How large it lies there, and where its tip is, from the picture's top left corner. In pixels. */
-  size: 132,
-  tip: { x: 17, y: 119 },
-  ink: "var(--grass-7)",
+  width: 156,
+  height: 148,
+  tip: { x: 4, y: 143 },
+  ink: "var(--mark)",
   /** In pixels. */
-  strokeWidth: 17,
+  strokeWidth: 24,
   tilt: { lying: -14, writing: 8 },
 }

@@ -16,8 +16,11 @@ export type Stroke = {
   duration: number
 }
 
+/** What a page is drawn from. */
+export type MarkedPage = Pick<CityPromise, "mention" | "page" | "lines">
+
 type Props = {
-  promise: CityPromise
+  promise: MarkedPage
   /** Load the page's own picture: for a page large enough to read. */
   large?: boolean
   /** Without one the sentence is simply marked. */
@@ -39,7 +42,7 @@ export function Paper({ promise, large = false, stroke, children }: Props) {
 }
 
 /** The page's own picture over the small one, once it has come. */
-function LargePage({ promise }: { promise: CityPromise }) {
+function LargePage({ promise }: { promise: MarkedPage }) {
   const [broken, setBroken] = useState(false)
   if (broken) return null
   return (

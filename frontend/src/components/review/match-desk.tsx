@@ -54,7 +54,7 @@ export function MatchDesk({ item, documents, position, covered, onOpenMatch, onD
     if (blocked || covered) return
     decide(link.id!, decision, relationship, () => onDecided(decision === "accept" ? answered(relationship) : REJECTED))
   }
-  useShortcut("1,2,3,4,5", (key) => setRelationship(RELATIONSHIPS[Number(key) - 1]), !waiting)
+  useShortcut("1,2,3,4,5", (key) => setRelationship(RELATIONSHIPS[Number(key) - 1]), !waiting && canReview)
   useShortcut("c", () => judge("accept"))
   useShortcut("r", () => judge("reject"))
 
@@ -89,7 +89,7 @@ export function MatchDesk({ item, documents, position, covered, onOpenMatch, onD
           }
         >
           {/* there from the start, so nothing moves when the quote arrives */}
-          <RelationshipChoice value={relationship} onChange={setRelationship} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting} />
+          <RelationshipChoice value={relationship} onChange={setRelationship} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
         </ActionCard>
       }
     >

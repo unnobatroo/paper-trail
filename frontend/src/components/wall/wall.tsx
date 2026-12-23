@@ -1,9 +1,11 @@
-import { memo, useCallback, useContext, useMemo, useRef, useState, type ReactNode, type Ref } from "react"
+import { memo, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { useMeasure } from "@uidotdev/usehooks"
 import { AnimatePresence, motion } from "motion/react"
+import { FilesIcon, ScaleIcon, ShapesIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
-import { ArrangeSwitch } from "@/components/wall/arrange-switch"
+import { Highlight } from "@/components/site/highlight"
+import { Switch } from "@/components/site/switch"
 import { LiftedPage } from "@/components/wall/lifted-page"
 import { WallLinks } from "@/components/wall/wall-links"
 import { useWallMotion } from "@/hooks/use-wall-motion"
@@ -16,6 +18,12 @@ import { StrategyMapContext } from "@/lib/strategy-map"
 import { topicLook } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 import { arrange, type Arrangement, type Plan } from "@/lib/wall/arrange"
+
+const ARRANGEMENTS = [
+  { key: "pages" as const, label: "Pages", icon: FilesIcon },
+  { key: "topics" as const, label: "Topics", icon: ShapesIcon },
+  { key: "results" as const, label: "Results", icon: ScaleIcon },
+]
 
 /** What stands above and below the pages when they are fitted to the window. In pixels. */
 const AROUND_PAGES = 270
@@ -52,20 +60,21 @@ export function Wall({ promises }: { promises: CityPromise[] }) {
   const promise = plan?.places.has(picked ?? -1) ? promises.find((p) => p.id === picked) : undefined
 
   return (
-    <section aria-labelledby="wall-title" className="dark relative z-6 min-h-dvh rounded-t-[2.125rem] bg-(--jade-3) px-10 pt-14 pb-16 text-foreground narrow:rounded-t-[1.625rem] narrow:px-3.5 narrow:pt-10 narrow:pb-12.5">
+    <section aria-labelledby="wall-title" className="relative z-6 px-10 pt-16 pb-24 narrow:px-3.5 narrow:pt-10 narrow:pb-15">
       <div className="mb-7.5 flex items-end justify-between gap-6 narrow:grid narrow:justify-items-start narrow:gap-4.5">
         <div>
-          <h2 id="wall-title" className="text-[clamp(2.125rem,4vw,3.625rem)] leading-none font-[660] tracking-[-0.055em] narrow:text-[2.375rem]">Here’s the whole plan.</h2>
-          <p className="mt-3 text-muted-foreground">
+          <h2 id="wall-title" className="text-[clamp(2.125rem,4vw,3.625rem)] leading-none font-[660] tracking-[-0.055em] narrow:text-[2.375rem]">Here’s the <Highlight>whole plan</Highlight></h2>
+          <p className="mt-3.5 text-muted-foreground">
             {map && `${map.pages} pages, `}
             {promises.length} {promises.length === 1 ? "promise" : "promises"}.{" "}
             <span className="[@media(hover:none)]:hidden">Point at {map ? "a page" : "one"} to pick it up.</span>
             <span className="[@media(hover:hover)]:hidden">Tap one to read it.</span>
           </p>
         </div>
-        <ArrangeSwitch
+        <Switch
+          label="Arrange by"
+          choices={ARRANGEMENTS.filter((a) => map || a.key !== "pages")}
           value={arrangement}
-          withPages={!!map}
           onChange={(to) => {
             setPicked(null)
             setWanted(to)
@@ -105,25 +114,25 @@ const Pages = memo(function Pages({ ref, map, page, promises, faded }: PagesProp
     <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", faded && "opacity-0")}>
       {Array.from({ length: map.pages }, (_, i) => {
         const { x, y, width, height } = page(i + 1)
-        return <i key={i} className={cn("absolute rounded-xs", !holding.has(i + 1) && "opacity-30")} style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
+        return <i key={i} className={cn("absolute rounded-xs bg-white dark:brightness-88", holding.has(i + 1) ? "shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040]" : "opacity-42 shadow-[0_0_0_1px_#0000001f] dark:opacity-22")} style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
       })}
     </div>
   )
 })
 
 const TILE: Record<Result, string> = {
-  done: "bg-success",
-  progress: "bg-success",
-  review: "bg-mark",
-  gap: "bg-(--jade-5) inset-ring-[1.5px] inset-ring-(--jade-8)",
-  unsearched: "border-[1.5px] border-dashed border-(--jade-9)",
+  done: "light bg-(--jade-5)",
+  progress: "light bg-(--jade-5)",
+  review: "light bg-(--amber-5)",
+  gap: "bg-card dark:bg-(--sand-6)",
+  unsearched: "shadow-none! inset-ring-[1.5px] inset-ring-border dark:inset-ring-white/30",
 }
 
 type MarksProps = { ref: Ref<HTMLDivElement>; promises: CityPromise[]; plan: Plan; picked: number | null }
 
-/** What is drawn for each promise: its sentence on the page, or a tile in the colour of its result. */
+/** What is drawn for each promise: its sentence on the page, or a slip of paper in the colour of its topic or its result. */
 function Marks({ ref, promises, plan, picked }: MarksProps) {
-  const results = useMemo(() => new Map(promises.map((p) => [p.id, p.result])), [promises])
+  const byId = useMemo(() => new Map(promises.map((p) => [p.id, p])), [promises])
   const onPages = plan.arrangement === "pages"
   return (
     <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0">
@@ -132,10 +141,14 @@ function Marks({ ref, promises, plan, picked }: MarksProps) {
           key={id}
           className={cn(
             "absolute top-0 left-0 origin-top-left keep-color",
-            onPages ? "rounded-[1px] bg-mark mix-blend-multiply" : ["rounded-[5px]", TILE[results.get(id)!]],
-            !onPages && id === picked && "outline-3 outline-offset-1 outline-white",
+            onPages
+              ? "rounded-[1px] bg-mark mix-blend-multiply"
+              : "rounded-[2px_2px_9px_2px/2px_2px_4px_2px] shadow-[0_1px_1px_#0000001a,0_6px_8px_-5px_#00000038] dark:shadow-none dark:brightness-92",
+            plan.arrangement === "topics" && "bg-(--note) dark:bg-[color-mix(in_srgb,var(--note),#fff_12%)]",
+            plan.arrangement === "results" && TILE[byId.get(id)!.result],
+            !onPages && id === picked && "outline-[2.5px] outline-offset-1 outline-foreground",
           )}
-          style={{ width: mark.width, height: mark.height, transform: `translate(${mark.x}px,${mark.y}px)` }}
+          style={{ "--note": plan.arrangement === "topics" ? topicLook(byId.get(id)!.topic).color : undefined, width: mark.width, height: mark.height, transform: `translate(${mark.x}px,${mark.y}px)` } as CSSProperties}
         />
       ))}
     </div>

@@ -38,7 +38,7 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, pictur
       labelledBy="desk-promise"
       stamped={stamped}
       picture={pictured && (
-        <div className="flex h-[52%] shrink-0 flex-col overflow-clip rounded-t-2xl border-b @max-[44rem]:h-60">
+        <div className="flex h-[52%] shrink-0 flex-col overflow-clip rounded-t-[inherit] border-b @max-[44rem]:h-60 narrow:h-37.5">
           <SourcePage key={mention.id} candidateId={mention.id!} pdfUrl={pdfUrl} page={mention.source_page} peep fresh={!still} />
         </div>
       )}

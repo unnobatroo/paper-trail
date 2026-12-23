@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -74,8 +74,12 @@ describe("matches to judge", () => {
 
 describe("the match desk", () => {
   it("puts the promise beside the source, and 1 to 5 pick how they relate", async () => {
-    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ detail: "x" }), { status: 404 }))
+    vi.stubGlobal("fetch", async (request: Request) =>
+      request.url.includes("/api/meta")
+        ? new Response(JSON.stringify({ jurisdictions: [] }), { headers: { "content-type": "application/json" } })
+        : new Response(JSON.stringify({ detail: "x" }), { status: 404 }))
     desk(reviewItems([trees])[0])
+    await waitFor(() => expect(screen.getByRole("radio", { name: "Direct evidence" })).not.toHaveAttribute("aria-disabled", "true"))
     expect(screen.getByText("We will plant 500 trees.", { exact: false })).toBeInTheDocument()
     expect(screen.getByText("The trees were planted.", { exact: false })).toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^supporting/i })).toBeChecked() // the suggestion

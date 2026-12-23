@@ -1,21 +1,22 @@
 import type { ReactNode } from "react"
 import { motion } from "motion/react"
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, Link2Icon, MailIcon, QuoteIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, Link2Icon, QuoteIcon } from "lucide-react"
 
-import { useMeta } from "@/api/hooks"
 import { Bilingual, SourceText } from "@/components/bilingual"
 import { Fold } from "@/components/fold"
 import { PageLink } from "@/components/page-link"
+import { CouncilLetter } from "@/components/promise/council-letter"
 import { MoreAbout } from "@/components/promise/more-about"
 import { SourceClipping } from "@/components/promise/source-clipping"
 import { CopyButton } from "@/components/site/copy-button"
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
+import { InfoTip } from "@/components/tips"
 import { buttonVariants } from "@/components/ui/button"
 import { longDay } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
 import { isProven, resultWording } from "@/lib/results"
-import { askCouncil, citation, promiseUrl } from "@/lib/reuse"
+import { citation, promiseUrl } from "@/lib/reuse"
 import { lastSearched, sourcesOf, type Recorded } from "@/lib/trail"
 
 type Props = {
@@ -32,7 +33,6 @@ type Props = {
 
 /** What the city promised and what happened next, told from top to bottom. */
 export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Props) {
-  const letter = useMeta().data?.council_letter ?? undefined
   const { row, result, page } = promise
   const sources = sourcesOf(row)
   // proof is only shown for a promise whose result says so
@@ -69,9 +69,12 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
         <p className="mt-3 text-[0.9062rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
       </Rise>
       <Rise order={3}>
-        <Heading>What happened next</Heading>
+        <div className="flex items-center gap-0.5 *:mt-9 narrow:*:mt-7">
+          <Heading>What happened next</Heading>
+          <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
+        </div>
         <div className="mb-4.5 flex items-center gap-4.5">
-          <Mascot size={58} lookAt={lookAt} />
+          <Mascot size={78} lookAt={lookAt} mood={proof.length ? "glad" : "calm"} />
           <p className="text-[1.625rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance narrow:text-[1.438rem]">{resultWording(result).sentence}</p>
         </div>
       </Rise>
@@ -84,10 +87,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
       </Rise>
       <Rise order={6}>
         <div className="mt-7.5 flex flex-wrap gap-2.5 narrow:*:flex-auto print:hidden">
-          <a href={askCouncil(row, letter)} className={buttonVariants({ size: "pill", className: "narrow:basis-full" })}>
-            <MailIcon strokeWidth={2.2} aria-hidden="true" />
-            Ask the council about it
-          </a>
+          <CouncilLetter row={row} />
           <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
           <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
         </div>

@@ -1,12 +1,10 @@
 import { useId, type CSSProperties } from "react"
 import { Radio } from "@base-ui/react/radio"
 
-import { TONE_TEXT } from "@/components/chip"
 import { Key } from "@/components/review/action-card"
 import { RadioGroup } from "@/components/ui/radio-group"
 import { ANSWERS } from "@/lib/answers"
-import { RELATIONSHIPS, REL_HELP, REL_LABEL, REL_TONE, type Relationship } from "@/lib/labels"
-import { cn } from "@/lib/utils"
+import { RELATIONSHIPS, REL_HELP, REL_LABEL, type Relationship } from "@/lib/labels"
 
 type Props = {
   value: Relationship
@@ -37,7 +35,7 @@ export function RelationshipChoice({ value, onChange, suggested, labelledBy, dis
             aria-labelledby={`${id}-${r}`}
             aria-describedby={`${id}-${r}-help`}
             style={{ "--note": color } as CSSProperties}
-            className="light relative grid min-h-28 cursor-pointer content-between gap-0.5 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-3.5 pt-3.25 pb-3 text-left transition-transform duration-200 ease-settle hover:-translate-y-0.75 hover:-rotate-[0.6deg] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ring data-checked:-translate-y-1.5 data-checked:-rotate-[1.2deg] data-checked:shadow-[0_0_0_2.5px_var(--ink),0_18px_24px_-12px_#0007] data-disabled:cursor-default data-disabled:opacity-60 @max-[44rem]:min-h-23 @max-[44rem]:px-3 @max-[44rem]:py-2.5"
+            className="light relative grid min-h-28 cursor-pointer content-between gap-0.5 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-3.5 pt-3.25 pb-3 text-left transition-transform duration-200 ease-settle hover:-translate-y-0.75 hover:-rotate-[0.6deg] focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-ring data-checked:-translate-y-1.5 data-checked:-rotate-[1.2deg] data-checked:shadow-[0_0_0_2.5px_var(--ink),0_18px_24px_-12px_#0007] data-disabled:cursor-default data-disabled:opacity-50 @max-[44rem]:min-h-23 @max-[44rem]:px-3 @max-[44rem]:py-2.5"
           >
             <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
             <b id={`${id}-${r}`} className="mt-2 leading-[1.1] font-[660] tracking-[-0.03em]">{label}</b>
@@ -56,7 +54,7 @@ export function RelationshipHelp() {
     <dl className="flex flex-col gap-2">
       {RELATIONSHIPS.map((r) => (
         <div key={r}>
-          <dt className={cn("font-semibold first-letter:uppercase", TONE_TEXT[REL_TONE[r] ?? "grey"])}>{REL_LABEL[r]}</dt>
+          <dt className="font-semibold first-letter:uppercase">{REL_LABEL[r]}</dt>
           <dd>{REL_HELP[r]}</dd>
         </div>
       ))}

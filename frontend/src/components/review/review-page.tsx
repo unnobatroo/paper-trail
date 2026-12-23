@@ -1,17 +1,24 @@
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
+import { LockIcon } from "lucide-react"
 
+import mug from "@/assets/objects/mug.webp"
+import { useMeta } from "@/api/hooks"
 import { DeskStack } from "@/components/review/half"
 import { MatchDesk } from "@/components/review/match-desk"
 import { ReviewList } from "@/components/review/review-list"
 import { RowDesk } from "@/components/review/row-desk"
 import { StageTabs } from "@/components/review/stage-tabs"
+import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
+import { InfoTip } from "@/components/tips"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
+import { useCanReview } from "@/lib/can-review"
 import type { Stage } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
+import { cn } from "@/lib/utils"
 import { STAMP_STAYS, SLIDES_AWAY, type VerdictStamp } from "@/lib/verdict-stamp"
 
 type Props = {
@@ -28,6 +35,8 @@ type Props = {
 export function ReviewPage({ address, work, onMovingOn }: Props) {
   const { ws, rows, items, judging, current, currentItem } = work
   const isMobile = useIsMobile()
+  const canReview = useCanReview()
+  const known = !!useMeta().data
 
   const { stamp, putDown } = useVerdictStamp()
   /** After a decision, the next one (or the one before, at the end) takes its place. */
@@ -72,17 +81,25 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
     )
   }
 
-  // a list with something in it opens its first item by itself
-  const empty = ws.data && !ws.isPlaceholderData && !(judging ? items : rows).length
+  // nothing in the whole stage, rather than nothing a search or a filter leaves
+  const waiting = !ws.data || ws.isPlaceholderData || address.unplaced
+  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !work.hiddenHeadings && !(judging ? items : rows).length
   const pile = <DeskStack id={open} stamp={stamp}>{desk}</DeskStack>
 
   return (
     <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:gap-3.5 compact:px-0">
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3">
-        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
+        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
+        {known && !canReview && (
+          <p role="note" className="light ml-auto flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink narrow:ml-0">
+            <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+            Read-only: deciding needs a review key
+            <InfoTip about="Read-only">You can browse everything. If you have the key, add it in Settings.</InfoTip>
+          </p>
+        )}
         <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />
       </div>
-      {isMobile ? (
+      {empty ? <Notice title={(EMPTY[address.stage as Stage] ?? EMPTY.rejected).title} picture={mug}><p>{(EMPTY[address.stage as Stage] ?? EMPTY.rejected).text}</p></Notice> : isMobile ? (
         <>
           <ReviewList address={address} work={work} />
           <Sheet open={!!desk} onOpenChange={(open) => !open && (judging ? address.openMatch(null) : address.openRow(null))}>
@@ -96,10 +113,10 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
           </Sheet>
         </>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)] gap-7">
+        <div className={cn("grid min-h-0 flex-1 gap-7", judging || address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
           <ReviewList address={address} work={work} />
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
-            {empty ? <Notice title="That’s all of them."><p>Nothing is waiting for you here.</p></Notice> : pile}
+            {pile}
           </aside>
         </div>
       )}
@@ -108,12 +125,20 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
 }
 
 /** What a person answers in each stage. */
-const QUESTIONS: Record<Stage, string> = {
-  confirm: "Is this a promise?",
-  search: "What should we look up?",
-  review: "Does this source show it?",
-  done: "What’s on record",
-  rejected: "Not a promise",
+const QUESTIONS: Record<Stage, ReactNode> = {
+  confirm: <>Is this <Highlight>a promise?</Highlight></>,
+  search: <>Look for <Highlight>what happened</Highlight></>,
+  review: <>Does this source <Highlight>show it?</Highlight></>,
+  done: <>Already <Highlight>decided</Highlight></>,
+  rejected: <>Not <Highlight>promises</Highlight></>,
+}
+
+const EMPTY: Record<Stage, { title: string; text: string }> = {
+  confirm: { title: "Nothing to confirm.", text: "New promises show up here when a strategy has been read." },
+  search: { title: "Nothing to look up.", text: "Promises show up here once they are confirmed." },
+  review: { title: "That’s all of them.", text: "Nothing is waiting for you." },
+  done: { title: "Nothing decided yet.", text: "Promises end up here once their sources have been judged." },
+  rejected: { title: "Nothing here.", text: "Sentences that turned out not to be promises end up here." },
 }
 
 /** The stamp on what was just decided, until that has left the desk. */

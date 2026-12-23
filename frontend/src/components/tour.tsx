@@ -153,7 +153,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         sideOffset={12}
         initialFocus={nextRef}
         finalFocus={false}
-        className="max-h-[calc(100dvh-1rem)] w-[min(22rem,calc(100dvw-2rem))] gap-3 overflow-y-auto p-4"
+        className="max-h-[calc(100dvh-1rem)] w-88 max-w-[calc(100dvw-2rem)] gap-3 overflow-y-auto"
       >
         <div className="flex items-center justify-between gap-3">
           <PopoverHeader>
@@ -165,7 +165,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
             <XIcon />
           </Button>
         </div>
-        <PopoverDescription className="text-muted-foreground text-pretty">{step.body}</PopoverDescription>
+        <PopoverDescription>{step.body}</PopoverDescription>
         <div className="flex items-center justify-between gap-3">
           <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
             {at + 1} of {STEPS.length}

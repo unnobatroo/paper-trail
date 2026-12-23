@@ -2,9 +2,12 @@ import { useRef } from "react"
 import { AnimatePresence, motion } from "motion/react"
 import { DownloadIcon, XIcon } from "lucide-react"
 
+import glass from "@/assets/objects/glass.webp"
+import mug from "@/assets/objects/mug.webp"
 import { useMeta } from "@/api/hooks"
 import { PromiseRow } from "@/components/list/promise-row"
 import { TopicTabs } from "@/components/list/topic-tabs"
+import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
 import { SearchBar } from "@/components/site/search-bar"
 import { Button } from "@/components/ui/button"
@@ -39,7 +42,7 @@ export function PromiseList({ promises, found, text, onText, filter, onTopic, on
 
   return (
     <div className="mx-auto max-w-[67.5rem] px-6 pt-21 pb-25 narrow:px-3.5 narrow:pt-18 narrow:pb-20">
-      <h1 tabIndex={-1} className="sr-only">All promises</h1>
+      <h1 tabIndex={-1} className="mt-6.5 mb-7.5 text-center text-[clamp(2.375rem,4.4vw,4rem)] leading-none font-[660] tracking-[-0.06em] outline-none narrow:mt-4 narrow:mb-5">Every <Highlight>promise</Highlight></h1>
       <div className="sticky top-16 z-15 before:absolute before:-inset-x-7.5 before:-top-5 before:-bottom-3.5 before:-z-1 before:bg-linear-to-b before:from-background before:from-86% before:to-background/0 narrow:before:-inset-x-3.5">
         <div className="mx-auto max-w-180">
           <SearchBar value={text} onChange={onText} onSubmit={onOpenFirst} inputRef={input}>
@@ -96,11 +99,12 @@ export function PromiseList({ promises, found, text, onText, filter, onTopic, on
         </AnimatePresence>
       </ol>
       {!found.length && (promises.length ? (
-        <Notice title="I can’t find that one.">
+        <Notice title="I can’t find that one." picture={glass} lost>
           <p>The strategy is in {meta?.language_name || "the city’s own language"}, so try a topic above or a {meta?.language_name ? `${meta.language_name} ` : ""}word.</p>
+          <Button variant="secondary" size="pill" onClick={onShowAll}>Show all promises</Button>
         </Notice>
       ) : (
-        <Notice title="No promises here yet.">
+        <Notice title="No promises here yet." picture={mug}>
           <p>They appear once a person has confirmed what was read from the strategy.</p>
         </Notice>
       ))}

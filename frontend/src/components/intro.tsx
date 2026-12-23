@@ -30,9 +30,9 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
   }
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-xl text-balance">Is the strategy being delivered?</DialogTitle>
+          <DialogTitle>Is the strategy being delivered?</DialogTitle>
           <DialogDescription className="text-pretty">
             Paper Trail checks a climate strategy against what the municipality and its partners publish.
           </DialogDescription>

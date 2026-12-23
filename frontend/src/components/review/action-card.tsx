@@ -1,8 +1,4 @@
 import type { ReactNode } from "react"
-import { LockIcon } from "lucide-react"
-
-import { InfoTip } from "@/components/tips"
-import { useCanReview } from "@/lib/can-review"
 
 type Props = {
   "aria-label": string
@@ -17,17 +13,9 @@ type Props = {
 
 /** What to do about the thing on the desk, always in the same place under it. */
 export function ActionCard({ question, children, buttons, aside, ...props }: Props) {
-  const canReview = useCanReview()
   const notes = (
     <>
       {question}
-      {!canReview && (
-        <p role="note" className="flex items-center gap-1.5 text-info">
-          <LockIcon className="size-4 shrink-0" aria-hidden="true" />
-          Read-only
-          <InfoTip about="Read-only">You can browse everything. Deciding needs the review key, which you add in Settings.</InfoTip>
-        </p>
-      )}
       {aside && <p className="ml-auto tabular-nums">{aside}</p>}
     </>
   )

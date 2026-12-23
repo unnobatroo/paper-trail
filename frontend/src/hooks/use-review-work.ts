@@ -87,8 +87,11 @@ export function useReviewWork(address: WorkspaceAddress) {
     } else if (!current && rows.length) openRow(rows[0].id)
   }, [isMobile, ws.data, ws.isPlaceholderData, judging, currentItem, items, openMatch, current, rows, openRow])
 
+  const counts: Record<string, number> = stageCounts ?? {}
   return {
-    ws, rows, kindCounts, hiddenHeadings, counts: (stageCounts ?? {}) as Record<string, number>,
+    ws, rows, kindCounts, hiddenHeadings, counts,
+    /** No strategy has been read yet. */
+    nothingRead: Object.values(counts).every((n) => !n),
     judging, items, current, currentItem,
     searchJobs, searchingIds, searching: searchJobs.length > 0, startSearch,
     bulk: useBulkActions(rows),

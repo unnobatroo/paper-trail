@@ -87,7 +87,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
         labelledBy="desk-page"
         bar={{ title: `Climate strategy, page ${c.source_page}`, href: pageLink(pdfUrl, c.source_page).href }}
         picture={
-          <div className="flex min-h-0 flex-1 flex-col overflow-clip rounded-b-2xl compact:min-h-[70svh]">
+          <div className="flex min-h-0 flex-1 flex-col overflow-clip rounded-b-[inherit] compact:min-h-[70svh]">
             <h2 id="desk-page" className="sr-only">In the strategy</h2>
             <SourcePage key={c.id} candidateId={c.id!} pdfUrl={pdfUrl} page={c.source_page} />
           </div>

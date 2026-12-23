@@ -6,11 +6,9 @@ import { Desk } from "@/components/desk/desk"
 import { HowItWorks } from "@/components/how/how-it-works"
 import { PromiseList } from "@/components/list/promise-list"
 import { PromisePage } from "@/components/promise/promise-page"
-import { Notice } from "@/components/site/notice"
+import { Failed, Loading, Lost } from "@/components/site/moment"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
-import { SiteLink } from "@/components/site/site-link"
-import { Button, buttonVariants } from "@/components/ui/button"
 import { Wall } from "@/components/wall/wall"
 import { useListFilters } from "@/hooks/use-list-filters"
 import { usePageScroll } from "@/hooks/use-page-scroll"
@@ -21,11 +19,11 @@ import { findPromises, promiseOf, searchIndex, type CityPromise } from "@/lib/pr
 import { SiteNavigation, type Go, type Lifted } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
 
-type View = "front" | "list" | "promise" | "how"
+type View = "front" | "list" | "promise" | "how" | "lost"
 
-const viewOf = (path: string): View => (path === HOME ? "front" : path === HOW ? "how" : path.startsWith(`${PROMISES}/`) ? "promise" : "list")
+const viewOf = (path: string): View => (path === HOME ? "front" : path === HOW ? "how" : path === PROMISES ? "list" : path.startsWith(`${PROMISES}/`) ? "promise" : "lost")
 
-const TITLES = { front: "Did the city keep its promises?", list: "All promises", how: "How it works" }
+const TITLES = { front: "Did the city keep its promises?", list: "All promises", how: "How it works", lost: "Page not found" }
 
 /** The pages anyone can read: the front page, every promise, one promise, and how it works. One component, so things travel between them. */
 export function PublicSite() {
@@ -46,21 +44,20 @@ export function PublicSite() {
   const addressOf = (p: CityPromise | undefined) => p && `${promisePath(p.id)}${search}`
   const at = found.findIndex((p) => p.id === promise?.id)
 
-  const title = view === "promise" ? (promise?.title ?? "Promise") : TITLES[view]
+  const title = view === "promise" ? (promise?.title ?? (promises ? TITLES.lost : "Promise")) : TITLES[view]
   useEffect(() => {
     document.title = `${title} | Paper Trail`
   }, [title])
   useFocusAfterNavigation(pathname, view, typing)
 
-  const waiting = failed ? (
-    <Notice title="The promises didn’t load."><Button size="pill" onClick={retry}>Try again</Button></Notice>
-  ) : <p role="status" className="sr-only">Loading the promises…</p>
+  const waiting = failed ? <Failed onRetry={retry} /> : <Loading />
 
   const pages: Record<View, () => ReactNode> = {
-    front: () => (
+    // the question can be read, and typed in, while the promises are on their way
+    front: () => failed ? waiting : (
       <>
         <Desk promises={promises} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
-        {promises ? promises.length > 0 && <Wall promises={promises} /> : waiting}
+        {promises ? promises.length > 0 && <Wall promises={promises} /> : <p role="status" className="sr-only">Loading the promises…</p>}
       </>
     ),
     list: () =>
@@ -79,9 +76,9 @@ export function PublicSite() {
           addressOf={(p) => addressOf(p)!}
           onOpenFirst={() => found[0] && go(addressOf(found[0])!)}
         />
-      ) : <div className="pt-21">{waiting}</div>,
+      ) : waiting,
     promise: () =>
-      !promises ? <div className="pt-21">{waiting}</div>
+      !promises ? waiting
       : promise ? (
         <PromisePage
           promise={promise}
@@ -91,15 +88,9 @@ export function PublicSite() {
           documents={documents ?? {}}
           lifted={lifted}
         />
-      ) : (
-        <div className="pt-21">
-          <Notice as="h1" title="There’s no promise here.">
-            <p>The address may be old, or nobody has confirmed this one yet.</p>
-            <SiteLink to={PROMISES} className={buttonVariants({ size: "pill" })}>See all promises</SiteLink>
-          </Notice>
-        </div>
-      ),
-    how: () => (promises ? <HowItWorks promises={promises} /> : <div className="pt-21">{waiting}</div>),
+      ) : <Lost />,
+    how: () => (promises ? <HowItWorks promises={promises} /> : waiting),
+    lost: () => <Lost />,
   }
 
   return (
@@ -111,11 +102,11 @@ export function PublicSite() {
               <SkipLink />
               <SiteHeader fixed={view !== "front"} view={view} />
               <AnimatePresence mode="popLayout">
-                <motion.main key={view} data-view={view} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
+                <motion.main key={view} id="content" data-view={view} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                   {pages[view]()}
                 </motion.main>
               </AnimatePresence>
-              {view !== "promise" && (promises || failed) && <SiteFooter />}
+              {(view !== "promise" || !promise) && (promises || failed || view === "lost") && <SiteFooter />}
             </div>
           </LayoutGroup>
         </StrategyMapContext>
@@ -135,7 +126,7 @@ function SkipLink() {
         e.preventDefault()
         heading()?.focus()
       }}
-      className="fixed -top-15 left-4 z-50 rounded-xl bg-foreground px-4 py-2.5 text-background focus:top-2.5"
+      className="fixed -top-15 left-4 z-50 rounded-xl bg-foreground px-4 py-2.5 text-background focus:top-2.5 pointer-coarse:py-3"
     >
       Skip to content
     </a>

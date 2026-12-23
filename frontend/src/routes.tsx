@@ -1,6 +1,7 @@
 import { Suspense, lazy } from "react"
 import { Navigate, Route, Routes, useLocation } from "react-router"
 
+import { Loading } from "@/components/site/moment"
 import { HOME, HOW, PROMISES, REVIEW, isOldAddress, movedAddress } from "@/lib/address"
 import { PublicSite } from "@/pages/public-site"
 
@@ -17,14 +18,15 @@ export function SiteRoutes() {
         <Route path={HOME} element={null} />
         <Route path={`${PROMISES}/:id?`} element={null} />
         <Route path={HOW} element={null} />
+        {/* an address this site doesn't know: it says so */}
+        <Route path="*" element={null} />
       </Route>
-      <Route path={REVIEW} element={<Suspense fallback={<p role="status" className="p-6 text-muted-foreground">Loading the review…</p>}><WorkspacePage /></Suspense>} />
-      <Route path="*" element={<Moved />} />
+      <Route path={REVIEW} element={<Suspense fallback={<Loading />}><WorkspacePage /></Suspense>} />
     </Routes>
   )
 }
 
-/** An address from before the pages had paths, or none this site knows. */
+/** An address from before the pages had paths. */
 function Moved() {
   return <Navigate to={movedAddress(useLocation().search)} replace />
 }

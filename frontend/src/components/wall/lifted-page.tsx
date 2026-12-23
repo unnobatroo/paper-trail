@@ -24,6 +24,7 @@ function placeFor(promise: CityPromise, plan: Plan, wallWidth: number, width: nu
   }
 }
 
+/** On the ink of its label, whatever the theme. */
 const RESULT_COLOR = { done: "text-success", progress: "text-success", review: "text-mark", gap: "text-muted-foreground", unsearched: "text-muted-foreground" }
 
 type Props = { promise: CityPromise; plan: Plan; wallWidth: number; sheetRef: Ref<HTMLDivElement> }
@@ -49,10 +50,10 @@ export function LiftedPage({ promise, plan, wallWidth, sheetRef }: Props) {
       exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.12 } }}
       transition={{ type: "spring", stiffness: 560, damping: 36 }}
     >
-      <div ref={sheetRef} className="relative paper page-shape shadow-[0_0_0_1px_#0002,0_30px_60px_-10px_#000000b3,0_10px_20px_#0005]">
+      <div ref={sheetRef} className="relative paper page-shape shadow-[0_0_0_1px_#0002,0_30px_50px_-14px_#00000080,0_8px_16px_#0000002e]">
         <Paper key={promise.id} promise={promise} large stroke={{ drawn: true, fresh: true, delay: 0.08, duration: 0.4 }} />
       </div>
-      <p className="absolute inset-[auto_0.5rem_0.5rem] grid gap-0.75 rounded-[0.625rem] bg-ink px-3 py-2.25 text-sm leading-tight text-white">
+      <p className="dark absolute inset-[auto_0.5rem_0.5rem] grid gap-0.75 rounded-[0.625rem] bg-ink px-3 py-2.25 text-sm leading-tight text-white">
         <SourceText className="line-clamp-2 font-[620]">{promise.title}</SourceText>
         <span className={`text-[0.8125rem] ${RESULT_COLOR[promise.result]}`}>{resultWording(promise.result).label}</span>
       </p>

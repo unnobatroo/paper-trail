@@ -1,5 +1,6 @@
 /** What lies on the front page's desk, and where. */
 
+import cap from "@/assets/objects/cap.webp"
 import glass from "@/assets/objects/glass.webp"
 import mug from "@/assets/objects/mug.webp"
 import plant from "@/assets/objects/plant.webp"
@@ -47,7 +48,8 @@ export type ObjectSpot = Spot & { picture: string; width: number }
 export const OBJECT_SPOTS: ObjectSpot[] = [
   { picture: plant, x: -15.5, y: -37, tilt: 8, width: 112 },
   { picture: glass, x: -26.5, y: -2, tilt: -8, width: 104 },
-  { picture: mug, x: -46.5, y: 42, tilt: 14, width: 158 },
+  { picture: mug, x: -46.5, y: 38, tilt: 14, width: 158 },
+  { picture: cap, x: -1.5, y: 41, tilt: 38, width: 58 },
   { picture: tram, x: 44.5, y: 25, tilt: 6, width: 104 },
 ]
 

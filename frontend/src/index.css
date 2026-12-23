@@ -61,7 +61,7 @@
  *   review (violet)    matches a person still has to judge
  *   wait (sand)        not searched yet, unrelated
  *   destructive (ruby) reject, cancellations, audit findings
- * Paper stays white and the wall stays dark in both themes: they carry .light and .dark themselves.
+ * Paper stays white in both themes: it carries .light itself.
  */
 :root, .light, .dark {
   --foreground: var(--sand-12);
@@ -92,10 +92,9 @@
   /* the search bar while one types in it: an inked edge and a glow of the marker */
   --focus-edge: var(--sand-12);
   --focus-glow: 69%;
-  --card-drop: 0 0 0 1px #00000014, 0 8px 18px -12px #00000033;
-  /* a sheet of paper lying on the desk */
+  /* the one shadow of everything white, and the lighter one of small things that lie close together */
   --paper-drop: 0 0 0 1px #0000000f, 0 1px 1px #0000000d, 0 4px 6px -2px #00000014, 0 14px 28px -8px #0000002b;
-  --overlay-drop: 0 14px 34px -12px #00000066;
+  --card-drop: 0 0 0 1px #0000000d, 0 8px 18px -12px #00000033;
 }
 .dark {
   color-scheme: dark;
@@ -106,8 +105,8 @@
   --dots: #ffffff1c;
   --focus-edge: var(--mark);
   --focus-glow: 24%;
-  --card-drop: 0 0 0 1px var(--sand-6);
-  --overlay-drop: 0 14px 34px -12px #000;
+  --paper-drop: 0 0 0 1px #0006, 0 14px 28px -8px #000c;
+  --card-drop: 0 0 0 1px var(--sand-6), 0 8px 18px -12px #0009;
 }
 :root {
   --radius: 0.75rem;
@@ -167,7 +166,6 @@ html.dark {
   --shadow-paper: var(--paper-drop);
   /* how things come to rest */
   --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --shadow-overlay: var(--overlay-drop);
 }
 
 @layer base {
@@ -226,10 +224,28 @@ html.dark {
   box-shadow: 0 1px 1px #0000001a, 0 10px 16px -8px #00000038;
   filter: brightness(var(--paper-light));
 }
-/* a window on the desk, with an inked edge */
+/* a larger white sheet that holds something */
 @utility panel {
-  @apply rounded-2xl bg-card;
-  box-shadow: 0 0 0 1.5px var(--edge), 0 26px 50px -22px #00000066;
+  @apply rounded-[0.875rem] bg-card shadow-paper;
+}
+/* a yellow slip: a small explanation, stuck beside what it explains */
+@utility slip {
+  max-width: min(17.5rem, calc(100dvw - 1rem));
+  padding: 0.875rem 1rem;
+  color: var(--ink);
+  background: linear-gradient(172deg, #fff6c2, var(--amber-5) 70%);
+  border-radius: 2px 2px 14px 2px / 2px 2px 5px 2px;
+  box-shadow: 0 1px 1px #0000001a, 0 16px 24px -12px #00000059;
+  font-size: 0.9375rem;
+  line-height: 1.4;
+  text-wrap: pretty;
+  transform-origin: var(--transform-origin);
+  transition: opacity 0.14s, scale 0.18s var(--ease-settle), rotate 0.18s var(--ease-settle);
+  &[data-starting-style], &[data-ending-style] {
+    opacity: 0;
+    scale: 0.92;
+    rotate: -2deg;
+  }
 }
 /* shaped like the strategy's own pages; the site sets how tall they are for their width */
 @utility page-shape {
@@ -274,7 +290,7 @@ html.dark {
   }
 }
 @utility layer-overlay {
-  @apply rounded-xl border bg-popover shadow-overlay;
+  @apply rounded-xl bg-popover shadow-paper;
 }
 
 /* Type. Everything else is the body size, or text-sm for what stands beside it. */
@@ -336,6 +352,21 @@ html.dark {
 @theme {
   --animate-blink: blink 5.2s infinite;
   --animate-dart: dart 2.6s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-stroke: stroke 1.5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+  /* the marker running along while something loads */
+  @keyframes stroke {
+    0% {
+      transform: scaleX(0);
+    }
+    60% {
+      transform: none;
+      opacity: 1;
+    }
+    100% {
+      transform: none;
+      opacity: 0;
+    }
+  }
   /* the mascot's eyes: a blink, and looking left and right for something */
   @keyframes blink {
     0%, 95.5%, 100% {

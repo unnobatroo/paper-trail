@@ -2,7 +2,7 @@ import Papa from "papaparse"
 import { describe, expect, it } from "vitest"
 
 import type { WorkspaceRow } from "@/api/client"
-import { askCouncil, citation, promisesCsv } from "@/lib/reuse"
+import { citation, councilLetter, mailTo, promisesCsv } from "@/lib/reuse"
 import { candidate, row } from "@/test/fixtures"
 
 const promise = (excerpt: string, over: Partial<WorkspaceRow> = {}) =>
@@ -18,7 +18,8 @@ describe("citation", () => {
   })
 })
 
-describe("askCouncil", () => {
+describe("the letter to the council", () => {
+  const askCouncil = (...asked: Parameters<typeof councilLetter>) => mailTo(councilLetter(...asked))
   const read = (mailto: string) => decodeURIComponent(mailto.split("&body=")[1])
 
   it("quotes the promise and names nobody to send it to", () => {

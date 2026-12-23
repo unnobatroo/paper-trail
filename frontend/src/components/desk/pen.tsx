@@ -4,7 +4,7 @@ import { motion, useReducedMotion } from "motion/react"
 import { useInk } from "@/hooks/use-ink"
 import { PEN } from "@/lib/pen"
 
-const SPOT = { "--x": 5, "--y": 39, width: PEN.size, height: PEN.size } as CSSProperties
+const SPOT = { "--x": 6, "--y": 37, width: PEN.width, height: PEN.height } as CSSProperties
 
 /** A pen that draws when it is picked up. A plaything: it has no name for a screen reader, and phones do without. */
 export function Pen({ desk }: { desk: RefObject<HTMLElement | null> }) {

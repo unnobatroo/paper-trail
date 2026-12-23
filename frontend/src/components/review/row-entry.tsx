@@ -1,16 +1,21 @@
+import { useContext } from "react"
 import { Loader2Icon, SearchIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
 import { SourceText } from "@/components/bilingual"
 import { TONE_TEXT } from "@/components/chip"
+import { ResultTag } from "@/components/list/result-tag"
 import { ListItem } from "@/components/review/list-item"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, type Tone } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
+import { StrategyMapContext } from "@/lib/strategy-map"
 import { folio, pagesOf, quoteOf, rowCleanTitle, rowQuote, rowTitle } from "@/lib/rows"
 
 export type RowEntryActions = {
+  /** Each row is a card with its page and its result, as in the public list. */
+  cards?: boolean
   /** Whether the stage is named on each row: only when the list mixes stages. */
   showStage: boolean
   onOpen: (id: number) => void
@@ -38,7 +43,7 @@ type Props = RowEntryActions & {
 }
 
 /** One row of a stage: its box, its title, its page, and what is left to do or was found. */
-export function RowEntry({ row, open, selected, busy, showStage, onOpen, onSelectMany, onSearch, searchDisabled }: Props) {
+export function RowEntry({ row, open, selected, busy, cards = false, showStage, onOpen, onSelectMany, onSearch, searchDisabled }: Props) {
   const { lang } = usePrefs()
   // the title and the quote under it come from the same mention
   const quote = quoteOf(row)
@@ -47,10 +52,13 @@ export function RowEntry({ row, open, selected, busy, showStage, onOpen, onSelec
   const en = lang === "en" ? quote.note?.title_en : null
   const last = standing(row, showStage)
   const pages = pagesOf(row)
+  const marks = useContext(StrategyMapContext)?.marks
+  const page = cards ? { mention: quote, page: quote.source_page, lines: marks?.find((m) => m.candidate_id === quote.id)?.boxes ?? [] } : undefined
 
   return (
     <ListItem
       open={open}
+      page={page}
       onOpen={() => onOpen(row.id)}
       title={<>{en && `${en} · `}<SourceText>{rowCleanTitle(row, quote)}</SourceText></>}
       before={
@@ -74,6 +82,7 @@ export function RowEntry({ row, open, selected, busy, showStage, onOpen, onSelec
           </span>
         )}
       </p>
+      {cards && row.verdict && <ResultTag result={row.verdict} className="mt-1 px-2.25 py-0.5 text-xs" />}
       {said && <p className="line-clamp-2 font-source text-[1rem] leading-snug text-muted-foreground"><SourceText>{said}</SourceText></p>}
       {!busy && onSearch && row.stage === "search" && !showStage && (
         <Button size="sm" variant="secondary" className="relative z-1 mt-1" disabled={searchDisabled} onClick={() => onSearch(row)}>

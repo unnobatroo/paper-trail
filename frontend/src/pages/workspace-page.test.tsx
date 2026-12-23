@@ -7,7 +7,7 @@ import { META, renderSite, stubApi } from "@/test/site"
 
 const renderPage = (path = "/review?stage=all") => renderSite(path)
 /** The button of a stage, with how much is in it. */
-const stage = (name: string) => within(screen.getByRole("group", { name: "Review stages" })).getByRole("button", { name })
+const stage = (name: string) => within(screen.getByRole("radiogroup", { name: "Review stages" })).getByRole("radio", { name })
 
 describe("WorkspacePage", () => {
   beforeEach(() => {
@@ -195,12 +195,19 @@ describe("WorkspacePage", () => {
   it("is read-only until the review key is saved, when the deployment asks for one", async () => {
     const calls = stubApi({ ...META, review_required: true })
     renderPage()
-    expect(await screen.findByText("Read-only")).toBeInTheDocument()
+    expect(await screen.findByText(/^Read-only: deciding needs a review key/)).toBeInTheDocument()
     // the first row opens by itself, with its decision buttons switched off
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()
     await userEvent.keyboard("c")
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
+  })
+
+  it("says so when a stage has nothing in it, and keeps the way to the others", async () => {
+    stubApi()
+    renderPage("/review?stage=done&headings=1")
+    expect(await screen.findByRole("heading", { name: "Nothing decided yet." })).toBeInTheDocument()
+    expect(stage("Confirm 1")).toBeInTheDocument()
   })
 })
 
@@ -212,7 +219,7 @@ describe("WorkspacePage, an older link to a row", () => {
     renderPage("/review?stage=search&row=2")
     await screen.findByRole("button", { name: "Napelemek" })
     await userEvent.click(stage("Confirm 1"))
-    await waitFor(() => expect(stage("Confirm 1")).toHaveAttribute("aria-pressed", "true"))
+    await waitFor(() => expect(stage("Confirm 1")).toHaveAttribute("aria-checked", "true"))
   })
 
   it("opens the row whatever its stage, looking in every stage", async () => {
@@ -231,10 +238,10 @@ describe("WorkspacePage, the review without a stage in its address", () => {
     stubApi(META, [], [row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] })])
     renderPage("/review")
     expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
-    expect(stage("Search 1")).toHaveAttribute("aria-pressed", "true")
+    expect(stage("Search 1")).toHaveAttribute("aria-checked", "true")
     await userEvent.click(stage("Confirm 0"))
     expect(await screen.findByText("Nothing to show here.")).toBeInTheDocument()
-    expect(stage("Confirm 0")).toHaveAttribute("aria-pressed", "true")
+    expect(stage("Confirm 0")).toHaveAttribute("aria-checked", "true")
   })
 })
 

@@ -25,7 +25,7 @@ export function TopicTabs({ value, onChange }: Props) {
               key={code}
               value={code}
               style={{ "--note": color } as CSSProperties}
-              className="h-9.5 gap-1.75 rounded-full bg-card px-3.25 text-[0.9062rem] font-[570] shadow-[0_0_0_1px_var(--border)] hover:bg-[color-mix(in_srgb,var(--note),var(--card)_55%)] aria-pressed:light aria-pressed:bg-(--note) aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--edge)] pointer-coarse:h-11 narrow:h-11"
+              className="h-9.5 gap-1.75 light rounded-full bg-[color-mix(in_srgb,var(--note),#fff_45%)] px-3.25 text-[0.9062rem] font-[570] text-ink shadow-[0_0_0_1px_#0000000d] hover:bg-(--note) hover:text-ink aria-pressed:bg-(--note) aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--ink)] dark:brightness-90 pointer-coarse:h-11 narrow:h-11"
             >
               <Icon strokeWidth={2.2} aria-hidden="true" />
               {label}

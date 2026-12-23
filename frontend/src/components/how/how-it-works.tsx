@@ -3,6 +3,9 @@ import { motion } from "motion/react"
 import { ArrowRightIcon, CheckIcon, SearchIcon } from "lucide-react"
 
 import glass from "@/assets/objects/glass.webp"
+import highlighter from "@/assets/objects/highlighter.webp"
+import mug from "@/assets/objects/mug.webp"
+import plant from "@/assets/objects/plant.webp"
 import { Cutting } from "@/components/how/cutting"
 import { Questions } from "@/components/how/questions"
 import { Scene } from "@/components/how/scene"
@@ -31,7 +34,11 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
   return (
     <div className="mx-auto max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
       <div className="mb-14 grid justify-items-center gap-4.5 text-center narrow:mb-9.5">
-        <Mascot size={92} />
+        <div aria-hidden="true" className="flex items-end gap-6.5 *:[img]:w-21 *:[img]:drop-shadow-[0_12px_10px_#00000040] narrow:*:[img]:w-18">
+          <img src={plant} alt="" className="-rotate-12" />
+          <Mascot size={112} className="mb-4" />
+          <img src={mug} alt="" />
+        </div>
         <h1 tabIndex={-1} className="text-[clamp(2.75rem,6vw,5.25rem)] leading-none font-[660] tracking-[-0.06em] outline-none">How it <Highlight>works</Highlight></h1>
         <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Cities publish long plans full of promises. Then nobody checks. This site does, one sentence at a time.</p>
       </div>
@@ -40,10 +47,13 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
         title="It finds the promise"
         text={`The city’s climate strategy is ${map ? `${map.pages} pages long` : "a long document"}. Every promise in it is marked word for word, so you can always read the original.`}
       >
-        {({ on, still }) => promise && (
-          <motion.div className="light absolute -top-[16%] left-[2%] w-[96%] paper page-shape" initial={false} animate={{ y: on ? 0 : 60 }} transition={{ type: "spring", stiffness: 160, damping: 26 }}>
+        {({ on, still }) => (
+          <>
+          <img src={highlighter} alt="" className="absolute right-4 bottom-3.5 z-3 w-26 rotate-8 drop-shadow-[0_10px_7px_#0003] narrow:w-20" />
+          {promise && <motion.div className="light absolute -top-[16%] left-[2%] w-[96%] paper page-shape" initial={false} animate={{ y: on ? 0 : 60 }} transition={{ type: "spring", stiffness: 160, damping: 26 }}>
             <Paper promise={promise} large stroke={{ drawn: on, fresh: !still, delay: 0.45, duration: 1.1 }} />
-          </motion.div>
+          </motion.div>}
+          </>
         )}
       </Scene>
 

@@ -24,16 +24,15 @@ export function citation(row: WorkspaceRow, today = new Date()): string {
 const QUOTE_ROOM = 300
 
 /** For a council whose language profile brings no letter of its own. */
-const ENGLISH_LETTER: Schemas["CouncilLetter"] = {
+const ENGLISH_LETTER: Letter = {
   subject: "A promise in the climate strategy",
   body: "The climate strategy says on page {page}:\n\n“{quote}”\n\nHow far has this come, and which public document shows it?\n\n{link}",
 }
 
-/**
- * A letter asking how a promise stands, in the council's language where the profile has it, open in the reader's own mail program. It has no
- * recipient: whom to ask is the reader's to choose, and nothing is sent from here.
- */
-export function askCouncil(row: WorkspaceRow, letter: Schemas["CouncilLetter"] = ENGLISH_LETTER): string {
+export type Letter = Schemas["CouncilLetter"]
+
+/** A letter asking how a promise stands, in the council's language where the profile has it. */
+export function councilLetter(row: WorkspaceRow, letter: Letter = ENGLISH_LETTER): Letter {
   const { source_excerpt, source_page } = spoken(row)
   const quote = readableQuote(source_excerpt)
   const words: Record<string, string> = {
@@ -41,10 +40,14 @@ export function askCouncil(row: WorkspaceRow, letter: Schemas["CouncilLetter"] =
     "{quote}": quote.length > QUOTE_ROOM ? `${quote.slice(0, QUOTE_ROOM).trimEnd()}…` : quote,
     "{link}": promiseUrl(row),
   }
-  // in one pass, so nothing in the quote is filled in; a mail's lines end in CRLF
-  const body = letter.body.replace(/\{page\}|\{quote\}|\{link\}/g, (gap) => words[gap]).replace(/\r?\n/g, "\r\n")
-  // not URLSearchParams: mail programs show its "+" as a plus sign
-  return `mailto:?subject=${encodeURIComponent(letter.subject)}&body=${encodeURIComponent(body)}`
+  // in one pass, so nothing in the quote is filled in
+  return { subject: letter.subject, body: letter.body.replace(/\{page\}|\{quote\}|\{link\}/g, (gap) => words[gap]) }
+}
+
+/** The letter open in the reader's own mail program. It has no recipient: whom to ask is the reader's to choose, and nothing is sent from here. */
+export function mailTo({ subject, body }: Letter): string {
+  // a mail's lines end in CRLF. not URLSearchParams: mail programs show its "+" as a plus sign
+  return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body.replace(/\r?\n/g, "\r\n"))}`
 }
 
 /** What a spreadsheet would run as a formula. Papa's own pattern misses a cell with a line break in it. */

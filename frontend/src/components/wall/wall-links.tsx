@@ -52,7 +52,7 @@ export const WallLinks = memo(function WallLinks({ promises, plan, onPick, onOpe
         lang={lang}
         aria-label={`${p.title}. ${resultWording(p.result).label}, page ${p.page}`}
         tabIndex={p.id === tabStop ? 0 : -1}
-        className="absolute rounded-xs focus-visible:z-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+        className="absolute rounded-xs focus-visible:z-2 focus-visible:outline-offset-2"
         style={{ left: target.x, top: target.y, width: target.width, height: target.height }}
         onPointerEnter={(e) => e.pointerType === "mouse" && onPick(p.id)}
         onFocus={(e) => {
