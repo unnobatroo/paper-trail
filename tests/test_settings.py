@@ -28,3 +28,16 @@ def test_production_fails_closed(bad):
 
 def test_production_configuration():
     assert config().environment == "production"
+
+
+@pytest.mark.parametrize("bad", [
+    {"DATABASE_URL": None},                                 # a missing setting
+    {"DATABASE_URL": "mysql://user:made-up-secret@db/x"},   # a refused one
+    {"RERANK_K": "made-up-secret"},                         # one of the wrong type
+])
+def test_errors_do_not_show_secrets(bad, monkeypatch):
+    monkeypatch.delenv("DATABASE_URL", raising=False)
+    values = {"TYPESAFE_API_KEY": "made-up-secret", "DATABASE_URL": "postgresql://db/x"} | bad
+    with pytest.raises(ValidationError) as error:
+        Settings(_env_file=None, **{k: v for k, v in values.items() if v is not None})
+    assert "secret" not in str(error.value)
