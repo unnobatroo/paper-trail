@@ -27,8 +27,9 @@ export function useWayBack(view: string, promise: CityPromise | undefined) {
   const [flight, setFlight] = useState<Flight>()
 
   const leave = useCallback(() => {
+    if (!promise) return
     const from = document.querySelector("[data-sheet]")?.getBoundingClientRect()
-    if (promise && from) left.current ??= { promise, from }
+    if (from) left.current ??= { promise, from }
   }, [promise])
   // the browser's own Back: this runs while the page left still lies there
   useLayoutEffect(() => leave, [view, leave])

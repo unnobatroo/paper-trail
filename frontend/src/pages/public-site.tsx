@@ -1,4 +1,4 @@
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
 import { useLocation, useMatch, useNavigate, useNavigationType } from "react-router"
 
@@ -166,8 +166,14 @@ function useSiteNavigation(view: View, leave: () => void) {
   const arrivedBy = useNavigationType()
   const [taken, setTaken] = useState<{ lifted?: Lifted; typing?: boolean }>({})
 
+  // one function for good: a new one would draw every row of the list again as it leaves
+  const now = useRef({ navigate, view, leave })
+  useLayoutEffect(() => {
+    now.current = { navigate, view, leave }
+  })
   const go = useCallback<Go>(
     (to, how = {}) => {
+      const { navigate, view, leave } = now.current
       const page = document.querySelector<HTMLElement>(`main[data-view=${view}]`)
       // the page being left keeps its place while it fades, though the window goes back to the top
       if (page && viewOf(new URL(to, location.href).pathname) !== view) page.style.translate = `0 ${-window.scrollY}px`
@@ -176,7 +182,7 @@ function useSiteNavigation(view: View, leave: () => void) {
       setTaken(how)
       void navigate(to)
     },
-    [navigate, view, leave],
+    [],
   )
   // Back and Forward bring nothing along
   return arrivedBy === "PUSH" ? { go, ...taken } : { go }
