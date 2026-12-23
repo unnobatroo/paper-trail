@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ..domain.models import Commitment, EvidenceLink
+from ..domain.models import Commitment, EvidenceLink, saved_id
 from ..ml.embeddings import EmbeddingProvider
 from ..ml.judge import JevJudge
 from ..ml.lang import LanguageProfile
@@ -94,13 +94,13 @@ class EvidenceService:
         passages = self.find_passages(commitment, sources, run)
         # a person already decided on these pages: leave them alone
         passages = [p for p in passages
-                    if self._repo.reviewed_evidence_id(commitment.id, p.page.url) is None]
+                    if self._repo.reviewed_evidence_id(saved_id(commitment.id), p.page.url) is None]
         judged = self.judge.related(commitment, passages, sources, run)
         links = self.recorder.record_all(commitment, judged, sources)
 
         if run.answered:
             # finding nothing is an answer too
-            self._repo.mark_searched(commitment.id)
+            self._repo.mark_searched(saved_id(commitment.id))
         else:
             run.warn("No source could be read, so this commitment stays in To search "
                      "to be tried again.")

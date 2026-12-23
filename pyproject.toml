@@ -47,6 +47,7 @@ dev = [
     "pytest>=9.1.1",
     "ruff>=0.14.0",
     "scikit-learn>=1.10",
+    "ty>=1.5.0",
 ]
 
 [build-system]
@@ -72,6 +73,14 @@ select = ["E", "F", "W", "I", "B", "UP", "C4", "PIE", "PTH", "RET", "RUF100", "S
 # B008: fastapi's Depends() in defaults is the idiom. E741: `l` for link reads fine here.
 # C408: dict(name=value) reads better than quoted keys for keyword arguments
 ignore = ["B008", "C408", "E741"]
+
+# the type checker, over the app's own code (`uv run ty check`)
+[tool.ty.src]
+include = ["src"]
+
+# the optional extras: installed in some checkouts and not in ci, so unchecked in all of them
+[tool.ty.analysis]
+replace-imports-with-any = ["docling.**", "docling_core.**", "gliner.**"]
 
 # cpu torch: the gpu belongs to the model server, and the cuda wheels add ~5 gb of nvidia
 # libs to the worker image

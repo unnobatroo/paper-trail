@@ -37,7 +37,7 @@ def merge_duplicates(url: str, *, yes: bool) -> dict[str, int]:
     return merger.counts
 
 
-def _duplicates(conn: psycopg.Connection) -> list[list[dict]]:
+def _duplicates(conn: psycopg.Connection[dict]) -> list[list[dict]]:
     """the commitments that share a title and a kind, together"""
     rows = conn.execute("""
         SELECT c.id, c.title, c.kind, (
@@ -54,7 +54,7 @@ def _duplicates(conn: psycopg.Connection) -> list[list[dict]]:
 class CommitmentMerger:
     """puts one copy of a commitment into the one that is kept, and counts what it did"""
 
-    def __init__(self, conn: psycopg.Connection):
+    def __init__(self, conn: psycopg.Connection[dict]):
         self._conn = conn
         self.counts = {"commitments merged": 0, "matches moved": 0,
                        "repeated matches dropped": 0, "decisions carried over": 0,

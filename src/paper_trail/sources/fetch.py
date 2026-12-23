@@ -20,7 +20,7 @@ import charset_normalizer
 import lxml.html
 import requests
 import trafilatura
-from lxml import etree
+from lxml import etree  # ty: ignore[missing-module-member]  compiled, ships no types
 
 from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
@@ -122,8 +122,9 @@ def _shown_document(markup: str, base: str, parser,
     or this one can't be had"""
     # a viewer's own url carries the document as file=…; the document keeps its own query (a
     # token, a version)
-    urls = {full_address(base, html.unescape(unquote(m)).split("file=", 1)[-1])
-            for m in _SHOWN_DOCUMENT.findall(markup)} - {None}
+    urls = {found for m in _SHOWN_DOCUMENT.findall(markup)
+            if (found := full_address(base, html.unescape(unquote(m)).split("file=", 1)[-1]))
+            is not None}
     if len(urls) != 1:
         return None
     url = urls.pop()

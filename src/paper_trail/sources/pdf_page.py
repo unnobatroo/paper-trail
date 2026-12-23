@@ -121,7 +121,7 @@ def _lines(boxes: list[Rect]) -> list[Rect]:
             last[1], last[3] = min(last[1], bottom), max(last[3], top)
         else:
             merged.append([left, bottom, right, top])
-    return [tuple(m) for m in merged]  # type: ignore[misc]
+    return [(left, bottom, right, top) for left, bottom, right, top in merged]
 
 
 def _on_display(rect: Rect, crop: Rect, rotation: int) -> Box:

@@ -100,7 +100,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         extractor = PrefilteredExtractor(
             extractor, PagePrefilter.load(settings.page_prefilter, language=profile.code))
     search = get_search_provider(settings.search_provider, settings.fixture_dir,
-                                 settings.searxng_url, settings.allowed_domains)
+                                 settings.searxng_url or "", settings.allowed_domains)
     reranker = get_reranker(settings.reranker_model, settings.rerank_base_url,
                             settings.rerank_api_key, settings.rerank_model, settings.rerank_batch)
     evidence_svc = EvidenceService(

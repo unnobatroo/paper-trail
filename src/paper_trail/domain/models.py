@@ -29,6 +29,13 @@ class DomainModel(BaseModel):
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
 
 
+def saved_id(row_id: int | None) -> int:
+    """the id of something read from the database. only what was never saved has none"""
+    if row_id is None:
+        raise ValueError("not saved yet, so it has no id")
+    return row_id
+
+
 class SourceDocument(DomainModel):
     """an ingested official document"""
 

@@ -6,10 +6,12 @@ everything goes
 
 from __future__ import annotations
 
+from typing import LiteralString
+
 from .transaction import transaction
 
 
-def _unused(evidence_id: str) -> str:
+def _unused(evidence_id: LiteralString) -> LiteralString:
     """sql: no link and no budget points at this evidence. once the undecided ones are deleted,
     that means nobody decided on it. not exists, not "not in": one null in the subquery and not in
     matches nothing"""
@@ -18,7 +20,7 @@ def _unused(evidence_id: str) -> str:
 
 
 # (table, sql), in the order they run: each step relies on the ones before it
-GENERATED = [
+GENERATED: list[tuple[str, LiteralString]] = [
     # budgets without evidence come from the strategy itself, they stay
     ("budgets", """
         DELETE FROM budgets b WHERE b.evidence_id IS NOT NULL AND NOT EXISTS (
@@ -62,7 +64,7 @@ GENERATED = [
         OR (n.subject_kind = 'link'
             AND NOT EXISTS (SELECT 1 FROM links l WHERE l.id = n.subject_id))"""),
 ]
-CACHE = [
+CACHE: list[tuple[str, LiteralString]] = [
     ("chunks", "DELETE FROM chunks"),
     # the corpus's read pages go with the cache, so its items wait to be read again
     ("corpus_items", """
@@ -72,7 +74,7 @@ CACHE = [
     ("pages", "DELETE FROM pages"),
 ]
 # a table comes before the ones it points at: deleting a row doesn't delete what points at it
-EVERYTHING = [(table, f"DELETE FROM {table}") for table in (
+EVERYTHING: list[tuple[str, LiteralString]] = [(table, f"DELETE FROM {table}") for table in (
     "notes", "budgets", "links", "artifact_evidence", "implementation_artifacts", "source_copies",
     "evidence", "commitments", "candidates", "document_ingest_pages", "document_ingest_misses",
     "documents", "chunks", "corpus_items", "pages", "official_sources", "jobs")]

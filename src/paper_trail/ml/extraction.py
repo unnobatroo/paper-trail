@@ -10,7 +10,7 @@ layout (see the holdout eval), so they're gone
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Generator
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Protocol
 
@@ -70,7 +70,7 @@ class Extractor(Protocol):
     miss_key: str  # what ingest counts a page's unread runs by, `name` or longer
 
     def extract_windows(self, pages: list[DocumentPage], report: ReadReport | None = None
-                        ) -> Iterator[Window]:
+                        ) -> Generator[Window]:
         """each window as it finishes. a page left out of every window wasn't read, and `report`
         says whether that was its answer's fault or the server's"""
         ...
@@ -102,7 +102,7 @@ class LLMExtractor:
                         _Reply, "policy_candidates", self._max_tokens)
 
     def extract_windows(self, pages: list[DocumentPage], report: ReadReport | None = None
-                        ) -> Iterator[Window]:
+                        ) -> Generator[Window]:
         """(pages finished, their candidates) as each window completes, `concurrency` of them
         in flight the whole time, so ingest can checkpoint pages while the gpu stays busy.
         a page whose answer was unusable (bad json after splitting, a failed half) is left
@@ -135,7 +135,7 @@ class NoExtractor:
     name = miss_key = "none"
 
     def extract_windows(self, pages: list[DocumentPage], report: ReadReport | None = None
-                        ) -> Iterator[Window]:
+                        ) -> Generator[Window]:
         for page in pages:
             yield [page], []
 
