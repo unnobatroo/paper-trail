@@ -1,10 +1,9 @@
 #!/bin/sh
 # Claude Code runs this each time Claude is about to finish: lint and types, the checks that take
-# seconds. exit 2 keeps Claude working, with stderr as the reason. it never installs or syncs
-# anything: a tool this checkout doesn't have is skipped with a note
+# seconds. exit 2 keeps Claude working, with stderr as the reason; Claude Code itself ends the turn
+# after eight of those in a row without a tool call. it never installs or syncs anything: a tool
+# this checkout doesn't have is skipped with a note
 # https://code.claude.com/docs/en/hooks#stop
-
-input=$(cat)
 
 # the checkout Claude is in now, which may be another worktree than the session started in
 here=$(git rev-parse --show-toplevel 2>/dev/null)
@@ -32,7 +31,8 @@ for tool in ruff ty; do
 done
 
 frontend_changed() {
-    base=$(git merge-base HEAD origin/main 2>/dev/null || echo HEAD)
+    base=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null) ||
+        return 0 # no main to compare with: check it anyway
     ! git diff --quiet "$base" -- frontend ||
         [ -n "$(git ls-files --others --exclude-standard frontend)" ]
 }
@@ -48,23 +48,12 @@ if frontend_changed; then
     fi
 fi
 
-last=$(git rev-parse --git-path claude-stop-check)
+[ -z "$skipped" ] || skipped="Not checked, not installed here:$skipped"
 if [ -z "$failures" ]; then
-    rm -f "$last"
-    [ -z "$skipped" ] || echo "{\"systemMessage\": \"Not checked, not installed here:$skipped\"}"
+    [ -z "$skipped" ] || echo "{\"systemMessage\": \"$skipped\"}"
     exit 0
 fi
 
-# the same failure again, right after Claude was told about it: it can't fix this one, so stop
-# asking and tell the person instead
-case $input in *'"stop_hook_active":true'* | *'"stop_hook_active": true'*)
-    if printf '%s' "$failures" | cmp -s - "$last"; then
-        echo '{"systemMessage": "Lint or type checks still fail in this checkout."}'
-        exit 0
-    fi ;;
-esac
-printf '%s' "$failures" >"$last"
-
 echo "checks failed" # with nothing on stdout, a "No such file" in stderr would be let through
-printf '%s\n' "$failures" >&2
+printf '%s\n' "$failures" "$skipped" >&2
 exit 2
