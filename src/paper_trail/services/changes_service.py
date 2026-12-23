@@ -8,7 +8,7 @@ from ..domain.enums import ChangeKind, RelationshipType
 from ..domain.models import DomainModel
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
-from .workspace_service import build_rows, display_title
+from .workspace_service import commitments_of_promises, display_title
 
 
 class PublicChange(DomainModel):
@@ -21,8 +21,10 @@ class PublicChange(DomainModel):
     # the workspace row's id, the one in /promises/<id>; None = the promise is no longer there
     promise_id: int | None
     promise_title: str
-    source_title: str
-    source_url: str
+    # None in an entry about the promise as a whole (its done mark)
+    source_title: str | None
+    source_url: str | None
+    progress_report: bool = False  # the source is the municipality's own progress report
     relationship_before: RelationshipType | None
     # None = withdrawn, or added before relationships were recorded here
     relationship_after: RelationshipType | None
@@ -47,15 +49,15 @@ class ChangesService:
 
     def _promises(self) -> dict[int, list[int]]:
         """promise id -> its commitments' ids"""
-        rows = build_rows(self._policy.candidates(), self._policy.commitments(), [], [])
-        return {row.id: [c.id for c in row.commitments] for row in rows}
+        return commitments_of_promises(self._policy.candidates(), self._policy.commitments())
 
     def _public(self, promises: dict[int, list[int]], commitment_ids: list[int] | None,
                 limit: int | None) -> list[PublicChange]:
         promise_of = {c: promise for promise, ids in promises.items() for c in ids}
         return [PublicChange(
             **change.model_dump(include={"id", "happened_at", "kind", "source_title", "source_url",
-                                         "relationship_before", "relationship_after", "reason"}),
+                                         "progress_report", "relationship_before",
+                                         "relationship_after", "reason"}),
             correction=change.kind.is_correction,
             promise_id=promise_of.get(change.commitment_id),
             promise_title=display_title(change.commitment_title),

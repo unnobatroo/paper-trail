@@ -6,6 +6,8 @@ once a person has decided on a link, a later search can't change its passage, sc
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 from sqlalchemy.exc import DBAPIError
@@ -34,6 +36,27 @@ from .mapping import ARTIFACT_RANK, POLARITY_STATUS, published, to_link, to_mode
 _WORTH_A_COPY = """EXISTS (SELECT 1 FROM links l
     WHERE l.evidence_id = e.id AND l.review_status = 'accepted'
     AND l.relationship IS DISTINCT FROM 'probably_unrelated')"""
+
+# sql: whether a page is one of the municipality's own progress reports. pages are saved without
+# the #page=17 a source's address can end in
+_PROGRESS_REPORT = """EXISTS (SELECT 1 FROM official_sources s
+    WHERE s.progress_report AND split_part(s.url, '#', 1) = {url}) AS progress_report"""
+_EVIDENCE = f"SELECT e.*, {_PROGRESS_REPORT.format(url='e.url')} FROM evidence e"
+
+# sql: a person confirmed direct evidence for commitment `c`, which its done mark needs
+_HAS_DIRECT = """EXISTS (SELECT 1 FROM links l
+    WHERE l.commitment_id = c.id AND l.review_status = 'accepted'
+    AND coalesce(l.relationship, l.suggested_relationship) = 'direct_implementation')"""
+
+# sql: take the done mark off commitment {id} when no direct evidence backs it any more, and say
+# so on the public record. for whatever takes a source away, in the same transaction
+CLEAR_UNBACKED_DONE = f"""
+    WITH cleared AS (
+        UPDATE commitments c SET done_at = NULL
+        WHERE c.id = {{id}} AND c.done_at IS NOT NULL AND NOT {_HAS_DIRECT}
+        RETURNING c.id, c.title)
+    INSERT INTO changes(commitment_id, commitment_title, kind)
+    SELECT id, title, 'done_withdrawn' FROM cleared"""
 
 
 class EvidenceRepository(Repo):
@@ -119,13 +142,13 @@ class EvidenceRepository(Repo):
                                 {"c": ev.commitment_id, "u": ev.url}).scalar_one()
 
     def evidence(self, evidence_id: int) -> EvidenceItem | None:
-        row = self._one("SELECT * FROM evidence WHERE id=:id", id=evidence_id)
+        row = self._one(f"{_EVIDENCE} WHERE e.id=:id", id=evidence_id)
         return to_model(EvidenceItem, row) if row else None
 
     def evidence_many(self, ids: list[int]) -> dict[int, EvidenceItem]:
         if not ids:
             return {}
-        rows = self._all("SELECT * FROM evidence WHERE id IN :ids", ids=list(ids))
+        rows = self._all(f"{_EVIDENCE} WHERE e.id IN :ids", ids=list(ids))
         return {row["id"]: to_model(EvidenceItem, row) for row in rows}
 
     def reviewed_evidence_id(self, commitment_id: int, url: str) -> int | None:
@@ -232,6 +255,10 @@ class EvidenceRepository(Repo):
         relationship, it keeps the one a person chose before, else takes the suggested one. a
         reason is kept only with a correction"""
         with self._engine.begin() as conn:
+            # the commitment first, as in set_done: no mark is set on a source being withdrawn
+            conn.execute(text("""
+                SELECT 1 FROM commitments WHERE id = (SELECT commitment_id FROM links WHERE id=:id)
+                FOR NO KEY UPDATE"""), {"id": link_id})
             # locked, so two decisions at once can't both start from the same old state
             old = conn.execute(text("SELECT * FROM links WHERE id=:id FOR UPDATE"),
                                {"id": link_id}).mappings().first()
@@ -250,8 +277,32 @@ class EvidenceRepository(Repo):
                 {"s": status.value, "r": relationship.value if relationship else None,
                  "id": link_id}).mappings().one()
             self._record_change(conn, old["evidence_id"], published(old), published(new), reason)
+            conn.execute(text(CLEAR_UNBACKED_DONE.format(id=":id")), {"id": old["commitment_id"]})
 
-    # changes: what readers saw happen to the sources, never edited afterwards
+    def set_done(self, commitment_ids: list[int], done: bool,
+                 reason: str | None = None) -> datetime | None:
+        """mark these commitments, one promise's, as done or take that back, and put it on the
+        public record. gives the date of the mark; one set again keeps its first. only those with
+        confirmed direct evidence are marked, so None after marking means that none has any"""
+        change = (f"SET done_at = now() WHERE c.done_at IS NULL AND {_HAS_DIRECT}" if done
+                  else "SET done_at = NULL WHERE c.done_at IS NOT NULL")
+        kind = ChangeKind.MARKED_DONE if done else ChangeKind.DONE_WITHDRAWN
+        ids = {"ids": commitment_ids}
+        with self._engine.begin() as conn:
+            conn.execute(text("""
+                SELECT 1 FROM commitments WHERE id = ANY(:ids) ORDER BY id
+                FOR NO KEY UPDATE"""), ids)
+            conn.execute(text(f"""
+                WITH changed AS (
+                    UPDATE commitments c {change} AND c.id = ANY(:ids) RETURNING c.id, c.title)
+                INSERT INTO changes(commitment_id, commitment_title, kind, reason)
+                SELECT id, title, :kind, :reason FROM changed"""),
+                {**ids, "kind": kind.value,
+                 "reason": (reason or None) if kind.is_correction else None})
+            return conn.execute(text("""
+                SELECT max(done_at) FROM commitments WHERE id = ANY(:ids)"""), ids).scalar_one()
+
+    # changes: what readers saw happen to the sources and the done marks, never edited afterwards
 
     def _record_change(self, conn: Connection, evidence_id: int, before: RelationshipType | None,
                        after: RelationshipType | None, reason: str | None) -> None:
@@ -272,9 +323,11 @@ class EvidenceRepository(Repo):
                 limit: int | None = None) -> list[Change]:
         """the newest first, of these commitments or of all"""
         where = "" if commitment_ids is None else " WHERE commitment_id = ANY(:ids)"
+        report = _PROGRESS_REPORT.format(url="c.source_url")
         with self._engine.begin() as conn:
             rows = conn.execute(text(f"""
-                SELECT * FROM changes{where} ORDER BY happened_at DESC, id DESC LIMIT :limit"""),
+                SELECT c.*, {report} FROM changes c{where}
+                ORDER BY happened_at DESC, id DESC LIMIT :limit"""),
                 {"ids": commitment_ids, "limit": limit}).mappings().all()
         return [to_model(Change, row) for row in rows]
 

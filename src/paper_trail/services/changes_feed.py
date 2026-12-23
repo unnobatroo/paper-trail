@@ -33,7 +33,7 @@ def atom_feed(changes: list[PublicChange], site: str, deployment: str = "") -> b
     # ids don't contain the address, so moving the site doesn't show every entry as new
     feed.id(uuid5(NAMESPACE_URL, f"paper-trail changes {deployment}").urn)
     feed.title(_text(" · ".join(filter(None, ["Paper Trail", deployment]))))
-    feed.subtitle("Sources confirmed, withdrawn and relabelled")
+    feed.subtitle("Sources confirmed, withdrawn and relabelled, and promises marked as done")
     feed.author(name="Paper Trail")
     feed.link(href=f"{site}/api/feed.xml", rel="self", type="application/atom+xml")
     feed.link(href=f"{site}/", rel="alternate", type="text/html")
@@ -71,18 +71,24 @@ def _add_entry(feed: FeedGenerator, group: list[PublicChange], site: str) -> Non
 
 def _sentence(change: PublicChange) -> str:
     """what happened, as html"""
-    source = (f'<a href="{escape(_text(change.source_url))}">'
-              f"{escape(_text(change.source_title or change.source_url))}</a>")
+    url = _text(change.source_url or "")
+    source = f'<a href="{escape(url)}">{escape(_text(change.source_title or "") or url)}</a>'
+    own_report = "the city's own progress report" if change.progress_report else None
     before = _RELATIONSHIP.get(change.relationship_before)
     after = _RELATIONSHIP.get(change.relationship_after)
     match change.kind:
         case ChangeKind.EVIDENCE_ADDED:
-            said = f"Source confirmed: {source}" + (f" ({after})." if after else ".")
+            about = ", ".join(filter(None, [after, own_report]))
+            said = f"Source confirmed: {source}" + (f" ({about})." if about else ".")
         case ChangeKind.EVIDENCE_WITHDRAWN:
             said = f"Correction: the source {source} was withdrawn. It was listed as “{before}”."
         case ChangeKind.RELATIONSHIP_CHANGED:
             said = (f"Correction: the source {source} was relabelled from “{before}” "
                     f"to “{after}”.")
+        case ChangeKind.MARKED_DONE:
+            said = "A reviewer marked this promise as done, based on its confirmed sources."
+        case ChangeKind.DONE_WITHDRAWN:
+            said = "Correction: this promise is no longer marked as done."
     return said + (f" Reason: {escape(_text(change.reason))}" if change.reason else "")
 
 

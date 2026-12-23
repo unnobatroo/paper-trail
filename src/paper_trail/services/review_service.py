@@ -2,13 +2,15 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
 from ..domain.models import Commitment, PolicyCandidate
 from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
-from .workspace_service import display_title
+from .workspace_service import commitments_of_promises, display_title
 
 # what a commitment inherits from its candidate as is
 _CARRIED = {"code", "responsible_org", "timeframe", "deadline_year", "unit", "target_value",
@@ -23,6 +25,14 @@ def _same_commitment(title: str, kind: CandidateType) -> tuple[str, str]:
 
 class UnknownJurisdiction(ValueError):
     """a code the language profile doesn't have"""
+
+
+class UnknownPromise(ValueError):
+    """no promise has this id"""
+
+
+class NothingConfirmed(ValueError):
+    """a promise without a source confirmed as direct evidence can't be marked as done"""
 
 
 class ReviewService:
@@ -92,6 +102,16 @@ class ReviewService:
         if self._policy.commitment(commitment_id) is None:
             raise ValueError(f"unknown commitment {commitment_id}")
         self._policy.set_commitment_jurisdiction(commitment_id, jurisdiction)
+
+    def set_done(self, promise_id: int, done: bool, reason: str | None = None) -> datetime | None:
+        """a person says the whole promise is done, or takes that back. gives the mark's date"""
+        promises = commitments_of_promises(self._policy.candidates(), self._policy.commitments())
+        if promise_id not in promises:
+            raise UnknownPromise(f"unknown promise {promise_id}")
+        done_at = self._evidence.set_done(promises[promise_id], done, reason)
+        if done and done_at is None:
+            raise NothingConfirmed("confirm a source as direct evidence first")
+        return done_at
 
     def accept_link(self, link_id: int, relationship: RelationshipType | None = None,
                     reason: str | None = None) -> None:

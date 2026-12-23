@@ -175,6 +175,20 @@ def test_the_kept_commitment_takes_the_latest_search(policy, evidence):
     assert policy.commitment(keeper).searched_at is not None
 
 
+@pytest.mark.parametrize("kept_as, still_done", [(None, True), (INDIRECT, False)])
+def test_a_done_mark_moves_along_and_goes_when_its_source_is_corrected(
+        policy, evidence, kept_as, still_done):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    _match(evidence, keeper, "u1", ACCEPTED, INDIRECT)
+    if kept_as:  # the same source, judged more cautiously
+        _match(evidence, keeper, "u2", ACCEPTED, kept_as)
+    _match(evidence, copy, "u2", ACCEPTED, DIRECT)
+    marked = evidence.set_done([copy], True)
+    merge_duplicates(evidence.dsn, yes=True)
+    assert policy.commitment(keeper).done_at == (marked if still_done else None)
+    assert [c.kind for c in evidence.changes([keeper])].count("done_withdrawn") == (not still_done)
+
+
 def _parents(policy):
     return {c.id: c.parent_id for c in policy.commitments()}
 

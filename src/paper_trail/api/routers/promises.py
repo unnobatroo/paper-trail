@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, HTTPException, Query, Response
 
 from ...bootstrap import AppState
 from ...services.changes_service import PublicChange
 from ...services.preview.image import draw_preview
-from ..deps import found, get_state
+from ...services.review_service import NothingConfirmed, UnknownPromise
+from ..deps import found, get_state, require_review_key
+from ..schemas import DoneOut, DoneRequest
 from ..views import promise_preview
 
 router = APIRouter(prefix="/api/promises", tags=["promises"])
@@ -18,6 +20,17 @@ def changes(promise_id: int, limit: int = Query(50, ge=1, le=500),
             state: AppState = Depends(get_state)) -> list[PublicChange]:
     """what changed on its public record, the newest first"""
     return found(state.changes.of_promise(promise_id, limit), f"promise {promise_id}")
+
+
+@router.post("/{promise_id}/done", dependencies=[Depends(require_review_key)])
+def set_done(promise_id: int, req: DoneRequest, state: AppState = Depends(get_state)) -> DoneOut:
+    """a reviewer says the whole promise is done, or takes that back"""
+    try:
+        return DoneOut(done_at=state.review.set_done(promise_id, req.done, req.reason))
+    except UnknownPromise as exc:
+        raise HTTPException(404, str(exc)) from exc
+    except NothingConfirmed as exc:
+        raise HTTPException(409, str(exc)) from exc
 
 
 @router.get("/{promise_id}/preview.png", response_class=Response)

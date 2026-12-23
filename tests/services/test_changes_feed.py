@@ -85,6 +85,19 @@ def test_corrections_are_named_and_say_what_changed_and_why():
         "Source confirmed: A page."]
 
 
+def test_the_done_mark_is_told_without_a_source_and_a_city_report_is_named():
+    mark = {"source": None, "url": None, "after": None}
+    reported = change(1).model_copy(update={"progress_report": True})
+    _, _, [entry] = read([
+        change(3, kind=ChangeKind.DONE_WITHDRAWN, reason="One street of ten.", **mark),
+        change(2, kind=ChangeKind.MARKED_DONE, **mark), reported])
+    assert entry["title"] == "Correction: Fák ültetése"
+    assert entry["said"] == [
+        "Correction: this promise is no longer marked as done. Reason: One street of ten.",
+        "A reviewer marked this promise as done, based on its confirmed sources.",
+        "Source confirmed: A page (direct evidence, the city's own progress report)."]
+
+
 def test_text_from_outside_cannot_break_the_feed_or_add_markup():
     _, _, [entry] = read([change(
         1, title="Fák & <b>parkok</b>\x02", source="<script>x</script>\x0b",

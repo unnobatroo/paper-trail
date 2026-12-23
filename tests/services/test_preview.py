@@ -37,6 +37,7 @@ def preview(title="Fák", verdict=None, evidence=0, unrelated=0, group=None, **a
 @pytest.mark.parametrize("verdict, evidence, summary", [
     ("done", 1, "Done, with evidence. 1 confirmed source."),
     ("progress", 3, "Evidence found. 3 confirmed sources."),
+    ("reported", 1, "The city reports progress. 1 confirmed source."),
     # confirmed sources that show no progress don't make the result ours to spread either
     ("gap", 2, "Page 12 of Klímastratégia."),
     ("gap", 0, "Page 12 of Klímastratégia."),
@@ -50,7 +51,7 @@ def test_only_a_result_that_confirmed_sources_back_is_shown(verdict, evidence, s
     tags = with_preview(PAGE, shown, "https://s.example")
     for silent in ("no progress", "0 confirmed", "Searched"):
         assert silent not in tags
-    assert (shown.result is None) == (verdict not in ("done", "progress"))
+    assert (shown.result is None) == (verdict not in ("done", "progress", "reported"))
 
 
 def test_sources_confirmed_as_unrelated_are_not_counted():

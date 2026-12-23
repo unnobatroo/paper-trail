@@ -9,6 +9,7 @@ from __future__ import annotations
 import psycopg
 
 from ...domain.enums import ChangeKind
+from ...repositories.evidence import CLEAR_UNBACKED_DONE
 from ...repositories.mapping import accepted_as, published
 from ..workspace_service import display_title
 from .transaction import transaction
@@ -145,11 +146,14 @@ class CommitmentMerger:
 
     def _drop_commitment(self, keeper: int, copy: int) -> None:
         """the copy goes, once nothing hangs off it"""
-        # searched once is searched: the kept commitment takes the latest search of any copy
+        # searched once is searched: the kept commitment takes the latest search of any copy. a
+        # copy marked as done said so about the same promise
         self._conn.execute("""
-            UPDATE commitments SET searched_at = greatest(searched_at,
-                (SELECT searched_at FROM commitments WHERE id = %s))
-            WHERE id = %s""", (copy, keeper))
+            UPDATE commitments k SET searched_at = greatest(k.searched_at, c.searched_at),
+                done_at = least(k.done_at, c.done_at)
+            FROM commitments c WHERE c.id = %s AND k.id = %s""", (copy, keeper))
+        # the more cautious decision was kept, which can take away what the mark stood on
+        self._conn.execute(CLEAR_UNBACKED_DONE.format(id="%s"), (keeper,))
         self._leave_no_circle(keeper, copy)
         self._conn.execute("UPDATE commitments SET parent_id = %s WHERE parent_id = %s",
                            (keeper, copy))

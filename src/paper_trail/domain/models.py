@@ -115,6 +115,8 @@ class Commitment(DomainModel):
     # Jev's probability that it names something the municipality would do (ml/judge.py);
     # None = not asked yet
     checkable: float | None = None
+    # when a person marked it as done as a whole; None = nobody has
+    done_at: datetime | None = None
 
 
 class EvidenceItem(DomainModel):
@@ -126,6 +128,8 @@ class EvidenceItem(DomainModel):
     title: str
     publisher: str = ""
     published_on: date | None = None
+    # from the municipality's own progress report: its word about itself
+    progress_report: bool = False
     snippet: str = ""  # passage used for ranking
     # rule-based, from the passage
     organisations: list[str] = Field(default_factory=list)
@@ -195,9 +199,11 @@ class Change(DomainModel):
     happened_at: datetime
     commitment_id: int
     commitment_title: str
-    evidence_id: int
-    source_title: str
-    source_url: str
+    # None in an entry about the promise as a whole (its done mark)
+    evidence_id: int | None = None
+    source_title: str | None = None
+    source_url: str | None = None
+    progress_report: bool = False  # the source is the municipality's own progress report
     kind: ChangeKind
     relationship_before: RelationshipType | None = None
     relationship_after: RelationshipType | None = None  # None = withdrawn, or not recorded then

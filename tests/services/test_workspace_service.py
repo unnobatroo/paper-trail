@@ -27,7 +27,7 @@ def link(commitment_id, status=ReviewStatus.UNREVIEWED, evidence=True):
 
 def trail_row(commitment_id, n_evidence):
     return SimpleNamespace(commitment=SimpleNamespace(id=commitment_id), evidence=[1] * n_evidence,
-                           status="unknown", relationships=[])
+                           status="unknown", relationships=["supporting"] * n_evidence)
 
 
 def test_same_title_and_kind_is_one_row_with_every_mention():
@@ -187,16 +187,26 @@ def test_the_verdict_counts_only_evidence_a_person_accepted():
         c = Commitment(id=20, candidate_id=9, kind=CandidateType.MEASURE, title="x", **com)
         return build_rows([cand(9, "x", status=acc)], [c], list(stage_links), list(trail))[0]
 
-    def trail(status, relationships=()):
-        return SimpleNamespace(commitment=SimpleNamespace(id=20), evidence=[1], status=status,
-                               relationships=list(relationships))
+    def trail(*sources):
+        """accepted sources, each (what a person confirmed it as, whether the city wrote it)"""
+        return SimpleNamespace(
+            commitment=SimpleNamespace(id=20), status="completed",
+            evidence=[SimpleNamespace(progress_report=city) for _, city in sources],
+            relationships=[relationship for relationship, _ in sources])
 
-    assert one(trail=[trail("completed")]).verdict == "done"
-    assert one(trail=[trail("planned")], searched_at=searched).verdict == "progress"
-    assert one(trail=[trail("unknown", ["budget"])], searched_at=searched).verdict == "progress"
-    # accepted, but only background or indirect: no sign the work is moving
-    background = trail("unknown", ["related_but_indirect"])
-    assert one(trail=[background], searched_at=searched).verdict == "gap"
+    def verdict(*sources, **com):
+        return one(trail=[trail(*sources)], searched_at=searched, **com).verdict
+
+    city, other = ("direct_implementation", True), ("direct_implementation", False)
+    # a source saying "completed" is progress: only a person says the whole promise is done
+    assert verdict(other) == "progress"
+    assert verdict(("budget", False)) == "progress"
+    assert verdict(city) == verdict(city, ("supporting", False)) == "reported"
+    assert verdict(city, other) == verdict(city, ("budget", False)) == "progress"
+    for sources in ([city], [other], [city, other]):
+        assert verdict(*sources, done_at=searched) == "done"
+    # a plan is confirmed as supporting: no sign the work is moving
+    assert verdict(("supporting", False)) == verdict(("related_but_indirect", True)) == "gap"
     # a suggested match is open work, not progress
     assert one(stage_links=[link(20)]).verdict == "review"
     assert one().verdict == "unsearched"
@@ -221,15 +231,17 @@ def test_search_coverage_is_its_own_fact_not_the_verdict():
 
 
 def test_deadlines_come_from_the_quote_and_never_from_a_finished_or_untracked_row():
+    from datetime import datetime
+
     from tests.profiles import HU
 
     acc = ReviewStatus.ACCEPTED
 
-    def one(quote, trail=(), **com):
+    def one(quote, **com):
         c = Commitment(id=40, candidate_id=9, kind=CandidateType.MEASURE, title="x", **com)
         mention = cand(9, "x", status=acc)
         mention.source_excerpt = quote
-        return build_rows([mention], [c], [], list(trail), HU, this_year=2026)[0]
+        return build_rows([mention], [c], [], [], HU, this_year=2026)[0]
 
     assert (one("500 fa 2025-ig").deadline_year, one("500 fa 2025-ig").deadline) == (2025, "passed")
     assert one("500 fa 2026 végéig").deadline == "soon"  # the year isn't over yet
@@ -249,7 +261,5 @@ def test_deadlines_come_from_the_quote_and_never_from_a_finished_or_untracked_ro
         mention.source_excerpt = quote
     com = Commitment(id=40, candidate_id=9, kind=CandidateType.MEASURE, title="x")
     assert build_rows(mentions, [com], [], [], HU, this_year=2026)[0].deadline_year == 2025
-    completed = SimpleNamespace(commitment=SimpleNamespace(id=40), evidence=[1],
-                                status="completed", relationships=[])
-    assert one("500 fa 2025-ig", trail=[completed]).deadline is None
+    assert one("500 fa 2025-ig", done_at=datetime(2026, 11, 29)).deadline is None
     assert one("500 fa 2025-ig", checkable=0.1).deadline is None  # nothing to look for
