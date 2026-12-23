@@ -90,6 +90,11 @@ class Judgement:
         return self.answers["same_subject"] < NO
 
     @property
+    def same_project(self) -> bool:
+        """clearly about the commitment itself"""
+        return self.answers["same_subject"] >= YES
+
+    @property
     def settled(self) -> bool:
         return not NO <= self.answers["same_subject"] < YES
 

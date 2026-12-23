@@ -61,6 +61,8 @@ class OfficialSource(DomainModel):
     sort_order: int = 0
     # whose asset this source covers, None = searched for everything
     jurisdiction: str | None = None  # a code from the language profile's jurisdictions
+    # the municipality's own account of how its promises are going: read in full for each of them
+    progress_report: bool = False
 
 
 class DocumentPage(DomainModel):
