@@ -40,7 +40,9 @@ export const useStrategyMap = (documentId: number | undefined) =>
     },
     enabled: documentId !== undefined,
     staleTime: Infinity,
+    // the site does without one: a server that couldn't make it isn't asked at every return to the tab
     retry: false,
+    refetchOnWindowFocus: false,
   })
 
 /** Where a candidate's quote sits on its source page. The page never changes, so it is fetched once. */

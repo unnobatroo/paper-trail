@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { displayTitle, evidenceKind, goal, money, pageLink } from "@/lib/labels"
+import { displayTitle, evidenceKind, goal, isSentence, money, pageLink } from "@/lib/labels"
 import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
@@ -40,6 +40,15 @@ describe("money and evidenceKind", () => {
     // exact past a float's precision
     expect(plain(money("9007199254740993", "EUR", "en-GB"))).toBe("€9,007,199,254,740,993")
   })
+  it.each([
+    ["A Bizottság döntött 2024. április 8-i ülésén.", true],
+    ["Mondja el!\n", true],
+    ["„A munka elkészült.”", true],
+    ["És így tovább…", true],
+    ["Településképi bejelentési eljárás lefolytatása", false],
+    ["Az alábbi feladatokra hirdetett eljárást:", false],
+    ["", false],
+  ])("tells a sentence from an item of a list: %s", (text, is) => expect(isSentence(text)).toBe(is))
   it("tells planning documents from project pages", () => {
     expect(evidenceKind("https://x.hu/klimastrategia.pdf", "")).toBe("Strategy / report")
     expect(evidenceKind("https://x.hu/fasor", "Utcafásítás")).toBe("Project / update")

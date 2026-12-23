@@ -165,10 +165,6 @@ def test_a_quote_is_a_whole_sentence():
     assert quote("Műszaki") == "Műszaki leírás"
     assert quote("bemutatása") == "A tervek bemutatása a Hivatal egységeinek"
     assert quote("feladatokra") == "Az alábbi feladatokra hirdetett eljárást:"
-    # a task on the list says nothing about what happened
-    task = text.index("bemutatása")
-    assert entities._statement_around(text, task, task + 5) == (
-        quote("nyerteséről"))
     assert entities._sentence_around("Der Rat hat am 8. April 2024 zugestimmt. Neu.", 5, 8) == (
         "Der Rat hat am 8. April 2024 zugestimmt.")
     notice = "Mondja el!\nKezdete: 2024. december 2.\nVége: 2025. május 1.\nTovábbiak"

@@ -4,7 +4,7 @@ import type { Schemas } from "@/api/client"
 import { SourceText } from "@/components/bilingual"
 import { EvidenceWarnings } from "@/components/evidence-bits"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { longDay, readableQuote } from "@/lib/labels"
+import { isSentence, longDay, readableQuote } from "@/lib/labels"
 import { siteOf, type Recorded } from "@/lib/trail"
 
 /** A source that shows the promise is moving, like a cutting from the paper: the whole of it leads there. */
@@ -18,7 +18,7 @@ export function SourceClipping({ source: { ev, savedCopy } }: { source: Recorded
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
       </h3>
-      {ev.status_excerpt && <SourceText className="font-source text-[1.0625rem] leading-[1.4] font-normal tracking-normal text-foreground/80 before:content-['„'] after:content-['”']">{readableQuote(ev.status_excerpt)}</SourceText>}
+      {ev.status_excerpt && isSentence(ev.status_excerpt) && <SourceText className="font-source text-[1.0625rem] leading-[1.4] font-normal tracking-normal text-foreground/80 before:content-['„'] after:content-['”']">{readableQuote(ev.status_excerpt)}</SourceText>}
       {/* above the link that covers the whole */}
       <div className="relative w-fit empty:hidden"><EvidenceWarnings ev={ev} /></div>
       <p className="flex flex-wrap items-center gap-x-4 text-sm text-muted-foreground">

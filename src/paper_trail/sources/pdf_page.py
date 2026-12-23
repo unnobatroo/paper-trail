@@ -30,6 +30,8 @@ _MIN_RUN = 20
 # the sheet of small pages: sharp enough for a page to be told by its shape and its headings
 _SHEET_COLUMNS = 16
 _SHEET_PAGE_WIDTH = 108
+# about 1,000 upright pages, each of which has to be drawn; webp itself ends at 16,383 pixels
+_SHEET_MAX_HEIGHT = 10_000
 # pdfium keeps global state and is not thread-safe; the api serves its sync routes from a pool
 _PDFIUM = threading.Lock()
 
@@ -239,16 +241,24 @@ class Sheet:
     page_width: int
     page_height: int
 
+    @property
+    def height(self) -> int:
+        return -(-self.pages // self.columns) * self.page_height
+
 
 def measure_sheet(pdf: bytes) -> Sheet:
-    """the layout of a pdf's pages on one sheet, each cell shaped like the first page"""
+    """the layout of a pdf's pages on one sheet, each cell shaped like the first page. a pdf
+    too long for one picture is refused here, before any of it is drawn"""
     with _PDFIUM:
         document, page = _open(pdf, 1)
         with document:
             width, height = page.get_size()
             pages = len(document)
-    return Sheet(pages, _SHEET_COLUMNS, _SHEET_PAGE_WIDTH,
-                 round(_SHEET_PAGE_WIDTH * height / width))
+    sheet = Sheet(pages, _SHEET_COLUMNS, _SHEET_PAGE_WIDTH,
+                  round(_SHEET_PAGE_WIDTH * height / width))
+    if sheet.height > _SHEET_MAX_HEIGHT:
+        raise PdfUnavailable("the pdf has too many pages for one picture")
+    return sheet
 
 
 def render_sheet(pdf: bytes) -> bytes:
@@ -256,8 +266,7 @@ def render_sheet(pdf: bytes) -> bytes:
     so a place on the page is the same share of the cell"""
     layout = measure_sheet(pdf)
     cell = (layout.page_width, layout.page_height)
-    rows = -(-layout.pages // layout.columns)
-    image = Image.new("RGB", (layout.columns * cell[0], rows * cell[1]), "white")
+    image = Image.new("RGB", (layout.columns * cell[0], layout.height), "white")
     for i in range(layout.pages):
         with _PDFIUM:
             document, page = _open(pdf, i + 1)

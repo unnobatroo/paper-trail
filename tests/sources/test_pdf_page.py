@@ -170,3 +170,17 @@ def test_a_sheet_gives_every_page_an_equal_cell():
     assert (layout.pages, layout.page_width, layout.page_height) == (1, 108, 140)
     image = Image.open(io.BytesIO(render_sheet(PAGE)))
     assert image.format == "WEBP" and image.size == (108 * layout.columns, 140)
+
+
+@pytest.mark.parametrize(("pages", "size"), [(1100, (595, 842)), (17, (100, 5000))])
+def test_a_pdf_too_long_for_one_picture_is_refused_before_it_is_drawn(pages, size, monkeypatch):
+    import io
+
+    import pypdfium2 as pdfium
+    pdf, out = pdfium.PdfDocument.new(), io.BytesIO()
+    for _ in range(pages):
+        pdf.new_page(*size)
+    pdf.save(out)
+    monkeypatch.setattr(pdfium.PdfPage, "render", lambda *a, **k: pytest.fail("drew a page"))
+    with pytest.raises(PdfUnavailable, match="too many pages"):
+        render_sheet(out.getvalue())

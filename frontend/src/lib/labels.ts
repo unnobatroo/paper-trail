@@ -159,6 +159,11 @@ export function readableQuote(text: string): string {
   return text.replace(/<!--.*?-->/gs, " ").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
 }
 
+/** Whether a quote reads as a sentence: a bare item of a list only names a thing, and says nothing about it. */
+export function isSentence(text: string): boolean {
+  return /[.!?…]["'“”„’»«]*$/.test(text.trim())
+}
+
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
 export function goal(c: {
   target_value?: number | null

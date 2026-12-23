@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 
 import { SourceText } from "@/components/bilingual"
-import { readableQuote } from "@/lib/labels"
+import { isSentence, readableQuote } from "@/lib/labels"
 import { siteOf, type Recorded } from "@/lib/trail"
 import { cn } from "@/lib/utils"
 
@@ -13,7 +13,7 @@ export function Cutting({ source, large = false }: { source: Recorded | undefine
       {source ? (
         <>
           <b className={cn("line-clamp-2 leading-[1.3] font-[620] tracking-[-0.022em]", large && "text-xl")}><SourceText>{source.ev.title || siteOf(source.ev.url)}</SourceText></b>
-          {quote && <SourceText className="line-clamp-4 font-source text-[1.0625rem] leading-[1.4] font-normal tracking-normal text-foreground/80">{readableQuote(quote)}</SourceText>}
+          {quote && isSentence(quote) && <SourceText className="line-clamp-4 font-source text-[1.0625rem] leading-[1.4] font-normal tracking-normal text-foreground/80">{readableQuote(quote)}</SourceText>}
           <small className="text-sm text-muted-foreground">{siteOf(source.ev.url)}</small>
         </>
       ) : (

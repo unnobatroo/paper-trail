@@ -86,18 +86,6 @@ def _sentence_around(text: str, start: int, end: int) -> str:
     return " ".join(text[item.end() if item else left:right].split())
 
 
-def _statement_around(text: str, start: int, end: int) -> str:
-    """what the page states at the span. a bare item of a list ("- Permits") only names a thing,
-    so then it is the sentence after the list"""
-    own = _sentence_around(text, start, end)
-    if not _LIST_ITEM_RE.match(text, text.rfind("\n", 0, start) + 1) or own.endswith("."):
-        return own
-    line = text.find("\n", end)
-    while line != -1 and _LIST_ITEM_RE.match(text, line + 1):
-        line = text.find("\n", line + 1)
-    return own if line == -1 else _sentence_around(text, line + 1, line + 2) or own
-
-
 def _currency(profile: LanguageProfile, word: str) -> str:
     low = word.lower()
     return next((code for w, code in profile.currency_words.items() if w.lower() == low),
@@ -186,7 +174,7 @@ def classify_status(text: str, profile: LanguageProfile, *,
         for cue in cues:
             idx = lower.find(cue)
             if idx != -1:
-                return status, _statement_around(text, idx, idx + len(cue))
+                return status, _sentence_around(text, idx, idx + len(cue))
     if has_money:
         return Status.BUDGET, None
     if is_report:
