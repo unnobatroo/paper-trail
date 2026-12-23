@@ -32,6 +32,9 @@ MIN_RELEVANCE = 0.3
 # the shortest relevant passage had 265, and a short news item ("100 trees planted, 2 million
 # forints, done") has ~150
 MIN_PASSAGE_CHARS = 120
+# lines that name or frame text without saying anything: an entry of a table of contents (dots up
+# to its page number) and the border of a table
+_NO_TEXT = re.compile(r"^(?:.*\.{5}.*|[ |:-]+)$", re.MULTILINE)
 
 
 class PassageRanker:
@@ -141,8 +144,9 @@ def _question(commitment: Commitment) -> str:
 
 
 def _with_text(passages: list[Passage]) -> list[Passage]:
-    """a menu or a cookie banner says nothing, yet the reranker can score it near 1"""
-    return [p for p in passages if _letters(p.text) >= MIN_PASSAGE_CHARS]
+    """a menu, a cookie banner or a table of contents says nothing, yet the reranker can score it
+    near 1"""
+    return [p for p in passages if _letters(_NO_TEXT.sub("", p.text)) >= MIN_PASSAGE_CHARS]
 
 
 def _letters(text: str) -> int:

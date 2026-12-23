@@ -338,16 +338,27 @@ def test_registry_pages_that_cannot_be_read_are_not_an_answer(policy, evidence, 
     assert any("stays in To search" in w for w in warnings)
 
 
-def test_a_passage_with_next_to_no_text_never_reaches_the_ranking(policy, evidence, tmp_path):
+MENU = "Projektek Rólunk Hírlevél Kapcsolat"
+CONTENTS = "|---|---|---|\n" + "\n".join(
+    f"| {n}. | Utcafásítási program {'.' * 40} | {n + 3} |" for n in range(1, 20))
+
+
+@pytest.mark.parametrize("text", [MENU, CONTENTS])
+def test_a_passage_with_next_to_no_text_never_reaches_the_ranking(
+        policy, evidence, tmp_path, text):
     class _Fooled:
         name = "stub"
 
         def score(self, query, passages):
             return [0.98] * len(passages)  # what a reranker gave a navigation menu
 
-    menu = "Projektek Rólunk Hírlevél Kapcsolat"
-    svc, com = _svc(tmp_path, evidence, policy, menu, reranker=_Fooled())
+    svc, com = _svc(tmp_path, evidence, policy, text, reranker=_Fooled())
     assert svc.find_evidence(com) == []
+
+
+def test_a_table_of_contents_does_not_hide_the_text_after_it(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, CONTENTS + "\n\n" + "A fasort átadtuk. " * 20)
+    assert svc.find_evidence(com)
 
 
 class _Records:
