@@ -12,7 +12,7 @@ const TOPICS = [{ code: "green", label: "Trees and parks" }]
 describe("citation", () => {
   it("says what, where, what the record says, and when it was read", () => {
     const text = citation(promise("500 fa 2030-ig"), new Date(2026, 11, 22, 12))
-    expect(text).toContain("“Fák ültetése”. Climate strategy, page 35. No progress found. Paper Trail, ")
+    expect(text).toContain("“Fák ültetése”. Climate strategy, page 35. No evidence found yet. Paper Trail, ")
     expect(text).toContain("/promises/45 (read ")
     expect(text).toMatch(/2026\)\.$/)
   })
@@ -50,7 +50,7 @@ describe("promisesCsv", () => {
     const [line] = await parsed([promise('500 "fa", zöld', { topic: "green", deadline_year: 2030, evidence: 2 })])
     expect(line).toMatchObject({
       Title: "Fák ültetése", Quote: '500 "fa", zöld', Pages: "35", Topic: "Trees and parks",
-      "Promised by": "2030", Result: "No progress found", "Confirmed sources": "2",
+      "Promised by": "2030", Result: "No evidence found yet", "Confirmed sources": "2",
     })
     expect(line.Link).toMatch(/\/promises\/45$/)
   })
