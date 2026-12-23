@@ -129,6 +129,7 @@ const Pages = memo(function Pages({ ref, map, page, promises, faded }: PagesProp
 const TILE: Record<Result, string> = {
   done: "light bg-(--jade-5)",
   progress: "light bg-(--jade-5)",
+  reported: "light bg-(--sky-5)",
   review: "light bg-(--amber-5)",
   gap: "bg-card dark:bg-(--sand-6)",
   unsearched: "shadow-none! inset-ring-[1.5px] inset-ring-border dark:inset-ring-white/30",

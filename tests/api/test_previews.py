@@ -30,7 +30,7 @@ def test_a_promises_page_carries_its_preview(site, state, decide, match):
     decide(link, decision="accept", relationship="direct_implementation")
     state.review.set_done(promise, True)
     done = client.get(f"/promises/{promise}").text
-    assert 'content="Done, with evidence. 1 confirmed source."' in done
+    assert 'content="Evidence it’s done. 1 confirmed source."' in done
     assert f'content="http://testserver/api/promises/{promise}/preview.png"' in done
     assert client.head(f"/promises/{promise}").status_code == 200
 

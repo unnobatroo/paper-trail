@@ -48,7 +48,7 @@ def test_a_done_promise_whose_contract_was_cancelled_says_so_everywhere(
     promise, link = match
     decide(link, decision="accept", relationship="direct_implementation")
     client.post(f"/api/promises/{promise}/done", json={"done": True})
-    assert promise_preview(state, str(promise)).result == "Done, with evidence"
+    assert promise_preview(state, str(promise)).result == "Evidence it’s done"
     ev = state.evidence.link(link).evidence_id
     other = state.evidence.add_evidence(EvidenceItem(
         commitment_id=state.evidence.link(link).commitment_id, url="https://x.hu/end", title="End"))
