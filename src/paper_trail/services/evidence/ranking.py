@@ -32,9 +32,11 @@ MIN_RELEVANCE = 0.3
 # the shortest relevant passage had 265, and a short news item ("100 trees planted, 2 million
 # forints, done") has ~150
 MIN_PASSAGE_CHARS = 120
-# lines that name or frame text without saying anything: an entry of a table of contents (dots up
-# to its page number) and the border of a table
-_NO_TEXT = re.compile(r"^(?:.*\.{5}.*|[ |:-]+)$", re.MULTILINE)
+# what names or frames text without saying anything: an entry of a table of contents (dots up to its
+# page number, also as the row of a table), the border of a table, and the dots themselves
+_NO_TEXT = re.compile(r"^(?:.*\.{5}[ .]*\d+ *|\|.*\.{5}.*\d[ |]*|[ |:-]+)$|\.{5,}", re.MULTILINE)
+# more passages than any pages have
+_ALL = 100_000
 
 
 class PassageRanker:
@@ -70,13 +72,12 @@ class PassageRanker:
         run.say("Ranking the best candidates…")
         return self._one_per_document(self._rerank(question, candidates, run))
 
-    def every_passage(self, commitment: Commitment, pages: list[FetchedPage],
-                      limit: int) -> list[Passage]:
+    def every_passage(self, commitment: Commitment, pages: list[FetchedPage]) -> list[Passage]:
         """all passages of these pages, closest first"""
         question = _question(commitment)
         return _with_text(self._index.match(
             self._embedder.embed([question])[0], question, self._embedder.model_name, CHUNK_CHARS,
-            pages, limit))
+            pages, _ALL))
 
     def _candidate_passages(self, question: str, pages: list[FetchedPage],
                             domains: set[str]) -> list[Passage]:

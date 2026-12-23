@@ -10,7 +10,7 @@ from datetime import date
 import pytest
 
 from paper_trail.domain.enums import CandidateType, ReviewStatus, Status
-from paper_trail.domain.models import Commitment, OfficialSource
+from paper_trail.domain.models import Commitment, OfficialSource, SourceDocument
 from paper_trail.ml.embeddings import HashingProvider
 from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.repositories.index import PostgresPageStore
@@ -228,7 +228,6 @@ def test_a_relevant_passage_says_how_relevant(policy, evidence, tmp_path):
 
 
 def test_the_strategy_under_audit_is_never_its_own_evidence(policy, evidence, tmp_path):
-    from paper_trail.domain.models import SourceDocument
     policy.add_document(SourceDocument(title="Klímastratégia", publisher="JVÖ",
                                        url="https://rev8.hu/utcafasitas/?ver=2"))
     svc, com = _svc(tmp_path, evidence, policy, "fák " * 200)
@@ -343,7 +342,7 @@ CONTENTS = "|---|---|---|\n" + "\n".join(
     f"| {n}. | Utcafásítási program {'.' * 40} | {n + 3} |" for n in range(1, 20))
 
 
-@pytest.mark.parametrize("text", [MENU, CONTENTS])
+@pytest.mark.parametrize("text", [MENU, CONTENTS, CONTENTS.replace("|", " ")])
 def test_a_passage_with_next_to_no_text_never_reaches_the_ranking(
         policy, evidence, tmp_path, text):
     class _Fooled:
@@ -358,6 +357,11 @@ def test_a_passage_with_next_to_no_text_never_reaches_the_ranking(
 
 def test_a_table_of_contents_does_not_hide_the_text_after_it(policy, evidence, tmp_path):
     svc, com = _svc(tmp_path, evidence, policy, CONTENTS + "\n\n" + "A fasort átadtuk. " * 20)
+    assert svc.find_evidence(com)
+
+
+def test_a_sentence_with_dots_in_it_is_no_table_of_contents(policy, evidence, tmp_path):
+    svc, com = _svc(tmp_path, evidence, policy, "A fasort 2024-ben átadtuk ..... a lakóknak. " * 20)
     assert svc.find_evidence(com)
 
 
@@ -536,7 +540,7 @@ def test_a_checkable_or_unknown_commitment_is_searched(policy, evidence, tmp_pat
 
 
 def test_jev_reads_the_strategys_own_words_not_the_extractors_summary(policy, evidence, tmp_path):
-    from paper_trail.domain.models import PolicyCandidate, SourceDocument
+    from paper_trail.domain.models import PolicyCandidate
 
     judge = _Judge(0.9, checkable=0.1)
     svc, _ = _svc(tmp_path, evidence, policy, "fák " * 200, judge=judge)
@@ -641,6 +645,26 @@ def test_when_the_judge_fails_midway_the_search_s_own_passages_stand(
     links = svc.find_evidence(com, warnings=warnings)
     assert REPORT in {evidence.evidence(x.evidence_id).url for x in links}
     assert any("judge couldn't be asked" in w for w in warnings)
+    # not "nothing found": the promise waits to be searched again
+    assert any("weren't checked in full" in w for w in warnings)
+    assert policy.commitment(com.id).searched_at is None
+
+
+def test_a_report_that_is_also_a_strategy_is_no_evidence_of_itself(policy, evidence, tmp_path):
+    svc, com = _with_report(tmp_path, evidence, policy, _ReportJudge("Népszínház"))
+    policy.add_document(SourceDocument(title="S", publisher="P", url=REPORT))
+    assert REPORT not in {evidence.evidence(x.evidence_id).url for x in svc.find_evidence(com)}
+
+
+def test_a_report_is_found_whatever_page_its_address_points_at(policy, evidence, tmp_path):
+    svc, com = _with_report(tmp_path, evidence, policy, _ReportJudge("Népszínház"))
+    for url in (f"{REPORT}#page=17", "https://rev8.hu/gone.pdf"):
+        evidence.upsert_official_source(OfficialSource(url=url, progress_report=True))
+    run = Run()
+    reports = svc.reports.reports(svc.finder.sources_for(com), run)
+    assert [page.url for page in reports] == [REPORT]
+    assert run.warnings == ["The city's progress report https://rev8.hu/gone.pdf couldn't be read, "
+                            "so it wasn't checked."]
 
 
 def test_a_report_a_person_decided_on_is_not_paid_for_again(
@@ -660,6 +684,18 @@ def test_the_report_check_stops_at_its_limit_and_says_so(policy, evidence, tmp_p
     svc.find_evidence(com, warnings=warnings)
     assert [len(b) for b in judge.batches][:2] == [5, 5] and len(judge.batches) <= 3
     assert any("only the 10 closest" in w for w in warnings)
+
+
+def test_the_search_s_passage_stands_when_the_check_never_got_to_it(
+        policy, evidence, tmp_path, monkeypatch):
+    svc, com = _with_report(tmp_path, evidence, policy, _ReportJudge("metró"))
+    sources = svc.finder.sources_for(com)
+    [report] = svc.reports.reports(sources, Run())
+    svc.reader.index_page(report, lambda _m: None)
+    found, *_, last = svc.reports.passages(com, [report], Run())
+    assert svc._check_reports(com, [found, last], sources, Run()) == ([], [])  # both were read
+    monkeypatch.setattr("paper_trail.services.evidence.reports.MAX_PASSAGES", 5)
+    assert svc._check_reports(com, [found, last], sources, Run()) == ([], [last])
 
 
 def test_without_a_judge_a_progress_report_is_searched_like_any_page(

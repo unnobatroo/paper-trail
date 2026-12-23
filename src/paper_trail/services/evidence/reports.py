@@ -9,9 +9,10 @@ from __future__ import annotations
 
 from ...domain.models import Commitment
 from ...ml.judge import Judgement
+from ...repositories.evidence import EvidenceRepository
 from ...repositories.index import Passage, PostgresPageStore
 from ...sources.fetch import FetchedPage
-from .finding import Sources
+from .finding import Sources, can_be_evidence, strategy_addresses
 from .judging import PassageJudge
 from .ranking import TOP_K, PassageRanker
 from .run import Run
@@ -23,25 +24,37 @@ MAX_PASSAGES = 1000
 
 
 class ReportChecker:
-    def __init__(self, pages: PostgresPageStore, ranker: PassageRanker, judge: PassageJudge):
+    def __init__(self, repo: EvidenceRepository, pages: PostgresPageStore, ranker: PassageRanker,
+                 judge: PassageJudge):
+        self._repo = repo
         self._pages = pages
         self._ranker = ranker
         self._judge = judge
 
-    def reports(self, sources: Sources) -> list[FetchedPage]:
+    def reports(self, sources: Sources, run: Run) -> list[FetchedPage]:
         """the progress reports among the sources, as far as they could be read"""
-        pages = [self._pages.get(s.url) for s in sources.registry if s.progress_report]
-        return [page for page in pages if page is not None]
+        strategies = strategy_addresses(self._repo)
+        # saved without the #page=17 an address can end in
+        urls = dict.fromkeys(s.url.split("#")[0] for s in sources.registry
+                             if s.progress_report and can_be_evidence(s.url, strategies))
+        pages = {url: self._pages.get(url) for url in urls}
+        for url in [url for url, page in pages.items() if page is None]:
+            run.warn(f"The city's progress report {url} couldn't be read, so it wasn't checked.")
+        return [page for page in pages.values() if page is not None]
 
-    def check(self, commitment: Commitment, reports: list[FetchedPage], sources: Sources,
-              run: Run) -> list[tuple[Passage, Judgement]] | None:
-        """each report's best passage about the commitment, when it has one. None when the judge
-        couldn't be asked about all of them, which doesn't mean the reports say nothing"""
-        passages = self._ranker.every_passage(commitment, reports, MAX_PASSAGES + 1)
+    def passages(self, commitment: Commitment, reports: list[FetchedPage],
+                 run: Run) -> list[Passage]:
+        """what there is to check in the reports, closest first, up to the limit"""
+        passages = self._ranker.every_passage(commitment, reports)
         if len(passages) > MAX_PASSAGES:
             run.warn(f"The city's progress reports are long: only the {MAX_PASSAGES} closest "
                      "passages were checked.")
-            passages = passages[:MAX_PASSAGES]
+        return passages[:MAX_PASSAGES]
+
+    def check(self, commitment: Commitment, passages: list[Passage], sources: Sources,
+              run: Run) -> list[tuple[Passage, Judgement]] | None:
+        """each report's best passage about the commitment, when it has one. None when the judge
+        couldn't be asked about all of them, which doesn't mean the reports say nothing"""
         run.say(f"Checking {len(passages)} passages of the city's progress reports…")
         best: dict[str, tuple[Passage, Judgement]] = {}
         for start in range(0, len(passages), _BATCH):

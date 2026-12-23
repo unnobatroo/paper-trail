@@ -78,7 +78,7 @@ class EvidenceService:
         self.ranker = PassageRanker(repo, index, embedder, profile, reranker, candidates)
         self.judge = PassageJudge(repo, judge)
         # reading whole reports is the judge's work: the reranker alone can't tell what they say
-        self.reports = ReportChecker(pages, self.ranker, self.judge) if judge else None
+        self.reports = ReportChecker(repo, pages, self.ranker, self.judge) if judge else None
         self.recorder = MatchRecorder(repo, profile, ner, baseline_year)
 
     def find_evidence(self, commitment: Commitment,
@@ -102,7 +102,10 @@ class EvidenceService:
         judged = from_reports + self.judge.related(commitment, passages, sources, run)
         links = self.recorder.record_all(commitment, judged, sources)
 
-        if run.answered:
+        if run.reports_unchecked:
+            run.warn("The city's progress reports weren't checked in full, so this search doesn't "
+                     "count as finished. Search again later.")
+        elif run.answered:
             # finding nothing is an answer too
             self._repo.mark_searched(commitment.id)
         else:
@@ -112,18 +115,25 @@ class EvidenceService:
 
     def _check_reports(self, commitment: Commitment, passages: list[Passage], sources: Sources,
                        run: Run) -> tuple[list[tuple[Passage, Judgement]], list[Passage]]:
-        """what the city's progress reports say, and the search's passages without the ones from
-        those reports. when the reports can't be checked, the search's passages stand"""
-        reports = [page for page in (self.reports.reports(sources) if self.reports else [])
+        """what the city's progress reports say, and the search's passages without the ones the
+        judge has read there or found a better one for. when the reports can't be checked, the
+        search's passages stand"""
+        reports = [page for page in (self.reports.reports(sources, run) if self.reports else [])
                    if not self._decided(commitment, page.url)]
         if not reports:
             return [], passages
-        found = self.reports.check(commitment, reports, sources, run)
+        to_check = self.reports.passages(commitment, reports, run)
+        found = self.reports.check(commitment, to_check, sources, run)
         if found is None:
+            run.reports_unchecked = True
             return [], passages
-        # by text, because the same report can stand at several addresses
-        checked = {page.text for page in reports}
-        return found, [p for p in passages if p.page.text not in checked]
+        # a passage the judge read and wasn't sure about goes too: on 67 promises, keeping those
+        # added 7 passages and not one right one. by text, because the same report can stand at
+        # several addresses
+        matched = {p.page.text for p, _ in found}
+        read = {(p.page.text, p.text) for p in to_check}
+        return found, [p for p in passages
+                       if p.page.text not in matched and (p.page.text, p.text) not in read]
 
     def _decided(self, commitment: Commitment, url: str) -> bool:
         return self._repo.reviewed_evidence_id(commitment.id, url) is not None

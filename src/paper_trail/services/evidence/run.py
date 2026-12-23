@@ -17,6 +17,8 @@ class Run:
     # whether we could look anywhere at all: a search engine that found no pages, or a page that
     # could be read. finding nothing because every source was down isn't "nothing found"
     answered: bool = False
+    # the city's own progress reports couldn't all be checked: "nothing found" wouldn't be true
+    reports_unchecked: bool = False
 
     def warn(self, message: str) -> None:
         self.warnings.append(message)
