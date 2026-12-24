@@ -22,20 +22,22 @@ jobs:
     steps:
       - uses: dorny/paths-filter@v4
         id: filter
-        if: github.event_name == 'pull_request'
+        # one stacked on another branch runs everything: its answer would be wrong once it targets main
+        if: github.base_ref == 'main'
         with:
           predicate-quantifier: some-with-excludes
-          # markdown in other folders can be read by code, like scripts/ops/review_rules.md
+          # markdown in other folders can be read by code, like scripts/ops/review_rules.md, and
+          # the package doesn't build without README.md, so removing or renaming docs runs everything
           filters: |
             code:
               - '**'
-              - '!*.md'
-              - '!.github/**/*.md'
+              - added|modified: '!*.md'
+              - added|modified: '!.github/**/*.md'
 
   hooks:
     needs: changes
-    # also runs when `changes` fails or has no answer, so only a clear "docs only" skips it
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    # always(): when `changes` fails or is cancelled this still runs, so only a clear "docs only" skips it
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -45,7 +47,7 @@ jobs:
 
   backend:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     # throwaway pgvector, every test clones its own database from a migrated template
     services:
@@ -70,7 +72,7 @@ jobs:
 
   frontend:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -91,7 +93,7 @@ jobs:
 
   api-types:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     # the generated types must match what the api really sends
     runs-on: ubuntu-latest
     steps:
