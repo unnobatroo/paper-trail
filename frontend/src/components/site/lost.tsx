@@ -25,13 +25,13 @@ export function Lost() {
   const look = () => setThrown((n) => (n < pile.length ? n + 1 : 0))
 
   return (
-    <div data-one-screen="" className="mx-auto grid w-full max-w-[67.5rem] grid-cols-[1.1fr_1fr] items-center gap-16 px-6 pt-20 pb-8 narrow:grid-cols-1 narrow:content-evenly narrow:gap-7 narrow:px-4.5 narrow:pt-17 max-[19rem]:pt-28 narrow:pb-5">
+    <div data-one-screen="" className="mx-auto grid w-full max-w-[67.5rem] grid-cols-[1.1fr_1fr] items-center gap-16 px-6 pt-20 pb-8 narrow:grid-cols-1 narrow:content-evenly narrow:gap-7 narrow:px-4.5 narrow:pt-17 tiny:pt-28 narrow:pb-5">
       <div className="narrow:grid narrow:grid-cols-1 narrow:justify-items-center narrow:text-center">
         <h1 tabIndex={-1} className="page-title">There’s no <span className="whitespace-nowrap">page{" "}<span className="ml-1"><Highlight>404</Highlight></span></span></h1>
         <p className="mt-6 mb-8 narrow:mt-3 narrow:mb-4.5 max-w-[27em] text-[1.1875rem] leading-[1.45] text-pretty text-foreground/80">
           {map && `The plan only has ${map.pages}. `}The link you followed may be old, or the promise behind it was taken off the list.
         </p>
-        <SiteLink to={HOME} className={cn(buttonVariants({ size: "pill" }), "w-fit max-w-full max-[19rem]:h-auto max-[19rem]:min-h-11 max-[19rem]:py-2 max-[19rem]:whitespace-normal")}><ArrowLeftIcon aria-hidden="true" />Back to the front page</SiteLink>
+        <SiteLink to={HOME} className={cn(buttonVariants({ size: "pill" }), "w-fit max-w-full tiny:h-auto tiny:min-h-11 tiny:py-2 tiny:whitespace-normal")}><ArrowLeftIcon aria-hidden="true" />Back to the front page</SiteLink>
       </div>
 
       <div className="grid items-center justify-items-center gap-10 narrow:gap-7 narrow:[@media(max-height:46rem)_and_(min-width:23.4rem)]:grid-cols-[auto_auto] narrow:[@media(max-height:46rem)_and_(min-width:23.4rem)]:pl-8">

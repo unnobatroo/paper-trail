@@ -6,6 +6,7 @@ import drawerPicture from "@/assets/objects/drawer.webp"
 import { SourceText } from "@/components/bilingual"
 import { Arrive } from "@/components/site/arrive"
 import { SectionHeading } from "@/components/site/section-heading"
+import { counted } from "@/lib/labels"
 import { FADE, LAND } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
 import { pagesConfirmed } from "@/lib/trail"
@@ -44,14 +45,14 @@ export function Cabinet({ promises }: { promises: CityPromise[] }) {
                 <span className="block font-hand text-[0.9375rem] leading-tight text-(--sand-11)">{site}</span>
               </span>
               <span className="h-2.5 w-11 rounded-full bg-(--sand-11) shadow-[0_3px_3px_#0004,inset_0_1px_1px_#fff8]" aria-hidden="true" />
-              <span className="sr-only">{confirmed.get(site)} pages confirmed</span>
+              <span className="sr-only">{counted(confirmed.get(site)!, "page")} confirmed</span>
             </Tabs.Tab>
           ))}
         </Tabs.List>
-        <Tabs.Panel value={open} className="relative -ml-3 h-84 narrow:ml-0 narrow:h-90">
+        <Tabs.Panel value={open} className="relative -ml-3 grid min-h-84 *:[grid-area:1/1] narrow:ml-0 narrow:min-h-90">
           <AnimatePresence initial={false}>
-            <motion.div key={open} className="light absolute inset-0 grid content-center gap-3 rounded-r-[3px] bg-white p-9 pl-14 text-foreground shadow-paper brightness-(--paper-light) narrow:rounded-[3px] narrow:p-6" initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ ...LAND, opacity: FADE }}>
-              <p className="text-[4rem] leading-none font-[680] tracking-[-0.06em]">{confirmed.get(open)}<span className="ml-2.5 text-[1.1875rem] font-[620] tracking-[-0.03em]">pages confirmed so far</span></p>
+            <motion.div key={open} className="light grid content-center gap-3 rounded-r-[3px] bg-white p-9 pl-14 text-foreground shadow-paper brightness-(--paper-light) narrow:rounded-[3px] narrow:p-6" initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ ...LAND, opacity: FADE }}>
+              <p className="text-[4rem] leading-none font-[680] tracking-[-0.06em]">{confirmed.get(open)}<span className="ml-2.5 text-[1.1875rem] font-[620] tracking-[-0.03em]">{confirmed.get(open) === 1 ? "page" : "pages"} confirmed so far</span></p>
               <p className="text-[1.1875rem] leading-[1.4]">{drawer.inside}</p>
               <p className="border-l-3 border-mark pl-3.5 leading-[1.35]"><SourceText className="font-source text-[1.0625rem]">{drawer.example}</SourceText><span className="mt-1 block font-hand text-base text-muted-foreground">{drawer.means}</span></p>
             </motion.div>

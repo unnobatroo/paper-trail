@@ -4,7 +4,7 @@ import { motion, useReducedMotionConfig } from "motion/react"
 import { useInk } from "@/hooks/use-ink"
 import { useLoaded } from "@/hooks/use-loaded"
 import { PEN } from "@/lib/pen"
-import { LAND } from "@/lib/motion"
+import { LAND, LIFT } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 const SPOT = { "--x": 6, "--y": 37, "--phone-x": 36, "--phone-y": 1318, width: PEN.width, height: PEN.height } as CSSProperties
@@ -39,7 +39,7 @@ export function Pen({ desk }: { desk: RefObject<HTMLElement | null> }) {
         initial={still ? { opacity: 0 } : { opacity: 0, y: 90, rotate: 10 }}
         animate={{ opacity: 1, y: 0, rotate: held ? PEN.tilt.writing : PEN.tilt.lying }}
         onAnimationComplete={() => setResting(true)}
-        transition={{ ...LAND, delay: held ? 0 : 0.9 }}
+        transition={resting ? LIFT : { ...LAND, delay: 0.9 }}
         onPointerDown={() => {
           setHeld(true)
           ink.startLine()

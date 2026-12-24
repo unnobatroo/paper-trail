@@ -36,7 +36,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
   const flight = useFlight(start.lifted, sheetRef)
   // a landscape page among upright ones: its own picture says so
   const [shape, setShape] = useState<{ page: number; tall: number }>()
-  const sentence = promise.lines.length ? sentenceBox(promise.lines) : { y: 0.3, h: 0 }
+  const sentence = sentenceBox(promise.lines)
 
   return (
     <motion.div

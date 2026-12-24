@@ -8,9 +8,9 @@ import { sideOf, slides, viewOf, type View } from "@/lib/view"
 export const pageHeading = (view?: View) => document.querySelector<HTMLElement>(`main${view ? `[data-view=${view}]` : ""} h1`)
 
 /** The page the visitor was on before this one. */
-export function useCameFrom(view: View): View | undefined {
-  const [step, setStep] = useState<{ to: View; from?: View }>({ to: view })
-  if (step.to !== view) setStep({ to: view, from: step.to })
+export function useCameFrom(pathname: string, view: View): View | undefined {
+  const [step, setStep] = useState<{ at: string; view: View; from?: View }>({ at: pathname, view })
+  if (step.at !== pathname) setStep({ at: pathname, view, from: step.view })
   return step.from
 }
 

@@ -43,18 +43,21 @@ const FOR_EXAMPLE: Record<string, { id: number; says: string }> = {
 }
 
 /** What the council's promises are about: a thing for each topic, on a shelf. */
-export function Shelf({ promises }: { promises: CityPromise[] }) {
-  const topics = useMeta().data?.topics ?? []
+export function Shelf({ promises, picked }: { promises: CityPromise[]; picked: CityPromise[] }) {
+  const topics = (useMeta().data?.topics ?? []).flatMap((topic) => {
+    const count = promises.filter((p) => p.topic === topic.code).length
+    return count ? [{ ...topic, count }] : []
+  })
+  if (!topics.length) return null
   return (
     <section aria-labelledby="shelf" className="mx-auto mb-10 max-w-[75rem] px-6 pt-20 narrow:mb-0 narrow:px-4.5 narrow:pt-12">
       <SectionHeading id="shelf" title="What the council promised">Pick a topic to see the promises in it.</SectionHeading>
       <ul className="grid grid-cols-4 gap-x-5 gap-y-7 narrow:grid-cols-2 narrow:gap-3.5">
-        {topics.map(({ code, label }, i) => {
+        {topics.map(({ code, label, count }, i) => {
           const { icon: Icon, color } = topicLook(code)
           const model = MODELS[code]
           const example = FOR_EXAMPLE[code]
-          const count = promises.filter((p) => p.topic === code).length
-          return count > 0 && (
+          return (
             <li key={code}>
               <Arrive order={i % 4} className="h-full">
                 <SiteLink to={topicPath(code)} className="group panel flex h-full flex-col overflow-clip transition-transform duration-150 active:scale-[0.98]">
@@ -71,7 +74,7 @@ export function Shelf({ promises }: { promises: CityPromise[] }) {
                   </span>
                   <span className="flex flex-1 flex-col p-5 narrow:p-3.5">
                     <b className="flex items-baseline justify-between gap-2 text-[1.1875rem] leading-tight font-[670] tracking-[-0.035em] narrow:text-[1.0625rem]">{label}<span className="shrink-0 whitespace-nowrap font-hand text-[1.0625rem] font-normal tracking-normal text-muted-foreground"><span className="sr-only">promises: </span>{count}</span></b>
-                    {example && promiseOf(promises, example.id) && <span className="mt-2 text-[1.0625rem] leading-[1.35] text-foreground/80 narrow:text-base">{example.says}</span>}
+                    {example && promiseOf(picked, example.id) && <span className="mt-2 text-[1.0625rem] leading-[1.35] text-foreground/80 narrow:text-base">{example.says}</span>}
                   </span>
                 </SiteLink>
               </Arrive>

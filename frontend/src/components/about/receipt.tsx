@@ -24,7 +24,8 @@ export function Receipt() {
   return (
     <section aria-labelledby="borrowed" className="mb-27.5 grid grid-cols-[1fr_1.2fr] items-center gap-16 narrow:mb-16 narrow:grid-cols-1 narrow:gap-0">
       <SectionHeading id="borrowed" title="Built with" className="mb-0 text-left narrow:mb-7 narrow:text-center">Paper Trail is built on free, open source work by other people.</SectionHeading>
-      <div ref={till} className="mx-auto w-full max-w-108">
+      {/* not printed yet, its links are out of sight above the till, where the keyboard would go on through them */}
+      <div ref={till} onFocus={() => !printed && till.current?.scrollIntoView({ block: "center" })} className="mx-auto w-full max-w-108">
         <div aria-hidden="true" className="relative z-1 h-5 rounded-full bg-(--sand-12) shadow-[inset_0_-5px_4px_#0006,0_3px_5px_#0004] dark:bg-(--sand-7)" />
         <div className="-mt-2.5 overflow-clip px-4 pb-8">
           <motion.div

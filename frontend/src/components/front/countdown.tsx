@@ -21,11 +21,14 @@ const GOALS = [
 /** The goals the council set itself for 2030, and how long that still is. */
 export function Countdown({ promises }: { promises: CityPromise[] }) {
   // one that is no longer in the data is left out
-  const goals = GOALS.filter(({ id }) => promiseOf(promises, id))
+  const goals = GOALS.flatMap(({ id, ...goal }) => {
+    const promise = promiseOf(promises, id)
+    return promise ? [{ ...goal, id: promise.id }] : []
+  })
   if (!goals.length) return null
   return (
     <section aria-labelledby="due" className="mx-auto mb-27.5 max-w-[75rem] px-6 narrow:mb-16 narrow:px-4.5">
-      <SectionHeading id="due" title="Due by 2030">The council gave itself until 2030 for {goals.length === GOALS.length ? "these three" : "this"}.</SectionHeading>
+      <SectionHeading id="due" title="Due by 2030">The council gave itself until 2030 for {["this", "these two", "these three"][goals.length - 1]}.</SectionHeading>
       <div className="grid grid-cols-[19rem_1fr] items-stretch gap-10 narrow:grid-cols-1 narrow:gap-7">
         <Arrive tilt={-2} className="narrow:mx-auto narrow:w-66">
           <div className="light relative h-full rounded-[3px] bg-white text-center text-foreground shadow-paper brightness-(--paper-light)">
@@ -62,7 +65,10 @@ function Days() {
     if (!seen || still) return
     const left = daysLeft()
     const run = animate(left + 90, left, { ...DRAW, onUpdate: (n) => text.current && (text.current.textContent = Math.round(n).toLocaleString("en")) })
-    return () => run.stop()
+    return () => {
+      run.stop()
+      if (text.current) text.current.textContent = left.toLocaleString("en")
+    }
   }, [seen, still])
   return <p ref={text} className="text-[4.5rem] leading-none font-[720] tracking-[-0.045em] tabular-nums">{daysLeft().toLocaleString("en")}</p>
 }

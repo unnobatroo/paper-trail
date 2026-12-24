@@ -12,7 +12,7 @@ export function Belongings() {
   return (
     <section aria-labelledby="bag" className="mb-27.5 narrow:mb-16">
       <SectionHeading id="bag" title="About me" />
-      <ul className="grid grid-cols-[1fr_auto_auto] grid-rows-[auto_auto] items-center gap-x-8 gap-y-9 narrow:grid-cols-1 narrow:gap-7">
+      <ul className="grid grid-cols-[1fr_auto_auto] grid-rows-[auto_auto] items-center gap-x-8 gap-y-9 tight:gap-x-4 narrow:grid-cols-1 narrow:gap-7">
         <li><Arrive tilt={-2}><Ticket /></Arrive></li>
         <li className="col-start-1 row-start-2 justify-self-end narrow:col-auto narrow:row-auto narrow:justify-self-center"><Arrive order={1} tilt={2}><StudentCard /></Arrive></li>
         <li className="col-start-2 row-span-2 row-start-1 justify-self-center narrow:col-auto narrow:row-auto"><Arrive order={2} tilt={-1}><Badge /></Arrive></li>

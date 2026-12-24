@@ -17,7 +17,7 @@ import { candidate, row, workspace } from "@/test/fixtures"
 export const META = {
   deployment: "test", storage: "postgres", embed_model: "hashing", reranker: "none", search_provider: "fixture",
   llm_extraction: false, review_required: false, language_profile_loaded: true,
-  language_name: "Hungarian", jurisdictions: [], topics: [{ code: "green", label: "Trees and parks" }], glossary: [{ term: "M", meaning: "measure" }],
+  language_name: "Hungarian", place: "Józsefváros", jurisdictions: [], topics: [{ code: "green", label: "Trees and parks" }], glossary: [{ term: "M", meaning: "measure" }],
 }
 
 export const json = (body: unknown, status = 200) =>
