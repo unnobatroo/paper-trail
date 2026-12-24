@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "r
 import { animate, motion, useMotionValue, useReducedMotion } from "motion/react"
 
 import { Paper } from "@/components/paper/paper"
+import { Skeleton } from "@/components/ui/skeleton"
 import { LAY, SLIDE } from "@/lib/motion"
 import { sentenceBox, type CityPromise } from "@/lib/promises"
 import type { Lifted } from "@/lib/site-navigation"
@@ -41,7 +42,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
     >
       {/* the paper goes on under a page that is shorter than its card */}
       <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />
-      {!coming && (
+      {coming ? <Skeleton role="status" aria-label="Loading the page" className="light absolute inset-0 rounded-none" /> : (
         <motion.div
           key={promise.id}
           ref={sheetRef}

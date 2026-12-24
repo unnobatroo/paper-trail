@@ -87,6 +87,7 @@ describe("while the server still reads the pages", () => {
     waiting()
     renderSite("/promises/5")
     expect(await heading("Fasor telepítése")).toBeInTheDocument()
+    expect(screen.getByRole("status", { name: "Loading the page" })).toBeInTheDocument()
   })
 
   it("keeps the wall's place, and can already arrange it another way", async () => {
