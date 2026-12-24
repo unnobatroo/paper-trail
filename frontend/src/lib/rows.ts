@@ -29,7 +29,7 @@ export function firstPage(row: WorkspaceRow): number {
 
 /** Rows in the order of the strategy: by first page, then as listed. */
 export function inStrategyOrder(rows: WorkspaceRow[]): WorkspaceRow[] {
-  return [...rows].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id)
+  return rows.toSorted((a, b) => firstPage(a) - firstPage(b) || a.id - b.id)
 }
 
 export type TopicGroup = { topic: Topic; rows: WorkspaceRow[] }
@@ -45,7 +45,7 @@ export function byTopic(rows: WorkspaceRow[], topics: Topic[]): TopicGroup[] {
 
 /** A row's matches still to judge, the best first. */
 export function bestFirst(row: WorkspaceRow): LinkView[] {
-  return [...row.pending].sort((a, b) => b.link.score - a.link.score)
+  return row.pending.toSorted((a, b) => b.link.score - a.link.score)
 }
 
 /** One match to judge, with the row it was found for. */

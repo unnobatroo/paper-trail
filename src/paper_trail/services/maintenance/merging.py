@@ -12,7 +12,7 @@ from ...domain.enums import ChangeKind
 from ...domain.models import Commitment, PolicyCandidate
 from ...repositories.evidence import CLEAR_UNBACKED_DONE
 from ...repositories.mapping import accepted_as, published, to_model
-from ..workspace_service import commitments_of_promises, display_title
+from ..workspace_service import commitments_of_promises, promise_key
 from .transaction import transaction
 
 # how little a decision claims: a rejection claims nothing, then the weakest relationship
@@ -59,8 +59,7 @@ def _duplicates(conn: psycopg.Connection[dict]) -> list[list[dict]]:
         FROM commitments c ORDER BY c.id""").fetchall()
     groups: dict[tuple[str, str], list[dict]] = {}
     for row in rows:
-        title = " ".join(display_title(row["title"]).lower().split())
-        groups.setdefault((title, row["kind"]), []).append(row)
+        groups.setdefault(promise_key(row["title"], row["kind"]), []).append(row)
     return [group for group in groups.values() if len(group) > 1]
 
 

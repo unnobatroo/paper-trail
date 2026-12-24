@@ -17,7 +17,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
 import { useCanReview } from "@/lib/can-review"
-import type { Stage } from "@/lib/labels"
+import { counted, type Stage } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 import type { VerdictStamp } from "@/lib/verdict-stamp"
@@ -127,7 +127,14 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
             <Button size="pill" onClick={() => void ws.refetch()}><RotateCwIcon strokeWidth={2.4} aria-hidden="true" />Try again</Button>
           </Notice>
         </div>
-      ) : empty ? <Notice title={notice.title} picture={mug}><p>{notice.text}</p>{work.hiddenHeadings > 0 && <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {work.hiddenHeadings} {work.hiddenHeadings === 1 ? "heading" : "headings"}</Button>}</Notice> : isMobile ? (
+      ) : empty ? (
+        <Notice title={notice.title} picture={mug}>
+          <p>{notice.text}</p>
+          {work.hiddenHeadings > 0 && (
+            <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {counted(work.hiddenHeadings, "heading")}</Button>
+          )}
+        </Notice>
+      ) : isMobile ? (
         <>
           {finished && <Notice title={notice.title} picture={mug}><p>{notice.text}</p></Notice>}
           <ReviewList address={address} work={work} />

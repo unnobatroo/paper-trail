@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { displayTitle, evidenceKind, goal, isSentence, money, pageLink } from "@/lib/labels"
+import { counted, displayTitle, evidenceKind, goal, isSentence, money, pageLink } from "@/lib/labels"
 import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
@@ -24,8 +24,15 @@ describe("goal", () => {
 
 describe("pageLink", () => {
   it("opens the PDF at the page when the document has a URL", () => {
-    expect(pageLink("https://x.org/s.pdf#old", 7)).toEqual({ text: "Strategy · page 7", href: "https://x.org/s.pdf#page=7" })
-    expect(pageLink(undefined, 7)).toEqual({ text: "Source · page 7" })
+    expect(pageLink("https://x.org/s.pdf#old", 7)).toBe("https://x.org/s.pdf#page=7")
+    expect(pageLink(undefined, 7)).toBeUndefined()
+  })
+})
+
+describe("counted", () => {
+  it("names one, or several", () => {
+    expect([0, 1, 2].map((n) => counted(n, "match", "matches"))).toEqual(["0 matches", "1 match", "2 matches"])
+    expect(counted(2, "promise")).toBe("2 promises")
   })
 })
 

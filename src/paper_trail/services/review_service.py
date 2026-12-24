@@ -10,17 +10,11 @@ from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
-from .workspace_service import commitments_of_promises, display_title
+from .workspace_service import commitments_of_promises, promise_key
 
 # what a commitment inherits from its candidate as is
 _CARRIED = {"code", "responsible_org", "timeframe", "deadline_year", "unit", "target_value",
             "source_page"}
-
-
-def _same_commitment(title: str, kind: CandidateType) -> tuple[str, str]:
-    """what makes two commitments one: the title as shown (any case, any spacing) and the kind,
-    the same key the workspace groups mentions into rows by"""
-    return " ".join(display_title(title).lower().split()), kind.value
 
 
 class UnknownJurisdiction(ValueError):
@@ -57,9 +51,9 @@ class ReviewService:
         cand = self._receipted(candidate_id)
         title = title or cand.normalized_title
         kind = kind or cand.suggested_type
-        same = _same_commitment(title, kind)
+        key = promise_key(title, kind)
         existing = next((c for c in self._policy.commitments(kind)
-                         if _same_commitment(c.title, c.kind) == same), None)
+                         if promise_key(c.title, c.kind) == key), None)
         if existing is not None:
             self._policy.set_candidate_status(candidate_id, ReviewStatus.ACCEPTED)
             return saved_id(existing.id)

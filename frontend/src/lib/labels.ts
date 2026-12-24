@@ -2,7 +2,7 @@
 
 import type { Schemas } from "@/api/client"
 
-export type Tone = "grey" | "blue" | "amber" | "green" | "purple" | "teal" | "red"
+export type Tone = "grey" | "blue" | "amber" | "green" | "purple" | "red"
 
 export const KIND_LABEL: Record<string, string> = {
   objective: "objective",
@@ -60,14 +60,6 @@ export type Relationship = Schemas["RelationshipType"]
 /** In the order of the keys that pick them, 1 to 5. */
 export const RELATIONSHIPS = Object.keys(REL_LABEL) as Relationship[]
 
-export const REL_TONE: Record<string, Tone> = {
-  direct_implementation: "green",
-  supporting: "blue",
-  budget: "blue",
-  related_but_indirect: "amber",
-  probably_unrelated: "grey",
-}
-
 export const REL_HELP: Record<string, string> = {
   direct_implementation:
     "The source shows that this commitment, or part of it, was carried out, is running or was formally decided. A plan or a proposal is supporting evidence.",
@@ -87,7 +79,6 @@ export const BUCKET: Record<string, string> = {
   budget: "Budget",
   probably_unrelated: "Probably unrelated",
 }
-export const BUCKET_ORDER = ["Direct evidence", "Supporting", "Budget", "Probably unrelated"]
 export const BUCKET_TONE: Record<string, Tone> = {
   "Direct evidence": "green",
   Supporting: "blue",
@@ -169,10 +160,14 @@ export function longDay(iso: string): string {
   return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString("en-GB", { dateStyle: "long" })
 }
 
-/** A label and a link that opens the strategy PDF at the page. */
-export function pageLink(docUrl: string | undefined, page: number): { text: string; href?: string } {
-  if (!docUrl) return { text: `Source · page ${page}` }
-  return { text: `Strategy · page ${page}`, href: `${docUrl.split("#")[0]}#page=${page}` }
+/** The address that opens the strategy's PDF at the page, when the strategy has one. */
+export function pageLink(docUrl: string | undefined, page: number): string | undefined {
+  return docUrl && `${docUrl.split("#")[0]}#page=${page}`
+}
+
+/** "1 match", "3 matches". */
+export function counted(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`
 }
 
 /**

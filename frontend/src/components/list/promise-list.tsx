@@ -11,6 +11,7 @@ import { Notice } from "@/components/site/notice"
 import { SearchBar } from "@/components/site/search-bar"
 import { Button } from "@/components/ui/button"
 import { narrowedTo, type ListFilter } from "@/lib/filters"
+import { counted } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
 import { RESULTS, type Result } from "@/lib/results"
 import { download, promisesCsv } from "@/lib/reuse"
@@ -89,7 +90,7 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
 
       <div className="mx-1 mt-6 mb-0.5 flex min-h-11 flex-wrap items-center gap-x-3 text-[0.9375rem] text-muted-foreground">
         <p role="status">
-          {found.length === promises.length ? `All ${promises.length} promises` : `${found.length} ${found.length === 1 ? "promise" : "promises"}`}
+          {found.length === promises.length ? `All ${promises.length} promises` : counted(found.length, "promise")}
           {others && ` · ${others}`}
         </p>
         {others && <Button variant="link" className="px-0 text-[0.9375rem]" onClick={onShowAll}>Show all</Button>}

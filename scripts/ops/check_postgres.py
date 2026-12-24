@@ -200,7 +200,7 @@ def main():
     PostgresWorker(worker_url, {"timeout": timeout}).run_once()
     assert queue.get(retry.id).status == "queued"
     with connect(url) as conn:
-        plan = conn.execute("SET enable_seqscan=off")
+        conn.execute("SET enable_seqscan=off")
         plan = conn.execute(
             "EXPLAIN SELECT id FROM chunks ORDER BY embedding <=> %s::vector LIMIT 1",
             ("[" + ",".join(["1"] + ["0"] * 1023) + "]",),

@@ -26,6 +26,12 @@ def display_title(title: str | None) -> str:
     return re.sub(r"^[.:–—\-\s]+|[.:–—\-\s]+$", "", text)
 
 
+def promise_key(title: str | None, kind: str) -> tuple[str, str]:
+    """Return what makes two mentions, or two commitments, one promise: the title as shown, in
+    any case and spacing, and the kind."""
+    return display_title(title).lower(), kind
+
+
 # a plan code in front of a title: "M1.1.1", "A1.2.2.", "Sz1.3"
 _PLAN_CODE = re.compile(r"^\s*(?:[^\W\d_]{1,3}\d+(?:\.\d+)*|\d+(?:\.\d+)+)\.?\s+")
 _WORD = re.compile(r"[^\W\d_]{2,}")
@@ -178,10 +184,9 @@ def build_rows(cands: Sequence[PolicyCandidate], commitments: list[Commitment],
         if lv.link.review_status == ReviewStatus.UNREVIEWED and lv.evidence:
             pending.setdefault(lv.link.commitment_id, []).append(lv)
     # Same title and kind make one display row, keeping every source mention in it.
-    groups: dict[str, list[PolicyCandidate]] = {}
+    groups: dict[tuple[str, str], list[PolicyCandidate]] = {}
     for c in cands:
-        key = display_title(c.normalized_title).lower() + c.suggested_type.value
-        groups.setdefault(key, []).append(c)
+        groups.setdefault(promise_key(c.normalized_title, c.suggested_type), []).append(c)
     rows = []
     for group in groups.values():
         # mentions with something to say come first, so a row shows real wording, not its heading;

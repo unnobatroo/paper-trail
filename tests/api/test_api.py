@@ -274,7 +274,7 @@ def test_serves_the_built_frontend_and_keeps_api_errors(state, monkeypatch, tmp_
     assert missing.status_code == 404 and "<html" not in missing.text.lower()
     # The old app's bookmarks still land in the right stage.
     old = client.get("/commitments", follow_redirects=False)
-    assert old.headers["location"] == "/?stage=confirm"
+    assert old.headers["location"] == "/review?stage=confirm"
 
 
 def test_without_a_frontend_build_the_api_still_runs(state, monkeypatch, tmp_path):

@@ -6,6 +6,7 @@ and only keeps bare years, that's what tests and dev boxes run
 
 from __future__ import annotations
 
+import textwrap
 import threading
 from dataclasses import dataclass, field
 
@@ -27,14 +28,9 @@ CHUNK_CHARS = 1000
 
 
 def _chunks(text: str, size: int) -> list[str]:
-    # split on whitespace so a name doesn't get cut in half
-    out, cur = [], ""
-    for word in text.split():
-        if cur and len(cur) + len(word) + 1 > size:
-            out.append(cur)
-            cur = ""
-        cur = f"{cur} {word}" if cur else word
-    return out + [cur] if cur else out
+    # only between words, so a name doesn't get cut in half
+    return textwrap.wrap(" ".join(text.split()), size, break_long_words=False,
+                         break_on_hyphens=False)
 
 
 def _dedupe(names: list[str]) -> list[str]:

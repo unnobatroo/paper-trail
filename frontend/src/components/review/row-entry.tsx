@@ -8,7 +8,7 @@ import { ResultTag } from "@/components/list/result-tag"
 import { ListItem } from "@/components/review/list-item"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { STAGE_INFO, type Tone } from "@/lib/labels"
+import { STAGE_INFO, counted, type Tone } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { StrategyMapContext } from "@/lib/strategy-map"
 import { folio, pagesOf, quoteOf, rowCleanTitle, rowQuote, rowTitle } from "@/lib/rows"
@@ -31,7 +31,7 @@ function standing(row: WorkspaceRow, showStage: boolean): { word: string; tone: 
   if (showStage) return { word: STAGE_INFO[row.stage].label, tone: STAGE_INFO[row.stage].tone }
   if (row.stage !== "done") return null
   const sources = countedSources(row)
-  return { word: sources ? `${sources} ${sources === 1 ? "source" : "sources"}` : "Nothing found", tone: "grey" }
+  return { word: sources ? counted(sources, "source") : "Nothing found", tone: "grey" }
 }
 
 type Props = RowEntryActions & {
