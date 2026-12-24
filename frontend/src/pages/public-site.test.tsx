@@ -419,7 +419,22 @@ describe("what the front page picks out", () => {
     const dip = within(await screen.findByRole("region", { name: "A promise at random" }))
     expect(dip.getByRole("link", { name: /Open it/ })).toHaveAttribute("href", "/promises/5")
     const due = within(screen.getByRole("region", { name: "Due by 2030" }))
-    expect(due.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/promises/43"])
+    expect(due.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/promises/6"])
+  })
+
+  it("says when a contract behind the picked one was changed", async () => {
+    stubApi(undefined, [{ ...fasor, id: 646, contract_changed: true }])
+    renderSite("/")
+    const dip = within(await screen.findByRole("region", { name: "A promise at random" }))
+    expect(dip.getByText("A contract behind this was later amended or cancelled.")).toBeInTheDocument()
+  })
+
+  it("keeps the texts written for one council away from another's promises", async () => {
+    stubApi({ ...META, place: "Münster" }, [{ ...fasor, id: 646 }, { ...road, id: 43 }])
+    renderSite("/")
+    await screen.findByRole("heading", { name: "What the council promised" })
+    expect(screen.queryByRole("heading", { name: "A promise at random" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "Due by 2030" })).toBeNull()
   })
 
   it("leaves both out when none of them are", async () => {

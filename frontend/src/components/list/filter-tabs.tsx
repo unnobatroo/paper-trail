@@ -36,7 +36,7 @@ export function FilterTabs({ label, choices, value, onChange, className }: Props
         ref={row}
         aria-label={label}
         // with nothing in it to stop at, the row itself is where the keyboard scrolls it
-        tabIndex={choices.every(off) ? 0 : undefined}
+        tabIndex={choices.length && choices.every(off) ? 0 : undefined}
         value={value ? [value] : []}
         onValueChange={([code]) => onChange(code ?? null)}
         className={cn("mt-4 w-full flex-wrap justify-center gap-1.5 narrow:-mx-3.5 narrow:mt-3 narrow:scrollbar-none narrow:w-auto narrow:flex-nowrap narrow:justify-start narrow:overflow-x-auto narrow:px-3.5 narrow:py-0.75", className)}

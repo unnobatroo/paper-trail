@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
+import { MotionConfig } from "motion/react"
 
 import { REVIEW_KEY } from "@/api/client"
 import { readSaved, save } from "@/lib/storage"
@@ -40,7 +41,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     save(MOVES_KEY, choice)
     setChosenMoves(choice)
   }, [])
-  // for the stylesheet; Motion is told by MotionConfig
+  // for the stylesheet; Motion is told by its own MotionConfig
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute("data-still", !moves)
   }, [moves])
@@ -53,7 +54,11 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
     () => ({ lang, setLang, moves, movesUnasked: lessMotion && !chosenMoves, setMoves, reviewKey, setReviewKey }),
     [lang, setLang, moves, lessMotion, chosenMoves, setMoves, reviewKey, setReviewKey],
   )
-  return <PrefsContext.Provider value={value}>{children}</PrefsContext.Provider>
+  return (
+    <PrefsContext.Provider value={value}>
+      <MotionConfig reducedMotion={moves ? "never" : "always"}>{children}</MotionConfig>
+    </PrefsContext.Provider>
+  )
 }
 
 export function usePrefs(): Prefs {

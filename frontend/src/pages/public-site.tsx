@@ -1,5 +1,5 @@
 import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
-import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
+import { AnimatePresence, LayoutGroup, motion } from "motion/react"
 import { useLocation, useMatch, useOutlet } from "react-router"
 
 import { Desk } from "@/components/desk/desk"
@@ -25,8 +25,7 @@ import { useSearchText } from "@/hooks/use-search-text"
 import { pageHeading, useCameFrom, useFocusAfterNavigation, usePageTransition, useSiteNavigation } from "@/hooks/use-site-navigation"
 import { useStrategy } from "@/hooks/use-strategy"
 import { PROMISES, promisePath } from "@/lib/address"
-import { usePrefs } from "@/lib/prefs"
-import { countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
+import { WRITTEN_FOR, countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
@@ -48,18 +47,18 @@ export function PublicSite() {
   const { text, setText } = useSearchText(view === "list")
   const { filter, setTopic, setResult, showAll } = useListFilters()
   const promise = promises && promiseOf(promises, id)
+  const picked = useMeta().data?.place === WRITTEN_FOR && promises ? promises : []
   // before the way back, which looks where things are on the page returned to
   usePageScroll()
   // kept here, so that Back finds the wall as it was left
   const [arrangement, setArrangement] = useState<Arrangement>("pages")
   const { leave, flight, landed } = useWayBack(view, promise)
   const { go, lifted, typing } = useSiteNavigation(view, leave)
-  const cameFrom = useCameFrom(view)
+  const cameFrom = useCameFrom(pathname, view)
   const settled = cameFrom === "promise"
   usePageTransition(pathname, view, cameFrom)
   // the pages that are loaded when someone goes there
   const loaded = useOutlet(promises)
-  const { moves } = usePrefs()
   const index = useMemo(() => searchIndex(promises ?? []), [promises])
   // what is found follows the typing, and never holds it up
   const looked = useDeferredValue(text)
@@ -86,11 +85,11 @@ export function PublicSite() {
         <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
         {promises ? promises.length > 0 && (
           <>
-            <Shelf promises={promises} />
+            <Shelf promises={promises} picked={picked} />
             <Wall promises={promises} mapComing={mapComing} wanted={arrangement} onArrange={setArrangement} />
             <PaperPlane className="-mt-12" />
-            <LuckyDip promises={promises} />
-            <Countdown promises={promises} />
+            <LuckyDip promises={picked} />
+            <Countdown promises={picked} />
           </>
         ) : <p role="status" className="sr-only">Loading the promises…</p>}
       </>
@@ -140,26 +139,24 @@ export function PublicSite() {
   }
 
   return (
-    <MotionConfig reducedMotion={moves ? "never" : "always"}>
-      <SiteNavigation value={go}>
-        <StrategyMapContext value={map}>
-          <LayoutGroup>
-            <div className="group/site flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
-              {/* the address stays as it is, so the link moves the focus itself */}
-              <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
-              <SiteHeader fixed={view !== "front"} view={view} />
-              <AnimatePresence mode="popLayout">
-                <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
-                  {pages[view]()}
-                </motion.main>
-              </AnimatePresence>
-              {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
-              <MovementNote />
-              {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter />}
-            </div>
-          </LayoutGroup>
-        </StrategyMapContext>
-      </SiteNavigation>
-    </MotionConfig>
+    <SiteNavigation value={go}>
+      <StrategyMapContext value={map}>
+        <LayoutGroup>
+          <div className="group/site flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
+            {/* the address stays as it is, so the link moves the focus itself */}
+            <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
+            <SiteHeader fixed={view !== "front"} view={view} />
+            <AnimatePresence mode="popLayout">
+              <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
+                {pages[view]()}
+              </motion.main>
+            </AnimatePresence>
+            {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
+            <MovementNote />
+            {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter />}
+          </div>
+        </LayoutGroup>
+      </StrategyMapContext>
+    </SiteNavigation>
   )
 }

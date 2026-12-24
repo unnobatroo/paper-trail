@@ -1,6 +1,7 @@
 import { ArrowRightIcon } from "lucide-react"
 import { useOutletContext } from "react-router"
 
+import { useMeta } from "@/api/hooks"
 import { Blueprint } from "@/components/how/blueprint"
 import { Cabinet } from "@/components/how/cabinet"
 import { CaseFile } from "@/components/how/case-file"
@@ -14,7 +15,7 @@ import { SiteLink } from "@/components/site/site-link"
 import { Thing } from "@/components/site/thing"
 import { buttonVariants } from "@/components/ui/button"
 import { PROMISES } from "@/lib/address"
-import { promiseOf, type CityPromise } from "@/lib/promises"
+import { WRITTEN_FOR, promiseOf, type CityPromise } from "@/lib/promises"
 import { cn } from "@/lib/utils"
 
 /** The solar panels: its papers on the board are written out by hand. */
@@ -23,7 +24,8 @@ const FOLLOWED = 119
 /** How a sentence in a plan becomes something one can check. */
 export function HowItWorks() {
   const promises = useOutletContext<CityPromise[]>()
-  const followed = promiseOf(promises, FOLLOWED)
+  const written = useMeta().data?.place === WRITTEN_FOR
+  const followed = written && promiseOf(promises, FOLLOWED)
 
   return (
     <div className="mx-auto w-full max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
@@ -39,8 +41,8 @@ export function HowItWorks() {
 
       {followed && <CaseFile promise={followed} />}
       <Blueprint />
-      <PromiseGame />
-      <Cabinet promises={promises} />
+      {written && <PromiseGame />}
+      {written && <Cabinet promises={promises} />}
       <Labels />
       <Limits />
       <Questions />

@@ -7,7 +7,7 @@ import { PublicSite } from "@/pages/public-site"
 /** The addresses of the site. One page holds the public ones, so what is loaded stays when the reader moves. What has a `lazy` is loaded when someone goes there. */
 export const ROUTES: RouteObject[] = [
   {
-    ErrorBoundary: Broken,
+    ErrorBoundary: WholePageBroken,
     children: [
       {
         Component: Public,
@@ -40,6 +40,10 @@ function Public() {
 
 function WholePageLoading() {
   return <div className="grid min-h-dvh"><Loading /></div>
+}
+
+function WholePageBroken() {
+  return <div className="grid min-h-dvh"><Broken /></div>
 }
 
 /** A page that couldn't be loaded, or drawn. */

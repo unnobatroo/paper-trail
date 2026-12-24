@@ -2,6 +2,7 @@ import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, t
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotionConfig, useTransform, type MotionValue } from "motion/react"
 import { ArrowRightIcon } from "lucide-react"
 
+import { ContractNote } from "@/components/evidence-bits"
 import { Paper } from "@/components/paper/paper"
 import { Mascot } from "@/components/site/mascot"
 import { Pin } from "@/components/site/pin"
@@ -25,7 +26,8 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
   const board = useRef<HTMLDivElement>(null)
   const still = !!useReducedMotionConfig()
   const followed = useScrolled(board, "0 0.7", "1 1")
-  const [reached, setReached] = useState(still ? STOPS.length - 1 : -1)
+  const [scrolled, setScrolled] = useState(-1)
+  const reached = still ? STOPS.length - 1 : scrolled
   // the string always goes on to the pin of the last paper, however the page is scrolled: it never stops on the way
   const pulled = useMotionValue(still ? 1 : 0)
   useEffect(() => {
@@ -34,7 +36,7 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
     return () => going.stop()
   }, [pulled, reached, still])
   // a paper is pinned up just before the string gets there, and taken down again on the way back
-  useMotionValueEvent(followed, "change", (share) => setReached(share <= 0.001 ? -1 : Math.floor(share * (STOPS.length - 1) + 0.35)))
+  useMotionValueEvent(followed, "change", (share) => setScrolled(share <= 0.001 ? -1 : Math.floor(share * (STOPS.length - 1) + 0.35)))
   const at = (place: keyof typeof PLACES) => ({ on: Object.keys(PLACES).indexOf(place) <= reached, still, place: PLACES[place] })
 
   return (
@@ -65,6 +67,7 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
           {promise.result === "done" ? (
             <Pinned {...at("roof")}>
               <Caption when={longDay(promise.row.done_at!)} what={resultWording("done").label}>{resultWording("done").sentence}</Caption>
+              {promise.row.contract_changed && <ContractNote className="mx-4.5 mb-4.5" />}
             </Pinned>
           ) : (
             <Pinned {...at("roof")} open>
