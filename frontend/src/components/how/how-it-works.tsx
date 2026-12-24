@@ -34,7 +34,7 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
   const { promise, sources, proof } = useMemo(() => chooseExample(promises), [promises])
 
   return (
-    <div className="mx-auto max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
+    <div className="mx-auto w-full max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
       <div className="mb-14 grid justify-items-center gap-4.5 text-center narrow:mb-9.5">
         <div aria-hidden="true" className="flex items-end gap-6.5 *:[img]:w-21 *:[img]:drop-shadow-[0_12px_10px_#00000040] narrow:*:[img]:w-18">
           <img src={plant} alt="" className="-rotate-12" />

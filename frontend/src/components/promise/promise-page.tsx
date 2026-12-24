@@ -47,7 +47,7 @@ export function PromisePage({ promise, found, groups, list, addressOf, documents
   useShortcut("esc", () => go(list))
 
   return (
-    <div className="mx-auto grid max-w-[118rem] grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)] items-start gap-7 px-7 pt-18 pb-7 xl:grid-cols-[minmax(16rem,21rem)_minmax(0,1.25fr)_minmax(24rem,1fr)] narrow:block narrow:p-0 print:block">
+    <div className="mx-auto grid w-full max-w-[118rem] grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)] items-start gap-7 px-7 pt-18 pb-7 xl:grid-cols-[minmax(16rem,21rem)_minmax(0,1.25fr)_minmax(24rem,1fr)] narrow:block narrow:p-0 print:block">
       <PromiseNav found={found} groups={groups} openId={promise.id} list={list} addressOf={addressOf} />
       <PromiseSheet
         promise={promise}

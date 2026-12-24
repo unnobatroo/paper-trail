@@ -12,13 +12,14 @@ import { Notice } from "@/components/site/notice"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { byDay, type Change } from "@/lib/changes"
+import { cn } from "@/lib/utils"
 
 /** Everything that happened to the sources on record, the newest first. */
 export function ChangesPage() {
   const { data: changes, isError, refetch } = useChanges()
   if (!changes && isError) return <Failed onRetry={() => void refetch()} />
   return (
-    <div className="mx-auto max-w-[55rem] px-6 pt-30 pb-25 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
+    <div className={cn("mx-auto w-full max-w-[55rem] px-6 pt-30 narrow:px-4.5 narrow:pt-23", changes?.length === 0 ? "pb-4" : "pb-25 narrow:pb-17.5")}>
       <div className="mb-14 grid justify-items-start gap-4.5 narrow:mb-9.5">
         <h1 tabIndex={-1} className="text-[clamp(2.75rem,6vw,5.25rem)] leading-none font-[660] tracking-[-0.06em] outline-none">What <Highlight>changed</Highlight></h1>
         <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Everything we add, correct or take back, in the open.</p>

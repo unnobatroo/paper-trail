@@ -130,7 +130,7 @@ export function PublicSite() {
               <SkipLink />
               <SiteHeader fixed={view !== "front"} view={view} />
               <AnimatePresence mode="popLayout">
-                <motion.main key={view} id="content" data-view={view} className="grow" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
+                <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                   {pages[view]()}
                 </motion.main>
               </AnimatePresence>
