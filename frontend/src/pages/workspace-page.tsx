@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { MotionConfig } from "motion/react"
+import { flushSync } from "react-dom"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
@@ -12,25 +13,28 @@ import { ReviewPage } from "@/components/review/review-page"
 import { AppHeader } from "@/components/shell/app-header"
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
 import { SearchBox } from "@/components/shell/search-box"
+import { SkipLink } from "@/components/skip-link"
 import { Tour } from "@/components/tour"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
-import { useFocusMoves } from "@/hooks/use-focus-moves"
 import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
 import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
 import { useCanReview } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
-import { STAGE_INFO, type Stage } from "@/lib/labels"
+import { STAGE_INFO, counted, type Stage } from "@/lib/labels"
 
 type OpenDialog = "settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null
+
+/** The control that made a decision goes away with it: a keyboard or screen reader user goes on from what comes next. */
+const focusNextDetail = () => (document.querySelector<HTMLElement>("[data-detail-title]") ?? document.getElementById("main"))?.focus({ preventScroll: true })
 
 /** The review, where the record is built: the list, what is open beside it, and the tools around them. */
 export function WorkspacePage() {
   const address = useWorkspaceAddress()
   const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
-  const { rows, items, judging, current, currentItem, bulk } = work
+  const { rows, items, judging, current, bulk } = work
   const canReview = useCanReview()
 
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
@@ -45,13 +49,19 @@ export function WorkspacePage() {
     document.title = [place, "Review", deployment, "Paper Trail"].filter(Boolean).join(" · ")
   }, [stage, deployment])
 
-  const focusNextDetail = useFocusMoves(judging ? currentItem?.match.link.id : current?.id)
+  const open = judging ? address.openMatch : address.openRow
+  /** A step while the last decision is still leaving shows what comes next, so nothing is passed unseen. */
+  const step = (id: number) => {
+    if (!work.leaving.stamp) return open(id)
+    flushSync(work.leaving.skip)
+    focusNextDetail()
+  }
 
   // while judging, j and k walk the matches
   useReviewShortcuts({
     ids: judging ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id),
     openId: judging ? matchId : rowId,
-    onOpen: judging ? address.openMatch : address.openRow,
+    onOpen: step,
     onHelp: () => setDialog("shortcuts"),
     onSearchBox: () => searchRef.current?.focus(),
     onSelect: current && !judging ? () => bulk.selectMany([current.id], !bulk.selected.has(current.id)) : undefined,
@@ -65,40 +75,38 @@ export function WorkspacePage() {
   const searches = work.searchJobs.length
   const progress = ingestJobs[0]
     ? ingestJobs[0].progress || "Reading strategy…"
-    : searches > 0 ? `Finding evidence (${searches} ${searches === 1 ? "job" : "jobs"})` : null
+    : searches > 0 ? `Finding evidence (${counted(searches, "job")})` : null
 
   return (
     <MotionConfig reducedMotion="user">
-    <TooltipProvider>
-    <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
-      <a href="#main" className="fixed -top-15 left-4 z-50 rounded-xl bg-foreground px-4 py-2.5 text-background focus:top-2.5 pointer-coarse:py-3">
-        Skip to content
-      </a>
-      <AppHeader
-        search={<SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
-        progress={progress}
-        ingesting={ingestJobs.length > 0}
-        onIngest={() => setDialog("ingest")}
-        onIntro={() => setDialog("intro")}
-        onTour={() => setTouring(true)}
-        onGlossary={() => setDialog("glossary")}
-        onShortcuts={() => setDialog("shortcuts")}
-        onSettings={() => setDialog("settings")}
-      />
+      <TooltipProvider>
+        <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
+          <SkipLink href="#main" />
+          <AppHeader
+            search={<SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
+            progress={progress}
+            ingesting={ingestJobs.length > 0}
+            onIngest={() => setDialog("ingest")}
+            onIntro={() => setDialog("intro")}
+            onTour={() => setTouring(true)}
+            onGlossary={() => setDialog("glossary")}
+            onShortcuts={() => setDialog("shortcuts")}
+            onSettings={() => setDialog("settings")}
+          />
 
-      <ReviewPage address={address} work={work} onMovingOn={focusNextDetail} />
+          <ReviewPage address={address} work={work} onMovedOn={focusNextDetail} />
 
-      <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
-      <SettingsDialog {...dialogProps("settings")} />
-      <IngestDialog {...dialogProps("ingest")} />
-      <ShortcutsDialog {...dialogProps("shortcuts")} />
-      <GlossaryDialog {...dialogProps("glossary")} />
-      <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
-      {touring && <Tour onClose={() => setTouring(false)} />}
-      <JobsWatcher />
-      <Toaster position="top-center" />
-    </div>
-    </TooltipProvider>
+          <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
+          <SettingsDialog {...dialogProps("settings")} />
+          <IngestDialog {...dialogProps("ingest")} />
+          <ShortcutsDialog {...dialogProps("shortcuts")} />
+          <GlossaryDialog {...dialogProps("glossary")} />
+          <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
+          {touring && <Tour onClose={() => setTouring(false)} />}
+          <JobsWatcher />
+          <Toaster position="top-center" />
+        </div>
+      </TooltipProvider>
     </MotionConfig>
   )
 }

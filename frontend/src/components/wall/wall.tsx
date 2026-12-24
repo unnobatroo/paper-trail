@@ -1,15 +1,17 @@
-import { memo, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
-import { useMeasure } from "@uidotdev/usehooks"
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
+import { useMeasure, useMediaQuery } from "@uidotdev/usehooks"
 import { AnimatePresence, motion } from "motion/react"
-import { FilesIcon, ScaleIcon, ShapesIcon } from "lucide-react"
+import { ArrowRightIcon, FilesIcon, ScaleIcon, ShapesIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
 import { Highlight } from "@/components/site/highlight"
 import { Switch } from "@/components/site/switch"
+import { GroupLinks } from "@/components/wall/group-links"
 import { LiftedPage } from "@/components/wall/lifted-page"
 import { WallLinks } from "@/components/wall/wall-links"
 import { useWallMotion } from "@/hooks/use-wall-motion"
 import { promisePath } from "@/lib/address"
+import { counted } from "@/lib/labels"
 import { smallPage } from "@/lib/pages"
 import type { CityPromise, StrategyMap } from "@/lib/promises"
 import type { Result } from "@/lib/results"
@@ -31,9 +33,21 @@ const AROUND_PAGES = 270
 /** How many pages there seem to be, by the last one with a promise: for their room while the map is on its way. */
 const likely = (promises: CityPromise[]) => ({ pages: Math.max(...promises.map((p) => p.page)), page_width: 1, page_height: 1.4167 })
 
+/** How wide it was last. Coming back it has its height from the start, for the scroll to return to. */
+let lastWidth: number | null = null
+
+type Props = {
+  promises: CityPromise[]
+  mapComing: boolean
+  /** How the visitor wants it hung. */
+  wanted: Arrangement
+  onArrange: (to: Arrangement) => void
+}
+
 /** The whole plan at once: every page with its promises marked, or the promises by topic or by result. */
-export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComing: boolean }) {
+export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
   const go = useGo()
+  const touch = useMediaQuery("(hover: none)")
   const map = useContext(StrategyMapContext)
   const topics = useMeta().data?.topics
   const field = useRef<HTMLDivElement>(null)
@@ -41,11 +55,15 @@ export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComi
   const marks = useRef<HTMLDivElement>(null)
   const sheet = useRef<HTMLDivElement>(null)
 
-  const [wanted, setWanted] = useState<Arrangement>("pages")
   const arrangement = !map && !mapComing && wanted === "pages" ? "topics" : wanted
+  const byGroup = touch && arrangement !== "pages"
   const [picked, setPicked] = useState<number | null>(null)
 
-  const [measure, { width }] = useMeasure<HTMLDivElement>()
+  const [measure, { width: measured }] = useMeasure<HTMLDivElement>()
+  const width = measured ?? lastWidth
+  useEffect(() => {
+    lastWidth = width
+  }, [width])
   const fieldRef = useCallback(
     (element: HTMLDivElement | null) => {
       field.current = element
@@ -72,9 +90,9 @@ export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComi
           <h2 id="wall-title" className="text-[clamp(2.125rem,4vw,3.625rem)] leading-none font-[660] tracking-[-0.055em] narrow:text-[2.375rem]">Here’s the <Highlight>whole plan</Highlight></h2>
           <p className="mt-3.5 text-muted-foreground">
             {map && `${map.pages} pages, `}
-            {promises.length} {promises.length === 1 ? "promise" : "promises"}.{" "}
-            <span className="[@media(hover:none)]:hidden">Point at {layout ? "a page" : "one"} to pick it up.</span>
-            <span className="[@media(hover:hover)]:hidden">Tap one to read it.</span>
+            {counted(promises.length, "promise")}.{" "}
+            <span className="[@media(hover:none)]:hidden">Point at {arrangement === "pages" ? "a page" : "one"} to pick it up.</span>
+            <span className="[@media(hover:hover)]:hidden">{byGroup ? "Tap a group to open it." : "Tap one to read it."}</span>
           </p>
         </div>
         <Switch
@@ -83,24 +101,24 @@ export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComi
           value={arrangement}
           onChange={(to) => {
             setPicked(null)
-            setWanted(to)
+            onArrange(to)
           }}
         />
       </div>
       <div
         ref={fieldRef}
         role="group"
-        aria-label="Every promise. The arrow keys go from one to the next."
+        aria-label={byGroup ? "Every promise, in groups" : "Every promise. The arrow keys go from one to the next."}
         style={{ height: plan?.height }}
         className={cn("relative", waiting && "*:opacity-0")}
         onPointerLeave={() => setPicked(null)}
       >
         {plan && !free && (
           <>
-            {map && plan.page && <Pages ref={pages} map={map} page={plan.page} promises={promises} faded={arrangement !== "pages"} />}
+            {map && plan.page && <Pages ref={pages} map={map} page={plan.page} hidden={arrangement !== "pages"} />}
             <Marks ref={marks} promises={promises} plan={plan} picked={picked} />
-            <GroupNames plan={plan} />
-            <WallLinks promises={promises} plan={plan} onPick={setPicked} onOpen={open} />
+            <GroupNames plan={plan} linked={byGroup} />
+            {byGroup ? <GroupLinks plan={plan} /> : <WallLinks promises={promises} plan={plan} onPick={setPicked} onOpen={open} />}
             <AnimatePresence>
               {promise && <LiftedPage key="lifted" promise={promise} plan={plan} wallWidth={width!} sheetRef={sheet} />}
             </AnimatePresence>
@@ -111,16 +129,15 @@ export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComi
   )
 }
 
-type PagesProps = { ref: Ref<HTMLDivElement>; map: StrategyMap; page: NonNullable<Plan["page"]>; promises: CityPromise[]; faded: boolean }
+type PagesProps = { ref: Ref<HTMLDivElement>; map: StrategyMap; page: NonNullable<Plan["page"]>; hidden: boolean }
 
-/** Every page of the strategy, the ones without a promise standing back. */
-const Pages = memo(function Pages({ ref, map, page, promises, faded }: PagesProps) {
-  const holding = new Set(promises.map((p) => p.page))
+/** Every page of the strategy. */
+const Pages = memo(function Pages({ ref, map, page, hidden }: PagesProps) {
   return (
-    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", faded && "opacity-0")}>
+    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", hidden && "overflow-clip opacity-0")}>
       {Array.from({ length: map.pages }, (_, i) => {
         const { x, y, width, height } = page(i + 1)
-        return <i key={i} data-home-page={i + 1} className={cn("absolute rounded-xs bg-white dark:brightness-88", holding.has(i + 1) ? "shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040]" : "opacity-42 shadow-[0_0_0_1px_#0000001f] dark:opacity-22")} style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
+        return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
       })}
     </div>
   )
@@ -146,6 +163,8 @@ function Marks({ ref, promises, plan, picked }: MarksProps) {
       {[...plan.places].map(([id, { mark }]) => (
         <i
           key={id}
+          // a promise's page comes back to its tile, or to its place among the pages
+          data-home={onPages ? undefined : id}
           className={cn(
             "absolute top-0 left-0 origin-top-left keep-color",
             onPages
@@ -162,7 +181,7 @@ function Marks({ ref, promises, plan, picked }: MarksProps) {
   )
 }
 
-function GroupNames({ plan }: { plan: Plan }): ReactNode {
+function GroupNames({ plan, linked }: { plan: Plan; linked: boolean }): ReactNode {
   return (
     <AnimatePresence>
       {plan.groups.map((g) => {
@@ -170,6 +189,8 @@ function GroupNames({ plan }: { plan: Plan }): ReactNode {
         return (
           <motion.p
             key={`${plan.arrangement} ${g.key}`}
+            // the links over the groups say it then
+            aria-hidden={linked || undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { delay: 0.25 } }}
             exit={{ opacity: 0, transition: { duration: 0.1 } }}
@@ -179,6 +200,7 @@ function GroupNames({ plan }: { plan: Plan }): ReactNode {
             {Icon && <Icon className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />}
             <b title={g.label} className="truncate font-[650] tracking-[-0.025em]">{g.label}</b>
             <span className="text-muted-foreground">{g.ids.length}</span>
+            {linked && <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
           </motion.p>
         )
       })}

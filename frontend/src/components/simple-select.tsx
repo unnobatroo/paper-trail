@@ -1,3 +1,5 @@
+import type { ReactNode } from "react"
+
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
 
@@ -12,6 +14,7 @@ export function SimpleSelect({
   id,
   className,
   disabled,
+  icon,
 }: {
   value: string
   onChange: (value: string) => void
@@ -22,14 +25,16 @@ export function SimpleSelect({
   id?: string
   className?: string
   disabled?: boolean
+  /** Shown instead of the picked option, for a small square button. */
+  icon?: ReactNode
 }) {
   const items = Object.fromEntries(options.map((o) => [o.value, o.label]))
   return (
     <Select value={value} onValueChange={(v) => v !== null && onChange(String(v))} items={items} disabled={disabled}>
-      <SelectTrigger id={id} aria-label={id ? undefined : label} className={cn("max-w-full", className)}>
-        <SelectValue />
+      <SelectTrigger id={id} aria-label={id ? undefined : label} className={cn("max-w-full", icon && "size-8 justify-center p-0 pointer-coarse:size-11 [&>svg:last-child]:hidden", className)}>
+        {icon ?? <SelectValue />}
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
+      <SelectContent alignItemWithTrigger={false} {...(icon && { align: "end", className: "w-auto" })}>
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value}>
             {o.label}

@@ -5,7 +5,7 @@ import rubber from "@/assets/objects/stamp.webp"
 import { cn } from "@/lib/utils"
 
 /** How long the rubber stamp takes, and when in that time the ink is on the paper. In seconds. */
-export const STAMPING = { duration: 0.62, inked: 0.17 }
+export const STAMPING = { duration: 0.36, inked: 0.1 }
 
 type StampProps = {
   /** The colour of the paper it is on; without one it is the green of evidence. */

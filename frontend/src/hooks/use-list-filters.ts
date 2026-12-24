@@ -14,10 +14,10 @@ const FILTERS = ["record", "topic", "by", "due", "since"]
 export function useListFilters() {
   const [params, setParams] = useSearchParams()
   const topics = useMeta().data?.topics
-  const setTopic = (code: string | null) =>
+  const setter = (key: "topic" | "record") => (value: string | null) =>
     setParams((p) => {
-      if (code) p.set("topic", code)
-      else p.delete("topic")
+      if (value) p.set(key, value)
+      else p.delete(key)
       return p
     }, { replace: true })
 
@@ -30,7 +30,8 @@ export function useListFilters() {
   }), [params, topics])
   return {
     filter,
-    setTopic,
+    setTopic: setter("topic"),
+    setResult: setter("record"),
     showAll: () =>
       setParams((p) => {
         for (const key of FILTERS) p.delete(key)

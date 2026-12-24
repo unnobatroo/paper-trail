@@ -40,7 +40,7 @@ async def _lifespan(_app: FastAPI):
 def _redirect_to(stage: str):
     # a factory, not a default argument: fastapi would expose that as a query parameter
     def redirect() -> RedirectResponse:
-        return RedirectResponse(f"/?stage={stage}")
+        return RedirectResponse(f"/review?stage={stage}")
     return redirect
 
 

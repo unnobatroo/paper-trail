@@ -25,14 +25,12 @@ type Props = {
   /** The strategy PDF this mention was read from, shown at its page next to the decision. */
   pdfUrl?: string
   position?: string
-  /** The one before it is still being stamped: nothing can be decided yet. */
-  covered: boolean
   /** Called once a confirm or reject has gone through, so the next row can take its place. */
   onDecided: (stamp: VerdictStamp) => void
 }
 
 /** A passage that may be a promise, beside the page it was read from: confirm it, reject it, or correct it first. */
-export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, position, covered, onDecided }: Props) {
+export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, position, onDecided }: Props) {
   const { decide, pending } = useMentionDecision()
   const canReview = useCanReview()
   const [editing, setEditing] = useState(false)
@@ -44,7 +42,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
   const reject = () => decide(c.id!, "reject", { onDone: () => onDecided(REJECTED) })
 
   // c and r decide the mention on screen, but never past an open edit form: its values would be lost
-  const byKey = open && !editing && !covered
+  const byKey = open && !editing
   useShortcut("c", () => confirm(), byKey && confirmable)
   useShortcut("r", reject, byKey && canReview)
 
@@ -58,12 +56,12 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
           buttons={
             <>
               {/* while the form is open its own button confirms, with what it holds */}
-              <Button size="lg" title="Confirm (c)" aria-keyshortcuts="c" disabled={!confirmable || editing} onClick={() => !covered && confirm()}>
+              <Button size="lg" title="Confirm (c)" aria-keyshortcuts="c" disabled={!confirmable || editing} onClick={() => confirm()}>
                 <CheckIcon strokeWidth={2.6} />
                 Confirm
                 <Key>C</Key>
               </Button>
-              <Button size="lg" variant="secondary" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={() => !covered && reject()}>
+              <Button size="lg" variant="secondary" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={reject}>
                 <XIcon strokeWidth={2.4} />
                 Reject
                 <Key>R</Key>
@@ -85,7 +83,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
       <Half
         side="right"
         labelledBy="desk-page"
-        bar={{ title: `Climate strategy, page ${c.source_page}`, href: pageLink(pdfUrl, c.source_page).href }}
+        bar={{ title: `Climate strategy, page ${c.source_page}`, href: pageLink(pdfUrl, c.source_page) }}
         picture={
           <div className="flex min-h-0 flex-1 flex-col overflow-clip rounded-b-[inherit] compact:min-h-[70svh]">
             <h2 id="desk-page" className="sr-only">In the strategy</h2>

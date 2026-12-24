@@ -1,7 +1,8 @@
-import type { ReactNode } from "react"
-import { motion, type HTMLMotionProps } from "motion/react"
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, Link2Icon, QuoteIcon } from "lucide-react"
+import type { CSSProperties, ReactNode } from "react"
+import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react"
+import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, CheckIcon, Link2Icon, QuoteIcon } from "lucide-react"
 
+import { useMeta } from "@/api/hooks"
 import { Bilingual, SourceText } from "@/components/bilingual"
 import { Fold } from "@/components/fold"
 import { ContractNote, OwnReport } from "@/components/evidence-bits"
@@ -13,12 +14,17 @@ import { SourceClipping } from "@/components/promise/source-clipping"
 import { CopyButton } from "@/components/site/copy-button"
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
+import { Stamp } from "@/components/site/stamp"
 import { InfoTip } from "@/components/tips"
 import { buttonVariants } from "@/components/ui/button"
-import { longDay } from "@/lib/labels"
+import { NO_TOPIC, topicOf } from "@/lib/filters"
+import { counted, longDay } from "@/lib/labels"
+import { SLIDE } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
-import { isProven, resultWording } from "@/lib/results"
+import { READING } from "@/lib/reading"
+import { isChecked, isProven, resultWording } from "@/lib/results"
 import { citation, promiseUrl } from "@/lib/reuse"
+import { topicLook } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 import { lastSearched, sourcesOf, type Recorded } from "@/lib/trail"
 
@@ -38,70 +44,79 @@ type Props = {
 
 /** What the city promised and what happened next, told from top to bottom. */
 export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
+  const still = useReducedMotion()
   const { row, result, page } = promise
   const sources = sourcesOf(row)
   // sources are only shown for a promise whose result rests on them, and only proof makes the mascot glad
   const proven = isProven(result)
-  const shown = proven || result === "reported" ? sources.proof : []
+  const shown = isChecked(result) ? sources.proof : []
   const others = shown.length ? sources.others : [...sources.proof, ...sources.others]
   const findings = row.trail.flatMap((t) => t.findings)
 
   return (
-    <motion.article
-      key={promise.id}
-      initial="hidden"
-      animate="shown"
-      className="min-w-0 pt-21.5 pb-22.5 narrow:relative narrow:z-2 narrow:rounded-t-[1.375rem] narrow:bg-background narrow:px-4.5 narrow:pt-3.5 narrow:pb-15 narrow:shadow-[0_-10px_30px_-12px_#0000004d]"
-    >
-      <Rise order={0}>
-        <nav aria-label="Promises" className="mb-6.5 flex items-center justify-between text-[0.9375rem] narrow:mb-3.5 print:hidden">
-          <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 text-muted-foreground hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
-          <span className="flex gap-2">
+    <motion.article key={promise.id} initial="hidden" animate="shown" className="grid min-w-0 gap-4 narrow:relative narrow:z-2 narrow:px-3.5 narrow:pt-3.5 narrow:pb-15">
+      <StoryCard order={0}>
+        <nav aria-label="Previous and next promise" className="mb-4 flex items-center justify-between gap-3 text-[0.9375rem] print:hidden">
+          <TopicTag code={promise.topic} className="max-xl:hidden" />
+          <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 text-muted-foreground hover:text-foreground xl:hidden"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
+          <span className="ml-auto flex gap-2">
             <Step to={previous} label="Previous promise"><ArrowLeftIcon aria-hidden="true" /></Step>
             <Step to={next} label="Next promise"><ArrowRightIcon aria-hidden="true" /></Step>
           </span>
         </nav>
-      </Rise>
-      <Rise order={1}>
-        <h1 tabIndex={-1} className="text-[clamp(1.875rem,3.1vw,2.875rem)] leading-[1.04] font-[660] tracking-[-0.05em] text-balance outline-none">
+        <h1 tabIndex={-1} className="text-[clamp(1.625rem,2.1vw,2.375rem)] leading-[1.08] font-[660] tracking-[-0.045em] text-balance outline-none">
           <Bilingual text={promise.title} en={promise.mention.note?.title_en} />
         </h1>
-      </Rise>
-      <Rise order={2} onPointerEnter={onQuote} onFocus={onQuote}>
-        <Heading>What the city promised</Heading>
-        <blockquote className="font-source text-[1.4375rem] leading-[1.42] font-normal tracking-[-0.005em] narrow:text-[1.312rem]">
-          <SourceText className="marked">{promise.quote}</SourceText>
-        </blockquote>
-        <p className="mt-3 text-[0.9062rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
-      </Rise>
-      <Rise order={3}>
-        <div className="mt-9 mb-3 flex items-center gap-0.5 narrow:mt-7">
-          <Heading className="m-0 narrow:m-0">What happened next</Heading>
-          <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
+        <div onPointerEnter={onQuote} onFocus={onQuote}>
+          <Heading className="mt-6">What the city promised</Heading>
+          <blockquote className="font-source text-[1.3125rem] leading-[1.42] font-normal tracking-[-0.005em]">
+            <SourceText className="marked">{promise.quote}</SourceText>
+          </blockquote>
+          <p className="mt-3 text-[0.9062rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
         </div>
-        <div className="mb-4.5 flex items-center gap-4.5">
+      </StoryCard>
+      <StoryCard order={1}>
+        <div className="mb-3 flex min-h-8 items-center gap-0.5">
+          <Heading className="m-0">What happened next</Heading>
+          <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
+          {proven && shown.length > 0 && (
+            <motion.div
+              className="-my-3 ml-auto shrink-0 narrow:hidden"
+              initial={still ? false : { opacity: 0, scale: 1.9, rotate: -20 }}
+              animate={{ opacity: 1, scale: 1, rotate: 4 }}
+              transition={{ delay: READING.delay + READING.duration + 0.27, type: "spring", stiffness: 700, damping: 30 }}
+            >
+              <Stamp className="gap-1.5 border-2 px-2.5 py-1.5 text-sm">
+                <CheckIcon className="size-4" strokeWidth={3} aria-hidden="true" />
+                {resultWording(result).label}
+              </Stamp>
+            </motion.div>
+          )}
+        </div>
+        <div className="flex items-center gap-4.5">
           <Mascot size={78} lookAt={lookAt} mood={proven && shown.length ? "glad" : "calm"} />
           <div className="grid gap-1.5">
-            <p className="text-[1.625rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance narrow:text-[1.438rem]">{resultWording(result).sentence}</p>
+            <p className="text-[1.4375rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance">{resultWording(result).sentence}</p>
             {row.contract_changed && <ContractNote />}
           </div>
         </div>
-      </Rise>
-      {shown.map((source, i) => <Rise key={source.ev.id} order={4 + i}><SourceClipping source={source} /></Rise>)}
-      {!shown.length && <Rise order={4}><p className="text-pretty text-foreground/80">{stillOpen(promise)}</p></Rise>}
-      {findings.map((finding) => <Rise key={finding} order={5}><p className="mt-3 text-destructive">{finding}</p></Rise>)}
-      <Rise order={5}>
-        {others.length > 0 && <OtherPages sources={others} />}
-        <MoreAbout row={row} pdf={pdf} />
-      </Rise>
-      <Rise order={6}>
-        <History promiseId={promise.id} />
-        <div className="mt-7.5 flex flex-wrap gap-2.5 narrow:*:flex-auto print:hidden">
-          <CouncilLetter row={row} />
-          <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
-          <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
+        <div className="mt-4.5 grid gap-2.5">
+          {shown.map((source) => <SourceClipping key={source.ev.id} source={source} />)}
+          {!shown.length && <p className="text-pretty text-foreground/80">{stillOpen(promise)}</p>}
+          {findings.map((finding) => <p key={finding} className="text-destructive">{finding}</p>)}
         </div>
-      </Rise>
+        {others.length > 0 && <OtherPages sources={others} />}
+        <History promiseId={promise.id} />
+      </StoryCard>
+      <StoryCard order={2}>
+        <Heading className="mt-0 mb-4">At a glance</Heading>
+        <MoreAbout row={row} pdf={pdf} />
+      </StoryCard>
+      <StoryCard order={3} className="flex flex-wrap gap-2.5 narrow:*:flex-auto print:hidden">
+        <CouncilLetter row={row} />
+        <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
+        <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
+      </StoryCard>
     </motion.article>
   )
 }
@@ -117,13 +132,26 @@ function stillOpen({ result, row }: CityPromise): string {
 }
 
 const RISE = {
-  hidden: { opacity: 0, y: 26 },
-  shown: (order: number) => ({ opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 32, delay: 0.16 + order * 0.07 } }),
+  hidden: { opacity: 0, y: 14 },
+  shown: (order: number) => ({ opacity: 1, y: 0, transition: { ...SLIDE, delay: order * 0.04 } }),
 }
 
-const Rise = ({ order, ...props }: { order: number } & HTMLMotionProps<"div">) => <motion.div custom={order} variants={RISE} {...props} />
+const StoryCard = ({ order, className, ...props }: { order: number } & HTMLMotionProps<"div">) => <motion.div custom={order} variants={RISE} className={cn("layer-card min-w-0 p-6 narrow:p-4.5", className)} {...props} />
 
-const Heading = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cn("mt-9 mb-3 text-[0.9375rem] font-[600] text-muted-foreground narrow:mt-7", className)}>{children}</h2>
+const Heading = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cn("mb-3 text-[0.9375rem] font-[600] text-muted-foreground", className)}>{children}</h2>
+
+/** The topic it belongs to, on the paper of its colour. Nothing where the API knows no topics. */
+function TopicTag({ code, className }: { code: string; className?: string }) {
+  const topic = topicOf(code, useMeta().data?.topics ?? [])
+  if (!topic) return null
+  const { icon: Icon, color } = topicLook(code)
+  return (
+    <span style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-lg px-2.5 text-sm font-[620]", code === NO_TOPIC.code ? "bg-soft" : "light note-paper", className)}>
+      <Icon className="size-4" aria-hidden="true" />
+      {topic.label}
+    </span>
+  )
+}
 
 /** To the promise before or after; at the end of the list it stays, faint, so the other one keeps its place. */
 function Step({ to, label, children }: { to: string | undefined; label: string; children: ReactNode }) {
@@ -134,7 +162,7 @@ function Step({ to, label, children }: { to: string | undefined; label: string; 
 
 function OtherPages({ sources }: { sources: Recorded[] }) {
   return (
-    <Fold summary={`${sources.length} other ${sources.length === 1 ? "page" : "pages"} we read that didn’t show it`}>
+    <Fold summary={`${counted(sources.length, "other page")} we read that didn’t show it`}>
       {sources.map(({ ev }) => (
         <div key={ev.id} className="border-t">
           <a href={ev.url} target="_blank" rel="noreferrer" className="block py-2 leading-[1.35] hover:underline pointer-coarse:py-3">

@@ -39,7 +39,7 @@ export function Desk({ promises, found, settled, text, onText, onSearch }: Props
     desk,
     order,
     settled,
-    over: over === key ? "this" : over !== null || matches === false ? "other" : matches ? "match" : null,
+    over: over === key ? "this" : matches ? "match" : null,
     onOver: (on) => setOver((now) => (on ? key : now === key ? null : now)),
   })
 

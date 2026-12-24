@@ -1,30 +1,50 @@
+import { useId, type ReactNode } from "react"
+
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
 import { ThemeChoice } from "@/components/site/theme-choice"
 import { CHANGED, HOW, PROMISES, REVIEW } from "@/lib/address"
 
 const SOURCE_CODE = "https://github.com/unnobatroo/paper-trail"
-const LINK = "py-2 text-muted-foreground hover:text-foreground narrow:py-2.5"
+const NAME = "text-[0.9375rem] leading-none font-[650] text-muted-foreground"
+const LINK = "flex min-h-9 w-fit items-center text-foreground/80 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
 
-/** The bottom of the pages one scrolls through. */
+/** The bottom of every public page. */
 export function SiteFooter() {
   return (
-    <footer className="relative z-6 flex flex-wrap items-center justify-between gap-x-10 gap-y-6 border-t bg-background px-10 py-8.5 text-[1.0625rem] narrow:flex-col narrow:items-start narrow:px-4.5 narrow:py-6.5 print:hidden">
-      <div className="flex items-center gap-4">
-        <Mascot size={54} />
-        <p className="text-xl leading-[1.2] font-[680] tracking-[-0.04em]">
-          Paper Trail
-          <small className="mt-1 block text-[0.9375rem] font-medium tracking-[-0.01em] text-muted-foreground">An independent open source project.</small>
-        </p>
+    <footer className="relative z-6 border-t bg-background print:hidden">
+      <div className="mx-auto grid max-w-[75rem] grid-cols-[1fr_auto_auto_auto] items-start gap-x-16 gap-y-9 px-6 pt-11 pb-10 text-[1.0625rem] max-lg:grid-cols-[1fr_1fr_auto] max-lg:gap-x-10 max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:px-4.5 max-sm:py-8.5">
+        <div className="flex items-center gap-4 max-lg:col-span-full">
+          <Mascot size={54} />
+          <p className="text-xl leading-[1.2] font-[680] tracking-[-0.04em]">
+            Paper Trail
+            <small className="mt-1 block text-[0.9375rem] font-medium tracking-[-0.01em] text-muted-foreground">Independent and open source.</small>
+          </p>
+        </div>
+        <Links name="Promises">
+          <li><SiteLink to={PROMISES} className={LINK}>All promises</SiteLink></li>
+          <li><SiteLink to={CHANGED} className={LINK}>What changed</SiteLink></li>
+          <li><a href={REVIEW} className={LINK}>Review</a></li>
+        </Links>
+        <Links name="Project">
+          <li><SiteLink to={HOW} className={LINK}>How it works</SiteLink></li>
+          <li><a href={SOURCE_CODE} className={LINK}>Source code</a></li>
+        </Links>
+        <div className="grid gap-2.5 max-sm:col-span-full">
+          <h2 className={NAME}>Display</h2>
+          <ThemeChoice />
+        </div>
       </div>
-      <nav aria-label="More" className="flex flex-wrap gap-x-6.5 gap-y-1.5">
-        <SiteLink to={PROMISES} className={LINK}>All promises</SiteLink>
-        <SiteLink to={CHANGED} className={LINK}>What changed</SiteLink>
-        <SiteLink to={HOW} className={LINK}>How it works</SiteLink>
-        <a href={REVIEW} className={LINK}>Review</a>
-        <a href={SOURCE_CODE} className={LINK}>Source code</a>
-      </nav>
-      <ThemeChoice />
     </footer>
+  )
+}
+
+function Links({ name, children }: { name: string; children: ReactNode }) {
+  const id = useId()
+  return (
+    <nav aria-labelledby={id}>
+      <h2 id={id} className={`${NAME} mb-1.5`}>{name}</h2>
+      <ul>{children}</ul>
+    </nav>
   )
 }

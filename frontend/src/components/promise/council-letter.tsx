@@ -16,7 +16,7 @@ function fromMiddle(button: HTMLElement) {
 }
 /** The letter is drawn out of the button it is asked for with, and put back into it. */
 const OUT_OF_BUTTON =
-  "transition-[opacity,translate,rotate,scale] data-starting-style:translate-x-[calc(-50%+var(--button-x))] data-starting-style:translate-y-[calc(-50%+var(--button-y))] data-starting-style:scale-20 data-ending-style:translate-x-[calc(-50%+var(--button-x))] data-ending-style:translate-y-[calc(-50%+var(--button-y))] data-ending-style:scale-20"
+  "transition-[opacity,translate,scale] data-starting-style:translate-x-[calc(-50%+var(--button-x))] data-starting-style:translate-y-[calc(-50%+var(--button-y))] data-starting-style:scale-20 data-ending-style:translate-x-[calc(-50%+var(--button-x))] data-ending-style:translate-y-[calc(-50%+var(--button-y))] data-ending-style:scale-20"
 
 /** Asks the council how a promise stands: a letter to change as one likes, and to send from one's own mail program. */
 export function CouncilLetter({ row }: { row: WorkspaceRow }) {

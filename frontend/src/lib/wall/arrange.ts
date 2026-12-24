@@ -41,5 +41,5 @@ export function arrange(arrangement: Arrangement, { promises, topics, map, room 
   const height = Math.max(LEAST_HEIGHT, grid?.height ?? HEIGHT)
   if (arrangement === "pages")
     return { arrangement, height, page: grid?.page, places: grid ? onPages(promises, grid) : new Map(), groups: [] }
-  return { arrangement, height, page: grid?.page, ...inGroups(groupsOf(promises, arrangement, topics), { width: room.width, height }, narrow) }
+  return { arrangement, page: grid?.page, ...inGroups(groupsOf(promises, arrangement, topics), { width: room.width, height }, narrow) }
 }

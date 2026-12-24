@@ -46,6 +46,7 @@ export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: 
       return json({ ...workspace(rows), rows: shownRows, hidden_headings: asked ? {} : { objective: 2 } })
     }
     if (url.pathname === "/api/candidates/bulk") return json({ accepted: 1, rejected: 0 })
+    if (/^\/api\/(links\/\d+\/decide|candidates\/\d+\/reject)$/.test(url.pathname)) return json({})
     if (url.pathname.endsWith("/accept")) return json({ commitment_id: 10 })
     if (url.pathname.endsWith("/done")) return json({ done_at: null })
     return json({ detail: "not stubbed" }, 404)
@@ -66,7 +67,8 @@ export function renderSite(path: string) {
       <QueryClientProvider client={client}>
         <PrefsProvider>
           <TooltipProvider>
-            <MemoryRouter initialEntries={[path]}>
+            {/* as in App: what is set together is drawn together */}
+            <MemoryRouter initialEntries={[path]} useTransitions={false}>
               <SiteRoutes />
               <Back />
             </MemoryRouter>

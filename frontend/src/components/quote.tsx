@@ -21,7 +21,7 @@ export function Quote({ children, marked = false, className }: Props) {
   const [all, setAll] = useState(false)
   return (
     <figure className="flex flex-col items-start gap-1">
-      <blockquote className={cn("type-source max-w-[75ch]", long && !all && "line-clamp-6 print:line-clamp-none", className)}>
+      <blockquote className={cn("type-source max-w-[min(75ch,100%)] wrap-anywhere", long && !all && "line-clamp-6 print:line-clamp-none", className)}>
         <SourceText className={marked ? "marked" : undefined}>{text}</SourceText>
       </blockquote>
       {long && (

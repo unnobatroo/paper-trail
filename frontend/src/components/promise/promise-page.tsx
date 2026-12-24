@@ -1,38 +1,44 @@
 import { useContext, useRef, useState } from "react"
 import { useReducedMotion } from "motion/react"
 
+import { PromiseNav } from "@/components/promise/promise-nav"
 import { PromiseSheet } from "@/components/promise/promise-sheet"
 import { PromiseStory } from "@/components/promise/promise-story"
 import { useReadAlong } from "@/hooks/use-read-along"
 import { useShortcut } from "@/hooks/use-shortcut"
 import type { CityPromise } from "@/lib/promises"
+import type { TopicGroup } from "@/lib/rows"
 import { useGo, type Lifted } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
-import { sourcesOf } from "@/lib/trail"
 
 type Props = {
   promise: CityPromise
-  /** Its place in that list, or -1. */
-  at: number
-  /** The addresses of the list it was opened from and of its neighbours there. */
+  /** The list it was opened from, and the same promises by topic, the order they are gone through. */
+  found: CityPromise[]
+  groups: TopicGroup[]
+  /** The address of that list, and of a promise in it. */
   list: string
-  previous: string | undefined
-  next: string | undefined
+  addressOf: (id: number) => string
   documents: Record<string, string>
   lifted?: Lifted
   /** Where the sentence stands on its page isn't known yet. */
   mapComing: boolean
 }
 
-/** One promise: the page it stands on to the left, its story to the right. */
-export function PromisePage({ promise, at, list, previous, next, documents, lifted, mapComing }: Props) {
+/** One promise: the page it stands on, its story to the right, and, where there is room, the others to the left. */
+export function PromisePage({ promise, found, groups, list, addressOf, documents, lifted, mapComing }: Props) {
   const still = useReducedMotion()
   const map = useContext(StrategyMapContext)
   const sheet = useRef<HTMLDivElement>(null)
   const reading = useReadAlong(promise, sheet)
   const documentId = promise.mention.document_id
   const go = useGo()
-  // back in the list, the page is brought back onto the pile
+  const order = groups.flatMap((g) => g.rows)
+  const at = order.findIndex((row) => row.id === promise.id)
+  const neighbour = (step: number) => (at >= 0 && order[at + step] ? addressOf(order[at + step].id) : undefined)
+  const previous = neighbour(-1)
+  const next = neighbour(1)
+  // back in the list, the page comes from the other side
   const [turn, setTurn] = useState({ at, back: false })
   if (turn.at !== at) setTurn({ at, back: at < turn.at })
   const [asked, setAsked] = useState(0)
@@ -41,10 +47,10 @@ export function PromisePage({ promise, at, list, previous, next, documents, lift
   useShortcut("esc", () => go(list))
 
   return (
-    <div className="mx-auto grid max-w-[93.75rem] grid-cols-[minmax(0,1fr)_minmax(25rem,32.5rem)] gap-16 pr-14 narrow:block narrow:pr-0 print:block">
+    <div className="mx-auto grid w-full max-w-[118rem] grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)] items-start gap-7 px-7 pt-18 pb-7 xl:grid-cols-[minmax(16rem,21rem)_minmax(0,1.25fr)_minmax(24rem,1fr)] narrow:block narrow:p-0 print:block">
+      <PromiseNav found={found} groups={groups} openId={promise.id} list={list} addressOf={addressOf} />
       <PromiseSheet
         promise={promise}
-        proof={sourcesOf(promise.row).proof.length}
         lifted={lifted}
         coming={mapComing}
         back={turn.back}
