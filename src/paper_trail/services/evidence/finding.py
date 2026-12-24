@@ -52,7 +52,7 @@ class Sources:
         """a page's title. a download is often named after its file, the registry knows better"""
         if downloaded_title == url or _FILENAME.search(downloaded_title):
             for source in self.registry:
-                if source.url.split("?")[0] == url.split("?")[0]:
+                if address(source.url) == address(url):
                     return source.title or downloaded_title
         return downloaded_title
 

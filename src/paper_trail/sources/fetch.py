@@ -211,8 +211,10 @@ def _read_pdf(url: str, content: bytes, parser=None) -> FetchedPage | None:
 
 
 # what a page shows around its content, by its markup, so it holds in every language: icon fonts
-# (their text is the icon's name), cookie notices, dialogs, menus, and the page's header and footer
-_AROUND = [
+# (their text is the icon's name), cookie notices, dialogs, menus, and the page's header and footer.
+# whatever holds at least half of the page's text is its content, however it is marked
+_AROUND = [f"({element})[string-length(normalize-space(.)) * 2"
+           " < string-length(normalize-space(/*))]" for element in (
     "//*[contains(@class, 'material-icons') or contains(@class, 'material-symbols')]",
     "//*[self::div or self::section or self::aside or self::dialog]"
     "[contains(@id, 'cookie') or contains(@class, 'cookie')"
@@ -222,13 +224,15 @@ _AROUND = [
     "[not(.//main or .//article)]",
     "//nav | //*[@role='navigation'] | //footer[not(ancestor::main or ancestor::article)]"
     " | //*[@role='contentinfo'] | //header[not(ancestor::main or ancestor::article)]",
-]
+)]
 
 
 def _main_text(html: str) -> str:
     """what the page says, without what is around it. all of it when nothing else is left: its
     linked documents still count"""
-    return trafilatura.extract(html, prune_xpath=_AROUND) or trafilatura.extract(html) or ""
+    # scripts go first: they would count as the page's text
+    return (trafilatura.extract(_tree(html), prune_xpath=_AROUND)
+            or trafilatura.extract(html) or "")
 
 
 def _read_html(url: str, html: str, base: str) -> FetchedPage | None:

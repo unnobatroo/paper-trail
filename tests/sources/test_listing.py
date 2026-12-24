@@ -344,6 +344,20 @@ def test_a_page_keeps_its_text_when_everything_looks_like_its_surroundings(wrapp
     assert page is not None and "száz fát" in page.text
 
 
+@pytest.mark.parametrize("wrapper", ["<div class='has-cookie-bar'>{}</div>",
+                                     "<div class='modal'>{}</div>", "<header>{}</header>"])
+def test_a_wrapper_with_most_of_the_page_s_text_is_not_its_surroundings(wrapper):
+    from paper_trail.sources.fetch import _read_html
+
+    article = "<div id='content'><p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p></div>"
+    # what is left beside the wrapper must not pass for the page, nor a script count as its text
+    beside = "<div><p>" + "Hívja az ügyfélszolgálatot bármikor. " * 5 + "</p></div>"
+    script = f"<script>{'var a = 1;' * 900}</script>"
+    page = _read_html("https://x.hu/a/", f"<html><body>{wrapper.format(article)}{beside}{script}"
+                      "</body></html>", "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text
+
+
 def test_a_malformed_viewer_address_leaves_the_page_as_it_is(monkeypatch):
     from paper_trail.sources import fetch
 

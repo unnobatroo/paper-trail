@@ -86,6 +86,10 @@ def test_source_catalogue_comes_from_db(policy, evidence, tmp_path):
     assert "data.example.hu" in svc.finder.allowed_domains([with_port])
     assert sources.title("https://jozsefvaros.hu/registry-doc.pdf?ver=1",
                          "registry-doc.pdf") == "Renamed"
+    # ?ver= is the same file, ?id= is another document
+    sources.registry = [OfficialSource(url="https://jozsefvaros.hu/report.pdf?id=1", title="One")]
+    assert sources.title("https://jozsefvaros.hu/report.pdf?id=1&ver=2", "report.pdf") == "One"
+    assert sources.title("https://jozsefvaros.hu/report.pdf?id=2", "report.pdf") == "report.pdf"
 
 
 def test_full_document_is_chunked(policy, evidence, tmp_path):
