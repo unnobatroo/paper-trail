@@ -53,7 +53,7 @@ class Sources:
         if downloaded_title == url or _FILENAME.search(downloaded_title):
             for source in self.registry:
                 if source.url.split("?")[0] == url.split("?")[0]:
-                    return source.title
+                    return source.title or downloaded_title
         return downloaded_title
 
 

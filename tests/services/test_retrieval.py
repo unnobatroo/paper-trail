@@ -617,6 +617,19 @@ def test_a_progress_report_is_read_in_full_and_its_best_passage_kept(
     assert sum(map(len, judge.batches)) >= 30 and max(map(len, judge.batches)) <= 5
 
 
+@pytest.mark.parametrize("registered, shown", [("Beszámoló 2025", "Beszámoló 2025"),
+                                               ("", "beszamolo-2025.pdf")])
+def test_a_source_named_after_its_file_gets_the_registry_s_title(
+        registered, shown, policy, evidence, tmp_path):
+    svc, com = _with_report(tmp_path, evidence, policy, _ReportJudge("Népszínház"))
+    page = PostgresPageStore(evidence.dsn).get(REPORT)
+    PostgresPageStore(evidence.dsn).put(FetchedPage(REPORT, "beszamolo-2025.pdf", page.text))
+    evidence.upsert_official_source(OfficialSource(url=REPORT, title=registered))
+    (item,) = [e for x in svc.find_evidence(com)
+               if (e := evidence.evidence(x.evidence_id)).url == REPORT]
+    assert item.title == shown
+
+
 def test_a_source_is_marked_as_a_progress_report_and_stays_one(evidence, monkeypatch):
     from typer.testing import CliRunner
 
