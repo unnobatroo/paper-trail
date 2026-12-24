@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { WorkspaceRow } from "@/api/client"
-import { renderSite, stubApi, tracked } from "@/test/site"
+import { META, renderSite, stubApi, tracked } from "@/test/site"
 
 const fasor = tracked(5, "Fasor telepítése", { topic: "green", deadline_year: 2025 })
 const road = tracked(6, "Kerékpárút építése", { deadline_year: 2027, verdict: "gap", trail: [], evidence: 0 })
@@ -141,6 +141,13 @@ describe("a promise's page", () => {
     expect(document.title).toBe("Fasor telepítése · Paper Trail")
   })
 
+  it.each(["done", "progress", "reported", "review", "gap", "unsearched"] as const)("says a person checked it only where one did: %s", async (verdict) => {
+    stubApi(undefined, [{ ...fasor, verdict }])
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    expect(!!screen.queryByText("Checked by")).toBe(["done", "progress", "reported"].includes(verdict))
+  })
+
   it("shows no proof its result doesn't claim", async () => {
     stubApi(undefined, [{ ...fasor, verdict: "gap" } as WorkspaceRow])
     renderSite("/promises/5")
@@ -195,6 +202,31 @@ describe("a promise's page", () => {
     const next = await heading("Kerékpárút építése")
     await waitFor(() => expect(next).toHaveFocus())
     expect(screen.getByRole("link", { name: "Next promise" })).toHaveAttribute("aria-disabled", "true")
+  })
+
+  it("lists the others by topic with their results, in the order the arrows follow", async () => {
+    // by result the road comes first, by topic the trees do
+    stubApi(undefined, [{ ...road, verdict: "done" }, { ...fasor, verdict: "review" }, tracked(7, "Faültetés", { topic: "green", verdict: "reported" })])
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    const list = within(screen.getByRole("navigation", { name: "Promises in this list" }))
+    const names = () => list.getAllByRole("link").map((l) => l.textContent).slice(1)
+    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, City reports progress"])
+    expect(list.getByRole("link", { name: /^Fasor/ })).toHaveAttribute("aria-current", "page")
+    await userEvent.click(list.getByRole("link", { name: /^Faültetés/ }))
+    await heading("Faültetés")
+    // the next topic opens with its promise
+    await userEvent.keyboard("{ArrowRight}")
+    await heading("Kerékpárút építése")
+    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, City reports progress", "Kerékpárút építése, Evidence it’s done"])
+  })
+
+  it("names no topic where the API knows none", async () => {
+    stubApi({ ...META, topics: [] }, [fasor, road])
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    expect(screen.queryByText("Everything else")).toBeNull()
+    expect(screen.getByRole("link", { name: /^Kerékpárút/ })).toBeInTheDocument()
   })
 
   it("goes back with Escape to the list as it was", async () => {

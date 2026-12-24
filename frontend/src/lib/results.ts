@@ -31,3 +31,6 @@ export const resultWording = (key: Result): Wording => BY_KEY.get(key)!
 
 /** Whether a promise may show proof: only its result decides, never the sources beside it. */
 export const isProven = (result: Result): boolean => result === "done" || result === "progress"
+
+/** Whether it rests on sources a person confirmed, the city's own report among them. */
+export const isChecked = (result: Result): boolean => isProven(result) || result === "reported"

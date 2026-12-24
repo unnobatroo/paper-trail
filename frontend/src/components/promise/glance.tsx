@@ -13,6 +13,8 @@ const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 type Props = {
   t: TrailRow
+  /** A person confirmed what its result rests on. */
+  checked: boolean
   /** Say which commitment it is about: only where one row holds several. */
   named?: boolean
   /** What to show for whose job it is instead of its name: the review corrects it here. */
@@ -20,14 +22,13 @@ type Props = {
 }
 
 /** What is known about a promise, one fact a line. */
-export function Glance({ t, named = false, ownerField }: Props) {
+export function GlanceFacts({ t, checked, named = false, ownerField }: Props) {
   const meta = useMeta()
   const c = t.commitment
   const owner = meta.data?.jurisdictions.find((j) => j.code === c.asset_owner_jurisdiction)?.label ?? c.asset_owner_jurisdiction
   const target = goal(c)
   return (
-    <Card aria-label="At a glance">
-      <CardTitle icon={ClipboardListIcon}>At a glance</CardTitle>
+    <>
       {named && <p className="font-semibold"><SourceText>{cleanTitle(c.title, c.code)}</SourceText></p>}
       <Facts>
         <Fact icon={Building2Icon} label="Whose job">{ownerField ?? owner}</Fact>
@@ -38,8 +39,17 @@ export function Glance({ t, named = false, ownerField }: Props) {
             ? `${capital(t.financial_states.map((s) => BUDGET_LABEL[s]).join(" → "))} · ${t.financially_executed ? "spending confirmed" : "spending not confirmed"}`
             : "None on record"}
         </Fact>
-        <Fact icon={UserCheckIcon} label="Checked by">A person</Fact>
+        {checked && <Fact icon={UserCheckIcon} label="Checked by">A person</Fact>}
       </Facts>
+    </>
+  )
+}
+
+export function Glance({ t, checked, ownerField }: Omit<Props, "named">) {
+  return (
+    <Card aria-label="At a glance">
+      <CardTitle icon={ClipboardListIcon}>At a glance</CardTitle>
+      <GlanceFacts t={t} checked={checked} ownerField={ownerField} />
     </Card>
   )
 }

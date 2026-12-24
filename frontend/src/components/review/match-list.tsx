@@ -33,10 +33,11 @@ export function MatchList({ groups, checked, cursor, onOpen }: Props) {
               id: row.id,
               title: rowCleanTitle(row),
               muted,
+              status: muted ? "checked" : undefined,
               mark: muted
                 ? <CircleCheckIcon className="text-success" strokeWidth={2.4} aria-hidden="true" />
                 : <CircleIcon className="opacity-35" aria-hidden="true" />,
-              aside: muted ? <span className="sr-only">, checked</span> : n > 1 && <span className="text-sm tabular-nums opacity-75"><span aria-hidden="true">{n}</span><span className="sr-only">, {n} matches</span></span>,
+              aside: !muted && n > 1 && <span className="text-sm tabular-nums opacity-75"><span aria-hidden="true">{n}</span><span className="sr-only">, {n} matches</span></span>,
             }
           }),
         }

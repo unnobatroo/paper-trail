@@ -25,18 +25,20 @@ type Props = {
   promise: MarkedPage
   /** Load the page's own picture: for a page large enough to read. */
   large?: boolean
+  /** Told how tall that picture is for its width, once it has come. */
+  onShape?: (tall: number) => void
   /** Without one the sentence is simply marked. */
   stroke?: Stroke
   children?: ReactNode
 }
 
 /** One page of the strategy with a promise's sentence marked. It fills the element it stands in, which has the page's shape. */
-export function Paper({ promise, large = false, stroke, children }: Props) {
+export function Paper({ promise, large = false, onShape, stroke, children }: Props) {
   const map = useContext(StrategyMapContext)
   return (
     <>
       {map?.document_id === promise.mention.document_id && <span aria-hidden="true" className="absolute inset-0 rounded-[inherit] brightness-(--paper-light)" style={smallPage(map, promise.page)} />}
-      {large && <LargePage key={promise.page} promise={promise} />}
+      {large && <LargePage key={promise.page} promise={promise} onShape={onShape} />}
       {stroke ? <Strokes key={stroke.again} lines={promise.lines} stroke={stroke} /> : promise.lines.map((line, i) => <i key={i} className={INK} style={inkOver(line)} />)}
       {children}
     </>
@@ -44,7 +46,7 @@ export function Paper({ promise, large = false, stroke, children }: Props) {
 }
 
 /** The page's own picture over the small one, once it has come. */
-function LargePage({ promise }: { promise: MarkedPage }) {
+function LargePage({ promise, onShape }: Pick<Props, "promise" | "onShape">) {
   const [broken, setBroken] = useState(false)
   if (broken) return null
   return (
@@ -52,6 +54,7 @@ function LargePage({ promise }: { promise: MarkedPage }) {
       src={pageImage(promise.mention.document_id, promise.page)}
       alt={`Page ${promise.page} of the strategy`}
       draggable={false}
+      onLoad={(e) => onShape?.(e.currentTarget.naturalHeight / e.currentTarget.naturalWidth)}
       onError={() => setBroken(true)}
       // while it loads its alt text would lie over the small picture
       className="absolute inset-0 size-full rounded-[inherit] text-transparent brightness-(--paper-light) select-none"

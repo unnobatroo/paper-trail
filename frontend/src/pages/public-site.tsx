@@ -12,13 +12,15 @@ import { Failed, Loading, Lost } from "@/components/site/moment"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
 import { Wall } from "@/components/wall/wall"
+import { useMeta } from "@/api/hooks"
 import { useListFilters } from "@/hooks/use-list-filters"
 import { useWayBack } from "@/hooks/use-way-back"
 import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
 import { useStrategy } from "@/hooks/use-strategy"
 import { CHANGED, HOME, HOW, PROMISES, promisePath } from "@/lib/address"
-import { findPromises, promiseOf, searchIndex, wordsFound, type CityPromise } from "@/lib/promises"
+import { findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
+import { byTopic } from "@/lib/rows"
 import { SiteNavigation, type Go, type Lifted } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
 
@@ -52,8 +54,9 @@ export function PublicSite() {
   const found = useMemo(() => findPromises(promises ?? [], index, filter, looked), [promises, index, filter, looked])
   const words = useMemo(() => wordsFound(index, looked), [index, looked])
   // a promise keeps the list's search and filters in its address, for its neighbours and the way back
-  const addressOf = (p: CityPromise | undefined) => p && `${promisePath(p.id)}${search}`
-  const at = found.findIndex((p) => p.id === promise?.id)
+  const addressOf = (id: number) => `${promisePath(id)}${search}`
+  const topics = useMeta().data?.topics
+  const groups = useMemo(() => byTopic(found.map((p) => p.row), topics ?? []), [found, topics])
 
   const title = view === "promise" ? (promise?.title ?? (promises ? TITLES.lost : "Promise")) : TITLES[view]
   useEffect(() => {
@@ -89,7 +92,7 @@ export function PublicSite() {
           search={search}
           onOpenFirst={() => {
             const [first] = findPromises(promises, index, filter, text)
-            if (first) go(addressOf(first)!)
+            if (first) go(addressOf(first.id))
           }}
         />
       ) : waiting,
@@ -98,10 +101,10 @@ export function PublicSite() {
       : promise ? (
         <PromisePage
           promise={promise}
-          at={at}
+          found={found}
+          groups={groups}
           list={`${PROMISES}${search}`}
-          previous={addressOf(found[at - 1])}
-          next={at < 0 ? undefined : addressOf(found[at + 1])}
+          addressOf={addressOf}
           documents={documents ?? {}}
           lifted={lifted}
           mapComing={mapComing}
@@ -146,7 +149,7 @@ function SkipLink() {
         e.preventDefault()
         heading()?.focus()
       }}
-      className="fixed -top-15 left-4 z-50 rounded-xl bg-foreground px-4 py-2.5 text-background focus:top-2.5 pointer-coarse:py-3"
+      className="fixed -top-15 left-4 z-50 rounded-xl bg-foreground px-4 py-2.5 text-background focus:top-2.5 pointer-coarse:py-3 print:hidden"
     >
       Skip to content
     </a>
