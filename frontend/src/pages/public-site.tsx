@@ -19,10 +19,11 @@ import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
 import { useStrategy } from "@/hooks/use-strategy"
 import { CHANGED, HOME, HOW, PROMISES, promisePath } from "@/lib/address"
-import { findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
+import { countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation, type Go, type Lifted } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
+import type { Arrangement } from "@/lib/wall/arrange"
 
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
@@ -41,10 +42,12 @@ export function PublicSite() {
 
   const { promises, map, mapComing, documents, failed, retry } = useStrategy()
   const { text, setText } = useSearchText(view === "list")
-  const { filter, setTopic, showAll } = useListFilters()
+  const { filter, setTopic, setResult, showAll } = useListFilters()
   const promise = promises && promiseOf(promises, id)
   // before the way back, which looks where things are on the page returned to
   usePageScroll()
+  // kept here, so that Back finds the wall as it was left
+  const [arrangement, setArrangement] = useState<Arrangement>("pages")
   const { leave, flight, landed } = useWayBack(view, promise)
   const { go, lifted, typing } = useSiteNavigation(view, leave)
   const settled = useCameFrom(view) === "promise"
@@ -52,6 +55,7 @@ export function PublicSite() {
   // what is found follows the typing, and never holds it up
   const looked = useDeferredValue(text)
   const found = useMemo(() => findPromises(promises ?? [], index, filter, looked), [promises, index, filter, looked])
+  const counts = useMemo(() => countResults(findPromises(promises ?? [], index, { ...filter, result: null }, looked)), [promises, index, filter, looked])
   const words = useMemo(() => wordsFound(index, looked), [index, looked])
   // a promise keeps the list's search and filters in its address, for its neighbours and the way back
   const addressOf = (id: number) => `${promisePath(id)}${search}`
@@ -71,7 +75,7 @@ export function PublicSite() {
     front: () => failed ? waiting : (
       <>
         <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
-        {promises ? promises.length > 0 && <Wall promises={promises} mapComing={mapComing} /> : <p role="status" className="sr-only">Loading the promises…</p>}
+        {promises ? promises.length > 0 && <Wall promises={promises} mapComing={mapComing} wanted={arrangement} onArrange={setArrangement} /> : <p role="status" className="sr-only">Loading the promises…</p>}
       </>
     ),
     list: () =>
@@ -85,6 +89,8 @@ export function PublicSite() {
           onText={setText}
           filter={filter}
           onTopic={setTopic}
+          onResult={setResult}
+          counts={counts}
           onShowAll={() => {
             showAll()
             setText("")

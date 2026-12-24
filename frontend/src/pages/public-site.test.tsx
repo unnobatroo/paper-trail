@@ -77,6 +77,44 @@ describe("the wall", () => {
     expect(links).toContain(document.activeElement)
     expect(document.activeElement).toHaveAttribute("tabindex", "0")
   })
+
+  it("leads from a group to its promises in the list where one can only tap", async () => {
+    const { matchMedia } = window
+    vi.stubGlobal("matchMedia", (query: string) => ({ ...matchMedia(query), matches: query === "(hover: none)" }))
+    renderSite("/")
+    await userEvent.click(await screen.findByRole("radio", { name: "Topics" }))
+    await userEvent.click(await screen.findByRole("link", { name: "Trees and parks, 1 promise" }))
+    expect(await screen.findByRole("button", { name: "Trees and parks" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.queryByRole("link", { name: /Kerékpárút/ })).toBeNull()
+  })
+})
+
+describe("the header", () => {
+  it("leads to what changed, whose heading keeps the focus while the changes come", async () => {
+    renderSite("/promises")
+    await link(/Fasor/)
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "What changed" }))
+    await screen.findByText("Nothing has changed yet.")
+    expect(await heading("What changed")).toHaveFocus()
+  })
+
+  it("opens a list of the other pages, and the page chosen takes the focus", async () => {
+    renderSite("/promises")
+    await link(/Fasor/)
+    const button = screen.getByRole("button", { name: "Menu", expanded: false })
+    await userEvent.click(button)
+    expect(button).toHaveAttribute("aria-expanded", "true")
+    const more = () => screen.queryByRole("navigation", { name: "More pages" })
+    await waitFor(() => expect(more()).not.toBeNull())
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(more()).toBeNull())
+    expect(button).toHaveFocus()
+    await userEvent.click(button)
+    await userEvent.click(within(await screen.findByRole("navigation", { name: "More pages" })).getByRole("link", { name: "How it works" }))
+    expect(await heading("How it works")).toHaveFocus()
+    await waitFor(() => expect(more()).toBeNull())
+    expect(await heading("How it works")).toHaveFocus()
+  })
 })
 
 describe("while the server still reads the pages", () => {
@@ -118,6 +156,19 @@ describe("the list", () => {
     expect(screen.getByText("1 promise")).toHaveAttribute("role", "status")
     await userEvent.click(topic)
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+  })
+
+  it("narrows to a result, counting what the topic leaves of each", async () => {
+    stubApi(undefined, [{ ...fasor, verdict: "review" }, { ...road, verdict: "gap" }])
+    renderSite("/promises?record=review")
+    const checked = await screen.findByRole("button", { name: "Being checked 1" })
+    expect(checked).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "No evidence found yet 1" })).toBeEnabled()
+    expect(screen.queryByRole("link", { name: /Kerékpárút/ })).toBeNull()
+    await userEvent.click(checked)
+    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Trees and parks" }))
+    expect(screen.getByRole("button", { name: "No evidence found yet 0" })).toBeDisabled()
   })
 
   it("keeps the review's search to the review, and brings it back with Back", async () => {

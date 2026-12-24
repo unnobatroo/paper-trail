@@ -5,14 +5,26 @@ import glass from "@/assets/objects/glass.webp"
 import mug from "@/assets/objects/mug.webp"
 import { useMeta } from "@/api/hooks"
 import { PromiseRows } from "@/components/list/promise-rows"
-import { TopicTabs } from "@/components/list/topic-tabs"
+import { FilterTabs } from "@/components/list/filter-tabs"
 import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
 import { SearchBar } from "@/components/site/search-bar"
 import { Button } from "@/components/ui/button"
 import { narrowedTo, type ListFilter } from "@/lib/filters"
 import type { CityPromise } from "@/lib/promises"
+import { RESULTS, type Result } from "@/lib/results"
 import { download, promisesCsv } from "@/lib/reuse"
+import { topicLook } from "@/lib/topics"
+
+/** The same colours as on the wall. */
+const COLOR: Record<Result, string> = {
+  done: "var(--jade-5)",
+  progress: "var(--jade-5)",
+  reported: "var(--sky-5)",
+  review: "var(--amber-5)",
+  gap: "var(--sand-5)",
+  unsearched: "var(--sand-5)",
+}
 
 type Props = {
   promises: CityPromise[]
@@ -26,6 +38,9 @@ type Props = {
   onText: (text: string) => void
   filter: ListFilter
   onTopic: (code: string | null) => void
+  onResult: (key: string | null) => void
+  /** How many promises each result would leave, with the search and the other filters. */
+  counts: Partial<Record<Result, number>>
   onShowAll: () => void
   /** This search and these filters as they stand in the address, to come back to from a promise. */
   search: string
@@ -33,11 +48,12 @@ type Props = {
 }
 
 /** Every promise, or the ones a visitor looks for. */
-export function PromiseList({ promises, found, words, settled, text, onText, filter, onTopic, onShowAll, search, onOpenFirst }: Props) {
+export function PromiseList({ promises, found, words, settled, text, onText, filter, onTopic, onResult, counts, onShowAll, search, onOpenFirst }: Props) {
   const input = useRef<HTMLInputElement>(null)
   const { data: meta } = useMeta()
-  // the search and the topic show in their own places; the rest only here
-  const others = narrowedTo({ ...filter, topic: filter.topic && meta?.topics.some((t) => t.code === filter.topic?.code) ? null : filter.topic }, "")
+  const topics = meta?.topics ?? []
+  // the search, the topic and the result show in their own places; the rest only here
+  const others = narrowedTo({ ...filter, result: null, topic: topics.some((t) => t.code === filter.topic?.code) ? null : filter.topic }, "")
 
   return (
     <div className="mx-auto max-w-[67.5rem] px-6 pt-21 pb-25 narrow:px-3.5 narrow:pt-18 narrow:pb-20">
@@ -60,8 +76,15 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
             )}
           </SearchBar>
         </div>
-        <TopicTabs value={filter.topic?.code ?? null} onChange={onTopic} />
+        <FilterTabs label="Topic" choices={topics.map((t) => ({ ...t, ...topicLook(t.code) }))} value={filter.topic?.code ?? null} onChange={onTopic} />
       </div>
+      <FilterTabs
+        label="Result"
+        choices={RESULTS.filter((r) => promises.some((p) => p.result === r.key)).map(({ key, label, icon }) => ({ code: key, label, icon, color: COLOR[key], count: counts[key] ?? 0 }))}
+        value={filter.result?.key ?? null}
+        onChange={onResult}
+        className="mt-2 narrow:mt-1"
+      />
 
       <div className="mx-1 mt-6 mb-0.5 flex min-h-11 flex-wrap items-center gap-x-3 text-[0.9375rem] text-muted-foreground">
         <p role="status">
