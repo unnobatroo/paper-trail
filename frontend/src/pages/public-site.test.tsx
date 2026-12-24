@@ -36,6 +36,15 @@ describe("the front page", () => {
   })
 })
 
+describe("a page on the front page's desk", () => {
+  it("says in its name that a contract behind it was cancelled", async () => {
+    const marks = [{ candidate_id: 5, page: 6, boxes: [0.3, 0.32].map((y) => ({ x: 0.1, y, w: 0.8, h: 0.02 })) }]
+    stubApi(undefined, [{ ...fasor, contract_changed: true }, road], undefined, { url: "/map.webp", pages: 10, columns: 5, page_width: 100, page_height: 141, marks })
+    renderSite("/")
+    expect(await link("Fasor telepítése, page 6. A contract behind this was later amended or cancelled.")).toHaveAttribute("href", "/promises/5")
+  })
+})
+
 describe("the wall", () => {
   beforeEach(() => {
     // a wall needs a width to hang things on
@@ -159,7 +168,10 @@ describe("a promise's page", () => {
     stubApi(undefined, [{ ...fasor, verdict: "done", contract_changed: true }, road], undefined, undefined, [marked])
     renderSite("/promises")
     expect(screen.queryByRole("link", { name: /Kerékpárút.*cancelled/ })).toBeNull()
-    await userEvent.click(await link(/Fasor telepítése.*Evidence it’s done.*later amended or cancelled/))
+    // for a pointer the tag says it in short; a screen reader hears it once, in full
+    const row = await link(/Fasor telepítése.*Evidence it’s done.*later amended or cancelled/)
+    expect(within(row).getByText("contract changed")).toHaveAttribute("aria-hidden", "true")
+    await userEvent.click(row)
     await heading("Fasor telepítése")
     const page = within(document.querySelector<HTMLElement>("main[data-view=promise]") ?? document.body)
     expect(page.getByText("We found evidence that this is done.").parentElement).toHaveTextContent(said)

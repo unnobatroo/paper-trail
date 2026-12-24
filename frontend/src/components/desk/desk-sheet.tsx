@@ -9,7 +9,7 @@ import { promisePath } from "@/lib/address"
 import type { SheetSpot } from "@/lib/desk"
 import { inApp } from "@/lib/in-app"
 import { sentenceBox, type CityPromise } from "@/lib/promises"
-import { resultWording } from "@/lib/results"
+import { CONTRACT_CHANGED, resultWording } from "@/lib/results"
 import { useGo } from "@/lib/site-navigation"
 import { cn } from "@/lib/utils"
 
@@ -53,7 +53,7 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
         <a
           href={promisePath(promise.id)}
           onClick={inApp(() => go(promisePath(promise.id), { lifted: page.current?.getBoundingClientRect() }))}
-          draggable={false} aria-label={`${promise.title}, page ${promise.page}`} className="absolute inset-0 rounded-[3px]"
+          draggable={false} aria-label={`${promise.title}, page ${promise.page}${promise.row.contract_changed ? `. ${CONTRACT_CHANGED}` : ""}`} className="absolute inset-0 rounded-[3px]"
         />
       </span>
       {spot.clipped && <img src={clip} alt="" draggable={false} className="pointer-events-none absolute -top-8.5 left-1/2 z-3 w-15.5 -translate-x-1/2 -rotate-27 drop-shadow-[0_3px_3px_#0004] dark:brightness-150 narrow:w-12.5" />}

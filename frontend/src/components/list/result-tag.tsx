@@ -28,8 +28,10 @@ export function ResultTag({ result, contractChanged, className }: Props) {
       {contractChanged && (
         <Tooltip>
           {/* no stop of its own for the keyboard: it stands in a link, whose name says it */}
-          <TooltipTrigger render={<span />} className="relative z-1 ml-1.5">
+          <TooltipTrigger render={<span />} className="relative z-1 ml-1.5 text-[0.92em] whitespace-nowrap">
             <TriangleAlertIcon className="inline size-[1.15em] align-[-0.18em] text-warning" aria-hidden="true" />
+            {/* in short for everyone who sees it, in full for a pointer and a screen reader */}
+            <span aria-hidden="true"> contract changed</span>
             <span className="sr-only">. {CONTRACT_CHANGED}</span>
           </TooltipTrigger>
           <TooltipContent>{CONTRACT_CHANGED}</TooltipContent>

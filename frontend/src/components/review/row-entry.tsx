@@ -82,7 +82,7 @@ export function RowEntry({ row, open, selected, busy, cards = false, showStage, 
           </span>
         )}
       </p>
-      {cards && row.verdict && <ResultTag result={row.verdict} contractChanged={row.contract_changed} className="mt-1 px-2.25 py-0.5 text-xs" />}
+      {cards && row.verdict && <ResultTag result={row.verdict} contractChanged={row.contract_changed} className="mt-1 px-2.25 py-0.5 text-xs whitespace-normal" />}
       {said && <p className="line-clamp-2 font-source text-[1rem] leading-snug text-muted-foreground"><SourceText>{said}</SourceText></p>}
       {!busy && onSearch && row.stage === "search" && !showStage && (
         <Button size="sm" variant="secondary" className="relative z-1 mt-1" disabled={searchDisabled} onClick={() => onSearch(row)}>
