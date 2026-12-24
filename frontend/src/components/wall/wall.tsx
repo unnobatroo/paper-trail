@@ -134,7 +134,7 @@ type PagesProps = { ref: Ref<HTMLDivElement>; map: StrategyMap; page: NonNullabl
 /** Every page of the strategy. */
 const Pages = memo(function Pages({ ref, map, page, hidden }: PagesProps) {
   return (
-    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", hidden && "overflow-clip opacity-0")}>
+    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500", hidden && "overflow-clip opacity-0")}>
       {Array.from({ length: map.pages }, (_, i) => {
         const { x, y, width, height } = page(i + 1)
         return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
@@ -144,7 +144,7 @@ const Pages = memo(function Pages({ ref, map, page, hidden }: PagesProps) {
 })
 
 const TILE: Record<Result, string> = {
-  done: "light bg-(--jade-5)",
+  done: "light stamp-done bg-(--stamp)",
   progress: "light bg-(--jade-5)",
   reported: "light bg-(--sky-5)",
   review: "light bg-(--amber-5)",
@@ -193,7 +193,7 @@ function GroupNames({ plan, linked }: { plan: Plan; linked: boolean }): ReactNod
             aria-hidden={linked || undefined}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1, transition: { delay: 0.25 } }}
-            exit={{ opacity: 0, transition: { duration: 0.1 } }}
+            exit={{ opacity: 0, transition: { duration: 0.2 } }}
             className="absolute flex h-7 items-center gap-1.75 text-base whitespace-nowrap narrow:text-sm"
             style={{ left: g.x, top: g.y, maxWidth: g.width }}
           >

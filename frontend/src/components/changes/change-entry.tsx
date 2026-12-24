@@ -40,7 +40,7 @@ export function ChangeEntry({ change: c, own = false }: Props) {
       >
         <Icon className="size-4.5" strokeWidth={2.3} />
       </span>
-      <div className={cn("grid justify-items-start gap-2 rounded-[1.125rem] bg-card px-6 py-5 shadow-card narrow:px-4.5 narrow:py-4", own && "rounded-[0.875rem] px-4.5 py-3.5 narrow:py-3.5")}>
+      <div className={cn("grid justify-items-start gap-2 rounded-2xl bg-card px-6 py-5 shadow-card narrow:px-4.5 narrow:py-4", own && "rounded-xl px-4.5 py-3.5 narrow:py-3.5")}>
         <p className="flex flex-wrap gap-x-2.5 text-[0.9375rem] font-[600] text-muted-foreground">
           {label}
           {own && <time dateTime={c.happened_at} className="font-medium">{longDay(c.happened_at)}</time>}
@@ -50,7 +50,7 @@ export function ChangeEntry({ change: c, own = false }: Props) {
             {c.promise_id === null ? title : (
               <SiteLink to={promisePath(c.promise_id)} className="group/to">
                 {title}
-                <ArrowRightIcon className="ml-2 inline size-4.5 align-[-2px] transition-transform duration-200 ease-settle group-hover/to:translate-x-1.25" aria-hidden="true" />
+                <ArrowRightIcon className="ml-2 inline size-4.5 align-[-2px] transition-transform duration-350 ease-settle group-hover/to:translate-x-1.25" aria-hidden="true" />
               </SiteLink>
             )}
           </h3>

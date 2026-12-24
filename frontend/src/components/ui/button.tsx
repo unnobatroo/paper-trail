@@ -29,7 +29,7 @@ const buttonVariants = cva(
           "size-7",
         "icon-lg": "size-11 [&_svg:not([class*='size-'])]:size-4.5",
         // the public pages, whose words are larger
-        pill: "h-12 gap-2.25 px-5 text-[1.0625rem] [&_svg:not([class*='size-'])]:size-4.5",
+        pill: "h-12 gap-2.25 px-5 text-[1.0625rem] [&_svg]:stroke-[2.4] [&_svg:not([class*='size-'])]:size-4.5",
       },
     },
     defaultVariants: {

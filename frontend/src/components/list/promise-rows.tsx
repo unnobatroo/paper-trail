@@ -5,6 +5,7 @@ import { PromiseRow } from "@/components/list/promise-row"
 import { useMarkedWords } from "@/hooks/use-marked-words"
 import { promisePath } from "@/lib/address"
 import type { CityPromise } from "@/lib/promises"
+import { LAND, NEXT } from "@/lib/motion"
 
 /** Rows further down change places without anyone seeing it, so they don't travel there. */
 const TRAVELLING = 14
@@ -33,9 +34,9 @@ export const PromiseRows = memo(function PromiseRows({ found, words, settled, se
           <motion.li
             key={p.id}
             layout="position"
-            initial={{ opacity: 0, y: i < ARRIVING ? 34 : 0 }}
-            animate={{ opacity: 1, y: 0, transition: { type: "spring", stiffness: 380, damping: 32, delay: Math.min(i, ARRIVING - 1) * 0.028 } }}
-            exit={{ opacity: 0, transition: { duration: 0.08 } }}
+            initial={{ opacity: 0, y: i < ARRIVING ? 24 : 0 }}
+            animate={{ opacity: 1, y: 0, transition: { ...LAND, delay: Math.min(i, ARRIVING - 1) * NEXT * 0.5 } }}
+            exit={{ opacity: 0, transition: { duration: 0.15 } }}
             className={ROW}
           >
             <PromiseRow promise={p} to={to(p)} />

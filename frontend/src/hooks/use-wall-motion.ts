@@ -1,10 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import { useInView, useReducedMotion } from "motion/react"
 
-import type { Plan } from "@/lib/wall/arrange"
+import { NARROW, type Plan } from "@/lib/wall/arrange"
+import { SETTLE } from "@/lib/motion"
 
-const DEAL = { duration: 620, easing: "cubic-bezier(.2,.85,.25,1)", fill: "backwards" } as const
-const TRAVEL = { duration: 560, easing: "cubic-bezier(.3,.9,.2,1)", fill: "backwards" } as const
+const EASING = `cubic-bezier(${SETTLE})`
+const DEAL = { duration: 1100, easing: EASING, fill: "backwards" } as const
+const TRAVEL = { duration: 900, easing: EASING, fill: "backwards" } as const
 
 /** The pages are dealt out once a visit, not every time someone comes back to the front page. */
 let dealt = false
@@ -28,15 +30,20 @@ export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: R
   useEffect(() => {
     if (!plan || !seen || still || dealt) return
     dealt = true
+    if ((field.current?.clientWidth ?? 0) < NARROW) {
+      // hundreds of pages in flight are too much for a phone: there the wall comes up as one
+      field.current?.animate([{ opacity: 0, transform: "translateY(40px)" }, {}], DEAL)
+      return
+    }
     const middle = (field.current?.clientWidth ?? 0) / 2
     const sheets = [...(pages.current?.children ?? [])] as HTMLElement[]
     sheets.forEach((sheet, i) => {
-      const from = `translate(${(middle - sheet.offsetLeft) * 0.7}px, ${-sheet.offsetTop - 420}px) scale(1.9)`
+      const from = `translate(${(middle - sheet.offsetLeft) * 0.35}px, ${-sheet.offsetTop - 200}px) scale(1.3)`
       sheet.animate([{ opacity: 0, transform: from }, {}], { ...DEAL, delay: i * 5 })
     })
     const places = [...plan.places.values()]
     ;[...(marks.current?.children ?? [])].forEach((mark, i) => {
-      mark.animate([{ opacity: 0 }, {}], { duration: 140, fill: "backwards", delay: 560 + places[i].target.y * 1.6 })
+      mark.animate([{ opacity: 0 }, {}], { duration: 350, fill: "backwards", delay: 900 + places[i].target.y * 1.6 })
     })
   }, [plan, seen, still, field, pages, marks])
 

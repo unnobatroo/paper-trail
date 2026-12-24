@@ -1,14 +1,15 @@
 /** What lies on the front page's desk, and where. */
 
-import cap from "@/assets/objects/cap.webp"
-import glass from "@/assets/objects/glass.webp"
-import mug from "@/assets/objects/mug.webp"
-import plant from "@/assets/objects/plant.webp"
-import tram from "@/assets/objects/tram.webp"
 import type { CityPromise } from "@/lib/promises"
+import type { ThingName } from "@/lib/things"
 
 /** Measured from the desk's centre, in percent of its size, so the middle stays clear for the question. */
-type Spot = { x: number; y: number }
+type Spot = {
+  x: number
+  y: number
+  /** On a phone the desk is longer than the window, and things lie above and below the question: `y` is in pixels from the top. */
+  phone: { x: number; y: number }
+}
 
 /** A page lies straight: it is there to be read. */
 export type SheetSpot = Spot & {
@@ -18,40 +19,44 @@ export type SheetSpot = Spot & {
   cutFrom?: number
   /** Held by a clip. */
   clipped?: boolean
-  /** Where it lies on a phone, which has room for three. */
-  phone?: Pick<Spot, "x" | "y"> & { width?: number }
+  /** On a phone. */
+  phone: Spot["phone"] & { width: number }
 }
 
+/** About an A5 print beside the other things. */
+const A5 = 176
+
 export const SHEET_SPOTS: SheetSpot[] = [
-  { x: -39, y: -20, width: 172, phone: { x: -34, y: 39 } },
-  { x: -33.5, y: 27, width: 268, cutFrom: 520, phone: { x: 2, y: 43, width: 226 } },
-  { x: 29, y: -27, width: 158, clipped: true, phone: { x: 37, y: 40 } },
-  { x: 40.5, y: 6, width: 176 },
-  { x: 25, y: 34, width: 262, cutFrom: 520 },
+  { x: -39, y: -20, width: A5, phone: { x: -26, y: 765, width: 146 } },
+  { x: -35, y: 29, width: 268, cutFrom: 520, phone: { x: 13, y: 950, width: 226 } },
+  { x: 29, y: -25, width: A5, clipped: true, phone: { x: 24, y: 785, width: 146 } },
+  { x: 40.5, y: 7, width: A5, phone: { x: -26, y: 1226, width: 146 } },
+  { x: 25, y: 34, width: 262, cutFrom: 520, phone: { x: -10, y: 1432, width: 226 } },
 ]
 
-/** `roomy` ones lie so close to the question that a small desk has no room for them. */
-export type NoteSpot = Spot & { tilt: number; topic: string; roomy?: boolean }
+/** `roomy` ones lie so close to the question that a small desk has no room for them; a phone's long one has. */
+type LooseSpot = Spot & { tilt: number; roomy?: boolean }
+
+export type NoteSpot = LooseSpot & { topic: string }
 
 export const NOTE_SPOTS: NoteSpot[] = [
-  { topic: "green", x: -24, y: -31, tilt: 4 },
-  { topic: "energy", x: -43.5, y: 11.5, tilt: -6 },
-  { topic: "move", x: 42, y: -31, tilt: 7 },
-  { topic: "heat", x: 25.5, y: 8, tilt: -5, roomy: true },
-  { topic: "waste", x: -12.5, y: 40, tilt: -3 },
-  { topic: "homes", x: 14, y: -40, tilt: -4 },
-  { topic: "water", x: 42.5, y: 39, tilt: 5 },
+  { topic: "green", x: -26, y: -31, tilt: 4, phone: { x: -32, y: 600 } },
+  { topic: "energy", x: -43.5, y: 11.5, tilt: -6, phone: { x: -32, y: 1066 } },
+  { topic: "move", x: 42, y: -31, tilt: 7, phone: { x: 0, y: 612 } },
+  { topic: "heat", x: 25.5, y: 8, tilt: -5, roomy: true, phone: { x: 0, y: 1078 } },
+  { topic: "waste", x: -12.5, y: 40, tilt: -3, phone: { x: 32, y: 1064 } },
+  { topic: "homes", x: 14, y: -35.5, tilt: -4, phone: { x: 32, y: 598 } },
+  { topic: "water", x: 42.5, y: 39, tilt: 5, phone: { x: 11, y: 1188 } },
 ]
 
-/** `width` is in pixels, `shape` the width and height of the picture itself. */
-export type ObjectSpot = Spot & { tilt: number; picture: string; width: number; shape: [number, number] }
+export type ObjectSpot = LooseSpot & { name: ThingName }
 
 export const OBJECT_SPOTS: ObjectSpot[] = [
-  { picture: plant, x: -15.5, y: -37, tilt: 8, width: 112, shape: [640, 639] },
-  { picture: glass, x: -26.5, y: -2, tilt: -8, width: 104, shape: [470, 640] },
-  { picture: mug, x: -46.5, y: 38, tilt: 14, width: 158, shape: [640, 566] },
-  { picture: cap, x: -1.5, y: 41, tilt: 38, width: 58, shape: [259, 260] },
-  { picture: tram, x: 44.5, y: 25, tilt: 6, width: 104, shape: [628, 640] },
+  { name: "plant", x: -14.5, y: -36, tilt: 8, phone: { x: -37, y: 150 } },
+  { name: "glass", x: -28.5, y: 0, tilt: -8, phone: { x: 36, y: 152 } },
+  { name: "mug", x: -47, y: 41, tilt: 14, phone: { x: -36, y: 948 } },
+  { name: "cap", x: -1.5, y: 41, tilt: 38, phone: { x: 17, y: 1306 } },
+  { name: "tram", x: 31, y: 20.5, tilt: 6, roomy: true, phone: { x: 36, y: 1200 } },
 ]
 
 const TITLE = { least: 10, most: 60, best: 30 }

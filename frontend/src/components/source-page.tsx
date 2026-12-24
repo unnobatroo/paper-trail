@@ -59,7 +59,7 @@ export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = fa
             onError={() => setBroken(true)}
             className={cn("block w-full brightness-(--paper-light)", !drawn && "opacity-0")}
           />
-          {drawn && <Strokes lines={highlight.data.boxes} stroke={{ drawn: true, fresh, delay: 0.1, duration: 0.4 }} />}
+          {drawn && <Strokes lines={highlight.data.boxes} stroke={{ drawn: true, fresh, delay: 0.2, duration: 0.8 }} />}
         </div>
       </section>
       {!highlight.data.found && (

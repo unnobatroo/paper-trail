@@ -1,7 +1,7 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Clip } from "@/components/site/clip"
 import { cn } from "@/lib/utils"
-import clip from "@/assets/objects/clip.webp"
 
 import { Button } from "@/components/ui/button"
 import { XIcon } from "lucide-react"
@@ -30,7 +30,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-background/78 transition-opacity duration-200 data-ending-style:opacity-0 data-starting-style:opacity-0",
+        "fixed inset-0 isolate z-50 bg-background/78 transition-opacity duration-350 data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -59,7 +59,7 @@ function DialogContent({
         )}
         {...props}
       >
-        <img src={clip} alt="" className="pointer-events-none absolute -top-10 left-1/2 z-1 w-18.5 -translate-x-1/2 -rotate-27 narrow:-top-8 narrow:w-14 drop-shadow-[0_3px_3px_#0004] dark:brightness-150" />
+        <Clip />
         <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-(--pad)">{children}</div>
         {showCloseButton && (
           <DialogPrimitive.Close

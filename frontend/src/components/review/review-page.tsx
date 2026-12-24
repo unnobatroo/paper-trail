@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { LockIcon, RotateCwIcon } from "lucide-react"
 
-import mug from "@/assets/objects/mug.webp"
 import { useMeta } from "@/api/hooks"
 import { DeskStack } from "@/components/review/half"
 import { MatchDesk } from "@/components/review/match-desk"
@@ -122,13 +121,13 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
       </div>
       {ws.isError && !ws.data ? (
         <div role="alert">
-          <Notice title="The papers didn’t arrive." picture={mug} lost>
+          <Notice title="The papers didn’t arrive." thing="mug" lost>
             <p>We couldn’t reach the server. It may just need a moment.</p>
-            <Button size="pill" onClick={() => void ws.refetch()}><RotateCwIcon strokeWidth={2.4} aria-hidden="true" />Try again</Button>
+            <Button size="pill" onClick={() => void ws.refetch()}><RotateCwIcon aria-hidden="true" />Try again</Button>
           </Notice>
         </div>
       ) : empty ? (
-        <Notice title={notice.title} picture={mug}>
+        <Notice title={notice.title} thing="mug">
           <p>{notice.text}</p>
           {work.hiddenHeadings > 0 && (
             <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {counted(work.hiddenHeadings, "heading")}</Button>
@@ -136,7 +135,7 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
         </Notice>
       ) : isMobile ? (
         <>
-          {finished && <Notice title={notice.title} picture={mug}><p>{notice.text}</p></Notice>}
+          {finished && <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice>}
           <ReviewList address={address} work={work} />
           <Sheet open={!!desk} onOpenChange={(open) => !open && (judging ? address.openMatch(null) : address.openRow(null))}>
             <SheetContent className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
@@ -152,7 +151,7 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
         <div className={cn("grid min-h-0 flex-1 gap-7", judging ? "grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]" : address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
           <ReviewList address={address} work={work} />
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
-            {finished ? <Notice title={notice.title} picture={mug}><p>{notice.text}</p></Notice> : pile}
+            {finished ? <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice> : pile}
           </aside>
         </div>
       )}

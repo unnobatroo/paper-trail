@@ -1,10 +1,10 @@
 import { useRef, type CSSProperties } from "react"
 
-import clip from "@/assets/objects/clip.webp"
 import { SourceText } from "@/components/bilingual"
 import { DeskThing, useLanded, type DeskProps } from "@/components/desk/desk-thing"
 import { ContractNote } from "@/components/evidence-bits"
 import { Paper } from "@/components/paper/paper"
+import { Clip } from "@/components/site/clip"
 import { promisePath } from "@/lib/address"
 import type { SheetSpot } from "@/lib/desk"
 import { inApp } from "@/lib/in-app"
@@ -35,8 +35,8 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
       {...thing}
       spot={spot}
       landed={landed}
-      className={cn("w-(--w) narrow:w-(--phone-w)", !spot.phone && "narrow:hidden")}
-      style={{ "--w": `${spot.width}px`, "--phone-w": `${spot.phone?.width ?? spot.width}px`, ...(clipping && clippingStyle(promise, spot)) } as CSSProperties}
+      className="w-(--w) narrow:w-(--phone-w)"
+      style={{ "--w": `${spot.width}px`, "--phone-w": `${spot.phone.width}px`, ...(clipping && clippingStyle(promise, spot)) } as CSSProperties}
     >
       <span className={cn("light block", clipping && "relative paper aspect-[1/var(--shape)] overflow-clip")}>
         <span
@@ -47,7 +47,7 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
             ? "absolute top-[calc(var(--top)*var(--page)*var(--page-tall)*-1+var(--margin-top))] left-[calc(var(--left)*var(--page)*-1+var(--margin-left))] w-(--page) bg-white"
             : "relative w-full paper")}
         >
-          <Paper promise={promise} large stroke={{ drawn: landed || lifted, delay: lifted ? 0.06 : thing.order * 0.16, duration: 0.5 }} />
+          <Paper promise={promise} large stroke={{ drawn: landed || lifted, delay: lifted ? 0.1 : thing.order * 0.25, duration: 0.9 }} />
         </span>
         <a
           href={promisePath(promise.id)}
@@ -55,7 +55,7 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
           draggable={false} aria-label={`${promise.title}, page ${promise.page}${promise.row.contract_changed ? `. ${CONTRACT_CHANGED}` : ""}`} className="absolute inset-0 rounded-[3px]"
         />
       </span>
-      {spot.clipped && <img src={clip} alt="" width={616} height={640} draggable={false} className="pointer-events-none absolute -top-8.5 left-1/2 z-3 h-auto w-15.5 -translate-x-1/2 -rotate-27 drop-shadow-[0_3px_3px_#0004] dark:brightness-150 narrow:w-12.5" />}
+      {spot.clipped && <Clip />}
       <div aria-hidden="true" className="pointer-events-none absolute top-[calc(100%+0.5625rem)] left-1/2 w-max max-w-47.5 -translate-x-1/2 text-center text-[0.7812rem] leading-[1.3] font-[550] text-muted-foreground narrow:hidden">
         {lifted ? (
           <>

@@ -9,7 +9,7 @@ import { SearchBar } from "@/components/site/search-bar"
 import { SiteLink } from "@/components/site/site-link"
 import { Button } from "@/components/ui/button"
 import { PROMISES } from "@/lib/address"
-import { LAND } from "@/lib/motion"
+import { LAND, NEXT } from "@/lib/motion"
 
 type Props = {
   text: string
@@ -24,18 +24,18 @@ export function Question({ text, onText, onSearch, total }: Props) {
   const still = useReducedMotion()
   const place = useMeta().data?.place || "the city"
   return (
-    <div className="pointer-events-none absolute top-1/2 left-1/2 z-3 grid w-[min(41.25rem,100%-2rem)] -translate-x-1/2 -translate-y-[52%] justify-items-center text-center *:pointer-events-auto narrow:top-[44%]">
-      <motion.div className="mb-3" initial={still ? false : { y: 90 }} animate={{ y: 0 }} transition={{ ...LAND, delay: 0.35 }}>
+    <div className="pointer-events-none absolute top-1/2 left-1/2 z-3 grid w-[min(41.25rem,100%-2rem)] grid-cols-[minmax(0,1fr)] -translate-x-1/2 -translate-y-[52%] justify-items-center text-center *:pointer-events-auto narrow:top-28 narrow:translate-y-0 max-[19rem]:relative max-[19rem]:top-0 max-[19rem]:pt-14 max-[19rem]:pb-10">
+      <motion.div className="mb-3" initial={still ? false : { y: 50 }} animate={{ y: 0 }} transition={{ ...LAND, delay: 0.3 }}>
         <Mascot size={118} className="narrow:w-22" />
       </motion.div>
-      <h1 tabIndex={-1} className="text-[clamp(2.625rem,5.6vw,5rem)] leading-[0.98] font-[660] tracking-[-0.06em] outline-none narrow:text-[clamp(2rem,11.2vw,3.75rem)]">
+      <h1 tabIndex={-1} className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.98] font-[660] tracking-[-0.06em] outline-none narrow:text-[clamp(1.75rem,9.4vw,3.75rem)]">
         <Rising order={0}>Did the city keep</Rising>{" "}
         <Rising order={1}>
           its{" "}
-          <Highlight delay={800}>promises?</Highlight>
+          <Highlight delay={1000}>promises?</Highlight>
         </Rising>
       </h1>
-      <p className="mt-5.5 mb-7 max-w-[30em] text-[1.188rem] leading-[1.42] text-balance text-foreground/80 narrow:mt-4 narrow:mb-5 narrow:text-[1.062rem]">
+      <p className="mt-5.5 mb-7 max-w-[30em] text-[1.1875rem] leading-[1.42] text-balance text-foreground/80 narrow:mt-4 narrow:mb-5 narrow:text-[1.0625rem]">
         Look up what {place} promised for the climate, read it in the city’s own words, and see what happened next.
       </p>
       <SearchBar value={text} onChange={onText} onSubmit={onSearch}>
@@ -44,7 +44,7 @@ export function Question({ text, onText, onSearch, total }: Props) {
           <ArrowRightIcon strokeWidth={2.4} aria-hidden="true" />
         </Button>
       </SearchBar>
-      <SiteLink to={PROMISES} className="mt-4.5 inline-flex items-center text-base text-muted-foreground underline decoration-current/30 underline-offset-4 hover:text-foreground pointer-coarse:mt-1 pointer-coarse:min-h-11">
+      <SiteLink to={PROMISES} className="mt-4 inline-flex min-h-6 items-center text-base text-muted-foreground underline decoration-current/30 underline-offset-4 hover:text-foreground pointer-coarse:mt-1 pointer-coarse:min-h-11">
         or read all{total === undefined ? " the promises" : ` ${total}`}
       </SiteLink>
     </div>
@@ -55,7 +55,7 @@ export function Question({ text, onText, onSearch, total }: Props) {
 function Rising({ order, children }: { order: number; children: ReactNode }) {
   const still = useReducedMotion()
   return (
-    <motion.span className="relative block whitespace-nowrap first:z-1" initial={still ? false : { opacity: 0, y: 26 }} animate={{ opacity: 1, y: 0 }} transition={{ ...LAND, delay: 0.1 + order * 0.07 }}>
+    <motion.span className="relative block first:z-1" initial={still ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ ...LAND, delay: 0.1 + order * NEXT }}>
       {children}
     </motion.span>
   )

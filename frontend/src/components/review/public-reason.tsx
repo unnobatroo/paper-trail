@@ -20,7 +20,7 @@ export function PublicReason({ value, onChange }: Props) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={LONGEST_REASON}
-        className="field-sizing-content min-h-22 w-full resize-none rounded-[0.625rem] bg-background px-4 py-3 outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring"
+        className="field-sizing-content min-h-22 w-full resize-none rounded-lg bg-background px-4 py-3 outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring"
       />
       <p id={`${id}-public`} className="flex justify-between gap-4 text-sm">
         <PublicNote />

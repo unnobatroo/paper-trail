@@ -9,7 +9,7 @@ import type { Lifted } from "@/lib/site-navigation"
 import { READING } from "@/lib/reading"
 
 /** The marker once more, for a visitor who points at the words it marks. */
-const AGAIN = { delay: 0, duration: 0.4 }
+const AGAIN = { delay: 0, duration: 0.8 }
 
 type Props = {
   promise: CityPromise
@@ -60,7 +60,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
           <Paper promise={promise} large onShape={(tall) => setShape({ page: promise.page, tall })} stroke={{ drawn: true, fresh: !still, again: asked, ...(asked ? AGAIN : READING) }} />
         </motion.div>
       )}
-      <span className="absolute bottom-3.5 left-3.5 z-2 rounded-[0.875rem] bg-ink px-3 py-0.75 text-[0.8438rem] text-white">
+      <span className="absolute bottom-3.5 left-3.5 z-2 rounded-xl bg-ink px-3 py-0.75 text-[0.8438rem] text-white">
         Page {promise.page}{pages && ` of ${pages}`}
       </span>
     </motion.div>

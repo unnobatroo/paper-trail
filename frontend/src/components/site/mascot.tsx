@@ -1,28 +1,42 @@
 import { useEffect, useId, useRef, type CSSProperties, type ReactNode, type Ref } from "react"
-import { motion, useReducedMotion, useSpring } from "motion/react"
+import { AnimatePresence, motion, useReducedMotion, useSpring } from "motion/react"
 
 import glad from "@/assets/objects/paper-glad.webp"
 import lost from "@/assets/objects/paper-lost.webp"
+import shrug from "@/assets/objects/paper-shrug.webp"
+import search from "@/assets/objects/paper-search.webp"
+import wave from "@/assets/objects/paper-wave.webp"
 import calm from "@/assets/objects/paper.webp"
 import { useLoaded } from "@/hooks/use-loaded"
+import { FADE, TRAIL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 type Point = { x: number; y: number }
 
-const SPRING = { stiffness: 420, damping: 32 }
 /** How far the eyes go, and how far away something has to be for that. */
 const REACH = { x: 7, y: 6, from: 160 }
 
-const POSES = { calm, glad, lost }
+/**
+ * Each picture in pixels, and where the sheet of paper lies on it. What sticks out beside the paper
+ * is an arm: the character is sized and placed by its paper, so only the arms change with its mood.
+ */
+const POSES = {
+  calm: { picture: calm, width: 436, height: 560, paper: { left: 2, width: 432 } },
+  glad: { picture: glad, width: 435, height: 560, paper: { left: 4, width: 428 } },
+  lost: { picture: lost, width: 443, height: 560, paper: { left: 18, width: 407 } },
+  wave: { picture: wave, width: 583, height: 620, paper: { left: 99, width: 483 } },
+  shrug: { picture: shrug, width: 680, height: 618, paper: { left: 104, width: 479 } },
+  search: { picture: search, width: 611, height: 620, paper: { left: 122, width: 489 } },
+}
 /** In pixels: smaller than this, the paper of the picture can't be seen. */
 const PICTURED_FROM = 70
 
 type Props = {
-  /** Its width in pixels. */
+  /** The width of its paper in pixels; arms come on top. */
   size: number
   /** What it looks at instead of the pointer. */
   lookAt?: () => Point | undefined
-  /** Glad about proof, or lost: it can't find something and looks around for it. */
+  /** Glad about proof, lost: it can't find something and looks around for it; or waving, with a magnifying glass, or with nothing to say. */
   mood?: keyof typeof POSES
   className?: string
 }
@@ -32,9 +46,9 @@ export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const still = useReducedMotion()
   // the eyes never come before their paper
-  const [loaded, picture] = useLoaded()
-  const x = useSpring(0, SPRING)
-  const y = useSpring(0, SPRING)
+  const [loaded, img] = useLoaded()
+  const x = useSpring(0, TRAIL)
+  const y = useSpring(0, TRAIL)
 
   useEffect(() => {
     if (still) return
@@ -71,14 +85,30 @@ export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
     </motion.g>
   )
   if (size < PICTURED_FROM) return <Logo ref={ref} size={size} className={className}>{eyes}</Logo>
+  const { picture, paper, ...natural } = POSES[mood]
   return (
     <span
       aria-hidden="true"
       style={{ "--size": `${size}px` } as CSSProperties}
-      className={cn("relative block w-(--size) shrink-0 transition-opacity duration-200 drop-shadow-[0_1px_1px_#00000026] drop-shadow-[0_12px_12px_#00000030] dark:brightness-94", !loaded && "opacity-0", className)}
+      className={cn("relative block aspect-[27/35] w-(--size) shrink-0 transition-opacity duration-350 drop-shadow-[0_1px_1px_#00000026] drop-shadow-[0_12px_12px_#00000030] dark:brightness-94", !loaded && "opacity-0", className)}
     >
-      <img {...picture} src={POSES[mood]} alt="" width={436} height={560} draggable={false} className="block h-auto w-full" />
-      <svg ref={ref} viewBox="0 0 96 112" className={cn("absolute top-[2%] left-[4%] w-[94%] overflow-visible", mood === "lost" && "rotate-6")}>{eyes}</svg>
+      <AnimatePresence initial={false}>
+        {/* a new pose comes up over the old one, which only goes once it is covered: the paper never shows through */}
+        <motion.img
+          {...img}
+          key={mood}
+          src={picture}
+          alt=""
+          {...natural}
+          draggable={false}
+          style={{ left: `${(-paper.left / paper.width) * 100}%`, width: `${(natural.width / paper.width) * 100}%`, y: "-50%" }}
+          className="absolute top-1/2 h-auto max-w-none"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1, transition: FADE }}
+          exit={{ opacity: 0, transition: { ...FADE, delay: FADE.duration / 2 } }}
+        />
+      </AnimatePresence>
+      <svg ref={ref} viewBox="0 0 96 112" className={cn("absolute top-[2%] left-[4%] w-[94%] overflow-visible transition-transform duration-350", mood === "lost" && "rotate-6")}>{eyes}</svg>
     </span>
   )
 }

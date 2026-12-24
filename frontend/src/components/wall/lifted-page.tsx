@@ -4,11 +4,12 @@ import { motion, useSpring } from "motion/react"
 import { SourceText } from "@/components/bilingual"
 import { ContractNote } from "@/components/evidence-bits"
 import { Paper } from "@/components/paper/paper"
+import { Stamp } from "@/components/site/stamp"
 import type { CityPromise } from "@/lib/promises"
 import { resultWording } from "@/lib/results"
 import { NARROW, type Plan } from "@/lib/wall/arrange"
+import { LIFT, TRAIL } from "@/lib/motion"
 
-const GLIDE = { stiffness: 620, damping: 44 }
 const SIZE = { width: 236, narrow: 168, ratio: 1.4145 }
 const BESIDE = 14
 
@@ -26,7 +27,7 @@ function placeFor(promise: CityPromise, plan: Plan, wallWidth: number, width: nu
 }
 
 /** On the ink of its label, whatever the theme. */
-const RESULT_COLOR = { done: "text-success", progress: "text-success", reported: "text-(--sky-11)", review: "text-mark", gap: "text-muted-foreground", unsearched: "text-muted-foreground" }
+const RESULT_COLOR = { progress: "text-success", reported: "text-(--sky-11)", review: "text-mark", gap: "text-muted-foreground", unsearched: "text-muted-foreground" }
 
 type Props = { promise: CityPromise; plan: Plan; wallWidth: number; sheetRef: Ref<HTMLDivElement> }
 
@@ -34,8 +35,8 @@ type Props = { promise: CityPromise; plan: Plan; wallWidth: number; sheetRef: Re
 export function LiftedPage({ promise, plan, wallWidth, sheetRef }: Props) {
   const width = wallWidth < NARROW ? SIZE.narrow : SIZE.width
   const place = placeFor(promise, plan, wallWidth, width)
-  const x = useSpring(place.x, GLIDE)
-  const y = useSpring(place.y, GLIDE)
+  const x = useSpring(place.x, TRAIL)
+  const y = useSpring(place.y, TRAIL)
   useEffect(() => {
     x.set(place.x)
     y.set(place.y)
@@ -46,17 +47,19 @@ export function LiftedPage({ promise, plan, wallWidth, sheetRef }: Props) {
       aria-hidden="true"
       className="pointer-events-none absolute top-0 left-0 z-8"
       style={{ x, y, width }}
-      initial={{ opacity: 0, scale: 0.5 }}
+      initial={{ opacity: 0, scale: 0.85 }}
       animate={{ opacity: 1, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.12 } }}
-      transition={{ type: "spring", stiffness: 560, damping: 36 }}
+      exit={{ opacity: 0, scale: 0.94, transition: { duration: 0.2 } }}
+      transition={LIFT}
     >
       <div ref={sheetRef} className="relative paper page-shape shadow-[0_0_0_1px_#0002,0_30px_50px_-14px_#00000080,0_8px_16px_#0000002e]">
-        <Paper key={promise.id} promise={promise} large stroke={{ drawn: true, fresh: true, delay: 0.08, duration: 0.4 }} />
+        <Paper key={promise.id} promise={promise} large stroke={{ drawn: true, fresh: true, delay: 0.2, duration: 0.8 }} />
       </div>
-      <div className="dark absolute inset-[auto_0.5rem_0.5rem] grid gap-0.75 rounded-[0.625rem] bg-ink px-3 py-2.25 text-sm leading-tight text-white">
+      <div className="dark absolute inset-[auto_0.5rem_0.5rem] grid gap-0.75 rounded-lg bg-ink px-3 py-2.25 text-sm leading-tight text-white">
         <SourceText className="line-clamp-2 font-[620]">{promise.title}</SourceText>
-        <span className={`text-[0.8125rem] ${RESULT_COLOR[promise.result]}`}>{resultWording(promise.result).label}</span>
+        {promise.result === "done"
+          ? <Stamp small done className="m-0.75 justify-self-start">{resultWording("done").label}</Stamp>
+          : <span className={`text-[0.8125rem] ${RESULT_COLOR[promise.result]}`}>{resultWording(promise.result).label}</span>}
         {promise.row.contract_changed && <ContractNote className="text-[0.8125rem]" />}
       </div>
     </motion.div>
