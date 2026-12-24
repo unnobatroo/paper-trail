@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotionConfig } from "motion/react"
 import { ArrowRightIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
@@ -21,12 +21,12 @@ type Props = {
 
 /** What the site is about, and the way in: the question in the middle of the desk. */
 export function Question({ text, onText, onSearch, total }: Props) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const place = useMeta().data?.place || "the city"
   return (
     <div className="pointer-events-none absolute top-1/2 left-1/2 z-3 grid w-[min(41.25rem,100%-2rem)] grid-cols-[minmax(0,1fr)] -translate-x-1/2 -translate-y-[52%] justify-items-center text-center *:pointer-events-auto narrow:top-28 narrow:translate-y-0 tiny:relative tiny:top-0 tiny:pt-20 tiny:pb-10">
       <motion.div className="mb-3" initial={still ? false : { y: 50 }} animate={{ y: 0 }} transition={{ ...LAND, delay: 0.3 }}>
-        <Mascot size={118} className="narrow:w-22" />
+        <Mascot travels size={118} className="narrow:w-22" />
       </motion.div>
       <h1 tabIndex={-1} className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.98] font-[660] tracking-[-0.06em] outline-none narrow:text-[clamp(1.75rem,9.4vw,3.75rem)]">
         <Rising order={0}>Did the city keep</Rising>{" "}
@@ -53,7 +53,7 @@ export function Question({ text, onText, onSearch, total }: Props) {
 
 /** A line of the headline, coming up into its place. */
 function Rising({ order, children }: { order: number; children: ReactNode }) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   return (
     <motion.span className="relative block first:z-1" initial={still ? false : { opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ ...LAND, delay: 0.1 + order * NEXT }}>
       {children}

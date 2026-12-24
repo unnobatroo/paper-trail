@@ -3,6 +3,28 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/mona-sans/standard.css";
 @import "@fontsource-variable/newsreader";
+@import "@fontsource/architects-daughter/latin.css";
+@import "@fontsource/architects-daughter/latin-ext.css";
+
+/* what is read until Mona Sans is there: Arial, made as wide and as tall as it, so nothing moves when it comes */
+@font-face {
+  font-family: "Mona Sans stand-in";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 200 550;
+  size-adjust: 104.3%;
+  ascent-override: 104.5%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 551 900;
+  size-adjust: 101%;
+  ascent-override: 107.9%;
+  descent-override: 31.7%;
+  line-gap-override: 0%;
+}
 
 /* Radix Colors. A scale turns dark inside .dark and light again inside .light, on any element.
    The ones that only colour paper and ink have no dark side here. */
@@ -139,7 +161,7 @@ html.dark {
 }
 
 @theme inline {
-  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
+  --font-sans: "Mona Sans Variable", "Mona Sans stand-in", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-source: "Newsreader Variable", Georgia, serif;
   --text-xs: 0.8125rem;
@@ -395,6 +417,42 @@ html.dark {
   @apply min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
 }
 
+/* handwriting, with a stand-in of the same size while it loads */
+@utility font-hand {
+  font-family: "Architects Daughter", "Comic Sans MS", cursive;
+  font-size-adjust: from-font;
+}
+
+/* a drawing on blue paper, white ink on a grid; it carries .light as well */
+@utility blueprint {
+  color: #fff;
+  background: linear-gradient(#ffffff17 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, linear-gradient(90deg, #ffffff17 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, color-mix(in oklab, var(--indigo-11), var(--indigo-12) 45%);
+  filter: brightness(var(--paper-light));
+}
+
+/* a ruled page; a line of writing is as high as a rule */
+@utility notebook {
+  --rule: 2.25rem;
+  line-height: var(--rule);
+  color: var(--ink);
+  background: linear-gradient(90deg, transparent 3.5rem, var(--ruby-6) 3.5rem calc(3.5rem + 2px), transparent 0), repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--sky-6) 0 var(--rule)) #fff;
+  filter: brightness(var(--paper-light));
+}
+
+/* a cork board in a wooden frame, to pin paper on; it carries .light as well */
+@utility pinboard {
+  /* the frame is the picture's own, whatever shape the board has; the cork inside repeats */
+  border: 1.75rem solid #c9a673;
+  border-image: url("@/assets/objects/pinboard.webp") 42 / 1.75rem;
+  background: url("@/assets/objects/cork.webp") 0 0 / 26rem padding-box;
+  box-shadow: inset 0 9px 12px -6px #0006, inset 7px 0 10px -7px #0005, var(--paper-drop);
+  filter: brightness(var(--paper-light));
+  @variant narrow {
+    border-width: 1rem;
+    border-image-width: 1rem;
+  }
+}
+
 /* forced colours drop fills and shadows, so what is current, chosen or focused gets an outline.
    outside the layers, so a component's own outline-none doesn't win */
 @media (forced-colors: active) {
@@ -470,8 +528,57 @@ html.dark {
   animation-duration: 0.35s;
 }
 
-/* the design's own movements stop where asked; motion's are stopped by MotionConfig */
-@media (prefers-reduced-motion: reduce) {
+/* another page: the old one is gone before the new one slides in from the side it is on, and the character walks over to its new place */
+:root[data-going] {
+  &::view-transition-old(root) {
+    animation: page-out 0.2s ease-in both;
+  }
+  &::view-transition-new(root) {
+    animation: page-in 0.8s 0.15s var(--ease-settle) both;
+  }
+  &::view-transition-group(character) {
+    animation-duration: 0.9s;
+    animation-timing-function: var(--ease-settle);
+  }
+}
+:root[data-going="back"] {
+  --side: -1;
+}
+/* where nothing should move, the next page only fades in */
+:root[data-still][data-going] {
+  --side: 0;
+  &::view-transition-old(root) {
+    animation-duration: 0.12s;
+  }
+  &::view-transition-new(root) {
+    animation-duration: 0.3s;
+  }
+}
+:root[data-going="at-once"] {
+  &::view-transition-old(*) {
+    display: none;
+  }
+  /* by its name too: * counts for less than the root of the rules above */
+  &::view-transition-new(*),
+  &::view-transition-new(root) {
+    animation: none;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--side, 1) * -1rem));
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--side, 1) * 2rem));
+  }
+}
+
+/* the design's own movements stop where asked; Motion's are stopped by MotionConfig */
+:root[data-still] {
   *,
   ::before,
   ::after {

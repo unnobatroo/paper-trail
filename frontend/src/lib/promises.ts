@@ -91,12 +91,17 @@ export function countResults(promises: CityPromise[]): Partial<Record<Result, nu
 export const wordsFound = (index: MiniSearch<CityPromise>, text: string): Set<string> =>
   new Set(index.search(plain(text).trim()).flatMap((hit) => hit.terms))
 
+/** Whose promises the site has texts of its own for, written by hand. They name them by the id of a mention, which is another promise in another council's data. */
+export const WRITTEN_FOR = "Józsefváros"
+
 /** The promise an address names, by any of the mentions of it. */
 export const promiseOf = (promises: CityPromise[], id: number): CityPromise | undefined =>
   promises.find((p) => p.id === id) ?? promises.find((p) => p.row.group.some((m) => m.id === id))
 
 /** The box around a promise's sentence, as shares of the page. */
 export function sentenceBox(lines: QuoteLine[]): QuoteLine {
+  // where the sentence stands isn't known: somewhere in the upper half
+  if (!lines.length) return { x: 0, y: 0.3, w: 0, h: 0 }
   const x = Math.min(...lines.map((l) => l.x))
   const y = Math.min(...lines.map((l) => l.y))
   return {

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotionConfig } from "motion/react"
 import { ArrowRightIcon, ArrowUpRightIcon } from "lucide-react"
 
 import { SourceText } from "@/components/bilingual"
@@ -25,7 +25,7 @@ type Props = {
 
 /** One change on the public record: what happened, to which promise, why, and with which source, if it was about one. */
 export function ChangeEntry({ change: c, own = false }: Props) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const { label, icon: Icon, color } = CHANGES[c.kind]
   const title = <SourceText>{c.promise_title}</SourceText>
   return (

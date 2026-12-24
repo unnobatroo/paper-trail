@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { useReducedMotion } from "motion/react"
+import { useReducedMotionConfig } from "motion/react"
 
 import type { Candidate, WorkspaceRow } from "@/api/client"
 import { Bilingual } from "@/components/bilingual"
@@ -31,7 +31,7 @@ type Props = {
 
 /** The promise on the desk: where it stands in the strategy, its name, and the strategy's own words for it. */
 export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, pictured = false, stamped, children }: Props) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   return (
     <Half
       side="left"

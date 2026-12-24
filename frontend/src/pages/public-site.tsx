@@ -1,14 +1,18 @@
 import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
-import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
-import { useLocation, useMatch } from "react-router"
+import { AnimatePresence, LayoutGroup, motion } from "motion/react"
+import { useLocation, useMatch, useOutlet } from "react-router"
 
-import { ChangesPage } from "@/components/changes/changes-page"
 import { Desk } from "@/components/desk/desk"
-import { HowItWorks } from "@/components/how/how-it-works"
+import { Countdown } from "@/components/front/countdown"
+import { LuckyDip } from "@/components/front/lucky-dip"
+import { Shelf } from "@/components/front/shelf"
 import { PromiseList } from "@/components/list/promise-list"
 import { PromisePage } from "@/components/promise/promise-page"
 import { ReturningPage } from "@/components/paper/returning-page"
-import { Failed, Loading, Lost } from "@/components/site/moment"
+import { Lost } from "@/components/site/lost"
+import { Failed, Loading } from "@/components/site/moment"
+import { MovementNote } from "@/components/site/movement-choice"
+import { PaperPlane } from "@/components/site/paper-plane"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
 import { SkipLink } from "@/components/skip-link"
@@ -18,10 +22,10 @@ import { useListFilters } from "@/hooks/use-list-filters"
 import { useWayBack } from "@/hooks/use-way-back"
 import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
-import { pageHeading, useCameFrom, useFocusAfterNavigation, useSiteNavigation } from "@/hooks/use-site-navigation"
+import { pageHeading, useCameFrom, useFocusAfterNavigation, usePageTransition, useSiteNavigation } from "@/hooks/use-site-navigation"
 import { useStrategy } from "@/hooks/use-strategy"
 import { PROMISES, promisePath } from "@/lib/address"
-import { countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
+import { WRITTEN_FOR, countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
@@ -31,9 +35,9 @@ import type { Arrangement } from "@/lib/wall/arrange"
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
 
-const TITLES = { front: "Did the city keep its promises?", list: "All promises", changed: "What changed", how: "How it works", lost: "Page not found" }
+const TITLES = { front: "Did the city keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", lost: "Page not found" }
 
-/** The pages anyone can read: the front page, every promise, one promise, what changed, and how it works. One component, so things travel between them. */
+/** The pages anyone can read: the front page, every promise, one promise, what changed, how it works, and who made it. One component, so things travel between them. */
 export function PublicSite() {
   const { pathname, search } = useLocation()
   const view = viewOf(pathname)
@@ -43,13 +47,18 @@ export function PublicSite() {
   const { text, setText } = useSearchText(view === "list")
   const { filter, setTopic, setResult, showAll } = useListFilters()
   const promise = promises && promiseOf(promises, id)
+  const picked = useMeta().data?.place === WRITTEN_FOR && promises ? promises : []
   // before the way back, which looks where things are on the page returned to
   usePageScroll()
   // kept here, so that Back finds the wall as it was left
   const [arrangement, setArrangement] = useState<Arrangement>("pages")
   const { leave, flight, landed } = useWayBack(view, promise)
   const { go, lifted, typing } = useSiteNavigation(view, leave)
-  const settled = useCameFrom(view) === "promise"
+  const cameFrom = useCameFrom(pathname, view)
+  const settled = cameFrom === "promise"
+  usePageTransition(pathname, view, cameFrom)
+  // the pages that are loaded when someone goes there
+  const loaded = useOutlet(promises)
   const index = useMemo(() => searchIndex(promises ?? []), [promises])
   // what is found follows the typing, and never holds it up
   const looked = useDeferredValue(text)
@@ -74,7 +83,15 @@ export function PublicSite() {
     front: () => failed ? waiting : (
       <>
         <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
-        {promises ? promises.length > 0 && <Wall promises={promises} mapComing={mapComing} wanted={arrangement} onArrange={setArrangement} /> : <p role="status" className="sr-only">Loading the promises…</p>}
+        {promises ? promises.length > 0 && (
+          <>
+            <Shelf promises={promises} picked={picked} />
+            <Wall promises={promises} mapComing={mapComing} wanted={arrangement} onArrange={setArrangement} />
+            <PaperPlane className="-mt-12" />
+            <LuckyDip promises={picked} />
+            <Countdown promises={picked} />
+          </>
+        ) : <p role="status" className="sr-only">Loading the promises…</p>}
       </>
     ),
     list: () =>
@@ -115,31 +132,31 @@ export function PublicSite() {
           mapComing={mapComing}
         />
       ) : <Lost />,
-    changed: () => <ChangesPage />,
-    how: () => (promises ? <HowItWorks promises={promises} /> : waiting),
+    changed: () => loaded,
+    about: () => loaded,
+    how: () => (promises ? loaded : waiting),
     lost: () => <Lost />,
   }
 
   return (
-    <MotionConfig reducedMotion="user">
-      <SiteNavigation value={go}>
-        <StrategyMapContext value={map}>
-          <LayoutGroup>
-            <div className="flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
-              {/* the address stays as it is, so the link moves the focus itself */}
-              <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
-              <SiteHeader fixed={view !== "front"} view={view} />
-              <AnimatePresence mode="popLayout">
-                <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
-                  {pages[view]()}
-                </motion.main>
-              </AnimatePresence>
-              {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
-              {(promises || failed || view === "lost" || view === "changed") && <SiteFooter />}
-            </div>
-          </LayoutGroup>
-        </StrategyMapContext>
-      </SiteNavigation>
-    </MotionConfig>
+    <SiteNavigation value={go}>
+      <StrategyMapContext value={map}>
+        <LayoutGroup>
+          <div className="group/site flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
+            {/* the address stays as it is, so the link moves the focus itself */}
+            <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
+            <SiteHeader fixed={view !== "front"} view={view} />
+            <AnimatePresence mode="popLayout">
+              <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
+                {pages[view]()}
+              </motion.main>
+            </AnimatePresence>
+            {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
+            <MovementNote />
+            {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter />}
+          </div>
+        </LayoutGroup>
+      </StrategyMapContext>
+    </SiteNavigation>
   )
 }

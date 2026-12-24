@@ -1,5 +1,5 @@
 import { useContext, useRef, useState } from "react"
-import { useReducedMotion } from "motion/react"
+import { useReducedMotionConfig } from "motion/react"
 
 import { PromiseNav } from "@/components/promise/promise-nav"
 import { PromiseSheet } from "@/components/promise/promise-sheet"
@@ -27,7 +27,7 @@ type Props = {
 
 /** One promise: the page it stands on, its story to the right, and, where there is room, the others to the left. */
 export function PromisePage({ promise, found, groups, list, addressOf, documents, lifted, mapComing }: Props) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const map = useContext(StrategyMapContext)
   const sheet = useRef<HTMLDivElement>(null)
   const reading = useReadAlong(promise, sheet)

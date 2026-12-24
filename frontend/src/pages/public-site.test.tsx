@@ -347,7 +347,7 @@ describe("a promise's page", () => {
 
   it("isn't there for a promise nobody confirmed", async () => {
     renderSite("/promises/1")
-    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
+    expect(await heading("There’s no page 404")).toBeInTheDocument()
     expect(screen.queryByText("Fák ültetése")).toBeNull()
   })
 
@@ -411,25 +411,123 @@ describe("what changed", () => {
   })
 })
 
+describe("what the front page picks out", () => {
+  it("only shows the promises that are still in the data, found by any of their mentions", async () => {
+    const alsoAs = (row: WorkspaceRow, id: number): WorkspaceRow => ({ ...row, group: [...row.group, { ...row.group[0], id }] })
+    stubApi(undefined, [alsoAs(fasor, 646), alsoAs(road, 43)])
+    renderSite("/")
+    const dip = within(await screen.findByRole("region", { name: "A promise at random" }))
+    expect(dip.getByRole("link", { name: /Open it/ })).toHaveAttribute("href", "/promises/5")
+    const due = within(screen.getByRole("region", { name: "Due by 2030" }))
+    expect(due.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/promises/6"])
+  })
+
+  it("says when a contract behind the picked one was changed", async () => {
+    stubApi(undefined, [{ ...fasor, id: 646, contract_changed: true }])
+    renderSite("/")
+    const dip = within(await screen.findByRole("region", { name: "A promise at random" }))
+    expect(dip.getByText("A contract behind this was later amended or cancelled.")).toBeInTheDocument()
+  })
+
+  it("keeps the texts written for one council away from another's promises", async () => {
+    stubApi({ ...META, place: "Münster" }, [{ ...fasor, id: 646 }, { ...road, id: 43 }])
+    renderSite("/")
+    await screen.findByRole("heading", { name: "What the council promised" })
+    expect(screen.queryByRole("heading", { name: "A promise at random" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "Due by 2030" })).toBeNull()
+  })
+
+  it("leaves both out when none of them are", async () => {
+    renderSite("/")
+    await screen.findByRole("heading", { name: "What the council promised" })
+    expect(screen.queryByRole("heading", { name: "A promise at random" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "Due by 2030" })).toBeNull()
+  })
+})
+
 describe("how it works", () => {
-  it("answers one question at a time, and lets the reader choose the colours", async () => {
+  it("answers the questions, and lets the reader choose the colours", async () => {
     renderSite("/how-it-works")
     expect(await heading("How it works")).toBeInTheDocument()
-    const question = screen.getByRole("button", { name: /No evidence found yet/ })
+    const question = screen.getByRole("button", { name: "Why is everything in Hungarian?" })
     await userEvent.click(question)
     expect(question).toHaveAttribute("aria-expanded", "true")
     await userEvent.click(within(screen.getByRole("radiogroup", { name: "Colours" })).getByRole("radio", { name: /dark/i }))
     await waitFor(() => expect(document.documentElement).toHaveClass("dark"))
+  })
+
+  it("deals six sentences, and counts the right answers without losing the focus", async () => {
+    renderSite("/how-it-works")
+    const game = await screen.findByRole("region", { name: "Is this a promise?" })
+    // the card before is still on its way out
+    const card = () => within(game.querySelector<HTMLElement>(".panel:not([inert], [aria-hidden])")!)
+    for (const [i, said] of ["It’s a promise", "It’s a promise", "It’s a promise", "It’s not", "It’s a promise", "It’s not"].entries()) {
+      expect(card().getByText(`${i + 1} of 6`)).toBeInTheDocument()
+      await userEvent.click(card().getByRole("button", { name: said }))
+      // the second is a forecast
+      expect(card().getByText(i === 1 ? "Not quite." : "Correct.")).toBeInTheDocument()
+      const next = card().getByRole("button", { name: i < 5 ? "Next" : "See the result" })
+      expect(next).toHaveFocus()
+      await userEvent.click(next)
+    }
+    expect(card().getByText("5 out of 6")).toBeInTheDocument()
+    await userEvent.click(card().getByRole("button", { name: "Again" }))
+    expect(card().getByText("1 of 6")).toBeInTheDocument()
+  })
+})
+
+describe("about", () => {
+  it("has an address and a title of its own, and a link in the header", async () => {
+    renderSite("/about")
+    expect(await heading("I’m Jalol")).toBeInTheDocument()
+    expect(document.title).toBe("About · Paper Trail")
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "page")
   })
 })
 
 describe("an address nobody knows", () => {
   it("says so and leads back to the desk", async () => {
     renderSite("/nowhere")
-    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
+    expect(await heading("There’s no page 404")).toBeInTheDocument()
     expect(document.title).toBe("Page not found · Paper Trail")
-    await userEvent.click(screen.getByRole("link", { name: "Back to the desk" }))
+    await userEvent.click(screen.getByRole("link", { name: "Back to the front page" }))
     expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+  })
+})
+
+describe("the pile of pages where there is no page", () => {
+  it("can be looked through to the bottom, and put back", async () => {
+    stubApi(undefined, [fasor], undefined, { url: "/map.webp", pages: 30, columns: 5, page_width: 100, page_height: 141, marks: [] })
+    renderSite("/nowhere")
+    // of the four pages picked for it, this strategy only has one
+    expect(await screen.findByText("This is page 29.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Look under it" }))
+    expect(screen.getByText("It’s not under there either.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Put them back" }))
+    expect(screen.getByText("This is page 29.")).toBeInTheDocument()
+  })
+})
+
+describe("the animations", () => {
+  it("can be stopped and played again, and that is remembered", async () => {
+    renderSite("/about")
+    await userEvent.click(await screen.findByRole("button", { name: "Stop animations" }))
+    expect(document.documentElement).toHaveAttribute("data-still")
+    expect(localStorage.getItem("paper-trail.moves")).toBe("off")
+    await userEvent.click(screen.getByRole("button", { name: "Play animations" }))
+    expect(document.documentElement).not.toHaveAttribute("data-still")
+    expect(screen.queryByRole("complementary", { name: "Animations" })).toBeNull()
+  })
+
+  it("are off where the device asks for less motion, which is said until the visitor chooses", async () => {
+    const plain = window.matchMedia
+    vi.stubGlobal("matchMedia", (query: string) => ({ ...plain(query), matches: query.includes("reduce") }))
+    renderSite("/about")
+    const note = within(await screen.findByRole("complementary", { name: "Animations" }))
+    expect(document.documentElement).toHaveAttribute("data-still")
+    await userEvent.click(note.getByRole("button", { name: "Play animations" }))
+    expect(document.documentElement).not.toHaveAttribute("data-still")
+    expect(screen.queryByRole("complementary", { name: "Animations" })).toBeNull()
   })
 })
 

@@ -121,8 +121,8 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
       </div>
       {ws.isError && !ws.data ? (
         <div role="alert">
-          <Notice title="The papers didn’t arrive." thing="mug" lost>
-            <p>We couldn’t reach the server. It may just need a moment.</p>
+          <Notice title="We couldn’t load this." thing="mug" lost>
+            <p>The server didn’t answer. Try again in a moment.</p>
             <Button size="pill" onClick={() => void ws.refetch()}><RotateCwIcon aria-hidden="true" />Try again</Button>
           </Notice>
         </div>

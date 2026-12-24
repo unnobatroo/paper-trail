@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
-import { useInView, useReducedMotion } from "motion/react"
+import { useInView, useReducedMotionConfig } from "motion/react"
 
 import { NARROW, type Plan } from "@/lib/wall/arrange"
 import { SETTLE } from "@/lib/motion"
@@ -24,7 +24,7 @@ type Refs = {
  * arranged another way only the marks travel. Returns whether the wall still waits to be dealt.
  */
 export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: Refs): boolean {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const seen = useInView(field, { once: true, amount: 0.25 })
 
   useEffect(() => {

@@ -1,5 +1,5 @@
 import type { CSSProperties, ReactNode } from "react"
-import { motion, useReducedMotion, type HTMLMotionProps } from "motion/react"
+import { motion, useReducedMotionConfig, type HTMLMotionProps } from "motion/react"
 import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, CheckIcon, Link2Icon, QuoteIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
@@ -44,7 +44,7 @@ type Props = {
 
 /** What the council promised and what happened next, told from top to bottom. */
 export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const { row, result, page } = promise
   const sources = sourcesOf(row)
   // sources are only shown for a promise whose result rests on them, and only proof makes the mascot glad

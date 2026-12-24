@@ -42,7 +42,7 @@ def test_any_other_address_is_the_apps_own_page_unchanged(site, match, path):
     assert r.status_code == 200 and r.content == INDEX
 
 
-@pytest.mark.parametrize("path", ["/what-changed", "/how-it-works", "/review"])
+@pytest.mark.parametrize("path", ["/what-changed", "/how-it-works", "/about", "/review"])
 def test_the_other_pages_are_the_apps_own(site, path):
     assert site().get(path).content == INDEX
 

@@ -3,13 +3,13 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render } from "@testing-library/react"
 import { ThemeProvider } from "next-themes"
-import { MemoryRouter, useNavigate } from "react-router"
+import { RouterProvider, createMemoryRouter } from "react-router"
 import { vi } from "vitest"
 
 import type { WorkspaceRow } from "@/api/client"
 import { TooltipProvider } from "@/components/ui/tooltip"
 import { PrefsProvider } from "@/lib/prefs"
-import { SiteRoutes } from "@/routes"
+import { ROUTES } from "@/routes"
 // loaded ahead, so the first test doesn't wait for it
 import "@/pages/workspace-page"
 import { candidate, row, workspace } from "@/test/fixtures"
@@ -17,7 +17,7 @@ import { candidate, row, workspace } from "@/test/fixtures"
 export const META = {
   deployment: "test", storage: "postgres", embed_model: "hashing", reranker: "none", search_provider: "fixture",
   llm_extraction: false, review_required: false, language_profile_loaded: true,
-  language_name: "Hungarian", jurisdictions: [], topics: [{ code: "green", label: "Trees and parks" }], glossary: [{ term: "M", meaning: "measure" }],
+  language_name: "Hungarian", place: "Józsefváros", jurisdictions: [], topics: [{ code: "green", label: "Trees and parks" }], glossary: [{ term: "M", meaning: "measure" }],
 }
 
 export const json = (body: unknown, status = 200) =>
@@ -56,28 +56,20 @@ export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: 
 
 export function renderSite(path: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  let back = () => {}
-  const Back = () => {
-    const navigate = useNavigate()
-    back = () => void navigate(-1)
-    return null
-  }
+  const router = createMemoryRouter(ROUTES, { initialEntries: [path] })
   render(
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
       <QueryClientProvider client={client}>
         <PrefsProvider>
           <TooltipProvider>
             {/* as in App: what is set together is drawn together */}
-            <MemoryRouter initialEntries={[path]} useTransitions={false}>
-              <SiteRoutes />
-              <Back />
-            </MemoryRouter>
+            <RouterProvider router={router} useTransitions={false} />
           </TooltipProvider>
         </PrefsProvider>
       </QueryClientProvider>
     </ThemeProvider>,
   )
-  return () => back()
+  return () => void router.navigate(-1)
 }
 
 /** A confirmed promise with one confirmed source that shows it. */

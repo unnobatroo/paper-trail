@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react"
-import { MotionConfig } from "motion/react"
 import { flushSync } from "react-dom"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
@@ -78,35 +77,33 @@ export function WorkspacePage() {
     : searches > 0 ? `Finding evidence (${counted(searches, "job")})` : null
 
   return (
-    <MotionConfig reducedMotion="user">
-      <TooltipProvider>
-        <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
-          <SkipLink href="#main" />
-          <AppHeader
-            search={<SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
-            progress={progress}
-            ingesting={ingestJobs.length > 0}
-            onIngest={() => setDialog("ingest")}
-            onIntro={() => setDialog("intro")}
-            onTour={() => setTouring(true)}
-            onGlossary={() => setDialog("glossary")}
-            onShortcuts={() => setDialog("shortcuts")}
-            onSettings={() => setDialog("settings")}
-          />
+    <TooltipProvider>
+      <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
+        <SkipLink href="#main" />
+        <AppHeader
+          search={<SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
+          progress={progress}
+          ingesting={ingestJobs.length > 0}
+          onIngest={() => setDialog("ingest")}
+          onIntro={() => setDialog("intro")}
+          onTour={() => setTouring(true)}
+          onGlossary={() => setDialog("glossary")}
+          onShortcuts={() => setDialog("shortcuts")}
+          onSettings={() => setDialog("settings")}
+        />
 
-          <ReviewPage address={address} work={work} onMovedOn={focusNextDetail} />
+        <ReviewPage address={address} work={work} onMovedOn={focusNextDetail} />
 
-          <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
-          <SettingsDialog {...dialogProps("settings")} />
-          <IngestDialog {...dialogProps("ingest")} />
-          <ShortcutsDialog {...dialogProps("shortcuts")} />
-          <GlossaryDialog {...dialogProps("glossary")} />
-          <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
-          {touring && <Tour onClose={() => setTouring(false)} />}
-          <JobsWatcher />
-          <Toaster position="top-center" />
-        </div>
-      </TooltipProvider>
-    </MotionConfig>
+        <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
+        <SettingsDialog {...dialogProps("settings")} />
+        <IngestDialog {...dialogProps("ingest")} />
+        <ShortcutsDialog {...dialogProps("shortcuts")} />
+        <GlossaryDialog {...dialogProps("glossary")} />
+        <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
+        {touring && <Tour onClose={() => setTouring(false)} />}
+        <JobsWatcher />
+        <Toaster position="top-center" />
+      </div>
+    </TooltipProvider>
   )
 }

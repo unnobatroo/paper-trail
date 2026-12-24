@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
-import { AnimatePresence, motion, useReducedMotion, useSpring } from "motion/react"
+import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig, useSpring } from "motion/react"
 
 import glad from "@/assets/objects/paper-glad.webp"
 import lost from "@/assets/objects/paper-lost.webp"
@@ -36,15 +36,19 @@ type Props = {
   size: number
   /** What it looks at instead of the pointer. */
   lookAt?: () => Point | undefined
+  /** The one on its page that walks over to the next page. */
+  travels?: boolean
   /** Glad about proof, lost: it can't find something and looks around for it; or waving, with a magnifying glass, or with nothing to say. */
   mood?: keyof typeof POSES
   className?: string
 }
 
 /** The sheet of paper that reads along: its eyes follow the pointer, or what it is told to look at. */
-export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
+export function Mascot({ size, lookAt, mood = "calm", travels, className }: Props) {
   const ref = useRef<SVGSVGElement>(null)
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
+  // only one at a time can have the name, and the page left behind is still fading out
+  const goes = useIsPresent() && travels && !still
   // the old pose stays until the picture of the new one is there
   const [pose, setPose] = useState(mood)
   useEffect(() => {
@@ -99,7 +103,7 @@ export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
   return (
     <span
       aria-hidden="true"
-      style={{ "--size": `${size}px` } as CSSProperties}
+      style={{ "--size": `${size}px`, viewTransitionName: goes ? "character" : undefined } as CSSProperties}
       className={cn("relative block aspect-[27/35] w-(--size) shrink-0 transition-opacity duration-350 drop-shadow-[0_1px_1px_#00000026] drop-shadow-[0_12px_12px_#00000030] dark:brightness-94", !loaded && "opacity-0", className)}
     >
       <AnimatePresence initial={false}>

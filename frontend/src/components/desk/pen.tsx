@@ -1,5 +1,5 @@
 import { useRef, useState, type CSSProperties, type RefObject } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotionConfig } from "motion/react"
 
 import { useInk } from "@/hooks/use-ink"
 import { useLoaded } from "@/hooks/use-loaded"
@@ -15,7 +15,7 @@ export function Pen({ desk }: { desk: RefObject<HTMLElement | null> }) {
   const tip = useRef<HTMLElement>(null)
   const ink = useInk(canvas, PEN.strokeWidth)
   const [held, setHeld] = useState(false)
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const [resting, setResting] = useState(false)
   const [loaded, picture] = useLoaded()
 

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { TrailRow, WorkspaceRow } from "@/api/client"
-import { inDateOrder, lastSearched, siteOf, sourcesOf } from "@/lib/trail"
+import { inDateOrder, lastSearched, pagesConfirmed, siteOf, sourcesOf } from "@/lib/trail"
 
 const source = (id: number, published_on: string | null, status_hint = "unknown") => ({ id, published_on, status_hint })
 
@@ -46,5 +46,13 @@ describe("siteOf", () => {
   it("is the site's name, or the address itself when it isn't one", () => {
     expect(siteOf("https://www.jozsefvaros.hu/hirek/1")).toBe("jozsefvaros.hu")
     expect(siteOf("nowhere")).toBe("nowhere")
+  })
+})
+
+describe("pagesConfirmed", () => {
+  it("counts a page once, however many promises it speaks of", () => {
+    const row = (...urls: string[]) => ({ trail: [{ evidence: urls.map((url) => ({ url })) }] }) as unknown as WorkspaceRow
+    const read = pagesConfirmed([row("https://jozsefvaros.hu/a", "https://rev8.hu/"), row("https://jozsefvaros.hu/a", "https://jozsefvaros.hu/b")])
+    expect([...read]).toEqual([["jozsefvaros.hu", 2], ["rev8.hu", 1]])
   })
 })

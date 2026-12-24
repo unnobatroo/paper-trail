@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotionConfig } from "motion/react"
 
 import { Paper } from "@/components/paper/paper"
 import type { Flight } from "@/hooks/use-way-back"
@@ -23,7 +23,7 @@ function cropped({ from, card }: Flight) {
 
 /** The page of the promise one leaves, shrinking back to where it lies, and whole again on the way. Its place shows it already, so it only fades over it. */
 export function ReturningPage({ flight, onLanded }: { flight: Flight; onLanded: () => void }) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const [way] = useState(() => wayHome(flight))
   if (still) return null
   const { x, y, width, height } = flight.from

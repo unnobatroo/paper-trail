@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
-import { useNavigate, useNavigationType } from "react-router"
+import { useNavigate, useNavigationType, useViewTransitionState } from "react-router"
 
 import type { Go, Lifted } from "@/lib/site-navigation"
-import { viewOf, type View } from "@/lib/view"
+import { sideOf, slides, viewOf, type View } from "@/lib/view"
 
 /** The heading of the page shown, or of the one asked for while two are on screen. */
 export const pageHeading = (view?: View) => document.querySelector<HTMLElement>(`main${view ? `[data-view=${view}]` : ""} h1`)
 
 /** The page the visitor was on before this one. */
-export function useCameFrom(view: View): View | undefined {
-  const [step, setStep] = useState<{ to: View; from?: View }>({ to: view })
-  if (step.to !== view) setStep({ to: view, from: step.to })
+export function useCameFrom(pathname: string, view: View): View | undefined {
+  const [step, setStep] = useState<{ at: string; view: View; from?: View }>({ at: pathname, view })
+  if (step.at !== pathname) setStep({ at: pathname, view, from: step.view })
   return step.from
 }
 
@@ -28,12 +28,14 @@ export function useSiteNavigation(view: View, leave: () => void) {
   const go = useCallback<Go>(
     (to, how = {}) => {
       const { navigate, view, leave } = now.current
+      const next = viewOf(new URL(to, location.href).pathname)
+      setTaken(how)
+      if (slides(view, next)) return void navigate(to, { viewTransition: true })
       const page = document.querySelector<HTMLElement>(`main[data-view=${view}]`)
       leave()
       // the page being left keeps its place while it fades, though the window goes back to the top
-      if (page && viewOf(new URL(to, location.href).pathname) !== view) page.style.translate = `0 ${-window.scrollY}px`
+      if (page && next !== view) page.style.translate = `0 ${-window.scrollY}px`
       window.scrollTo(0, 0)
-      setTaken(how)
       void navigate(to)
     },
     [],
@@ -44,6 +46,20 @@ export function useSiteNavigation(view: View, leave: () => void) {
   }, [view])
   // Back and Forward bring nothing along
   return arrivedBy === "PUSH" ? { go, ...taken } : { go }
+}
+
+/** Tells the stylesheet how the browser's transition between two pages should look, for as long as it runs. */
+export function usePageTransition(pathname: string, view: View, from: View | undefined) {
+  const running = useViewTransitionState(pathname)
+  useLayoutEffect(() => {
+    const { dataset } = document.documentElement
+    if (!running || !from) return
+    // the router also starts one on the way back between two other pages: nothing to see there
+    dataset.going = slides(from, view) ? sideOf(from, view) : "at-once"
+    return () => {
+      delete dataset.going
+    }
+  }, [running, from, view])
 }
 
 /** After a move focus goes to the new page's heading, or on into the search. On a first visit it stays where the browser puts it. */
