@@ -254,14 +254,15 @@ def test_a_cover_lists_its_other_documents_but_not_the_one_it_shows(words):
     from paper_trail.sources import fetch
     from tests.sources.pdfs import make_pdf
 
-    html = (f"<html><body><main>{words}<iframe src='/b.pdf'></iframe><a href='/a.pdf'></a>"
-            "<a href='/b.pdf'></a></main></body></html>")
-    page = fetch.read("https://x.hu/1/", fetch.Download("https://x.hu/1/", "text/html", "utf-8",
-                                                        html.encode()), None,
+    html = (f"<html><body><main>{words}<iframe src='b.pdf'></iframe><a href='a.pdf'></a>"
+            "<a href='b.pdf'></a></main></body></html>")
+    # the page has moved: its links are relative to its new address
+    moved = fetch.Download("https://x.hu/uj/1/", "text/html", "utf-8", html.encode())
+    page = fetch.read("https://x.hu/1/", moved, None,
                       lambda url: fetch.Download(url, "application/pdf", None,
                                                  make_pdf(["Plant 200 trees"])))
     assert "Plant 200 trees" in page.text
-    assert page.documents == ("https://x.hu/a.pdf",)
+    assert page.url == "https://x.hu/1/" and page.documents == ("https://x.hu/uj/1/a.pdf",)
 
 
 def test_a_redirect_is_followed_only_where_robots_txt_allows(monkeypatch):
@@ -310,7 +311,7 @@ def test_a_malformed_link_costs_only_itself_not_the_page():
 
     text = "<p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p>"
     page = _read_html("https://x.hu/a/", f"<html><body><main>{text}<a href='{BAD}'>1</a>"
-                                         "<a href='/b.pdf'>2</a></main></body></html>")
+                                         "<a href='/b.pdf'>2</a></main></body></html>", "https://x.hu/a/")
     assert "száz fát" in page.text and page.documents == ("https://x.hu/b.pdf",)
 
 

@@ -107,13 +107,14 @@ def read(url: str, got: Download, parser,
         name = urlsplit(got.url).path.rsplit("/", 1)[-1]
         return FetchedPage(url=url, title=unquote(name), text=read_office(got.content, fmt))
     markup = _decode(got.content, got.charset)
-    page = _read_html(url, markup)
+    # its links are relative to where it was found, after any redirect
+    page = _read_html(url, markup, got.url)
     if page is not None and len(page.text) >= _COVER_CHARS:
         return page
     document = _shown_document(markup, got.url, parser, shown)
     if document is None:
         return page
-    return _cover_with_document(url, markup, page, document)
+    return _cover_with_document(url, markup, got.url, page, document)
 
 
 def _shown_document(markup: str, base: str, parser,
@@ -134,11 +135,12 @@ def _shown_document(markup: str, base: str, parser,
     return _read_pdf(url, got.content, parser)
 
 
-def _cover_with_document(url: str, markup: str, page: FetchedPage | None,
+def _cover_with_document(url: str, markup: str, base: str, page: FetchedPage | None,
                          document: FetchedPage) -> FetchedPage:
     """one page: the cover's words, then the document's. the other documents the cover links stay
     listed; the one it shows is read here already"""
-    others = tuple(d for d in linked_documents(markup, url) if d != document.url.split("#", 1)[0])
+    shown = document.url.split("#", 1)[0]
+    others = tuple(d for d in linked_documents(markup, base) if d != shown)
     if page is None:  # a cover with no text of its own: the document under the page's title
         found = _TITLE.search(markup)
         title = html.unescape(found.group(1)).strip() if found else ""
@@ -208,7 +210,7 @@ def _read_pdf(url: str, content: bytes, parser=None) -> FetchedPage | None:
     return FetchedPage(url=url, title=name, text=text)
 
 
-def _read_html(url: str, html: str) -> FetchedPage | None:
+def _read_html(url: str, html: str, base: str) -> FetchedPage | None:
     # htmldate chokes on junk dates (+25:00 lol), a bad date shouldn't cost the page
     try:
         meta = trafilatura.extract_metadata(html)
@@ -231,7 +233,7 @@ def _read_html(url: str, html: str) -> FetchedPage | None:
         title=meta.title if meta and meta.title else url,
         text=text,
         published_on=published,
-        documents=linked_documents(html, url),
+        documents=linked_documents(html, base),
         navigation=link_share(html) > 0.5,
         html=True,
     )
