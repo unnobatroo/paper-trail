@@ -41,9 +41,9 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
     <div className="mx-auto w-full max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
       <div className="mb-14 grid justify-items-center gap-4.5 text-center narrow:mb-9.5">
         <div aria-hidden="true" className="flex items-end gap-6.5 *:[img]:w-21 *:[img]:drop-shadow-[0_12px_10px_#00000040] narrow:*:[img]:w-18">
-          <img src={plant} alt="" className="-rotate-12" />
+          <img src={plant} alt="" width={640} height={639} className="h-auto -rotate-12" />
           <Mascot size={112} className="mb-4" />
-          <img src={mug} alt="" />
+          <img src={mug} alt="" width={640} height={566} className="h-auto" />
         </div>
         <h1 tabIndex={-1} className="text-[clamp(2.75rem,6vw,5.25rem)] leading-none font-[660] tracking-[-0.06em] outline-none">How it <Highlight>works</Highlight></h1>
         <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Cities publish long plans full of promises. Then nobody checks. This site does, one sentence at a time.</p>

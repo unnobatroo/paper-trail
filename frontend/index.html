@@ -5,6 +5,8 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="color-scheme" content="light dark" />
+    <!-- the font of the first words on the page, which the browser would only find once the stylesheet is read -->
+    <link rel="preload" as="font" type="font/woff2" crossorigin href="./node_modules/@fontsource-variable/mona-sans/files/mona-sans-latin-standard-normal.woff2" />
     <title>Paper Trail</title>
     <link rel="alternate" type="application/atom+xml" title="What changed" href="/api/feed.xml" />
     <!-- next-themes sets the theme only once React runs, so a dark page would first flash light.

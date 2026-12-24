@@ -4,6 +4,7 @@ import { motion, useReducedMotion, useSpring } from "motion/react"
 import glad from "@/assets/objects/paper-glad.webp"
 import lost from "@/assets/objects/paper-lost.webp"
 import calm from "@/assets/objects/paper.webp"
+import { useLoaded } from "@/hooks/use-loaded"
 import { cn } from "@/lib/utils"
 
 type Point = { x: number; y: number }
@@ -30,6 +31,8 @@ type Props = {
 export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const still = useReducedMotion()
+  // the eyes never come before their paper
+  const [loaded, picture] = useLoaded()
   const x = useSpring(0, SPRING)
   const y = useSpring(0, SPRING)
 
@@ -72,9 +75,9 @@ export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
     <span
       aria-hidden="true"
       style={{ "--size": `${size}px` } as CSSProperties}
-      className={cn("relative block w-(--size) shrink-0 drop-shadow-[0_1px_1px_#00000026] drop-shadow-[0_12px_12px_#00000030] dark:brightness-94", className)}
+      className={cn("relative block w-(--size) shrink-0 transition-opacity duration-200 drop-shadow-[0_1px_1px_#00000026] drop-shadow-[0_12px_12px_#00000030] dark:brightness-94", !loaded && "opacity-0", className)}
     >
-      <img src={POSES[mood]} alt="" width={436} height={560} draggable={false} className="block h-auto w-full" />
+      <img {...picture} src={POSES[mood]} alt="" width={436} height={560} draggable={false} className="block h-auto w-full" />
       <svg ref={ref} viewBox="0 0 96 112" className={cn("absolute top-[2%] left-[4%] w-[94%] overflow-visible", mood === "lost" && "rotate-6")}>{eyes}</svg>
     </span>
   )

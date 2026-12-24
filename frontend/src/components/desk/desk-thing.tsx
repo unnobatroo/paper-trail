@@ -50,6 +50,8 @@ export function DeskThing({ desk, order, settled, over, onOver, spot, landed, hi
   const still = useReducedMotion()
   const canDrag = useMediaQuery(FINE_POINTER)
   const dragged = useRef(false)
+  // a drag measures the desk again when anything on it changes size, which would stop a thing on its way
+  const [resting, setResting] = useState(settled)
   const lifted = over === "this"
   const tilt = spot.tilt ?? 0
   return (
@@ -57,10 +59,11 @@ export function DeskThing({ desk, order, settled, over, onOver, spot, landed, hi
       aria-hidden={hidden}
       className={cn("on-desk", canDrag && "cursor-grab active:cursor-grabbing", className)}
       style={{ "--x": spot.x, "--y": spot.y, "--phone-x": spot.phone?.x, "--phone-y": spot.phone?.y, ...style } as CSSProperties}
-      initial={still || settled ? false : { opacity: 0, x: -spot.x * 8, y: 260, rotate: tilt * 5, scale: 0.8 }}
+      initial={settled ? false : still ? { opacity: 0 } : { opacity: 0, x: -spot.x * 8, y: 260, rotate: tilt * 5, scale: 0.8 }}
       animate={{ opacity: 1, x: 0, y: 0, rotate: lifted ? 0 : tilt, scale: lifted ? 1.28 : over === "match" ? 1.1 : 1, zIndex: lifted ? 5 : 1 }}
+      onAnimationComplete={() => setResting(true)}
       transition={landed ? LIFT : { ...LAND, delay: 0.12 + order * 0.045 }}
-      drag={canDrag}
+      drag={canDrag && resting}
       dragConstraints={desk}
       dragElastic={0.12}
       dragTransition={{ power: 0.18, timeConstant: 180 }}

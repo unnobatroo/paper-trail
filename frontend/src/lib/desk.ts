@@ -43,15 +43,15 @@ export const NOTE_SPOTS: NoteSpot[] = [
   { topic: "water", x: 42.5, y: 39, tilt: 5 },
 ]
 
-/** `width` is in pixels. */
-export type ObjectSpot = Spot & { tilt: number; picture: string; width: number }
+/** `width` is in pixels, `shape` the width and height of the picture itself. */
+export type ObjectSpot = Spot & { tilt: number; picture: string; width: number; shape: [number, number] }
 
 export const OBJECT_SPOTS: ObjectSpot[] = [
-  { picture: plant, x: -15.5, y: -37, tilt: 8, width: 112 },
-  { picture: glass, x: -26.5, y: -2, tilt: -8, width: 104 },
-  { picture: mug, x: -46.5, y: 38, tilt: 14, width: 158 },
-  { picture: cap, x: -1.5, y: 41, tilt: 38, width: 58 },
-  { picture: tram, x: 44.5, y: 25, tilt: 6, width: 104 },
+  { picture: plant, x: -15.5, y: -37, tilt: 8, width: 112, shape: [640, 639] },
+  { picture: glass, x: -26.5, y: -2, tilt: -8, width: 104, shape: [470, 640] },
+  { picture: mug, x: -46.5, y: 38, tilt: 14, width: 158, shape: [640, 566] },
+  { picture: cap, x: -1.5, y: 41, tilt: 38, width: 58, shape: [259, 260] },
+  { picture: tram, x: 44.5, y: 25, tilt: 6, width: 104, shape: [628, 640] },
 ]
 
 const TITLE = { least: 10, most: 60, best: 30 }
