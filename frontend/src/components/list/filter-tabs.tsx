@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react"
+import { useLayoutEffect, useRef, type CSSProperties } from "react"
 import { motion } from "motion/react"
 import type { LucideIcon } from "lucide-react"
 
@@ -22,9 +22,17 @@ type Props = { label: string; choices: Choice[]; value: string | null; onChange:
 
 /** What to narrow the list to, one at a time. Pressing the one that is on lets it go again. */
 export function FilterTabs({ label, choices, value, onChange, className }: Props) {
+  const row = useRef<HTMLDivElement>(null)
+  // on a phone the row scrolls, and the one that is on can be out of sight. scrollIntoView would move the page as well
+  useLayoutEffect(() => {
+    const on = row.current?.querySelector("[aria-pressed=true]")?.getBoundingClientRect()
+    const seen = row.current?.getBoundingClientRect()
+    if (on && seen && (on.left < seen.left || on.right > seen.right)) row.current!.scrollLeft += on.left + on.width / 2 - seen.left - seen.width / 2
+  }, [value, choices.length])
   return (
     <motion.div initial={value ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }}>
       <ToggleGroup
+        ref={row}
         aria-label={label}
         value={value ? [value] : []}
         onValueChange={([code]) => onChange(code ?? null)}

@@ -25,8 +25,12 @@ import { cn } from "@/lib/utils"
 
 const STAMP_FALLS = 0.55 // seconds
 
-/** How far up the page goes for its sentence to stand near the top of the stage, with some of the page above it. */
-const sentenceInView = ({ lines }: CityPromise) => `min(1rem, max(6.5rem - ${lines.length ? sentenceBox(lines).y : 0} * 96% * var(--page-tall), 20rem - 96% * var(--page-tall)))`
+/** How far up the page goes for the whole sentence to stand on the lowest stage (20rem), with some of the page above it. One too long for that shows from its start. */
+const sentenceInView = ({ lines }: CityPromise) => {
+  const { y, h } = lines.length ? sentenceBox(lines) : { y: 0, h: 0 }
+  const down = (part: number) => `${part} * 96% * var(--page-tall)`
+  return `min(1rem, max(1.5rem - ${down(y)}, min(6.5rem - ${down(y)}, 18.5rem - ${down(y + h)}), 20rem - ${down(1)}))`
+}
 
 /** How a sentence in a plan becomes something one can check, played with a promise from the record. */
 export function HowItWorks({ promises }: { promises: CityPromise[] }) {

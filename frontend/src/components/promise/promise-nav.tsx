@@ -37,7 +37,7 @@ export function PromiseNav({ found, groups, openId, list, addressOf }: Props) {
         <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
         <p className="text-sm tabular-nums">{found.length} {found.length === 1 ? "promise" : "promises"}</p>
       </div>
-      <div className="pane -mx-2 flex-1 overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
+      <div className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
         {groups.length > 0 && (
           <TopicList
             label="Promises by topic"

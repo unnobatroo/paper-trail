@@ -1,5 +1,7 @@
-import { useRef, useState, type MouseEvent } from "react"
+import { useRef, useState } from "react"
+import { useMediaQuery } from "@uidotdev/usehooks"
 import { MenuIcon } from "lucide-react"
+import { useLocation } from "react-router"
 
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
@@ -22,14 +24,14 @@ type Props = {
 /** The top of every public page. A phone has room for the first link; a button opens the rest there. */
 export function SiteHeader({ fixed, view }: Props) {
   const canReview = useCanReview()
-  const [open, setOpen] = useState(false)
-  const leaving = useRef(false)
-  /** A link was followed here, and not to a new tab. */
-  const leave = (e: MouseEvent) => {
-    if (!e.defaultPrevented) return
-    leaving.current = !(e.target as Element).closest("[aria-current]")
-    setOpen(false)
-  }
+  const { key, pathname } = useLocation()
+  /** The visit it was opened on. */
+  const [open, setOpen] = useState<string | null>(null)
+  const openedOn = useRef(pathname)
+  const nav = useRef<HTMLElement>(null)
+  const roomy = useMediaQuery("(min-width: 48rem)")
+  // the visitor went on, or every link has its place again and the button is gone
+  if (open !== null && (open !== key || roomy)) setOpen(null)
   const links = [
     { to: CHANGED, label: "What changed", here: view === "changed" },
     { to: HOW, label: "How it works", here: view === "how" },
@@ -46,18 +48,18 @@ export function SiteHeader({ fixed, view }: Props) {
         {/* the smallest phones have room for the character only */}
         <span className="max-[23.4rem]:sr-only">Paper Trail</span>
       </SiteLink>
-      <nav aria-label="Main" className="flex gap-6.5 text-[0.9375rem] narrow:gap-4.5">
+      <nav ref={nav} aria-label="Main" className="flex gap-6.5 text-[0.9375rem] narrow:gap-4.5">
         <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={LINK}>All promises</SiteLink>
         {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, "max-md:hidden")}>{label}</SiteLink>)}
         {canReview && <a href={REVIEW} className={cn(LINK, "max-md:hidden")}>Review</a>}
-        <Popover open={open} onOpenChange={(to) => { leaving.current = false; setOpen(to) }}>
+        <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
           <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className="-mr-2 h-11 px-2 text-[0.9375rem] font-medium text-muted-foreground md:hidden">
             <MenuIcon aria-hidden="true" />
             Menu
           </PopoverTrigger>
-          {/* a list of links, not a menu or a dialog. a link leads to the next page's heading, and the focus with it: closing must not take it back */}
-          <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => !leaving.current}>
-            <ul onClick={leave}>
+          {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
+          <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => (roomy ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
+            <ul>
               {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
               {canReview && <li><a href={REVIEW} className={ITEM}>Review</a></li>}
             </ul>

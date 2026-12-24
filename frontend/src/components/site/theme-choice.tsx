@@ -25,7 +25,7 @@ export function ThemeChoice() {
           value={key}
           aria-label={label}
           title={label}
-          className="grid h-10 min-w-10 cursor-pointer place-items-center rounded-full text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:bg-card data-checked:text-foreground data-checked:shadow-[0_1px_4px_#0003] pointer-coarse:h-11"
+          className="grid h-10 min-w-10 cursor-pointer place-items-center rounded-full text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:bg-card data-checked:text-foreground data-checked:shadow-[0_1px_4px_#0003] pointer-coarse:h-11 pointer-coarse:min-w-11"
         >
           <Icon className="size-4.5" strokeWidth={2.2} aria-hidden="true" />
         </Radio.Root>

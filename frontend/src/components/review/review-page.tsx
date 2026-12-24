@@ -40,10 +40,10 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
   const known = !!useMeta().data
 
   // what is on the desk by the time the server has answered
-  const onDesk = useRef<number>(undefined)
+  const onDesk = useRef<string>(undefined)
   /** After a decision, the next one (or the one before, at the end) takes its place, unless the reviewer went on already. */
-  const moveOn = (ids: number[], decided: number, show: (id: number | null) => void, verdict: VerdictStamp) => {
-    if (onDesk.current !== decided) return
+  const moveOn = (kind: Kind, ids: number[], decided: number, show: (id: number | null) => void, verdict: VerdictStamp) => {
+    if (onDesk.current !== keyOf(kind, decided)) return
     const i = ids.indexOf(decided)
     const next = ids[i + 1] ?? ids[i - 1] ?? null
     if (next !== null) leaving.setStamp(verdict)
@@ -54,10 +54,10 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
   const documents = ws.data?.documents ?? {}
   const openRow = current ?? currentItem?.row
   let desk = null
-  let open: number | undefined
+  let open: string | undefined
   if (judging && currentItem) {
     const id = currentItem.match.link.id!
-    open = id
+    open = keyOf("match", id)
     desk = (
       <MatchDesk
         item={currentItem}
@@ -65,12 +65,12 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
         onOpenMatch={address.openMatch}
         onDecided={(verdict) => {
           work.markJudged(id, currentItem.row)
-          moveOn(items.filter((it) => it === currentItem || toJudge.includes(it)).map((it) => it.match.link.id!), id, address.openMatch, verdict)
+          moveOn("match", items.filter((it) => it === currentItem || toJudge.includes(it)).map((it) => it.match.link.id!), id, address.openMatch, verdict)
         }}
       />
     )
   } else if (!judging && current && ws.data) {
-    open = current.id
+    open = keyOf("entry", current.id)
     desk = (
       <RowDesk
         row={current}
@@ -79,7 +79,7 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
         position={`${rows.indexOf(current) + 1} of ${rows.length}`}
         searching={work.searching}
         onSearch={(row) => void work.startSearch([row])}
-        onDecided={(verdict) => moveOn(rows.map((r) => r.id), current.id, address.openRow, verdict)}
+        onDecided={(verdict) => moveOn("entry", rows.map((r) => r.id), current.id, address.openRow, verdict)}
         onReview={address.reviewMatches}
       />
     )
@@ -87,6 +87,10 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
 
   useLayoutEffect(() => {
     onDesk.current = open
+    // an answer that comes after the reviewer left moves nothing
+    return () => {
+      onDesk.current = undefined
+    }
   }, [open])
 
   // nothing in the whole stage, rather than nothing a search or a filter leaves
@@ -148,6 +152,10 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
     </main>
   )
 }
+
+/** A match and an entry can have the same number. */
+type Kind = "match" | "entry"
+const keyOf = (kind: Kind, id: number) => `${kind} ${id}`
 
 /** What a person answers in each stage. */
 const QUESTIONS: Record<Stage, ReactNode> = {

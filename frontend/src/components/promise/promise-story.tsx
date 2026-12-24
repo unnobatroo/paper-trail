@@ -56,7 +56,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
   return (
     <motion.article key={promise.id} initial="hidden" animate="shown" className="grid min-w-0 gap-4 narrow:relative narrow:z-2 narrow:px-3.5 narrow:pt-3.5 narrow:pb-15">
       <StoryCard order={0}>
-        <nav aria-label="Promises" className="mb-4 flex items-center justify-between gap-3 text-[0.9375rem] print:hidden">
+        <nav aria-label="Previous and next promise" className="mb-4 flex items-center justify-between gap-3 text-[0.9375rem] print:hidden">
           <TopicTag code={promise.topic} className="max-xl:hidden" />
           <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 text-muted-foreground hover:text-foreground xl:hidden"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
           <span className="ml-auto flex gap-2">

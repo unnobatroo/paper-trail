@@ -30,6 +30,9 @@ type Props = {
 export function PromiseSheet({ promise, lifted, coming, back, asked, pages, sheetRef }: Props) {
   const still = useReducedMotion()
   const [start] = useState({ id: promise.id, coming, lifted: coming ? undefined : lifted })
+  // the first one is brought here or simply lies here; from then on they slide
+  const [moved, setMoved] = useState(false)
+  if (!moved && promise.id !== start.id) setMoved(true)
   const flight = useFlight(start.lifted, sheetRef)
   // a landscape page among upright ones: its own picture says so
   const [shape, setShape] = useState<{ page: number; tall: number }>()
@@ -50,7 +53,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
           // the sentence at the height of the eye, but no gap over the page, nor under one that is long enough
           className="light absolute top-[min(0px,max(100cqh-var(--w)*var(--page-tall),var(--eye)-var(--middle)*var(--w)*var(--page-tall)))] left-[calc(50cqw-var(--w)/2)] page-shape w-(--w)"
           style={{ "--middle": sentence.y + sentence.h / 2, ...(shape?.page === promise.page && { "--page-tall": shape.tall }) } as CSSProperties}
-          initial={promise.id === start.id && !start.coming ? false : { opacity: 0, x: promise.id === start.id ? 0 : back ? -28 : 28 }}
+          initial={!moved && !start.coming ? false : { opacity: 0, x: !moved ? 0 : back ? -28 : 28 }}
           animate={{ opacity: 1, x: 0 }}
           transition={SLIDE}
         >

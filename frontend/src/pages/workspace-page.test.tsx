@@ -192,6 +192,55 @@ describe("WorkspacePage", () => {
     })
   })
 
+  describe("a decision whose answer comes late", () => {
+    /** Holds back what is posted until the function is called. */
+    const hold = () => {
+      const answer = globalThis.fetch as unknown as (request: Request) => Promise<Response>
+      let letThrough = () => {}
+      vi.stubGlobal("fetch", async (request: Request) => {
+        if (request.method === "POST") await new Promise<void>((resolve) => (letThrough = resolve))
+        return answer(request)
+      })
+      return () => letThrough()
+    }
+    const fetched = (calls: ReturnType<typeof stubApi>) => calls.filter((c) => c.path === "/api/workspace").length
+
+    it("doesn't pull the reviewer back who left for another page", async () => {
+      const calls = stubApi(META, [], [
+        row({ stage: "review", group: [candidate({ id: 5, normalized_title: "Fasor" })], pending: [match(11, 0.9, "First source")] }),
+        row({ stage: "review", group: [candidate({ id: 6, normalized_title: "Kutak" })], pending: [match(12, 0.8, "Second source")] }),
+      ])
+      const letThrough = hold()
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "Fasor" })
+      await userEvent.keyboard("r")
+      await userEvent.click(screen.getByRole("link", { name: "All promises" }))
+      await screen.findByRole("heading", { name: "Every promise" })
+      const before = fetched(calls)
+      letThrough()
+      await waitFor(() => expect(fetched(calls)).toBeGreaterThan(before))
+      expect(screen.getByRole("heading", { name: "Every promise" })).toBeInTheDocument()
+    })
+
+    it("moves nothing when an entry with the number of the match is open by then", async () => {
+      const calls = stubApi(META, [], [
+        row({ stage: "review", group: [candidate({ id: 5, normalized_title: "Fasor" })], pending: [match(11, 0.9, "First source"), match(12, 0.8, "Second source")] }),
+        row({ group: [candidate({ id: 11, normalized_title: "Kutak" })] }),
+      ])
+      const letThrough = hold()
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await userEvent.click(stage("Confirm 1"))
+      await screen.findByRole("heading", { name: "Kutak" })
+      const before = fetched(calls)
+      letThrough()
+      await waitFor(() => expect(fetched(calls)).toBeGreaterThan(before))
+      expect(stage("Confirm 1")).toBeChecked()
+      expect(screen.getByRole("heading", { name: "Kutak" })).toBeInTheDocument()
+    })
+  })
+
   it("selects every shown row at once, and lets them go again", async () => {
     stubApi()
     renderPage()

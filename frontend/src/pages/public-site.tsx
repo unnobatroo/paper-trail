@@ -184,9 +184,9 @@ function useSiteNavigation(view: View, leave: () => void) {
     (to, how = {}) => {
       const { navigate, view, leave } = now.current
       const page = document.querySelector<HTMLElement>(`main[data-view=${view}]`)
+      leave()
       // the page being left keeps its place while it fades, though the window goes back to the top
       if (page && viewOf(new URL(to, location.href).pathname) !== view) page.style.translate = `0 ${-window.scrollY}px`
-      leave()
       window.scrollTo(0, 0)
       setTaken(how)
       void navigate(to)

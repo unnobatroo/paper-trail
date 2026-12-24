@@ -15,7 +15,7 @@ export type Example = {
 const TYPED_WORDS = 4
 
 /** Named by a project number ("KEHOP-1.2.1-18…"), which nobody would type. */
-const CODE = /^\S*\p{Lu}\S*\d/u
+const CODE = /^\p{Lu}[\p{Lu}\d]*[-.]\d/u
 
 /** The promise that shows how the site works: one with proof if there is any, then one whose sentence was found on its page. */
 export function chooseExample(promises: CityPromise[]): Example {

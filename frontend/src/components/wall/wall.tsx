@@ -1,4 +1,4 @@
-import { memo, useCallback, useContext, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { useMeasure, useMediaQuery } from "@uidotdev/usehooks"
 import { AnimatePresence, motion } from "motion/react"
 import { ArrowRightIcon, FilesIcon, ScaleIcon, ShapesIcon } from "lucide-react"
@@ -32,6 +32,9 @@ const AROUND_PAGES = 270
 /** How many pages there seem to be, by the last one with a promise: for their room while the map is on its way. */
 const likely = (promises: CityPromise[]) => ({ pages: Math.max(...promises.map((p) => p.page)), page_width: 1, page_height: 1.4167 })
 
+/** How wide it was last. Coming back it has its height from the start, for the scroll to return to. */
+let lastWidth: number | null = null
+
 type Props = {
   promises: CityPromise[]
   mapComing: boolean
@@ -55,7 +58,11 @@ export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
   const byGroup = touch && arrangement !== "pages"
   const [picked, setPicked] = useState<number | null>(null)
 
-  const [measure, { width }] = useMeasure<HTMLDivElement>()
+  const [measure, { width: measured }] = useMeasure<HTMLDivElement>()
+  const width = measured ?? lastWidth
+  useEffect(() => {
+    lastWidth = width
+  }, [width])
   const fieldRef = useCallback(
     (element: HTMLDivElement | null) => {
       field.current = element
@@ -126,7 +133,7 @@ type PagesProps = { ref: Ref<HTMLDivElement>; map: StrategyMap; page: NonNullabl
 /** Every page of the strategy. */
 const Pages = memo(function Pages({ ref, map, page, hidden }: PagesProps) {
   return (
-    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", hidden && "opacity-0")}>
+    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", hidden && "overflow-clip opacity-0")}>
       {Array.from({ length: map.pages }, (_, i) => {
         const { x, y, width, height } = page(i + 1)
         return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />

@@ -307,6 +307,37 @@ describe("a promise's page", () => {
     expect(await heading("Fasor telepítése")).toBeInTheDocument()
   })
 
+  it("closes the menu when the browser goes back", async () => {
+    const back = renderSite("/promises")
+    await userEvent.click(await link(/^Fasor telepítése/))
+    await heading("Fasor telepítése")
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }))
+    await screen.findByRole("navigation", { name: "More pages" })
+    act(() => back())
+    expect(await heading("Every promise")).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
+    expect(await heading("Every promise")).toHaveFocus()
+  })
+
+  it("closes the menu when the window has room for its links, and hands on the focus", async () => {
+    let widen = () => {}
+    let wide = false
+    const small = window.matchMedia
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...small(query),
+      get matches() { return wide && query.includes("48rem") },
+      addEventListener: (_: string, heard: () => void) => { if (query.includes("48rem")) widen = heard },
+    }))
+    renderSite("/promises/5")
+    await userEvent.click(await screen.findByRole("button", { name: "Menu" }))
+    await screen.findByRole("navigation", { name: "More pages" })
+    wide = true
+    act(() => widen())
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "All promises" })).toHaveFocus()
+    vi.stubGlobal("matchMedia", small)
+  })
+
   it("goes back with Escape to the list as it was", async () => {
     renderSite("/promises/6?q=kerekpar")
     await heading("Kerékpárút építése")
