@@ -97,7 +97,6 @@ def test_full_pipeline(policy: PolicyRepository, evidence: EvidenceRepository,
     assert len(trail) == 1
     row = trail[0]
     assert row.evidence and row.budgets
-    assert row.status != Status.UNKNOWN
     assert "We haven't found evidence that this has happened yet." not in row.gaps
 
 

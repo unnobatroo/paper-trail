@@ -27,10 +27,10 @@ describe("a trail's sources", () => {
     expect(unrelated.map((s) => s.ev.id)).toEqual([4])
   })
 
-  it("show a promise is moving only when they are about it", () => {
+  it("show a promise is moving only as direct evidence or as money for it", () => {
     const { proof, others } = sourcesOf({ trail: [t, trail([source(5, "2022-01-01"), "related_but_indirect"])] } as unknown as WorkspaceRow)
-    expect(proof.map((s) => s.ev.id)).toEqual([3, 2, 1])
-    expect(others.map((s) => s.ev.id)).toEqual([4, 5])
+    expect(proof.map((s) => s.ev.id)).toEqual([3, 2])
+    expect(others.map((s) => s.ev.id)).toEqual([1, 4, 5])
   })
 })
 

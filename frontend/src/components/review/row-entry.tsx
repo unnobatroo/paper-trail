@@ -8,10 +8,11 @@ import { ResultTag } from "@/components/list/result-tag"
 import { ListItem } from "@/components/review/list-item"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
-import { STAGE_INFO, STATUS_LABEL, STATUS_TONE, type Tone } from "@/lib/labels"
+import { STAGE_INFO, type Tone } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { StrategyMapContext } from "@/lib/strategy-map"
 import { folio, pagesOf, quoteOf, rowCleanTitle, rowQuote, rowTitle } from "@/lib/rows"
+import { countedSources } from "@/lib/trail"
 
 export type RowEntryActions = {
   /** Each row is a card with its page and its result, as in the public list. */
@@ -25,13 +26,12 @@ export type RowEntryActions = {
   searchDisabled?: boolean
 }
 
-/** What the last word on a row is, and its colour: its stage where stages are mixed, else what its sources report. */
+/** What the last word on a row is, and its colour: its stage where stages are mixed, else how many sources it has. */
 function standing(row: WorkspaceRow, showStage: boolean): { word: string; tone: Tone } | null {
   if (showStage) return { word: STAGE_INFO[row.stage].label, tone: STAGE_INFO[row.stage].tone }
   if (row.stage !== "done") return null
-  const status = row.trail.find((t) => t.status !== "unknown")?.status
-  if (status) return { word: `Says: ${STATUS_LABEL[status]}`, tone: STATUS_TONE[status] ?? "grey" }
-  return { word: row.evidence ? `${row.evidence} ${row.evidence === 1 ? "source" : "sources"}` : "Nothing found", tone: "grey" }
+  const sources = countedSources(row)
+  return { word: sources ? `${sources} ${sources === 1 ? "source" : "sources"}` : "Nothing found", tone: "grey" }
 }
 
 type Props = RowEntryActions & {
@@ -82,7 +82,7 @@ export function RowEntry({ row, open, selected, busy, cards = false, showStage, 
           </span>
         )}
       </p>
-      {cards && row.verdict && <ResultTag result={row.verdict} className="mt-1 px-2.25 py-0.5 text-xs" />}
+      {cards && row.verdict && <ResultTag result={row.verdict} contractChanged={row.contract_changed} className="mt-1 px-2.25 py-0.5 text-xs whitespace-normal" />}
       {said && <p className="line-clamp-2 font-source text-[1rem] leading-snug text-muted-foreground"><SourceText>{said}</SourceText></p>}
       {!busy && onSearch && row.stage === "search" && !showStage && (
         <Button size="sm" variant="secondary" className="relative z-1 mt-1" disabled={searchDisabled} onClick={() => onSearch(row)}>

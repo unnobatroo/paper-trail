@@ -16,13 +16,16 @@ const TYPED_WORDS = 4
 
 /** The promise that shows how the site works: one with proof if there is any, then one whose sentence was found on its page. */
 export function chooseExample(promises: CityPromise[]): Example {
-  const proven = promises.filter((p) => isProven(p.result) && sourcesOf(p.row).proof.length > 0)
+  const proven = promises.filter(proofOf)
   const found = (all: CityPromise[]) => all.find((p) => verified(p.mention))
   const promise = found(proven) ?? proven[0] ?? found(promises) ?? promises[0]
   if (!promise) return { promise: undefined, sources: [], proof: undefined }
   const { proof, others } = sourcesOf(promise.row)
-  return { promise, sources: [...proof, ...others], proof: isProven(promise.result) ? proof[0] : undefined }
+  return { promise, sources: [...proof, ...others], proof: proofOf(promise) }
 }
+
+/** The source that proves it. The city's word about its own work is no example of that. */
+const proofOf = ({ result, row }: CityPromise) => (isProven(result) ? sourcesOf(row).proof.find((s) => !s.ev.progress_report) : undefined)
 
 /** What someone might type to find it. */
 export const lookedUp = (promise: CityPromise | undefined): string =>

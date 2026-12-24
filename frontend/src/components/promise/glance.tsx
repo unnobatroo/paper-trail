@@ -1,12 +1,12 @@
 import type { ReactNode } from "react"
-import { ActivityIcon, Building2Icon, ClipboardListIcon, TargetIcon, UserCheckIcon, UsersIcon, WalletIcon } from "lucide-react"
+import { Building2Icon, ClipboardListIcon, TargetIcon, UserCheckIcon, UsersIcon, WalletIcon } from "lucide-react"
 
 import type { TrailRow } from "@/api/client"
 import { useMeta } from "@/api/hooks"
 import { SourceText } from "@/components/bilingual"
 import { Fact, Facts } from "@/components/facts"
 import { Card, CardTitle } from "@/components/ui/card"
-import { BUDGET_LABEL, STATUS_LABEL, goal } from "@/lib/labels"
+import { BUDGET_LABEL, goal } from "@/lib/labels"
 import { cleanTitle } from "@/lib/rows"
 
 const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -33,7 +33,6 @@ export function Glance({ t, named = false, ownerField }: Props) {
         <Fact icon={Building2Icon} label="Whose job">{ownerField ?? owner}</Fact>
         {c.responsible_org && <Fact icon={UsersIcon} label="Responsible"><SourceText>{c.responsible_org}</SourceText></Fact>}
         {target !== "–" && <Fact icon={TargetIcon} label="Goal">{target}</Fact>}
-        {t.status !== "unknown" && <Fact icon={ActivityIcon} label="Latest status">{capital(STATUS_LABEL[t.status])}</Fact>}
         <Fact icon={WalletIcon} label="Money">
           {t.financial_states.length > 0
             ? `${capital(t.financial_states.map((s) => BUDGET_LABEL[s]).join(" → "))} · ${t.financially_executed ? "spending confirmed" : "spending not confirmed"}`

@@ -36,6 +36,15 @@ describe("the front page", () => {
   })
 })
 
+describe("a page on the front page's desk", () => {
+  it("says in its name that a contract behind it was cancelled", async () => {
+    const marks = [{ candidate_id: 5, page: 6, boxes: [0.3, 0.32].map((y) => ({ x: 0.1, y, w: 0.8, h: 0.02 })) }]
+    stubApi(undefined, [{ ...fasor, contract_changed: true }, road], undefined, { url: "/map.webp", pages: 10, columns: 5, page_width: 100, page_height: 141, marks })
+    renderSite("/")
+    expect(await link("Fasor telepítése, page 6. A contract behind this was later amended or cancelled.")).toHaveAttribute("href", "/promises/5")
+  })
+})
+
 describe("the wall", () => {
   beforeEach(() => {
     // a wall needs a width to hang things on
@@ -138,6 +147,35 @@ describe("a promise's page", () => {
     expect(await screen.findByText("No evidence found yet.")).toBeInTheDocument()
     expect(screen.queryByText("Evidence found")).toBeNull()
     expect(screen.getByRole("button", { name: /1 other page we read/ })).toBeInTheDocument()
+  })
+
+  it("shows what only the city reports as its own word, not as proof", async () => {
+    const own = structuredClone(fasor)
+    own.verdict = "reported"
+    own.trail[0].evidence[0].progress_report = true
+    stubApi(undefined, [own])
+    renderSite("/promises/5")
+    expect(await screen.findByText("The city says this is moving.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("City’s own progress report")
+    expect(screen.queryByText(/other page/)).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "City’s own progress report" }))
+    expect(await screen.findByText("The city wrote this about its own work.")).toBeInTheDocument()
+  })
+
+  it("says when a contract behind it was cancelled, in the list, on its page and in its history", async () => {
+    const said = "A contract behind this was later amended or cancelled."
+    const marked = { id: 1, happened_at: "2026-12-22T10:00:00", kind: "marked_done", promise_id: 5, promise_title: "Fasor", source_title: null, source_url: null, reason: null, contract_changed: true }
+    stubApi(undefined, [{ ...fasor, verdict: "done", contract_changed: true }, road], undefined, undefined, [marked])
+    renderSite("/promises")
+    expect(screen.queryByRole("link", { name: /Kerékpárút.*cancelled/ })).toBeNull()
+    // for a pointer the tag says it in short; a screen reader hears it once, in full
+    const row = await link(/Fasor telepítése.*Evidence it’s done.*later amended or cancelled/)
+    expect(within(row).getByText("contract changed")).toHaveAttribute("aria-hidden", "true")
+    await userEvent.click(row)
+    await heading("Fasor telepítése")
+    const page = within(document.querySelector<HTMLElement>("main[data-view=promise]") ?? document.body)
+    expect(page.getByText("We found evidence that this is done.").parentElement).toHaveTextContent(said)
+    expect(within(await screen.findByRole("region", { name: "History" })).getByText(said)).toBeInTheDocument()
   })
 
   it("links to a saved copy only when the archive kept the quote", async () => {

@@ -156,6 +156,14 @@ export function useReviewActions() {
     bulkLinks: useAction(async (v: { accept: number[]; reject: number[] }) =>
       unwrap(await api.POST("/api/links/bulk", { body: { ...v, relationships: {} } })),
     ),
+    setDone: useAction(async (v: { id: number; done: boolean; reason?: string }) =>
+      unwrap(
+        await api.POST("/api/promises/{promise_id}/done", {
+          params: { path: { promise_id: v.id } },
+          body: { done: v.done, reason: v.reason ?? null },
+        }),
+      ),
+    ),
     setJurisdiction: useAction(async (v: { id: number; jurisdiction: string }) =>
       unwrap(
         await api.POST("/api/commitments/{commitment_id}/jurisdiction", {

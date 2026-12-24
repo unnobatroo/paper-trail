@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { RowList } from "@/components/review/row-list"
 import { PrefsProvider } from "@/lib/prefs"
 import { candidate, row } from "@/test/fixtures"
+import { tracked } from "@/test/site"
 
 function renderList(over: Partial<React.ComponentProps<typeof RowList>> = {}) {
   const props = {
@@ -102,12 +103,12 @@ describe("RowList", () => {
     expect(screen.queryByRole("button", { name: "Find evidence" })).not.toBeInTheDocument()
   })
 
-  it("colours a done row by what its sources report: background material is grey, never green", () => {
-    const done = (status: string) =>
-      row({ id: 9, stage: "done", evidence: 1, group: [candidate({ id: 9, normalized_title: status })], trail: [{ status } as never] })
-    renderList({ rows: [done("completed"), { ...done("background_only"), id: 10 }] })
-    expect(screen.getByText("Says: completed")).toHaveClass("text-success")
-    expect(screen.getByText("Says: background only")).toHaveClass("text-wait")
+  it("counts a done row's sources, but not the ones found to be unrelated", () => {
+    const [t] = tracked(9, "Fák", {}).trail
+    const source = (id: number) => ({ ...t.evidence[0], id })
+    const trail = { ...t, evidence: [source(1), source(2), source(3)], relationships: ["supporting", "probably_unrelated", "budget"], link_ids: [1, 2, 3] }
+    renderList({ rows: [row({ id: 9, stage: "done", evidence: 3, trail: [trail as never] })] })
+    expect(screen.getByText("2 sources")).toBeInTheDocument()
   })
 
   it("says a done row's search found nothing, rather than counting zero sources", () => {

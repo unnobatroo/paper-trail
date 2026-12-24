@@ -47,6 +47,7 @@ export function stubApi(meta: object = META, extra: WorkspaceRow[] = [], only?: 
     }
     if (url.pathname === "/api/candidates/bulk") return json({ accepted: 1, rejected: 0 })
     if (url.pathname.endsWith("/accept")) return json({ commitment_id: 10 })
+    if (url.pathname.endsWith("/done")) return json({ done_at: null })
     return json({ detail: "not stubbed" }, 404)
   })
   return calls
@@ -90,7 +91,7 @@ export function tracked(id: number, title: string, over: Partial<WorkspaceRow>, 
     commitments: [commitment],
     trail: [{
       commitment, evidence: [evidence], relationships: ["direct_implementation"], link_ids: [2000 + id], confirmed_at: [confirmedAt], saved_copies: [null], budgets: [],
-      status: "in_implementation", status_excerpt: null, gaps: [], financial_states: [], financially_executed: false, findings: [],
+      gaps: [], financial_states: [], financially_executed: false, findings: [],
     }],
     ...over,
   } as unknown as Partial<WorkspaceRow>)

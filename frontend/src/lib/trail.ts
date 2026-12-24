@@ -25,10 +25,13 @@ export function inDateOrder(t: TrailRow): { counted: Recorded[]; unrelated: Reco
   return { counted: all.filter((r) => r.bucket !== UNRELATED), unrelated: all.filter((r) => r.bucket === UNRELATED) }
 }
 
-/** What a source has to be to a promise to show that something happened. */
-const SHOWS_IT: (Relationship | undefined)[] = ["direct_implementation", "supporting", "budget"]
+/** How many confirmed sources a promise has, the ones found to be unrelated left out. */
+export const countedSources = (row: WorkspaceRow): number => row.trail.reduce((n, t) => n + inDateOrder(t).counted.length, 0)
 
-/** Everything a person confirmed for a promise: the sources that show it, and the ones that turned out not to. */
+/** What a source has to be to a promise to show that something happened. The API decides a promise's result by the same two. */
+const SHOWS_IT: (Relationship | undefined)[] = ["direct_implementation", "budget"]
+
+/** Everything a person confirmed for a promise: the sources that show it, and the ones that don't. */
 export function sourcesOf(row: WorkspaceRow): { proof: Recorded[]; others: Recorded[] } {
   const all = row.trail.flatMap((t) => {
     const { counted, unrelated } = inDateOrder(t)

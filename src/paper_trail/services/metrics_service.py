@@ -7,7 +7,7 @@ from datetime import datetime
 
 from pydantic import Field
 
-from ..domain.enums import BudgetKind, EvidenceFlag, RelationshipType, ReviewStatus, Status
+from ..domain.enums import BudgetKind, EvidenceFlag, RelationshipType, ReviewStatus
 from ..domain.models import BudgetRecord, Commitment, DomainModel, EvidenceItem, SourceCopy
 from ..ml.accountability import FinancialAuditor, PassageAuditor
 from ..ml.entities import classify_status
@@ -39,17 +39,6 @@ def _dedupe(budgets) -> list[BudgetRecord]:
                  for b in reversed(list(budgets))}.values())[::-1]
 
 
-# lifecycle only, budget/background evidence never bumps status
-_STATUS_ORDER = [
-    Status.UNKNOWN,
-    Status.ANNOUNCED,
-    Status.PLANNED,
-    Status.IN_PREPARATION,
-    Status.IN_IMPLEMENTATION,
-    Status.COMPLETED,
-]
-
-
 class TrailRow(DomainModel):
     """a commitment + everything verified about it, the api returns it as is"""
 
@@ -63,8 +52,6 @@ class TrailRow(DomainModel):
     # the copy kept of each, in step with `evidence`; None = none was made
     saved_copies: list[SourceCopy | None] = Field(default_factory=list)
     budgets: list[BudgetRecord] = Field(default_factory=list)
-    status: Status = Status.UNKNOWN
-    status_excerpt: str | None = None
     gaps: list[str] = Field(default_factory=list)
     # money accepted evidence proves, one entry per state, never a sum
     financial_states: list[BudgetKind] = Field(default_factory=list)
@@ -108,22 +95,13 @@ class MetricsService:
             items = [e for _, e in pairs]
             budgets = _dedupe(
                 b for e in items for b in budget_map.get(e.id, []))
-            # only reviewer-confirmed direct implementation moves status
             direct = [
                 e for l, e in pairs
                 if (l.relationship or l.suggested_relationship)
                    == RelationshipType.DIRECT_IMPLEMENTATION
             ]
-            # a later amendment/cancellation means the old "done" doesn't get to stand
             regressed = [e for e in direct if EvidenceFlag.REGRESSION_WARNING in e.flags]
-            status, excerpt = self._best_status(
-                [e for e in direct if e not in regressed])
             money = self._money.summarize(budgets, items)
-            findings = list(money.findings)
-            if regressed:
-                findings.append(
-                    "A contract or project behind the implementation evidence was later "
-                    "amended or cancelled: " + ", ".join(e.title for e in regressed) + ".")
             rows.append(TrailRow(
                 commitment=com,
                 evidence=items,
@@ -132,12 +110,10 @@ class MetricsService:
                 confirmed_at=[l.decided_at for l, _ in pairs],
                 saved_copies=[copies.get(e.id) for e in items],
                 budgets=budgets,
-                status=status,
-                status_excerpt=excerpt,
                 gaps=self._gaps(com, budgets, direct),
                 financial_states=money.states,
                 financially_executed=money.executed,
-                findings=findings,
+                findings=money.findings,
                 contract_changed=bool(regressed),
             ))
         return rows
@@ -152,14 +128,3 @@ class MetricsService:
         if not budgets:
             gaps.append("No confirmed budget found.")
         return gaps
-
-    @staticmethod
-    def _best_status(items: list[EvidenceItem]) -> tuple[Status, str | None]:
-        ranked = [e for e in items if e.status_hint in _STATUS_ORDER]
-        if not ranked:
-            return Status.UNKNOWN, None
-        # max keeps the first of equals, so a tie goes to the earlier evidence
-        best = max(ranked, key=lambda e: _STATUS_ORDER.index(e.status_hint))
-        if best.status_hint == Status.UNKNOWN:
-            return Status.UNKNOWN, None
-        return best.status_hint, best.status_excerpt

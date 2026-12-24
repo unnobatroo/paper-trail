@@ -1196,10 +1196,6 @@ export interface components {
             saved_copies: (components["schemas"]["SourceCopy"] | null)[];
             /** Budgets */
             budgets: components["schemas"]["BudgetRecord"][];
-            /** @default unknown */
-            status: components["schemas"]["Status"];
-            /** Status Excerpt */
-            status_excerpt: string | null;
             /** Gaps */
             gaps: string[];
             /** Financial States */

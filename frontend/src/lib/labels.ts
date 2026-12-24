@@ -32,19 +32,8 @@ export const STAGE_INFO: Record<Stage, { tab: string; label: string; hint: strin
   confirm: { tab: "Confirm", label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
   search: { tab: "Search", label: "To search", hint: "Find official sources", tone: "blue" },
   review: { tab: "Judge", label: "To judge", hint: "Confirm or reject suggested matches", tone: "purple" },
-  done: { tab: "Done", label: "Done", hint: "Nothing left to do", tone: "green" },
+  done: { tab: "Checked", label: "Checked", hint: "Nothing left to judge", tone: "grey" },
   rejected: { tab: "Rejected", label: "Rejected", hint: "Not a promise", tone: "grey" },
-}
-
-export const STATUS_LABEL: Record<string, string> = {
-  announced: "announced",
-  planned: "planned",
-  in_preparation: "in preparation",
-  in_implementation: "in progress",
-  completed: "completed",
-  budget_evidence: "budget evidence",
-  background_only: "background only",
-  unknown: "unclear",
 }
 
 export const STATUS_SENTENCE: Record<string, string> = {
@@ -56,16 +45,6 @@ export const STATUS_SENTENCE: Record<string, string> = {
   budget_evidence: "This source reports money figures.",
   background_only: "This looks related, but it's background material.",
   unknown: "This looks related, but it doesn't confirm implementation.",
-}
-
-export const STATUS_TONE: Record<string, Tone> = {
-  announced: "grey",
-  planned: "blue",
-  in_preparation: "blue",
-  in_implementation: "blue",
-  completed: "green",
-  budget_evidence: "blue",
-  background_only: "grey",
 }
 
 export const REL_LABEL: Record<string, string> = {
@@ -91,7 +70,7 @@ export const REL_TONE: Record<string, Tone> = {
 
 export const REL_HELP: Record<string, string> = {
   direct_implementation:
-    "The source directly documents work on this promise. It may describe planned, ongoing or completed work; check the excerpt.",
+    "The source shows that this commitment, or part of it, was carried out, is running or was formally decided. A plan or a proposal is supporting evidence.",
   supporting:
     "The source adds relevant context or supporting detail, but does not directly establish implementation.",
   budget:
@@ -136,6 +115,9 @@ export const FLAG_HELP: Record<string, string> = {
   maintenance_only_suspect:
     "The passage talks about repairs or maintenance and never about an upgrade. Routine upkeep may not count as climate action.",
 }
+
+/** A source that is the city's word about itself. */
+export const OWN_REPORT = "City’s own progress report"
 
 export const POLARITY_LABEL: Record<string, string> = {
   affirmative: "",

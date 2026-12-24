@@ -78,7 +78,7 @@ def test_find_evidence_job_and_link_review(client, state):
                           "relationship": "direct_implementation"})
     assert r.json() == {"ok": True}
     row = client.get("/api/trail").json()[0]
-    assert row["evidence"] and row["status"] != "unknown"
+    assert row["evidence"]
     # the date of the decision comes with the source, for "what changed since"
     [confirmed_at] = row["confirmed_at"]
     assert confirmed_at is not None

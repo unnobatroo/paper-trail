@@ -6,7 +6,7 @@ const QUESTIONS = [
   { ask: "Is this run by the city?", answer: "No. Paper Trail is an independent open source project. It only uses documents the city has made public." },
   {
     ask: "What does “No evidence found yet” mean?",
-    answer: "That the search hasn’t turned up a source that a person confirmed. The city may still have kept the promise: the proof might not be online, or the search missed it.",
+    answer: "That nobody has confirmed a source that shows work on it. The city may still have kept the promise: the proof might not be online, or the search missed it.",
   },
   { ask: "What does the AI do?", answer: "It reads the strategy and suggests sources that might match. It can’t confirm anything. People do that." },
   { ask: "Can I use the data?", answer: "Yes. You can download the promises as a spreadsheet, cite any of them, and read the code." },

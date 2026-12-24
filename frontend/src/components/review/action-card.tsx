@@ -33,7 +33,7 @@ export function ActionCard({ question, children, buttons, aside, ...props }: Pro
           </div>
         </>
       ) : (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm text-muted-foreground"><span className="flex flex-wrap gap-2.5">{buttons}</span>{notes}</div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm text-muted-foreground"><span className="flex flex-wrap gap-2.5 empty:hidden">{buttons}</span>{notes}</div>
       )}
     </section>
   )
