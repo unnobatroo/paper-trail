@@ -79,6 +79,22 @@ def test_a_cropped_page_measures_from_its_crop_box():
     assert cropped.y == pytest.approx(whole.y * 2, rel=0.05)
 
 
+def test_characters_the_text_leaves_out_do_not_shift_the_marks():
+    # pdfium stores the two NULs as characters but leaves them out of the page's text
+    marked = locate(make_pdf([r"\000\000Plant 200 trees"]), 1, "200 trees").boxes
+    plain = locate(make_pdf(["Plant 200 trees"]), 1, "200 trees").boxes
+    assert len(marked) == len(plain) == 1
+    assert marked[0].w == pytest.approx(plain[0].w)
+
+
+def test_a_page_of_an_absurd_size_is_drawn_small():
+    import io
+
+    from PIL import Image
+    image = Image.open(io.BytesIO(render(make_pdf(["x"], crop="0 0 612 792"), 1, scale=100)))
+    assert max(image.size) <= 6_001  # pdfium rounds up
+
+
 def test_something_that_is_not_a_pdf_is_refused():
     with pytest.raises(PdfUnavailable):
         locate(b"%PDF-1.4 but not really", 1, "x")

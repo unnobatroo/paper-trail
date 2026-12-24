@@ -174,9 +174,13 @@ def test_accepting_suggests_a_jurisdiction_the_reviewer_can_change(policy, evide
     com_id = review.accept_candidate(cid)
     assert policy.commitment(com_id).asset_owner_jurisdiction == (
         "public_utility_heating")
+    evidence.mark_searched(com_id)
+    review.set_jurisdiction(com_id, "public_utility_heating")
+    assert policy.commitment(com_id).searched_at  # the same owner again changes nothing
     review.set_jurisdiction(com_id, "metropolitan_municipality")
-    assert policy.commitment(com_id).asset_owner_jurisdiction == (
-        "metropolitan_municipality")
+    changed = policy.commitment(com_id)
+    assert changed.asset_owner_jurisdiction == "metropolitan_municipality"
+    assert changed.searched_at is None  # the new owner's sites are still to search
 
 
 def test_routed_owner_domains_come_from_the_registry(evidence, tmp_path):

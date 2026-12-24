@@ -136,13 +136,16 @@ def _shown_document(markup: str, base: str, parser,
 
 def _cover_with_document(url: str, markup: str, page: FetchedPage | None,
                          document: FetchedPage) -> FetchedPage:
-    """one page: the cover's words, then the document's"""
+    """one page: the cover's words, then the document's. the other documents the cover links stay
+    listed; the one it shows is read here already"""
+    others = tuple(d for d in linked_documents(markup, url) if d != document.url.split("#", 1)[0])
     if page is None:  # a cover with no text of its own: the document under the page's title
         found = _TITLE.search(markup)
         title = html.unescape(found.group(1)).strip() if found else ""
-        return FetchedPage(url=url, title=title or document.title, text=document.text)
+        return FetchedPage(url=url, title=title or document.title, text=document.text,
+                           documents=others)
     return FetchedPage(url=url, title=page.title, text=f"{page.text}\n\n{document.text}",
-                       published_on=page.published_on)
+                       published_on=page.published_on, documents=others)
 
 
 def _download(url: str, allowed_domains: Collection[str],

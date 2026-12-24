@@ -181,7 +181,10 @@ class PolicyRepository(Repo):
         return to_model(Commitment, row) if row else None
 
     def set_commitment_jurisdiction(self, commitment_id: int, jurisdiction: str) -> None:
-        self._exec("UPDATE commitments SET asset_owner_jurisdiction=:j WHERE id=:id",
+        """another owner has other sites, which nobody has searched for this commitment yet"""
+        self._exec("""
+            UPDATE commitments SET asset_owner_jurisdiction=:j, searched_at=NULL
+            WHERE id=:id AND asset_owner_jurisdiction IS DISTINCT FROM :j""",
                    j=jurisdiction, id=commitment_id)
 
     # notes: a model's plain-english explanation of a candidate or a match

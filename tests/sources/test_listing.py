@@ -249,6 +249,21 @@ def test_a_link_into_a_document_still_lists_the_document():
     assert linked_documents(html, "https://x.hu/") == ("https://x.hu/downloads/beszamolo.pdf",)
 
 
+@pytest.mark.parametrize("words", ["<p>A döntés.</p>", ""])
+def test_a_cover_lists_its_other_documents_but_not_the_one_it_shows(words):
+    from paper_trail.sources import fetch
+    from tests.sources.pdfs import make_pdf
+
+    html = (f"<html><body><main>{words}<iframe src='/b.pdf'></iframe><a href='/a.pdf'></a>"
+            "<a href='/b.pdf'></a></main></body></html>")
+    page = fetch.read("https://x.hu/1/", fetch.Download("https://x.hu/1/", "text/html", "utf-8",
+                                                        html.encode()), None,
+                      lambda url: fetch.Download(url, "application/pdf", None,
+                                                 make_pdf(["Plant 200 trees"])))
+    assert "Plant 200 trees" in page.text
+    assert page.documents == ("https://x.hu/a.pdf",)
+
+
 def test_a_redirect_is_followed_only_where_robots_txt_allows(monkeypatch):
     import pytest
     import requests
