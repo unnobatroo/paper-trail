@@ -3,7 +3,7 @@ import { useId, type ReactNode } from "react"
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
 import { ThemeChoice } from "@/components/site/theme-choice"
-import { CHANGED, HOW, PROMISES, REVIEW } from "@/lib/address"
+import { ABOUT, CHANGED, HOW, PROMISES, REVIEW } from "@/lib/address"
 
 const SOURCE_CODE = "https://github.com/unnobatroo/paper-trail"
 const NAME = "text-[0.9375rem] leading-none font-[650] text-muted-foreground"
@@ -28,6 +28,7 @@ export function SiteFooter() {
         </Links>
         <Links name="Project">
           <li><SiteLink to={HOW} className={LINK}>How it works</SiteLink></li>
+          <li><SiteLink to={ABOUT} className={LINK}>About</SiteLink></li>
           <li><a href={SOURCE_CODE} className={LINK}>Source code</a></li>
         </Links>
         <div className="grid gap-2.5 max-sm:col-span-full">

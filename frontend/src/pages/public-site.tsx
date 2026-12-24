@@ -1,14 +1,16 @@
-import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { Suspense, lazy, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
 import { useLocation, useMatch } from "react-router"
 
-import { ChangesPage } from "@/components/changes/changes-page"
 import { Desk } from "@/components/desk/desk"
-import { HowItWorks } from "@/components/how/how-it-works"
+import { Countdown } from "@/components/front/countdown"
+import { LuckyDip } from "@/components/front/lucky-dip"
+import { Shelf } from "@/components/front/shelf"
 import { PromiseList } from "@/components/list/promise-list"
 import { PromisePage } from "@/components/promise/promise-page"
 import { ReturningPage } from "@/components/paper/returning-page"
 import { Failed, Loading, Lost } from "@/components/site/moment"
+import { PaperPlane } from "@/components/site/paper-plane"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
 import { SkipLink } from "@/components/skip-link"
@@ -28,12 +30,17 @@ import { StrategyMapContext } from "@/lib/strategy-map"
 import { viewOf, type View } from "@/lib/view"
 import type { Arrangement } from "@/lib/wall/arrange"
 
+// pages of their own, loaded when someone goes there
+const ChangesPage = lazy(() => import("@/components/changes/changes-page").then((m) => ({ default: m.ChangesPage })))
+const HowItWorks = lazy(() => import("@/components/how/how-it-works").then((m) => ({ default: m.HowItWorks })))
+const AboutPage = lazy(() => import("@/components/about/about-page").then((m) => ({ default: m.AboutPage })))
+
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
 
-const TITLES = { front: "Did the city keep its promises?", list: "All promises", changed: "What changed", how: "How it works", lost: "Page not found" }
+const TITLES = { front: "Did the city keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", lost: "Page not found" }
 
-/** The pages anyone can read: the front page, every promise, one promise, what changed, and how it works. One component, so things travel between them. */
+/** The pages anyone can read: the front page, every promise, one promise, what changed, how it works, and who made it. One component, so things travel between them. */
 export function PublicSite() {
   const { pathname, search } = useLocation()
   const view = viewOf(pathname)
@@ -74,7 +81,15 @@ export function PublicSite() {
     front: () => failed ? waiting : (
       <>
         <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
-        {promises ? promises.length > 0 && <Wall promises={promises} mapComing={mapComing} wanted={arrangement} onArrange={setArrangement} /> : <p role="status" className="sr-only">Loading the promises…</p>}
+        {promises ? promises.length > 0 && (
+          <>
+            <Shelf promises={promises} />
+            <Wall promises={promises} mapComing={mapComing} wanted={arrangement} onArrange={setArrangement} />
+            <PaperPlane className="-mt-12" />
+            <LuckyDip promises={promises} />
+            <Countdown promises={promises} />
+          </>
+        ) : <p role="status" className="sr-only">Loading the promises…</p>}
       </>
     ),
     list: () =>
@@ -116,6 +131,7 @@ export function PublicSite() {
         />
       ) : <Lost />,
     changed: () => <ChangesPage />,
+    about: () => <AboutPage />,
     how: () => (promises ? <HowItWorks promises={promises} /> : waiting),
     lost: () => <Lost />,
   }
@@ -131,11 +147,11 @@ export function PublicSite() {
               <SiteHeader fixed={view !== "front"} view={view} />
               <AnimatePresence mode="popLayout">
                 <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
-                  {pages[view]()}
+                  <Suspense fallback={<Loading />}>{pages[view]()}</Suspense>
                 </motion.main>
               </AnimatePresence>
               {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
-              {(promises || failed || view === "lost" || view === "changed") && <SiteFooter />}
+              {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter />}
             </div>
           </LayoutGroup>
         </StrategyMapContext>

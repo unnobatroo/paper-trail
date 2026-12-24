@@ -411,15 +411,62 @@ describe("what changed", () => {
   })
 })
 
+describe("what the front page picks out", () => {
+  it("only shows the promises that are still in the data, found by any of their mentions", async () => {
+    const alsoAs = (row: WorkspaceRow, id: number): WorkspaceRow => ({ ...row, group: [...row.group, { ...row.group[0], id }] })
+    stubApi(undefined, [alsoAs(fasor, 646), alsoAs(road, 43)])
+    renderSite("/")
+    const dip = within(await screen.findByRole("region", { name: "A promise at random" }))
+    expect(dip.getByRole("link", { name: /Open it/ })).toHaveAttribute("href", "/promises/5")
+    const due = within(screen.getByRole("region", { name: "Due by 2030" }))
+    expect(due.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/promises/43"])
+  })
+
+  it("leaves both out when none of them are", async () => {
+    renderSite("/")
+    await screen.findByRole("heading", { name: "What the council promised" })
+    expect(screen.queryByRole("heading", { name: "A promise at random" })).toBeNull()
+    expect(screen.queryByRole("heading", { name: "Due by 2030" })).toBeNull()
+  })
+})
+
 describe("how it works", () => {
-  it("answers one question at a time, and lets the reader choose the colours", async () => {
+  it("answers the questions, and lets the reader choose the colours", async () => {
     renderSite("/how-it-works")
     expect(await heading("How it works")).toBeInTheDocument()
-    const question = screen.getByRole("button", { name: /No evidence found yet/ })
+    const question = screen.getByRole("button", { name: "Why is everything in Hungarian?" })
     await userEvent.click(question)
     expect(question).toHaveAttribute("aria-expanded", "true")
     await userEvent.click(within(screen.getByRole("radiogroup", { name: "Colours" })).getByRole("radio", { name: /dark/i }))
     await waitFor(() => expect(document.documentElement).toHaveClass("dark"))
+  })
+
+  it("deals six sentences, and counts the right answers without losing the focus", async () => {
+    renderSite("/how-it-works")
+    const game = await screen.findByRole("region", { name: "Is this a promise?" })
+    // the card before is still on its way out
+    const card = () => within(game.querySelector<HTMLElement>(".panel:not([inert], [aria-hidden])")!)
+    for (const [i, said] of ["It’s a promise", "It’s a promise", "It’s a promise", "It’s not", "It’s a promise", "It’s not"].entries()) {
+      expect(card().getByText(`${i + 1} of 6`)).toBeInTheDocument()
+      await userEvent.click(card().getByRole("button", { name: said }))
+      // the second is a forecast
+      expect(card().getByText(i === 1 ? "Not quite." : "Correct.")).toBeInTheDocument()
+      const next = card().getByRole("button", { name: i < 5 ? "Next" : "See the result" })
+      expect(next).toHaveFocus()
+      await userEvent.click(next)
+    }
+    expect(card().getByText("5 out of 6")).toBeInTheDocument()
+    await userEvent.click(card().getByRole("button", { name: "Again" }))
+    expect(card().getByText("1 of 6")).toBeInTheDocument()
+  })
+})
+
+describe("about", () => {
+  it("has an address and a title of its own, and a link in the header", async () => {
+    renderSite("/about")
+    expect(await heading("I’m Jalol")).toBeInTheDocument()
+    expect(document.title).toBe("About · Paper Trail")
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "About" })).toHaveAttribute("aria-current", "page")
   })
 })
 

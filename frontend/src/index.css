@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 @import "@fontsource-variable/mona-sans/standard.css";
 @import "@fontsource-variable/newsreader";
+@import "@fontsource/architects-daughter/latin.css";
+@import "@fontsource/architects-daughter/latin-ext.css";
 
 /* Radix Colors. A scale turns dark inside .dark and light again inside .light, on any element.
    The ones that only colour paper and ink have no dark side here. */
@@ -387,6 +389,42 @@ html.dark {
 /* a pane that scrolls on its own where there is room, and is part of the page where there is not */
 @utility pane {
   @apply min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
+}
+
+/* handwriting, with a stand-in of the same size while it loads */
+@utility font-hand {
+  font-family: "Architects Daughter", "Comic Sans MS", cursive;
+  font-size-adjust: from-font;
+}
+
+/* a drawing on blue paper, white ink on a grid; it carries .light as well */
+@utility blueprint {
+  color: #fff;
+  background: linear-gradient(#ffffff17 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, linear-gradient(90deg, #ffffff17 1px, transparent 1px) 0 0 / 1.5rem 1.5rem, color-mix(in oklab, var(--indigo-11), var(--indigo-12) 45%);
+  filter: brightness(var(--paper-light));
+}
+
+/* a ruled page; a line of writing is as high as a rule */
+@utility notebook {
+  --rule: 2.25rem;
+  line-height: var(--rule);
+  color: var(--ink);
+  background: linear-gradient(90deg, transparent 3.5rem, var(--ruby-6) 3.5rem calc(3.5rem + 2px), transparent 0), repeating-linear-gradient(transparent 0 calc(var(--rule) - 1px), var(--sky-6) 0 var(--rule)) #fff;
+  filter: brightness(var(--paper-light));
+}
+
+/* a cork board in a wooden frame, to pin paper on; it carries .light as well */
+@utility pinboard {
+  /* the frame is the picture's own, whatever shape the board has; the cork inside repeats */
+  border: 1.75rem solid #c9a673;
+  border-image: url("@/assets/objects/pinboard.webp") 42 / 1.75rem;
+  background: url("@/assets/objects/cork.webp") 0 0 / 26rem padding-box;
+  box-shadow: inset 0 9px 12px -6px #0006, inset 7px 0 10px -7px #0005, var(--paper-drop);
+  filter: brightness(var(--paper-light));
+  @variant narrow {
+    border-width: 1rem;
+    border-image-width: 1rem;
+  }
 }
 
 /* forced colours drop fills and shadows, so what is current, chosen or focused gets an outline.

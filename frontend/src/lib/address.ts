@@ -6,6 +6,7 @@ export const PROMISES = "/promises"
 export const CHANGED = "/what-changed"
 export const REVIEW = "/review"
 export const HOW = "/how-it-works"
+export const ABOUT = "/about"
 
 /** The address of a promise's own page. A row is found by any of its mentions, so it stays valid. */
 export const promisePath = (rowId: number | string) => `${PROMISES}/${rowId}`

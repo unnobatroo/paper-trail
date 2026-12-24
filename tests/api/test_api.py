@@ -266,7 +266,8 @@ def test_serves_the_built_frontend_and_keeps_api_errors(state, monkeypatch, tmp_
     client = TestClient(create_app())
     assert "<title>Paper Trail</title>" in client.get("/").text
     # a page's own address opens it too, on a reload or from a link
-    for page in ("/promises", "/promises/45?record=gap", "/how-it-works", "/review?stage=done"):
+    for page in ("/promises", "/promises/45?record=gap", "/how-it-works", "/about",
+                 "/review?stage=done"):
         assert "<title>Paper Trail</title>" in client.get(page).text
     assert client.get("/api/meta").json()["storage"] == "postgres"
     # A mistyped API path is a 404, never the app's HTML.
