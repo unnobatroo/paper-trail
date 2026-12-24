@@ -18,14 +18,14 @@ const fadeOver = (change: () => void) => (document.startViewTransition ? void do
 export function ThemeChoice() {
   const { theme = "system", setTheme } = useTheme()
   return (
-    <RadioGroup aria-label="Colours" value={theme} onValueChange={(v) => fadeOver(() => setTheme(String(v)))} className="flex w-fit gap-0 rounded-full bg-soft p-1 inset-ring inset-ring-border">
+    <RadioGroup aria-label="Colours" value={theme} onValueChange={(v) => fadeOver(() => setTheme(String(v)))} className="grid w-auto grid-cols-3 gap-0 rounded-full bg-soft p-1 inset-ring inset-ring-border">
       {THEMES.map(({ key, label, icon: Icon }) => (
         <Radio.Root
           key={key}
           value={key}
           aria-label={label}
           title={label}
-          className="grid size-10 cursor-pointer place-items-center rounded-full text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:bg-card data-checked:text-foreground data-checked:shadow-[0_1px_4px_#0003] pointer-coarse:size-11"
+          className="grid h-10 min-w-10 cursor-pointer place-items-center rounded-full text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:bg-card data-checked:text-foreground data-checked:shadow-[0_1px_4px_#0003] pointer-coarse:h-11"
         >
           <Icon className="size-4.5" strokeWidth={2.2} aria-hidden="true" />
         </Radio.Root>

@@ -107,7 +107,7 @@ export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
       >
         {plan && !free && (
           <>
-            {map && plan.page && <Pages ref={pages} map={map} page={plan.page} promises={promises} faded={arrangement !== "pages"} />}
+            {map && plan.page && <Pages ref={pages} map={map} page={plan.page} hidden={arrangement !== "pages"} />}
             <Marks ref={marks} promises={promises} plan={plan} picked={picked} />
             <GroupNames plan={plan} linked={byGroup} />
             {byGroup ? <GroupLinks plan={plan} /> : <WallLinks promises={promises} plan={plan} onPick={setPicked} onOpen={open} />}
@@ -121,16 +121,15 @@ export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
   )
 }
 
-type PagesProps = { ref: Ref<HTMLDivElement>; map: StrategyMap; page: NonNullable<Plan["page"]>; promises: CityPromise[]; faded: boolean }
+type PagesProps = { ref: Ref<HTMLDivElement>; map: StrategyMap; page: NonNullable<Plan["page"]>; hidden: boolean }
 
-/** Every page of the strategy, the ones without a promise standing back. */
-const Pages = memo(function Pages({ ref, map, page, promises, faded }: PagesProps) {
-  const holding = new Set(promises.map((p) => p.page))
+/** Every page of the strategy. */
+const Pages = memo(function Pages({ ref, map, page, hidden }: PagesProps) {
   return (
-    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", faded && "opacity-0")}>
+    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-280", hidden && "opacity-0")}>
       {Array.from({ length: map.pages }, (_, i) => {
         const { x, y, width, height } = page(i + 1)
-        return <i key={i} data-home-page={i + 1} className={cn("absolute rounded-xs bg-white dark:brightness-88", holding.has(i + 1) ? "shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040]" : "opacity-42 shadow-[0_0_0_1px_#0000001f] dark:opacity-22")} style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
+        return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
       })}
     </div>
   )
@@ -156,6 +155,8 @@ function Marks({ ref, promises, plan, picked }: MarksProps) {
       {[...plan.places].map(([id, { mark }]) => (
         <i
           key={id}
+          // a promise's page comes back to its tile, or to its place among the pages
+          data-home={onPages ? undefined : id}
           className={cn(
             "absolute top-0 left-0 origin-top-left keep-color",
             onPages

@@ -135,7 +135,7 @@ export function PublicSite() {
                 </motion.main>
               </AnimatePresence>
               {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
-              {(view !== "promise" || !promise) && (promises || failed || view === "lost" || view === "changed") && <SiteFooter />}
+              {(promises || failed || view === "lost" || view === "changed") && <SiteFooter />}
             </div>
           </LayoutGroup>
         </StrategyMapContext>

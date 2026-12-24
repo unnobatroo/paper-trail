@@ -89,6 +89,13 @@ describe("the wall", () => {
   })
 })
 
+describe("the footer", () => {
+  it.each(["/", "/promises", "/promises/5", "/what-changed", "/how-it-works", "/promises/999", "/nowhere"])("is at the bottom of %s", async (path) => {
+    renderSite(path)
+    expect(await screen.findByRole("contentinfo")).toHaveTextContent("Source code")
+  })
+})
+
 describe("the header", () => {
   it("leads to what changed, whose heading keeps the focus while the changes come", async () => {
     renderSite("/promises")
@@ -169,6 +176,15 @@ describe("the list", () => {
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Trees and parks" }))
     expect(screen.getByRole("button", { name: "No evidence found yet 0" })).toBeDisabled()
+  })
+
+  it("names a result nobody has, and lets it go", async () => {
+    renderSite("/promises?record=done")
+    const done = await screen.findByRole("button", { name: "Evidence it’s done 0" })
+    expect(done).toHaveAttribute("aria-pressed", "true")
+    await userEvent.click(done)
+    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^Evidence it’s done/ })).toBeNull()
   })
 
   it("keeps the review's search to the review, and brings it back with Back", async () => {
@@ -279,6 +295,16 @@ describe("a promise's page", () => {
     await heading("Fasor telepítése")
     expect(screen.queryByText("Everything else")).toBeNull()
     expect(screen.getByRole("link", { name: /^Kerékpárút/ })).toBeInTheDocument()
+  })
+
+  it("keeps the arrow keys and Escape to the open menu", async () => {
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }))
+    await screen.findByRole("navigation", { name: "More pages" })
+    await userEvent.keyboard("{ArrowRight}{Escape}")
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
   })
 
   it("goes back with Escape to the list as it was", async () => {

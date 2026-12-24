@@ -80,7 +80,7 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
       </div>
       <FilterTabs
         label="Result"
-        choices={RESULTS.filter((r) => promises.some((p) => p.result === r.key)).map(({ key, label, icon }) => ({ code: key, label, icon, color: COLOR[key], count: counts[key] ?? 0 }))}
+        choices={RESULTS.filter((r) => r === filter.result || promises.some((p) => p.result === r.key)).map(({ key, label, icon }) => ({ code: key, label, icon, color: COLOR[key], count: counts[key] ?? 0 }))}
         value={filter.result?.key ?? null}
         onChange={onResult}
         className="mt-2 narrow:mt-1"
