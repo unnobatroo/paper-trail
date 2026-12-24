@@ -80,7 +80,7 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
-      {side === "left" && <Clip className="@max-[44rem]:hidden compact:hidden" />}
+      {side === "left" && <Clip className="left-3/4 @max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {children && <div className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
@@ -91,7 +91,7 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
 
 function TitleBar({ title, href }: { title: string; href?: string }) {
   return (
-    <div className="flex h-10.5 shrink-0 items-center gap-1.75 rounded-t-[inherit] border-b pr-22 pl-3.5">
+    <div className="flex h-10.5 shrink-0 items-center gap-1.75 rounded-t-[inherit] border-b pr-1.5 pl-3.5">
       <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{title}</span>
       {href && (
         <a href={href} target="_blank" rel="noreferrer" aria-label="Open the source in a new tab" title="Open the source" className="grid size-8 place-items-center rounded-lg hover:bg-soft pointer-coarse:size-10.5">

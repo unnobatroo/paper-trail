@@ -41,6 +41,13 @@
   }
 }
 
+/* a phone with very large text: room for the words only. after narrow, so that it wins */
+@custom-variant tiny {
+  @media (width < 19rem) {
+    @slot;
+  }
+}
+
 /* too little room for panes that scroll on their own: the page scrolls as one.
    the same as useIsMobile */
 @custom-variant compact {
@@ -303,8 +310,7 @@ html.dark {
   @variant tight {
     scale: 0.78;
   }
-  /* a phone with very large text has room for the words only */
-  @media (width < 19rem) {
+  @variant tiny {
     display: none;
   }
   @variant narrow {

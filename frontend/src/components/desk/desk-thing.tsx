@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils"
 const FINE_POINTER = "(hover: hover) and (pointer: fine)"
 
 /** For what a small desk has no room for. */
-export const ROOMY = "tight:hidden narrow:block!"
+export const ROOMY = "tight:not-narrow:hidden"
 const LANDED_AFTER = 1800 // ms
 
 /** Whether a thing has come to rest on the desk after it was thrown there. */
@@ -64,7 +64,7 @@ export function DeskThing({ desk, order, settled, over, onOver, spot, landed, hi
       initial={settled ? false : still ? { opacity: 0 } : { opacity: 0, x: -spot.x * 2, y: 90, rotate: tilt * 2, scale: 0.96 }}
       animate={{ opacity: 1, x: 0, y: 0, rotate: lifted ? 0 : tilt, scale: lifted ? 1.2 : over === "match" ? 1.08 : 1, zIndex: lifted ? 5 : 1 }}
       onAnimationComplete={() => setResting(true)}
-      transition={landed ? LIFT : { ...LAND, delay: arrives, opacity: { ...FADE, delay: arrives } }}
+      transition={landed || resting ? LIFT : { ...LAND, delay: arrives, opacity: { ...FADE, delay: arrives } }}
       drag={canDrag && resting}
       dragConstraints={desk}
       dragElastic={0.12}

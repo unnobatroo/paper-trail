@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type CSSProperties, type ReactNode, type Ref } from "react"
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
 import { AnimatePresence, motion, useReducedMotion, useSpring } from "motion/react"
 
 import glad from "@/assets/objects/paper-glad.webp"
@@ -45,6 +45,16 @@ type Props = {
 export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const still = useReducedMotion()
+  // the old pose stays until the picture of the new one is there
+  const [pose, setPose] = useState(mood)
+  useEffect(() => {
+    const next = new Image()
+    next.onload = () => setPose(mood)
+    next.src = POSES[mood].picture
+    return () => {
+      next.onload = null
+    }
+  }, [mood])
   // the eyes never come before their paper
   const [loaded, img] = useLoaded()
   const x = useSpring(0, TRAIL)
@@ -85,7 +95,7 @@ export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
     </motion.g>
   )
   if (size < PICTURED_FROM) return <Logo ref={ref} size={size} className={className}>{eyes}</Logo>
-  const { picture, paper, ...natural } = POSES[mood]
+  const { picture, paper, ...natural } = POSES[pose]
   return (
     <span
       aria-hidden="true"
@@ -96,7 +106,7 @@ export function Mascot({ size, lookAt, mood = "calm", className }: Props) {
         {/* a new pose comes up over the old one, which only goes once it is covered: the paper never shows through */}
         <motion.img
           {...img}
-          key={mood}
+          key={pose}
           src={picture}
           alt=""
           {...natural}

@@ -50,7 +50,7 @@ export function Desk({ promises, found, settled, text, onText, onSearch }: Props
   })
 
   return (
-    <motion.div ref={desk} style={narrow ? undefined : { "--away": away } as CSSProperties} className="relative h-dvh min-h-170 overflow-clip narrow:h-380 max-[19rem]:h-auto max-[19rem]:min-h-0">
+    <motion.div ref={desk} style={narrow ? undefined : { "--away": away } as CSSProperties} className="relative h-dvh min-h-170 overflow-clip narrow:h-380 tiny:h-auto tiny:min-h-0">
       {sheets.map((promise, i) => (
         <DeskSheet key={promise.id} promise={promise} spot={SHEET_SPOTS[i]} {...thing(`sheet ${promise.id}`, i, found?.includes(promise))} />
       ))}
