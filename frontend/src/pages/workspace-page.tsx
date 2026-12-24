@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { MotionConfig } from "motion/react"
+import { flushSync } from "react-dom"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
@@ -47,11 +48,19 @@ export function WorkspacePage() {
 
   const focusNextDetail = useFocusMoves()
 
+  const open = judging ? address.openMatch : address.openRow
+  /** A step while the last decision is still leaving shows what comes next, so nothing is passed unseen. */
+  const step = (id: number) => {
+    if (!work.leaving.stamp) return open(id)
+    flushSync(work.leaving.skip)
+    focusNextDetail()
+  }
+
   // while judging, j and k walk the matches
   useReviewShortcuts({
     ids: judging ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id),
     openId: judging ? matchId : rowId,
-    onOpen: judging ? address.openMatch : address.openRow,
+    onOpen: step,
     onHelp: () => setDialog("shortcuts"),
     onSearchBox: () => searchRef.current?.focus(),
     onSelect: current && !judging ? () => bulk.selectMany([current.id], !bulk.selected.has(current.id)) : undefined,

@@ -11,15 +11,17 @@ type DeskStackProps = {
   id: number | undefined
   /** On the pair that was just decided. Without one, what is left makes room at once. */
   stamp: VerdictStamp | null
+  /** Changes when the reviewer doesn't wait for the stamp: what is leaving is dropped. */
+  turn: number
   /** What was stamped is gone, and the next one is there. */
   onGone: () => void
   children: ReactNode
 }
 
 /** One after the other on the desk, never two at once: the pair that was decided shows its stamp, then the next takes its place. */
-export function DeskStack({ id, stamp, onGone, children }: DeskStackProps) {
+export function DeskStack({ id, stamp, turn, onGone, children }: DeskStackProps) {
   return (
-    <AnimatePresence mode="wait" custom={stamp} onExitComplete={onGone}>
+    <AnimatePresence key={turn} mode="wait" custom={stamp} onExitComplete={onGone}>
       {id !== undefined && <OnTop key={id}>{children}</OnTop>}
     </AnimatePresence>
   )

@@ -4,6 +4,7 @@ import { toast } from "sonner"
 import type { WorkspaceRow } from "@/api/client"
 import { useActiveJobs, useMeta, usePrefetchDesk, useReviewActions, useWorkspace } from "@/api/hooks"
 import { useBulkActions } from "@/hooks/use-bulk-actions"
+import { useLeaving } from "@/hooks/use-leaving"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
 import { byTopic, inStrategyOrder, mentionOf, reviewItems, shown } from "@/lib/rows"
@@ -104,7 +105,8 @@ export function useReviewWork(address: WorkspaceAddress) {
     /** The promises to judge by topic, with those whose last match was decided in this visit. */
     groups, checkedIds, left: waiting.length, markJudged,
     /** The list of what was asked for isn't there yet. */
-    listing: !ws.data || (ws.isPlaceholderData && !ws.data.rows.length) || (judging && !topics),
+    listing: !ws.data || (ws.isPlaceholderData && !(judging ? toJudge : ws.data.rows).length) || (judging && !topics),
+    leaving: useLeaving(),
     searchJobs, searchingIds, searching: searchJobs.length > 0, startSearch,
     bulk: useBulkActions(rows),
   }

@@ -109,6 +109,47 @@ describe("WorkspacePage", () => {
       await waitFor(() => expect(calls.filter((c) => c.path === "/api/links/11/decide")).toHaveLength(2))
     })
 
+    it("keeps what was checked in the list when nothing is left, so it can be corrected", async () => {
+      stubApi(META, [], [three()[1]])
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "Kutak" })
+      await userEvent.keyboard("r")
+      expect(await screen.findByRole("heading", { name: "That’s all of them." })).toBeInTheDocument()
+      await userEvent.click(screen.getByRole("button", { name: "Kutak, checked" }))
+      expect(await screen.findByRole("heading", { name: "Second source" })).toBeInTheDocument()
+      expect(screen.queryByRole("heading", { name: "That’s all of them." })).toBeNull()
+    })
+
+    it.each(["j", "k"])("shows the next one at once with %s while the last is being stamped, and passes none", async (key) => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.keyboard(key)
+      expect(screen.getByRole("heading", { name: "Third source" })).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: "Fasor" })).toHaveFocus()
+      await userEvent.keyboard("j")
+      expect(await screen.findByRole("heading", { name: "Second source" })).toBeInTheDocument()
+    })
+
+    it("counts nothing until the matches are there", async () => {
+      stubApi(META, [], three())
+      const answer = globalThis.fetch as unknown as (request: Request) => Promise<Response>
+      let letThrough = () => {}
+      vi.stubGlobal("fetch", async (request: Request) => {
+        if (request.url.includes("stage=review")) await new Promise<void>((resolve) => (letThrough = resolve))
+        return answer(request)
+      })
+      renderPage("/review?stage=confirm")
+      await userEvent.click(await screen.findByRole("radio", { name: /^Judge/ }))
+      expect(await screen.findByText("Loading…")).toBeInTheDocument()
+      expect(screen.queryByText(/left$/)).toBeNull()
+      expect(screen.queryByRole("progressbar", { name: "Promises checked" })).toBeNull()
+      letThrough()
+      expect(await screen.findByText("2 promises left")).toBeInTheDocument()
+    })
+
     it("is one card without headers where the API knows no topics", async () => {
       stubApi({ ...META, topics: [] }, [], three())
       renderPage("/review?stage=review")
@@ -194,6 +235,27 @@ describe("WorkspacePage", () => {
     expect(ask).toHaveTextContent("1 more is left out")
     await userEvent.click(within(ask).getByRole("button", { name: "Confirm 1" }))
     await waitFor(() => expect(calls.find((c) => c.path === "/api/candidates/bulk")?.body).toEqual({ accept: [1], reject: [], reject_rest: false }))
+  })
+
+  it("leaves a reviewer at the mention they picked while the decision on another was on its way", async () => {
+    const mentions = [candidate({ id: 5, normalized_title: "Fasor", source_page: 6 }), candidate({ id: 6, normalized_title: "Fasor", source_page: 9 })]
+    stubApi(META, [], [row({ group: mentions }), row({ group: [candidate({ id: 7, normalized_title: "Kutak" })] })])
+    const answer = globalThis.fetch as unknown as (request: Request) => Promise<Response>
+    let letThrough = () => {}
+    vi.stubGlobal("fetch", async (request: Request) => {
+      if (request.method === "POST") await new Promise<void>((resolve) => (letThrough = resolve))
+      return answer(request)
+    })
+    renderPage("/review?stage=confirm")
+    await screen.findByRole("heading", { name: "Fasor" })
+    await userEvent.keyboard("r")
+    await userEvent.click(screen.getByRole("combobox", { name: "Which mention to show" }))
+    await userEvent.click(await screen.findByRole("option", { name: /Mention 2 of 2/ }))
+    await userEvent.click(screen.getByRole("button", { name: "Edit" }))
+    letThrough()
+    await screen.findByText("Rejected.")
+    expect(screen.getByRole("button", { name: "Edit" })).toHaveAttribute("aria-expanded", "true")
+    expect(screen.getByRole("heading", { name: "Fasor" })).toBeInTheDocument()
   })
 
   it("keeps c and r from deciding past an open edit form", async () => {

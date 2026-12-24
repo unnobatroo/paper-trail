@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 
 import type { Commitment, WorkspaceRow } from "@/api/client"
 import { MentionDesk } from "@/components/review/mention-desk"
@@ -25,6 +25,11 @@ const MENTION_STATUS: Record<string, string> = { accepted: "confirmed", rejected
 /** One row on the desk: to confirm it, or to see what is on record for it. */
 export function RowDesk({ row, documents, commitments, onDecided, ...record }: Props) {
   const [picked, setPicked] = useState<number | undefined>()
+  // a decision that comes through late doesn't take away the mention picked since
+  const pickedNow = useRef(picked)
+  useLayoutEffect(() => {
+    pickedNow.current = picked
+  }, [picked])
   // past confirming, it opens on a mention that became a commitment, so there is a record
   const c = shown(row, picked ?? (row.stage === "confirm" ? undefined : row.trail[0]?.commitment.candidate_id ?? undefined))
   const picker = row.group.length > 1 && (
@@ -41,6 +46,6 @@ export function RowDesk({ row, documents, commitments, onDecided, ...record }: P
   const shared = { row, mention: c, picker, pdfUrl: documents[String(c.document_id)] }
 
   return row.stage === "confirm"
-    ? <MentionDesk key={c.id} {...shared} commitments={commitments} position={record.position} onDecided={onDecided} />
+    ? <MentionDesk key={c.id} {...shared} commitments={commitments} position={record.position} onDecided={(stamp) => { if (pickedNow.current === picked) onDecided(stamp) }} />
     : <RecordDesk {...shared} {...record} />
 }

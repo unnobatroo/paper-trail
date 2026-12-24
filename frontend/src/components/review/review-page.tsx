@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { LockIcon } from "lucide-react"
 
 import mug from "@/assets/objects/mug.webp"
@@ -34,12 +34,11 @@ type Props = {
  * is open from it on the desk beside it. A small screen opens the desk over the list instead.
  */
 export function ReviewPage({ address, work, onMovedOn }: Props) {
-  const { ws, rows, items, toJudge, judging, current, currentItem } = work
+  const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
   const canReview = useCanReview()
   const known = !!useMeta().data
 
-  const [stamp, setStamp] = useState<VerdictStamp | null>(null)
   // what is on the desk by the time the server has answered
   const onDesk = useRef<number>(undefined)
   /** After a decision, the next one (or the one before, at the end) takes its place, unless the reviewer went on already. */
@@ -47,7 +46,7 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
     if (onDesk.current !== decided) return
     const i = ids.indexOf(decided)
     const next = ids[i + 1] ?? ids[i - 1] ?? null
-    if (next !== null) setStamp(verdict)
+    if (next !== null) leaving.setStamp(verdict)
     else document.getElementById("main")?.focus({ preventScroll: true })
     show(next)
   }
@@ -92,13 +91,16 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
 
   // nothing in the whole stage, rather than nothing a search or a filter leaves
   const waiting = work.listing || ws.isPlaceholderData || address.unplaced
-  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? toJudge : rows).length
+  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? items : rows).length
+  // what this visit checked stays in the list, to be corrected
+  const finished = judging && !waiting && !empty && !desk && !address.q && address.kind === "all" && !toJudge.length
+  const notice = EMPTY[address.stage as Stage] ?? EMPTY.rejected
   const gone = () => {
-    if (!stamp) return
-    setStamp(null)
+    if (!leaving.stamp) return
+    leaving.setStamp(null)
     onMovedOn()
   }
-  const pile = <DeskStack id={open} stamp={stamp} onGone={gone}>{desk}</DeskStack>
+  const pile = <DeskStack id={open} stamp={leaving.stamp} turn={leaving.skipped} onGone={gone}>{desk}</DeskStack>
 
   return (
     <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:gap-3.5 compact:px-0">
@@ -113,8 +115,9 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
         )}
         <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />
       </div>
-      {empty ? <Notice title={(EMPTY[address.stage as Stage] ?? EMPTY.rejected).title} picture={mug}><p>{(EMPTY[address.stage as Stage] ?? EMPTY.rejected).text}</p>{work.hiddenHeadings > 0 && <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {work.hiddenHeadings} {work.hiddenHeadings === 1 ? "heading" : "headings"}</Button>}</Notice> : isMobile ? (
+      {empty ? <Notice title={notice.title} picture={mug}><p>{notice.text}</p>{work.hiddenHeadings > 0 && <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {work.hiddenHeadings} {work.hiddenHeadings === 1 ? "heading" : "headings"}</Button>}</Notice> : isMobile ? (
         <>
+          {finished && <Notice title={notice.title} picture={mug}><p>{notice.text}</p></Notice>}
           <ReviewList address={address} work={work} />
           <Sheet open={!!desk} onOpenChange={(open) => !open && (judging ? address.openMatch(null) : address.openRow(null))}>
             <SheetContent className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
@@ -130,7 +133,7 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
         <div className={cn("grid min-h-0 flex-1 gap-7", judging ? "grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]" : address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
           <ReviewList address={address} work={work} />
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
-            {pile}
+            {finished ? <Notice title={notice.title} picture={mug}><p>{notice.text}</p></Notice> : pile}
           </aside>
         </div>
       )}

@@ -19,6 +19,11 @@ type Props = { address: WorkspaceAddress; work: ReviewWork }
 export function ReviewList({ address, work }: Props) {
   const { stage, unplaced, kind, q, headings } = address
   const { ws, rows, judging, checkedIds, left, bulk } = work
+  /** A click in the list goes there at once, whatever is still leaving the desk. */
+  const going = (open: (id: number) => void) => (id: number) => {
+    if (work.leaving.stamp) work.leaving.skip()
+    open(id)
+  }
   const canReview = useCanReview()
   const cards = stage === "search" || stage === "done"
   const map = useStrategyMap(cards ? rows[0]?.group[0].document_id : undefined).data
@@ -31,11 +36,12 @@ export function ReviewList({ address, work }: Props) {
       {judging ? (
         <div className="grid gap-2 px-1 pb-1.5">
           <div className="flex min-h-9.5 items-center gap-2.5 text-sm text-muted-foreground tabular-nums pointer-coarse:min-h-11">
-            <p>{checkedIds.size} checked</p>
-            <p className="ml-auto">{left} {left === 1 ? "promise" : "promises"} left</p>
+            {!work.listing && <p>{checkedIds.size} checked</p>}
+            {!work.listing && <p className="ml-auto">{left} {left === 1 ? "promise" : "promises"} left</p>}
             <KindFilter counts={work.kindCounts} kind={kind} onKind={address.setKind} small />
           </div>
-          <Progress aria-label="Promises checked" value={checkedIds.size} max={Math.max(1, checkedIds.size + left)} getAriaValueText={() => `${checkedIds.size} of ${checkedIds.size + left}`} />
+          {/* room for it, so nothing moves when it comes */}
+          <div className="h-1.5">{!work.listing && <Progress aria-label="Promises checked" value={checkedIds.size} max={Math.max(1, checkedIds.size + left)} getAriaValueText={() => `${checkedIds.size} of ${checkedIds.size + left}`} />}</div>
         </div>
       ) : (
       <div className="flex items-center gap-2.5 min-h-9.5 px-3.5 pointer-coarse:min-h-11">
@@ -75,7 +81,7 @@ export function ReviewList({ address, work }: Props) {
             <p className="text-muted-foreground">Use Ingest at the top to read a strategy PDF.</p>
           </div>
         ) : judging ? (
-          <MatchList groups={work.groups} checked={checkedIds} cursor={address.matchId} onOpen={address.openMatch} />
+          <MatchList groups={work.groups} checked={checkedIds} cursor={address.matchId} onOpen={going(address.openMatch)} />
         ) : (
           <StrategyMapContext value={map}>
           <RowList
@@ -85,7 +91,7 @@ export function ReviewList({ address, work }: Props) {
             showStage={stage === "all" || stage === "rejected"}
             cursor={address.rowId}
             selected={bulk.selected}
-            onOpen={address.openRow}
+            onOpen={going(address.openRow)}
             onSelectMany={bulk.selectMany}
             onSearch={(r) => void work.startSearch([r])}
             searchDisabled={!canReview || work.searching}
