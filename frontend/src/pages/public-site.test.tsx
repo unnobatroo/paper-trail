@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import type { WorkspaceRow } from "@/api/client"
-import { renderSite, stubApi, tracked } from "@/test/site"
+import { META, renderSite, stubApi, tracked } from "@/test/site"
 
 const fasor = tracked(5, "Fasor telepítése", { topic: "green", deadline_year: 2025 })
 const road = tracked(6, "Kerékpárút építése", { deadline_year: 2027, verdict: "gap", trail: [], evidence: 0 })
@@ -77,6 +77,51 @@ describe("the wall", () => {
     expect(links).toContain(document.activeElement)
     expect(document.activeElement).toHaveAttribute("tabindex", "0")
   })
+
+  it("leads from a group to its promises in the list where one can only tap", async () => {
+    const { matchMedia } = window
+    vi.stubGlobal("matchMedia", (query: string) => ({ ...matchMedia(query), matches: query === "(hover: none)" }))
+    renderSite("/")
+    await userEvent.click(await screen.findByRole("radio", { name: "Topics" }))
+    await userEvent.click(await screen.findByRole("link", { name: "Trees and parks, 1 promise" }))
+    expect(await screen.findByRole("button", { name: "Trees and parks" })).toHaveAttribute("aria-pressed", "true")
+    expect(screen.queryByRole("link", { name: /Kerékpárút/ })).toBeNull()
+  })
+})
+
+describe("the footer", () => {
+  it.each(["/", "/promises", "/promises/5", "/what-changed", "/how-it-works", "/promises/999", "/nowhere"])("is at the bottom of %s", async (path) => {
+    renderSite(path)
+    expect(await screen.findByRole("contentinfo")).toHaveTextContent("Source code")
+  })
+})
+
+describe("the header", () => {
+  it("leads to what changed, whose heading keeps the focus while the changes come", async () => {
+    renderSite("/promises")
+    await link(/Fasor/)
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "What changed" }))
+    await screen.findByText("Nothing has changed yet.")
+    expect(await heading("What changed")).toHaveFocus()
+  })
+
+  it("opens a list of the other pages, and the page chosen takes the focus", async () => {
+    renderSite("/promises")
+    await link(/Fasor/)
+    const button = screen.getByRole("button", { name: "Menu", expanded: false })
+    await userEvent.click(button)
+    expect(button).toHaveAttribute("aria-expanded", "true")
+    const more = () => screen.queryByRole("navigation", { name: "More pages" })
+    await waitFor(() => expect(more()).not.toBeNull())
+    await userEvent.keyboard("{Escape}")
+    await waitFor(() => expect(more()).toBeNull())
+    expect(button).toHaveFocus()
+    await userEvent.click(button)
+    await userEvent.click(within(await screen.findByRole("navigation", { name: "More pages" })).getByRole("link", { name: "How it works" }))
+    expect(await heading("How it works")).toHaveFocus()
+    await waitFor(() => expect(more()).toBeNull())
+    expect(await heading("How it works")).toHaveFocus()
+  })
 })
 
 describe("while the server still reads the pages", () => {
@@ -87,6 +132,7 @@ describe("while the server still reads the pages", () => {
     waiting()
     renderSite("/promises/5")
     expect(await heading("Fasor telepítése")).toBeInTheDocument()
+    expect(screen.getByRole("status", { name: "Loading the page" })).toBeInTheDocument()
   })
 
   it("keeps the wall's place, and can already arrange it another way", async () => {
@@ -119,6 +165,28 @@ describe("the list", () => {
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
   })
 
+  it("narrows to a result, counting what the topic leaves of each", async () => {
+    stubApi(undefined, [{ ...fasor, verdict: "review" }, { ...road, verdict: "gap" }])
+    renderSite("/promises?record=review")
+    const checked = await screen.findByRole("button", { name: "Being checked 1" })
+    expect(checked).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "No evidence found yet 1" })).toBeEnabled()
+    expect(screen.queryByRole("link", { name: /Kerékpárút/ })).toBeNull()
+    await userEvent.click(checked)
+    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Trees and parks" }))
+    expect(screen.getByRole("button", { name: "No evidence found yet 0" })).toBeDisabled()
+  })
+
+  it("names a result nobody has, and lets it go", async () => {
+    renderSite("/promises?record=done")
+    const done = await screen.findByRole("button", { name: "Evidence it’s done 0" })
+    expect(done).toHaveAttribute("aria-pressed", "true")
+    await userEvent.click(done)
+    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: /^Evidence it’s done/ })).toBeNull()
+  })
+
   it("keeps the review's search to the review, and brings it back with Back", async () => {
     localStorage.setItem("paper-trail:intro-seen", "1")
     const back = renderSite("/review?stage=all&q=fa")
@@ -139,6 +207,13 @@ describe("a promise's page", () => {
     expect(screen.getByText("We found evidence that this is moving.")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
     expect(document.title).toBe("Fasor telepítése · Paper Trail")
+  })
+
+  it.each(["done", "progress", "reported", "review", "gap", "unsearched"] as const)("says a person checked it only where one did: %s", async (verdict) => {
+    stubApi(undefined, [{ ...fasor, verdict }])
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    expect(!!screen.queryByText("Checked by")).toBe(["done", "progress", "reported"].includes(verdict))
   })
 
   it("shows no proof its result doesn't claim", async () => {
@@ -195,6 +270,72 @@ describe("a promise's page", () => {
     const next = await heading("Kerékpárút építése")
     await waitFor(() => expect(next).toHaveFocus())
     expect(screen.getByRole("link", { name: "Next promise" })).toHaveAttribute("aria-disabled", "true")
+  })
+
+  it("lists the others by topic with their results, in the order the arrows follow", async () => {
+    // by result the road comes first, by topic the trees do
+    stubApi(undefined, [{ ...road, verdict: "done" }, { ...fasor, verdict: "review" }, tracked(7, "Faültetés", { topic: "green", verdict: "reported" })])
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    const list = within(screen.getByRole("navigation", { name: "Promises in this list" }))
+    const names = () => list.getAllByRole("link").map((l) => l.textContent).slice(1)
+    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, City reports progress"])
+    expect(list.getByRole("link", { name: /^Fasor/ })).toHaveAttribute("aria-current", "page")
+    await userEvent.click(list.getByRole("link", { name: /^Faültetés/ }))
+    await heading("Faültetés")
+    // the next topic opens with its promise
+    await userEvent.keyboard("{ArrowRight}")
+    await heading("Kerékpárút építése")
+    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, City reports progress", "Kerékpárút építése, Evidence it’s done"])
+  })
+
+  it("names no topic where the API knows none", async () => {
+    stubApi({ ...META, topics: [] }, [fasor, road])
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    expect(screen.queryByText("Everything else")).toBeNull()
+    expect(screen.getByRole("link", { name: /^Kerékpárút/ })).toBeInTheDocument()
+  })
+
+  it("keeps the arrow keys and Escape to the open menu", async () => {
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }))
+    await screen.findByRole("navigation", { name: "More pages" })
+    await userEvent.keyboard("{ArrowRight}{Escape}")
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+  })
+
+  it("closes the menu when the browser goes back", async () => {
+    const back = renderSite("/promises")
+    await userEvent.click(await link(/^Fasor telepítése/))
+    await heading("Fasor telepítése")
+    await userEvent.click(screen.getByRole("button", { name: "Menu" }))
+    await screen.findByRole("navigation", { name: "More pages" })
+    act(() => back())
+    expect(await heading("Every promise")).toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
+    expect(await heading("Every promise")).toHaveFocus()
+  })
+
+  it("closes the menu when the window has room for its links, and hands on the focus", async () => {
+    let widen = () => {}
+    let wide = false
+    const small = window.matchMedia
+    vi.stubGlobal("matchMedia", (query: string) => ({
+      ...small(query),
+      get matches() { return wide && query.includes("48rem") },
+      addEventListener: (_: string, heard: () => void) => { if (query.includes("48rem")) widen = heard },
+    }))
+    renderSite("/promises/5")
+    await userEvent.click(await screen.findByRole("button", { name: "Menu" }))
+    await screen.findByRole("navigation", { name: "More pages" })
+    wide = true
+    act(() => widen())
+    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
+    expect(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "All promises" })).toHaveFocus()
+    vi.stubGlobal("matchMedia", small)
   })
 
   it("goes back with Escape to the list as it was", async () => {
@@ -293,9 +434,10 @@ describe("an address nobody knows", () => {
 })
 
 describe("when the promises don't load", () => {
-  it("says so and offers to try again", async () => {
+  it.each(["/promises", "/review"])("says so and offers to try again at %s", async (path) => {
+    localStorage.setItem("paper-trail:intro-seen", "1")
     vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }))
-    renderSite("/promises")
+    renderSite(path)
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument()
   })
 })

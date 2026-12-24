@@ -28,6 +28,15 @@ describe("chooseExample", () => {
     expect(chooseExample([own(1, "reported"), own(2, "done")]).proof).toBeUndefined()
   })
 
+  it("takes one with a name to look up, and with a contract that still stands, when it can", () => {
+    const code = proven(1, { title: "KEHOP-1.2.1-18-2018-00011 Klímastratégia" })
+    const cancelled = proven(2, { row: tracked(2, "Fasor", { contract_changed: true }) })
+    expect(chooseExample([code, cancelled, proven(3, { title: "500 fa ültetése" })]).promise?.id).toBe(3)
+    expect(chooseExample([code]).promise?.id).toBe(1)
+    expect(chooseExample([code, proven(4, { title: "CO2 kibocsátás csökkentése" })]).promise?.id).toBe(4)
+    expect(chooseExample([proven(5, { title: "M1.2.2 Fasor" }), proven(6, { title: "Fasor" })]).promise?.id).toBe(6)
+  })
+
   it("does without promises", () => expect(chooseExample([]).promise).toBeUndefined())
 })
 

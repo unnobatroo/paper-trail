@@ -20,7 +20,7 @@ export function Scene({ title, text, flip = false, children }: Props) {
   const on = seen || still
   return (
     <section ref={ref} className={cn("mb-27.5 grid items-center gap-16 narrow:mb-16 narrow:grid-cols-1 narrow:gap-5", flip ? "grid-cols-[1.35fr_1fr]" : "grid-cols-[1fr_1.35fr]")}>
-      <div className={cn("transition-opacity duration-350", flip && "order-2 narrow:order-0", !on && "opacity-55")}>
+      <div className={cn(flip && "order-2 narrow:order-0")}>
         <h2 className="mb-3.5 text-[clamp(1.875rem,3vw,2.625rem)] leading-[1.04] font-[660] tracking-[-0.05em]">{title}</h2>
         <p className="text-[1.1875rem] leading-[1.45] text-pretty text-foreground/80">{text}</p>
       </div>

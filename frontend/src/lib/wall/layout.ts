@@ -86,43 +86,58 @@ export function onPages(promises: CityPromise[], grid: PageGrid): Map<number, Pl
 }
 
 export type Group = { key: string; label: string; ids: number[] }
-export type PlacedGroup = Group & Pick<Box, "x" | "y" | "width">
+export type PlacedGroup = Group & Box
 
 /** Room above a group's tiles for its name. */
 const HEADING = 34
 const TILE = { width: 78, height: 60, ratio: 1.25, gap: 5 }
+/** On a phone. */
+const SMALL_TILE = { width: 30, height: 22 }
 
-/**
- * Each promise as a tile in its group. A group's area follows its size, but never gets so small
- * that its name has no room.
- */
-export function inGroups(groups: Group[], room: { width: number; height: number }, narrow: boolean) {
-  const gap = narrow ? 14 : 22
+type Node = { group?: Group; children?: Node[] }
+type Cell = Box & { group: Group }
+
+/** On a phone each group has rows of its own, however tall that gets: its name needs the width. */
+function stacked(groups: Group[], width: number, gap: number): Cell[] {
+  const columns = Math.round(width / SMALL_TILE.width)
+  let y = 0
+  return groups.toSorted((a, b) => b.ids.length - a.ids.length).map((group) => {
+    const cell = { group, x: 0, y, width, height: HEADING + Math.ceil(group.ids.length / columns) * SMALL_TILE.height }
+    y += cell.height + gap
+    return cell
+  })
+}
+
+/** A group's area follows its size, but never gets so small that its name has no room. */
+function treemapped(groups: Group[], room: { width: number; height: number }, gap: number): Cell[] {
   const total = groups.reduce((sum, g) => sum + g.ids.length, 0)
   // where there are few groups a small one becomes one tall column, and needs a larger share
-  const leastCount = Math.max(narrow ? 26 : 16, (total * 0.4) / groups.length)
-  const places = new Map<number, Place>()
-  const placed: PlacedGroup[] = []
-  if (!groups.length) return { places, groups: placed }
-
-  type Node = { group?: Group; children?: Node[] }
+  const leastCount = Math.max(16, (total * 0.4) / groups.length)
   const root = hierarchy<Node>({ children: groups.map((group) => ({ group })) })
     .sum(({ group }) => (group ? Math.max(group.ids.length, leastCount) : 0))
     .sort((a, b) => b.value! - a.value!)
   // every cell keeps its gap on the right and below, so the area grows by one gap to end flush
-  const cells = treemap<Node>().tile(treemapSquarify.ratio(1.5)).size([room.width + gap, room.height + gap])(root).leaves()
+  return treemap<Node>().tile(treemapSquarify.ratio(1.5)).size([room.width + gap, room.height + gap])(root).leaves()
+    .map(({ data, x0, x1, y0, y1 }) => ({ group: data.group!, x: x0, y: y0, width: x1 - x0 - gap, height: y1 - y0 - gap }))
+}
 
-  for (const { data, x0, x1, y0, y1 } of cells) {
-    const group = data.group!
+/** Each promise as a tile in its group. */
+export function inGroups(groups: Group[], room: { width: number; height: number }, narrow: boolean) {
+  const gap = narrow ? 14 : 22
+  const places = new Map<number, Place>()
+  const placed: PlacedGroup[] = []
+  if (!groups.length) return { places, groups: placed, height: room.height }
+
+  const cells = narrow ? stacked(groups, room.width, gap) : treemapped(groups, room, gap)
+  for (const { group, x: x0, y: y0, width, height: tall } of cells) {
     const count = group.ids.length
-    const width = x1 - x0 - gap
-    const height = y1 - y0 - gap - HEADING
-    const columns = Math.max(1, Math.min(count, Math.round(Math.sqrt((count * width) / height / TILE.ratio))))
+    const height = tall - HEADING
+    const columns = narrow ? Math.round(width / SMALL_TILE.width) : Math.max(1, Math.min(count, Math.round(Math.sqrt((count * width) / height / TILE.ratio))))
     const tileWidth = Math.min(width / columns, TILE.width)
     const tileHeight = Math.min(height / Math.ceil(count / columns), TILE.height)
     const space = Math.min(TILE.gap, tileWidth * 0.1)
 
-    placed.push({ ...group, x: x0, y: y0, width })
+    placed.push({ ...group, x: x0, y: y0, width, height: tall })
     group.ids.forEach((id, i) => {
       const x = x0 + (i % columns) * tileWidth
       const y = y0 + HEADING + Math.floor(i / columns) * tileHeight
@@ -132,5 +147,5 @@ export function inGroups(groups: Group[], room: { width: number; height: number 
       })
     })
   }
-  return { places, groups: placed }
+  return { places, groups: placed, height: narrow ? cells.at(-1)!.y + cells.at(-1)!.height : room.height }
 }

@@ -3,8 +3,8 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react"
 import type { CityPromise } from "@/lib/promises"
 import type { Lifted } from "@/lib/site-navigation"
 
-/** A page of the strategy on its way back to where it was picked up. */
-export type Flight = { promise: CityPromise; from: Lifted; home: HTMLElement }
+/** A page of the strategy on its way back to where it was picked up. The card it lies in shows a part of it. */
+export type Flight = { promise: CityPromise; from: Lifted; card: Lifted; home: HTMLElement }
 
 /** The wall is hung a few frames after the page it is on appears. */
 const FRAMES = 12
@@ -28,8 +28,8 @@ export function useWayBack(view: string, promise: CityPromise | undefined) {
 
   const leave = useCallback(() => {
     if (!promise) return
-    const from = document.querySelector("[data-sheet]")?.getBoundingClientRect()
-    if (from) left.current ??= { promise, from }
+    const sheet = document.querySelector("[data-sheet]")
+    if (sheet) left.current ??= { promise, from: sheet.getBoundingClientRect(), card: sheet.parentElement!.getBoundingClientRect() }
   }, [promise])
   // the browser's own Back: this runs while the page left still lies there
   useLayoutEffect(() => leave, [view, leave])

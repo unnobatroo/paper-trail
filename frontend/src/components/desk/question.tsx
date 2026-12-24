@@ -24,7 +24,7 @@ export function Question({ text, onText, onSearch, total }: Props) {
   const still = useReducedMotion()
   const place = useMeta().data?.place || "the city"
   return (
-    <div className="pointer-events-none absolute top-1/2 left-1/2 z-3 grid w-[min(41.25rem,100vw-2rem)] -translate-x-1/2 -translate-y-[52%] justify-items-center text-center *:pointer-events-auto narrow:top-[44%]">
+    <div className="pointer-events-none absolute top-1/2 left-1/2 z-3 grid w-[min(41.25rem,100%-2rem)] -translate-x-1/2 -translate-y-[52%] justify-items-center text-center *:pointer-events-auto narrow:top-[44%]">
       <motion.div className="mb-3" initial={still ? false : { y: 90 }} animate={{ y: 0 }} transition={{ ...LAND, delay: 0.35 }}>
         <Mascot size={118} className="narrow:w-22" />
       </motion.div>

@@ -8,7 +8,7 @@ import { STAMP_STAYS, SLIDES_AWAY, type VerdictStamp } from "@/lib/verdict-stamp
 import { cn } from "@/lib/utils"
 
 type DeskStackProps = {
-  id: number | undefined
+  id: string | undefined
   /** On the pair that was just decided. Without one, what is left makes room at once. */
   stamp: VerdictStamp | null
   /** Changes when the reviewer doesn't wait for the stamp: what is leaving is dropped. */

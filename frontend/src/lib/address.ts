@@ -13,6 +13,9 @@ export const promisePath = (rowId: number | string) => `${PROMISES}/${rowId}`
 /** The list of every promise about a topic. */
 export const topicPath = (code: string) => `${PROMISES}?${new URLSearchParams({ topic: code })}`
 
+/** The list of every promise with a result. */
+export const resultPath = (key: string) => `${PROMISES}?${new URLSearchParams({ record: key })}`
+
 /** Where a promise is worked on: in the stage it is in, with its best match open when there are some to judge. */
 export function reviewPath(row: WorkspaceRow): string {
   const params = new URLSearchParams({ stage: row.stage })

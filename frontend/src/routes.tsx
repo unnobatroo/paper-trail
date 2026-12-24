@@ -22,7 +22,7 @@ export function SiteRoutes() {
         {/* an address this site doesn't know: it says so */}
         <Route path="*" element={null} />
       </Route>
-      <Route path={REVIEW} element={<Suspense fallback={<Loading />}><WorkspacePage /></Suspense>} />
+      <Route path={REVIEW} element={<Suspense fallback={<div className="grid min-h-dvh"><Loading /></div>}><WorkspacePage /></Suspense>} />
     </Routes>
   )
 }

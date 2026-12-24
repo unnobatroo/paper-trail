@@ -15,7 +15,13 @@ function wayHome({ from, home }: Flight) {
   }
 }
 
-/** The page of the promise one leaves, shrinking back to where it lies. Its place shows it already, so it only fades over it. */
+/** What the card shows of the page, as a clip on the page. */
+function cropped({ from, card }: Flight) {
+  const cut = [card.y - from.y, from.x + from.width - card.x - card.width, from.y + from.height - card.y - card.height, card.x - from.x]
+  return `inset(${cut.map((side) => `${Math.max(0, side)}px`).join(" ")})`
+}
+
+/** The page of the promise one leaves, shrinking back to where it lies, and whole again on the way. Its place shows it already, so it only fades over it. */
 export function ReturningPage({ flight, onLanded }: { flight: Flight; onLanded: () => void }) {
   const still = useReducedMotion()
   const [way] = useState(() => wayHome(flight))
@@ -26,7 +32,8 @@ export function ReturningPage({ flight, onLanded }: { flight: Flight; onLanded: 
       aria-hidden="true"
       className="light pointer-events-none fixed z-30 paper"
       style={{ left: x, top: y, width, height }}
-      animate={{ ...way, opacity: [1, 1, 0] }}
+      initial={{ clipPath: cropped(flight) }}
+      animate={{ ...way, clipPath: "inset(0px 0px 0px 0px)", opacity: [1, 1, 0] }}
       transition={{ ...RETURN, opacity: { duration: RETURN.duration, times: [0, 0.75, 1] } }}
       onAnimationComplete={onLanded}
     >

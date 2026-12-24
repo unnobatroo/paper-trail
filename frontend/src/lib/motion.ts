@@ -13,6 +13,5 @@ const SETTLE = [0.2, 0.8, 0.2, 1] as const
 export const RETURN = { duration: 0.4, ease: SETTLE }
 /** Ink runs along a word. */
 export const INKED = { duration: 0.22, ease: SETTLE }
-/** A page is thrown off the pile, and, the other way round, brought back onto it. */
-export const TOSS = { duration: 0.38, ease: [0.55, 0, 0.85, 0.4] } as const
-export const BRING = { duration: 0.38, ease: [0.15, 0.6, 0.45, 1] } as const
+/** One page takes the place of another. */
+export const SLIDE = { duration: 0.2, ease: SETTLE }

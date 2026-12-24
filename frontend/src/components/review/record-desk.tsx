@@ -17,6 +17,7 @@ import { Button } from "@/components/ui/button"
 import { useCanReview } from "@/lib/can-review"
 import { longDay } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
+import { isChecked } from "@/lib/results"
 import { inDateOrder } from "@/lib/trail"
 
 type Props = {
@@ -85,7 +86,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
         {trail && <RecordedSources t={trail} />}
         {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this promise."}</p>}
         {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
-        {trail && <Glance t={trail} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
+        {trail && <Glance t={trail} checked={!!row.verdict && isChecked(row.verdict)} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
         {trail && <GapsCard gaps={trail.gaps} />}
       </Half>
     </Desk>

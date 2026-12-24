@@ -15,13 +15,14 @@ type Props = {
   text: string
   /** A thing from the desk beside the character, which is lost then. */
   picture?: string
+  role?: "status" | "alert"
   children: ReactNode
 }
 
-/** A whole page for when there is no page to show. */
-function Moment({ title, text, picture, children }: Props) {
+/** A whole page for when there is no page to show. It fills the grid it stands in. */
+function Moment({ title, text, picture, role, children }: Props) {
   return (
-    <div className="grid min-h-[calc(100dvh-7.75rem)] content-center justify-items-center gap-3.5 px-6 pt-27.5 pb-17.5 text-center">
+    <div role={role} className="grid content-center justify-items-center gap-3.5 px-6 pt-17 pb-5 text-center">
       <div aria-hidden="true" className="relative mb-5.5 grid h-47.5 w-80 place-items-center">
         <BlankSheet className="-translate-x-21.5 translate-y-3 -rotate-9" />
         <BlankSheet className="translate-x-21.5 translate-y-4 rotate-8" />
@@ -45,23 +46,19 @@ function BlankSheet({ className }: { className: string }) {
 
 export function Loading() {
   return (
-    <div role="status">
-      <Moment title="Getting the papers out" text="One moment.">
-        <span aria-hidden="true" className="mt-2 h-3.5 w-45 overflow-clip rounded-full bg-soft">
-          <i className="block size-full origin-left animate-stroke rounded-full bg-mark" />
-        </span>
-      </Moment>
-    </div>
+    <Moment role="status" title="Getting the papers out" text="One moment.">
+      <span aria-hidden="true" className="mt-2 h-3.5 w-45 overflow-clip rounded-full bg-soft">
+        <i className="block size-full origin-left animate-stroke rounded-full bg-mark" />
+      </span>
+    </Moment>
   )
 }
 
 export function Failed({ onRetry }: { onRetry: () => void }) {
   return (
-    <div role="alert">
-      <Moment picture={mug} title={<>The papers <Highlight>didn’t arrive</Highlight></>} text="We couldn’t reach the server. It may just need a moment.">
-        <Button size="pill" className="mt-3.5" onClick={onRetry}><RotateCwIcon strokeWidth={2.4} aria-hidden="true" />Try again</Button>
-      </Moment>
-    </div>
+    <Moment role="alert" picture={mug} title={<>The papers <Highlight>didn’t arrive</Highlight></>} text="We couldn’t reach the server. It may just need a moment.">
+      <Button size="pill" className="mt-3.5" onClick={onRetry}><RotateCwIcon strokeWidth={2.4} aria-hidden="true" />Try again</Button>
+    </Moment>
   )
 }
 

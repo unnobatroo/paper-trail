@@ -184,6 +184,10 @@ html.dark {
   html {
     @apply font-sans antialiased;
   }
+  /* the public pages grow while they load: the scroll bar has its place before it comes. Review scrolls in its panes */
+  html:has(main[data-view]) {
+    scrollbar-gutter: stable;
+  }
   body {
     @apply bg-background text-base font-medium tracking-[-0.012em] text-foreground;
     background-image: radial-gradient(var(--dots) 0.9px, transparent 1.1px);

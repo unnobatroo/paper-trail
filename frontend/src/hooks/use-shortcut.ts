@@ -1,11 +1,11 @@
 import { useIsPresent } from "motion/react"
 import { useHotkeys } from "react-hotkeys-hook"
 
-/** Not with a modifier, not while a key is held down, not under a dialog, and not in a list that takes letters itself. */
+/** Not with a modifier, not while a key is held down, not under a dialog or an open popover, and not in a list that takes letters itself. */
 function meantForSomethingElse(e: KeyboardEvent): boolean {
   if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key.length > 1)) return true
   if (e.target instanceof Element && e.target.closest("[role=listbox],[role=combobox],[contenteditable]")) return true
-  return !!document.querySelector("[role=dialog]")
+  return !!document.querySelector("[role=dialog],[data-slot=popover-content]")
 }
 
 /**

@@ -53,8 +53,8 @@ function DialogContent({
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          // a sheet of paper held by a clip, put down on the desk a little askew. what is on it scrolls, not the clip
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-5.5rem)] w-[min(30rem,100vw-1.75rem)] -translate-1/2 -rotate-[0.6deg] flex-col rounded-[4px] bg-popover text-base text-popover-foreground shadow-[var(--paper-drop),0_40px_80px_-24px_#0006] outline-none transition-[opacity,translate,rotate] duration-280 ease-settle [--pad:2.125rem] narrow:[--pad:1.25rem] data-ending-style:-translate-y-[calc(50%-3.75rem)] data-ending-style:rotate-4 data-ending-style:opacity-0 data-starting-style:-translate-y-[calc(50%-3.75rem)] data-starting-style:rotate-4 data-starting-style:opacity-0",
+          // a sheet of paper held by a clip. what is on it scrolls, not the clip
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-5.5rem)] w-[min(30rem,100vw-1.75rem)] -translate-1/2 flex-col rounded-[4px] bg-popover text-base text-popover-foreground shadow-[var(--paper-drop),0_40px_80px_-24px_#0006] outline-none transition-[opacity,translate] duration-280 ease-settle [--pad:2.125rem] narrow:[--pad:1.25rem] data-ending-style:-translate-y-[calc(50%-3.75rem)] data-ending-style:opacity-0 data-starting-style:-translate-y-[calc(50%-3.75rem)] data-starting-style:opacity-0",
           className
         )}
         {...props}

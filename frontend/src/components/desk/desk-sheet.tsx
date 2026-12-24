@@ -55,7 +55,7 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
           draggable={false} aria-label={`${promise.title}, page ${promise.page}${promise.row.contract_changed ? `. ${CONTRACT_CHANGED}` : ""}`} className="absolute inset-0 rounded-[3px]"
         />
       </span>
-      {spot.clipped && <img src={clip} alt="" draggable={false} className="pointer-events-none absolute -top-8.5 left-1/2 z-3 w-15.5 -translate-x-1/2 -rotate-27 drop-shadow-[0_3px_3px_#0004] dark:brightness-150 narrow:w-12.5" />}
+      {spot.clipped && <img src={clip} alt="" width={616} height={640} draggable={false} className="pointer-events-none absolute -top-8.5 left-1/2 z-3 h-auto w-15.5 -translate-x-1/2 -rotate-27 drop-shadow-[0_3px_3px_#0004] dark:brightness-150 narrow:w-12.5" />}
       <div aria-hidden="true" className="pointer-events-none absolute top-[calc(100%+0.5625rem)] left-1/2 w-max max-w-47.5 -translate-x-1/2 text-center text-[0.7812rem] leading-[1.3] font-[550] text-muted-foreground narrow:hidden">
         {lifted ? (
           <>

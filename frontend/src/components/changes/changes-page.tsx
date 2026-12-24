@@ -7,24 +7,27 @@ import mug from "@/assets/objects/mug.webp"
 import tram from "@/assets/objects/tram.webp"
 import { ChangeEntry } from "@/components/changes/change-entry"
 import { Highlight } from "@/components/site/highlight"
-import { Failed, Loading } from "@/components/site/moment"
+import { Failed } from "@/components/site/moment"
 import { Notice } from "@/components/site/notice"
 import { buttonVariants } from "@/components/ui/button"
+import { Skeleton } from "@/components/ui/skeleton"
 import { byDay, type Change } from "@/lib/changes"
+import { cn } from "@/lib/utils"
 
 /** Everything that happened to the sources on record, the newest first. */
 export function ChangesPage() {
   const { data: changes, isError, refetch } = useChanges()
-  if (!changes) return isError ? <Failed onRetry={() => void refetch()} /> : <Loading />
+  if (!changes && isError) return <Failed onRetry={() => void refetch()} />
   return (
-    <div className="mx-auto max-w-[55rem] px-6 pt-30 pb-25 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
+    <div className={cn("mx-auto w-full max-w-[55rem] px-6 pt-30 narrow:px-4.5 narrow:pt-23", changes?.length === 0 ? "pb-4" : "pb-25 narrow:pb-17.5", !changes && "min-h-dvh")}>
       <div className="mb-14 grid justify-items-start gap-4.5 narrow:mb-9.5">
         <h1 tabIndex={-1} className="text-[clamp(2.75rem,6vw,5.25rem)] leading-none font-[660] tracking-[-0.06em] outline-none">What <Highlight>changed</Highlight></h1>
         <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Everything we add, correct or take back, in the open.</p>
         <a href={FEED} className={buttonVariants({ variant: "secondary", size: "pill" })}><RssIcon strokeWidth={2.3} aria-hidden="true" />Follow the feed</a>
       </div>
-      {changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet." picture={mug}><p>Each source shows up here on the day it is added, corrected or taken back.</p></Notice>}
-      {changes.length === LATEST_CHANGES && <p className="mt-8 text-muted-foreground">These are the latest {LATEST_CHANGES}. <a href={FEED} className="underline underline-offset-3">The feed</a> has the older ones.</p>}
+      {/* the heading is there from the start, and keeps the focus it got. the footer waits out of sight, so nothing pushes it */}
+      {!changes ? <Skeleton role="status" aria-label="Loading what changed" className="h-80 rounded-[1.125rem]" /> : changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet." picture={mug}><p>Each source shows up here on the day it is added, corrected or taken back.</p></Notice>}
+      {changes?.length === LATEST_CHANGES && <p className="mt-8 text-muted-foreground">These are the latest {LATEST_CHANGES}. <a href={FEED} className="underline underline-offset-3">The feed</a> has the older ones.</p>}
     </div>
   )
 }

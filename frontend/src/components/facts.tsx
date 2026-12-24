@@ -1,9 +1,9 @@
 import type { ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
-/** A list of facts, one under the other. */
+/** A list of facts, two beside each other where there is room. */
 export function Facts({ children }: { children: ReactNode }) {
-  return <dl className="flex flex-col gap-3">{children}</dl>
+  return <div className="@container"><dl className="grid gap-3 @sm:grid-cols-2">{children}</dl></div>
 }
 
 /** One fact: its icon, what it is about, and what is known. */
