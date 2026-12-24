@@ -1867,6 +1867,7 @@ parsing = [
 dev = [
     { name = "import-linter" },
     { name = "ir-measures" },
+    { name = "openpyxl" },
     { name = "pytest" },
     { name = "ruff" },
     { name = "scikit-learn" },
@@ -1913,6 +1914,7 @@ provides-extras = ["parsing", "ner"]
 dev = [
     { name = "import-linter", specifier = ">=2.17" },
     { name = "ir-measures", specifier = ">=0.4.3" },
+    { name = "openpyxl", specifier = ">=3.1.5" },
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "ruff", specifier = ">=0.14.0" },
     { name = "scikit-learn", specifier = ">=1.10" },
