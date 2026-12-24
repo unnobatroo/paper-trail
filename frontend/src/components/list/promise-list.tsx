@@ -1,8 +1,6 @@
 import { useRef } from "react"
 import { DownloadIcon, XIcon } from "lucide-react"
 
-import glass from "@/assets/objects/glass.webp"
-import mug from "@/assets/objects/mug.webp"
 import { useMeta } from "@/api/hooks"
 import { PromiseRows } from "@/components/list/promise-rows"
 import { FilterTabs } from "@/components/list/filter-tabs"
@@ -18,9 +16,9 @@ import { download, promisesCsv } from "@/lib/reuse"
 import { topicLook } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 
-/** The same colours as on the wall. */
+/** The same colours as on the wall; the full green of a finished one is lighter here, for the words on it. */
 const COLOR: Record<Result, string> = {
-  done: "var(--jade-5)",
+  done: "var(--jade-8)",
   progress: "var(--jade-5)",
   reported: "var(--sky-5)",
   review: "var(--amber-5)",
@@ -108,12 +106,12 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
 
       <PromiseRows found={found} words={words} settled={settled} search={search} />
       {!found.length && (promises.length ? (
-        <Notice title="I can’t find that one." picture={glass} lost>
+        <Notice title="I can’t find that one." thing="glass" lost>
           <p>The strategy is in {meta?.language_name || "the city’s own language"}, so try a topic above or a {meta?.language_name ? `${meta.language_name} ` : ""}word.</p>
           <Button variant="secondary" size="pill" onClick={onShowAll}>Show all promises</Button>
         </Notice>
       ) : (
-        <Notice title="No promises here yet." picture={mug}>
+        <Notice title="No promises here yet." thing="mug">
           <p>They appear once a person has confirmed what was read from the strategy.</p>
         </Notice>
       ))}

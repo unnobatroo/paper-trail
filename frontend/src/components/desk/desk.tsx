@@ -1,4 +1,6 @@
-import { useMemo, useRef, useState } from "react"
+import { useMemo, useRef, useState, type CSSProperties } from "react"
+import { useMediaQuery } from "@uidotdev/usehooks"
+import { motion } from "motion/react"
 
 import { useMeta } from "@/api/hooks"
 import { DeskSheet } from "@/components/desk/desk-sheet"
@@ -7,6 +9,7 @@ import { DeskObject } from "@/components/desk/desk-object"
 import { Pen } from "@/components/desk/pen"
 import { Question } from "@/components/desk/question"
 import { TopicNote } from "@/components/desk/topic-note"
+import { useScrolled } from "@/hooks/use-scrolled"
 import { NOTE_SPOTS, OBJECT_SPOTS, SHEET_SPOTS, chooseForDesk } from "@/lib/desk"
 import type { CityPromise } from "@/lib/promises"
 
@@ -25,6 +28,9 @@ type Props = {
 /** The front page's desk: the question in the middle, and around it pages and notes that lead further, and what lies on a desk. */
 export function Desk({ promises, found, settled, text, onText, onSearch }: Props) {
   const desk = useRef<HTMLDivElement>(null)
+  const away = useScrolled(desk, "0 0", "1 0.1", 0)
+  // a phone's long desk only scrolls by: nothing on it has to be worked out anew for each step
+  const narrow = useMediaQuery("(width <= 56.25rem)")
   const [over, setOver] = useState<string | null>(null)
   const topics = useMeta().data?.topics
 
@@ -44,7 +50,7 @@ export function Desk({ promises, found, settled, text, onText, onSearch }: Props
   })
 
   return (
-    <div ref={desk} className="relative h-dvh min-h-170 overflow-clip narrow:min-h-160">
+    <motion.div ref={desk} style={narrow ? undefined : { "--away": away } as CSSProperties} className="relative h-dvh min-h-170 overflow-clip narrow:h-380 tiny:h-auto tiny:min-h-0">
       {sheets.map((promise, i) => (
         <DeskSheet key={promise.id} promise={promise} spot={SHEET_SPOTS[i]} {...thing(`sheet ${promise.id}`, i, found?.includes(promise))} />
       ))}
@@ -52,10 +58,10 @@ export function Desk({ promises, found, settled, text, onText, onSearch }: Props
         <TopicNote key={topic.code} topic={topic} spot={spot} {...thing(`note ${topic.code}`, SHEET_SPOTS.length + i, found?.some((p) => p.topic === topic.code))} />
       ))}
       {OBJECT_SPOTS.map((spot, i) => (
-        <DeskObject key={spot.picture} spot={spot} {...thing(spot.picture, SHEET_SPOTS.length + NOTE_SPOTS.length + i)} />
+        <DeskObject key={spot.name} spot={spot} {...thing(spot.name, SHEET_SPOTS.length + NOTE_SPOTS.length + i)} />
       ))}
       <Question text={text} onText={onText} onSearch={onSearch} total={promises?.length} />
       <Pen desk={desk} />
-    </div>
+    </motion.div>
   )
 }

@@ -19,7 +19,7 @@ import { InfoTip } from "@/components/tips"
 import { buttonVariants } from "@/components/ui/button"
 import { NO_TOPIC, topicOf } from "@/lib/filters"
 import { counted, longDay } from "@/lib/labels"
-import { SLIDE } from "@/lib/motion"
+import { LIFT, NEXT, SLIDE } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
 import { READING } from "@/lib/reading"
 import { isChecked, isProven, resultWording } from "@/lib/results"
@@ -42,7 +42,7 @@ type Props = {
   lookAt?: () => { x: number; y: number } | undefined
 }
 
-/** What the city promised and what happened next, told from top to bottom. */
+/** What the council promised and what happened next, told from top to bottom. */
 export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
   const still = useReducedMotion()
   const { row, result, page } = promise
@@ -72,7 +72,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
           <blockquote className="font-source text-[1.3125rem] leading-[1.42] font-normal tracking-[-0.005em]">
             <SourceText className="marked">{promise.quote}</SourceText>
           </blockquote>
-          <p className="mt-3 text-[0.9062rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
+          <p className="mt-3 text-[0.9375rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
         </div>
       </StoryCard>
       <StoryCard order={1}>
@@ -84,9 +84,9 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
               className="-my-3 ml-auto shrink-0 narrow:hidden"
               initial={still ? false : { opacity: 0, scale: 1.9, rotate: -20 }}
               animate={{ opacity: 1, scale: 1, rotate: 4 }}
-              transition={{ delay: READING.delay + READING.duration + 0.27, type: "spring", stiffness: 700, damping: 30 }}
+              transition={{ ...LIFT, delay: READING.delay + READING.duration + 0.3 }}
             >
-              <Stamp className="gap-1.5 border-2 px-2.5 py-1.5 text-sm">
+              <Stamp small done={result === "done"}>
                 <CheckIcon className="size-4" strokeWidth={3} aria-hidden="true" />
                 {resultWording(result).label}
               </Stamp>
@@ -133,7 +133,7 @@ function stillOpen({ result, row }: CityPromise): string {
 
 const RISE = {
   hidden: { opacity: 0, y: 14 },
-  shown: (order: number) => ({ opacity: 1, y: 0, transition: { ...SLIDE, delay: order * 0.04 } }),
+  shown: (order: number) => ({ opacity: 1, y: 0, transition: { ...SLIDE, delay: order * NEXT } }),
 }
 
 const StoryCard = ({ order, className, ...props }: { order: number } & HTMLMotionProps<"div">) => <motion.div custom={order} variants={RISE} className={cn("layer-card min-w-0 p-6 narrow:p-4.5", className)} {...props} />

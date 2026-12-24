@@ -11,7 +11,7 @@ it("has its size before its picture comes, and can be dragged only once it lies 
   const small = window.matchMedia
   vi.stubGlobal("matchMedia", (query: string) => ({ ...small(query), matches: query.includes("pointer: fine") }))
   const { container } = render(<DeskObject spot={OBJECT_SPOTS[0]} desk={createRef()} order={0} settled={false} over={null} onOver={() => {}} />)
-  expect(container.querySelector("img")).toHaveAttribute("height", "639")
+  expect(container.querySelector("img")).toHaveAttribute("height", "336")
   const thing = container.querySelector(".on-desk")
   // Motion marks what it lets one drag
   expect(thing).not.toHaveAttribute("draggable")

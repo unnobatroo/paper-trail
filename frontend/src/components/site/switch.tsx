@@ -4,6 +4,7 @@ import { motion } from "motion/react"
 import type { LucideIcon } from "lucide-react"
 
 import { RadioGroup } from "@/components/ui/radio-group"
+import { GLIDE } from "@/lib/motion"
 
 type Choice<T extends string> = {
   key: T
@@ -41,7 +42,7 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
           title={hint}
           className="relative isolate flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4.5 text-base font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:snap-center data-checked:text-ink narrow:px-3"
         >
-          {value === key && <motion.i layoutId={marker} transition={{ type: "spring", stiffness: 520, damping: 40 }} className="absolute inset-0 -z-1 rounded-full bg-mark keep-color" />}
+          {value === key && <motion.i layoutId={marker} transition={GLIDE} className="absolute inset-0 -z-1 rounded-full bg-mark keep-color" />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}
           {label}
           {count !== undefined && <> <b className="text-sm font-[680] tabular-nums">{count}</b></>}

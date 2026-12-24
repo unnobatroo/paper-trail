@@ -41,6 +41,13 @@
   }
 }
 
+/* a phone with very large text: room for the words only. after narrow, so that it wins */
+@custom-variant tiny {
+  @media (width < 19rem) {
+    @slot;
+  }
+}
+
 /* too little room for panes that scroll on their own: the page scrolls as one.
    the same as useIsMobile */
 @custom-variant compact {
@@ -116,6 +123,11 @@
   --card-drop: 0 0 0 1px var(--sand-6), 0 8px 18px -12px #0009;
 }
 :root {
+  /* a millimetre of the things on the desk */
+  --mm: 1.3px;
+  @variant narrow {
+    --mm: 1px;
+  }
   --radius: 0.75rem;
   /* ink on the marker and on coloured paper, whatever the theme: sand-12 as it is in light */
   --ink: #21201c;
@@ -171,18 +183,23 @@ html.dark {
   --radius-2xl: 1.125rem;
   --shadow-card: var(--card-drop);
   --shadow-paper: var(--paper-drop);
+  /* under a cut-out thing, by how high it stands: stuck to paper, thin on the desk, or tall. the light always comes from above */
+  --drop-shadow-near: 0 3px 3px #0004;
+  --drop-shadow-low: 0 1px 1px #0003, 0 8px 6px #0000003d;
+  --drop-shadow-lying: 0 2px 2px #0000003d, 0 14px 12px #00000042;
   /* how things come to rest */
-  --ease-settle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-settle: cubic-bezier(0.22, 0.7, 0.2, 1);
 }
 
 @layer base {
   * {
     @apply border-border;
-    scrollbar-width: thin;
     scrollbar-color: var(--input) transparent;
   }
   html {
     @apply font-sans antialiased;
+    /* what the keyboard reaches stops below the fixed header */
+    scroll-padding-top: 4.5rem;
   }
   /* the public pages grow while they load: the scroll bar has its place before it comes. Review scrolls in its panes */
   html:has(main[data-view]) {
@@ -217,6 +234,21 @@ html.dark {
   }
 }
 
+/* Titles: of a page, and of a part of one. */
+@utility page-title {
+  font-size: clamp(2.75rem, 6vw, 5.25rem);
+  line-height: 1.04;
+  font-weight: 660;
+  letter-spacing: -0.06em;
+  outline: none;
+}
+@utility section-title {
+  font-size: clamp(1.875rem, 3vw, 2.625rem);
+  line-height: 1.04;
+  font-weight: 660;
+  letter-spacing: -0.05em;
+}
+
 /* Surfaces. */
 @utility layer-card {
   @apply rounded-2xl bg-card shadow-card;
@@ -237,7 +269,7 @@ html.dark {
 }
 /* a larger white sheet that holds something */
 @utility panel {
-  @apply rounded-[0.875rem] bg-card shadow-paper;
+  @apply rounded-xl bg-card shadow-paper;
 }
 /* a yellow slip: a small explanation, stuck beside what it explains */
 @utility slip {
@@ -251,7 +283,7 @@ html.dark {
   line-height: 1.4;
   text-wrap: pretty;
   transform-origin: var(--transform-origin);
-  transition: opacity 0.14s, scale 0.18s var(--ease-settle), rotate 0.18s var(--ease-settle);
+  transition: opacity 0.25s, scale 0.35s var(--ease-settle), rotate 0.35s var(--ease-settle);
   &[data-starting-style], &[data-ending-style] {
     opacity: 0;
     scale: 0.92;
@@ -267,20 +299,44 @@ html.dark {
   position: absolute;
   left: calc(50% + var(--x) * 1%);
   top: calc(50% + var(--y) * 1%);
-  translate: -50% -50%;
+  /* scrolling on clears the desk: everything slides off to its side, what lies far out the farthest */
+  translate: calc(-50% + var(--x) * var(--away, 0) * 9px) -50%;
+  @media (width < 100rem) or (height < 54rem) {
+    scale: 0.88;
+  }
+  @media (height < 48rem) {
+    scale: 0.78;
+  }
   @variant tight {
     scale: 0.78;
   }
+  @variant tiny {
+    display: none;
+  }
   @variant narrow {
+    /* the desk is long there: it scrolls by as it is */
     scale: 1;
-    left: calc(50% + var(--phone-x, var(--x)) * 1%);
-    top: calc(50% + var(--phone-y, var(--y)) * 1%);
+    left: calc(50% + var(--phone-x) * 1%);
+    /* the spots are in pixels at the usual text size: with larger text everything moves down with the words */
+    top: calc(var(--phone-y) * 1rem / 16);
+    translate: -50% -50%;
+  }
+}
+/* the stamp for a promise that is done. it carries .light, so the greens are the light theme's */
+@utility stamp-done {
+  --stamp: var(--jade-11);
+  --frame: var(--jade-12);
+  color: white;
+  .dark & {
+    --stamp: var(--jade-8);
+    --frame: var(--ink);
+    color: var(--ink);
   }
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {
   box-shadow: 0 0 0 1px var(--border);
-  transition: box-shadow 0.15s, scale 0.12s;
+  transition: box-shadow 0.3s, scale 0.15s;
   &:hover:not([aria-disabled="true"], :disabled) {
     box-shadow: 0 0 0 1.5px var(--foreground);
   }
@@ -290,7 +346,7 @@ html.dark {
   color: var(--ink);
   background: linear-gradient(var(--yellow-4), var(--yellow-9) 46%, var(--yellow-10) 52%, var(--yellow-9));
   box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 3px 1px 1px #ffffffd9, inset 0 -7px 10px -4px color-mix(in srgb, var(--orange-9) 35%, transparent), 0 5px 10px -4px #0000004d;
-  transition: translate 0.12s, scale 0.12s, filter 0.12s;
+  transition: translate 0.15s, scale 0.15s, filter 0.3s;
   &:hover {
     filter: brightness(1.05) saturate(1.1);
     translate: 0 -1px;
@@ -361,9 +417,9 @@ html.dark {
 }
 
 @theme {
-  --animate-blink: blink 5.2s infinite;
-  --animate-dart: dart 2.6s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
-  --animate-stroke: stroke 1.5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-blink: blink 7s infinite;
+  --animate-dart: dart 5s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-stroke: stroke 2.4s infinite cubic-bezier(0.2, 0.8, 0.2, 1);
   /* the marker running along while something loads */
   @keyframes stroke {
     0% {
@@ -380,10 +436,10 @@ html.dark {
   }
   /* the mascot's eyes: a blink, and looking left and right for something */
   @keyframes blink {
-    0%, 95.5%, 100% {
+    0%, 96.5%, 100% {
       transform: scaleY(1);
     }
-    97.5% {
+    98.25% {
       transform: scaleY(0.08);
     }
   }
@@ -411,7 +467,7 @@ html.dark {
   pointer-events: none;
 }
 ::view-transition-old(root), ::view-transition-new(root) {
-  animation-duration: 0.2s;
+  animation-duration: 0.35s;
 }
 
 /* the design's own movements stop where asked; motion's are stopped by MotionConfig */

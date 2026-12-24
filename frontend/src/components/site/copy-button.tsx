@@ -34,7 +34,7 @@ export function CopyButton({ icon: Icon, label, text }: { icon: LucideIcon; labe
         {/* over the button's own words and padding, so it keeps its width and nothing beside it moves */}
         {outcome === "copied" && (
           <span className="absolute inset-0 flex items-center justify-center gap-1.5">
-            <CheckIcon strokeWidth={2.6} aria-hidden="true" className="transition-[clip-path] duration-250 ease-settle [clip-path:inset(0)] motion-safe:starting:[clip-path:inset(0_100%_0_0)]" />
+            <CheckIcon strokeWidth={2.6} aria-hidden="true" className="transition-[clip-path] duration-350 ease-settle [clip-path:inset(0)] motion-safe:starting:[clip-path:inset(0_100%_0_0)]" />
             {SAYS.copied}
           </span>
         )}

@@ -43,7 +43,7 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
           lang={(theirs && meta?.language_code) || undefined}
           value={body}
           onChange={(e) => setChanged(e.target.value)}
-          className="field-sizing-content min-h-55 w-full resize-none rounded-[0.625rem] bg-background px-4.5 py-4 font-source text-lg leading-normal font-normal tracking-normal outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring"
+          className="field-sizing-content min-h-55 w-full resize-none rounded-lg bg-background px-4.5 py-4 font-source text-lg leading-normal font-normal tracking-normal outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring"
         />
         <div className="flex flex-wrap gap-2.5 narrow:*:flex-auto">
           <a href={mailTo({ subject: letter.subject, body })} className={buttonVariants({ size: "pill" })}><MailIcon strokeWidth={2.2} aria-hidden="true" />Open in email</a>

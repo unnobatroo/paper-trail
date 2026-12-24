@@ -2,14 +2,15 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type R
 import { useMediaQuery } from "@uidotdev/usehooks"
 import { motion, useReducedMotion } from "motion/react"
 
-import { LAND } from "@/lib/motion"
+import { FADE, LAND, LIFT, NEXT } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /** A pointer that can rest on something and pick it up: a mouse, not a finger. */
 const FINE_POINTER = "(hover: hover) and (pointer: fine)"
 
-const LIFT = { type: "spring", stiffness: 420, damping: 30 } as const
-const LANDED_AFTER = 1000 // ms
+/** For what a small desk has no room for. */
+export const ROOMY = "tight:not-narrow:hidden"
+const LANDED_AFTER = 1800 // ms
 
 /** Whether a thing has come to rest on the desk after it was thrown there. */
 export function useLanded(settled: boolean): boolean {
@@ -33,7 +34,7 @@ export type DeskProps = {
 }
 
 type Props = DeskProps & {
-  spot: { x: number; y: number; tilt?: number; phone?: { x: number; y: number } }
+  spot: { x: number; y: number; tilt?: number; phone: { x: number; y: number } }
   landed: boolean
   /** Only there to be looked at. */
   hidden?: boolean
@@ -54,20 +55,21 @@ export function DeskThing({ desk, order, settled, over, onOver, spot, landed, hi
   const [resting, setResting] = useState(settled)
   const lifted = over === "this"
   const tilt = spot.tilt ?? 0
+  const arrives = 0.15 + order * NEXT * 0.7
   return (
     <motion.div
       aria-hidden={hidden}
       className={cn("on-desk", canDrag && "cursor-grab active:cursor-grabbing", className)}
-      style={{ "--x": spot.x, "--y": spot.y, "--phone-x": spot.phone?.x, "--phone-y": spot.phone?.y, ...style } as CSSProperties}
-      initial={settled ? false : still ? { opacity: 0 } : { opacity: 0, x: -spot.x * 8, y: 260, rotate: tilt * 5, scale: 0.8 }}
-      animate={{ opacity: 1, x: 0, y: 0, rotate: lifted ? 0 : tilt, scale: lifted ? 1.28 : over === "match" ? 1.1 : 1, zIndex: lifted ? 5 : 1 }}
+      style={{ "--x": spot.x, "--y": spot.y, "--phone-x": spot.phone.x, "--phone-y": spot.phone.y, ...style } as CSSProperties}
+      initial={settled ? false : still ? { opacity: 0 } : { opacity: 0, x: -spot.x * 2, y: 90, rotate: tilt * 2, scale: 0.96 }}
+      animate={{ opacity: 1, x: 0, y: 0, rotate: lifted ? 0 : tilt, scale: lifted ? 1.2 : over === "match" ? 1.08 : 1, zIndex: lifted ? 5 : 1 }}
       onAnimationComplete={() => setResting(true)}
-      transition={landed ? LIFT : { ...LAND, delay: 0.12 + order * 0.045 }}
+      transition={landed || resting ? LIFT : { ...LAND, delay: arrives, opacity: { ...FADE, delay: arrives } }}
       drag={canDrag && resting}
       dragConstraints={desk}
       dragElastic={0.12}
-      dragTransition={{ power: 0.18, timeConstant: 180 }}
-      whileDrag={{ scale: 1.1, zIndex: 6 }}
+      dragTransition={{ power: 0.18, timeConstant: 260 }}
+      whileDrag={{ scale: 1.08, zIndex: 6 }}
       onHoverStart={() => onOver(true)}
       onHoverEnd={() => onOver(false)}
       onFocus={(e) => e.target.matches(":focus-visible") && onOver(true)}
