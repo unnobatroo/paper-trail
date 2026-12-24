@@ -19,7 +19,8 @@ class DocumentStore:
 
     def read(self, name: str) -> bytes | None:
         path = self._path(name)
-        return path.read_bytes() if path.exists() else None
+        return path.read_bytes() if path.is_file() else None
 
     def list(self) -> builtins.list[str]:
-        return sorted(p.name for p in self._root.glob("*")) if self._root.exists() else []
+        """the documents, without hidden files and Docling's folder of parsed ones"""
+        return sorted(p.name for p in self._root.glob("[!.]*") if p.is_file())

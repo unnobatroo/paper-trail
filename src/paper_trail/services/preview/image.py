@@ -23,6 +23,7 @@ INK = "#21201c"
 MUTED = "#63635e"
 MARKER = "#ffe629"
 EVIDENCE = "#208368"
+REPORTED = "#00749e"  # the city's own word gets no green
 WHITE = "#ffffff"
 FONT = Path(__file__).parent / "fonts" / "MonaSans.ttf"
 STRETCH, WEIGHT = 100, 660  # the font's two axes
@@ -59,7 +60,8 @@ def draw_preview(preview: PromisePreview) -> bytes:
     fact = _face(FACT_SIZE, SMALL_SPACING, SMALL_LINE)
     x, y = MARGIN, HEIGHT - MARGIN - fact.height
     if preview.result:
-        x = _label(image, x, y, preview.result, fact) + FACT_GAP
+        colour = REPORTED if preview.verdict == "reported" else EVIDENCE
+        x = _label(image, x, y, preview.result, fact, colour) + FACT_GAP
     detail = _shorten(preview.detail, lambda text: fact.width(text) <= WIDTH - MARGIN - x)
     _plain(image, x, y, detail, fact, MUTED)
 
@@ -150,10 +152,10 @@ def _marked(image: Image.Image, x: int, y: int, text: str, face: _Face, hand: Ra
     face.write(image, x + face.padding, y, text, INK)
 
 
-def _label(image: Image.Image, x: int, y: int, text: str, face: _Face) -> int:
+def _label(image: Image.Image, x: int, y: int, text: str, face: _Face, colour: str) -> int:
     """words in a rounded label; where its right edge is"""
     size = (round(face.width(text)) + 2 * face.padding, face.height)
-    _paint(image, x, y, size, EVIDENCE, lambda draw: draw.rounded_rectangle(
+    _paint(image, x, y, size, colour, lambda draw: draw.rounded_rectangle(
         (0, 0, size[0] * SMOOTH - 1, size[1] * SMOOTH - 1), face.padding * SMOOTH, 255))
     face.write(image, x + face.padding, y, text, WHITE)
     return x + size[0]

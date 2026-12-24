@@ -164,7 +164,10 @@ def _download(url: str, allowed_domains: Collection[str],
     # redirects get followed, so recheck the allowlist on the final url
     if content is None or not allowed(resp.url, allowed_domains):
         return None
-    return Download(resp.url, resp.headers.get("content-type", ""), resp.encoding, content)
+    content_type = resp.headers.get("content-type", "")
+    # for text without a declared charset, requests answers latin-1 whatever the page is in
+    charset = resp.encoding if "charset" in content_type.lower() else None
+    return Download(resp.url, content_type, charset, content)
 
 
 def _decode(content: bytes, declared: str | None) -> str:

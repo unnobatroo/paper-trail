@@ -8,12 +8,12 @@ const STEPS = [
   {
     icon: ScrollTextIcon,
     title: "The promises, word for word",
-    body: "Every commitment in the strategy, with the page and the sentence it comes from.",
+    body: "Every promise in the strategy, with the page and the sentence it comes from.",
   },
   {
     icon: FileSearchIcon,
     title: "The public record",
-    body: "Council decisions, tenders, project pages and news from the official sites, matched to each commitment.",
+    body: "Council decisions, tenders, project pages and news from the official sites, matched to each promise.",
   },
   {
     icon: UserCheckIcon,
@@ -30,9 +30,9 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
   }
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle className="text-xl text-balance">Is the strategy being delivered?</DialogTitle>
+          <DialogTitle className="narrow:pt-3">Is the strategy being delivered?</DialogTitle>
           <DialogDescription className="text-pretty">
             Paper Trail checks a climate strategy against what the municipality and its partners publish.
           </DialogDescription>
@@ -40,12 +40,12 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
         <ol className="flex flex-col gap-4 py-2">
           {STEPS.map((s) => (
             <li key={s.title} className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
-              <span className="layer-raised flex size-9 items-center justify-center rounded-full">
-                <s.icon className="size-4 text-brand-ink" aria-hidden="true" />
+              <span className="bg-soft flex size-9 items-center justify-center rounded-full">
+                <s.icon className="size-4 text-primary" aria-hidden="true" />
               </span>
               <span className="flex flex-col">
-                <span className="type-body font-medium">{s.title}</span>
-                <span className="type-secondary text-pretty">{s.body}</span>
+                <span className="font-medium">{s.title}</span>
+                <span className="text-muted-foreground text-pretty">{s.body}</span>
               </span>
             </li>
           ))}

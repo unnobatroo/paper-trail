@@ -3,7 +3,7 @@ import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useReviewActions } from "@/api/hooks"
-import type { Question } from "@/components/dialogs"
+import type { Question } from "@/components/dialogs/confirm-dialog"
 import type { Stage } from "@/lib/labels"
 import { verified } from "@/lib/rows"
 
@@ -48,7 +48,7 @@ export function useBulkActions(rows: WorkspaceRow[]) {
     setQuestion({
       title: accept ? `Confirm ${named}?` : `Reject ${named}?`,
       body: [
-        accept ? "Each becomes a commitment, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
+        accept ? "Each becomes a promise, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
         unfound > 0 && (accept
           ? `${unfound} more ${unfound === 1 ? "is" : "are"} left out: the quote wasn't found on its page.`
           : `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that wasn't found on its page.`),

@@ -175,6 +175,39 @@ def test_the_kept_commitment_takes_the_latest_search(policy, evidence):
     assert policy.commitment(keeper).searched_at is not None
 
 
+@pytest.mark.parametrize("kept_as, still_done", [(None, True), (INDIRECT, False)])
+def test_a_done_mark_moves_along_and_goes_when_its_source_is_corrected(
+        policy, evidence, kept_as, still_done):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    _match(evidence, keeper, "u1", ACCEPTED, INDIRECT)
+    if kept_as:  # the same source, judged more cautiously
+        _match(evidence, keeper, "u2", ACCEPTED, kept_as)
+    _match(evidence, copy, "u2", ACCEPTED, DIRECT)
+    marked = evidence.set_done([copy], True)
+    merge_duplicates(evidence.dsn, yes=True)
+    assert policy.commitment(keeper).done_at == (marked if still_done else None)
+    assert [c.kind for c in evidence.changes([keeper])].count("done_withdrawn") == (not still_done)
+
+
+@pytest.mark.parametrize("sibling_backs_it", [True, False])
+def test_merging_ends_a_mark_only_when_the_whole_promise_has_nothing_left(
+        policy, evidence, sibling_backs_it):
+    doc = policy.add_document(SourceDocument(title="Klímastratégia", publisher="JVÖ"))
+    keeper, copy, sibling = [policy.add_commitment(Commitment(
+        kind=CandidateType.OBJECTIVE, title=title, candidate_id=_mention(policy, doc, page)))
+        for page, title in enumerate([TITLE, TITLE, "Named differently"], 1)]
+    _match(evidence, keeper, "u1", REJECTED)
+    _match(evidence, keeper, "u2", ACCEPTED, INDIRECT)
+    _match(evidence, copy, "u2", ACCEPTED, DIRECT)  # judged twice: the cautious one is kept
+    _match(evidence, sibling, "u3", ACCEPTED, DIRECT if sibling_backs_it else INDIRECT)
+    marked = evidence.set_done([keeper, copy, sibling], True)
+    merge_duplicates(evidence.dsn, yes=True)
+    assert {c.id: c.done_at for c in policy.commitments()} == dict.fromkeys(
+        [keeper, sibling], marked if sibling_backs_it else None)
+    kinds = [c.kind for c in evidence.changes()]
+    assert (kinds.count("marked_done"), kinds.count("done_withdrawn")) == (1, not sibling_backs_it)
+
+
 def _parents(policy):
     return {c.id: c.parent_id for c in policy.commitments()}
 

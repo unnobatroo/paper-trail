@@ -1,0 +1,47 @@
+import { useState } from "react"
+
+import type { Commitment, WorkspaceRow } from "@/api/client"
+import { MentionDesk } from "@/components/review/mention-desk"
+import { RecordDesk } from "@/components/review/record-desk"
+import { SimpleSelect } from "@/components/simple-select"
+import { shown } from "@/lib/rows"
+import type { VerdictStamp } from "@/lib/verdict-stamp"
+
+type Props = {
+  row: WorkspaceRow
+  documents: Record<string, string>
+  commitments: Commitment[]
+  position?: string
+  searching: boolean
+  onSearch: (row: WorkspaceRow) => void
+  /** A mention was confirmed or rejected here; the next row can take its place. */
+  onDecided: (stamp: VerdictStamp) => void
+  covered: boolean
+  /** Take this commitment's matches to be judged. */
+  onReview: (row: WorkspaceRow) => void
+}
+
+const MENTION_STATUS: Record<string, string> = { accepted: "confirmed", rejected: "rejected", unreviewed: "to confirm" }
+
+/** One row on the desk: to confirm it, or to see what is on record for it. */
+export function RowDesk({ row, documents, commitments, covered, onDecided, ...record }: Props) {
+  const [picked, setPicked] = useState<number | undefined>()
+  // past confirming, it opens on a mention that became a commitment, so there is a record
+  const c = shown(row, picked ?? (row.stage === "confirm" ? undefined : row.trail[0]?.commitment.candidate_id ?? undefined))
+  const picker = row.group.length > 1 && (
+    <SimpleSelect
+      label="Which mention to show"
+      value={String(c.id)}
+      onChange={(v) => setPicked(Number(v))}
+      options={row.group.map((m, i) => ({
+        value: String(m.id),
+        label: `Mention ${i + 1} of ${row.group.length} · page ${m.source_page} · ${MENTION_STATUS[m.review_status] ?? "to confirm"}`,
+      }))}
+    />
+  )
+  const shared = { row, mention: c, picker, pdfUrl: documents[String(c.document_id)] }
+
+  return row.stage === "confirm"
+    ? <MentionDesk key={c.id} {...shared} commitments={commitments} position={record.position} covered={covered} onDecided={onDecided} />
+    : <RecordDesk {...shared} {...record} />
+}

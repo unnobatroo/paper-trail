@@ -35,8 +35,9 @@ def preview(title="Fák", verdict=None, evidence=0, unrelated=0, group=None, **a
 
 
 @pytest.mark.parametrize("verdict, evidence, summary", [
-    ("done", 1, "Done, with evidence. 1 confirmed source."),
+    ("done", 1, "Evidence it’s done. 1 confirmed source."),
     ("progress", 3, "Evidence found. 3 confirmed sources."),
+    ("reported", 1, "City reports progress. 1 confirmed source."),
     # confirmed sources that show no progress don't make the result ours to spread either
     ("gap", 2, "Page 12 of Klímastratégia."),
     ("gap", 0, "Page 12 of Klímastratégia."),
@@ -50,7 +51,7 @@ def test_only_a_result_that_confirmed_sources_back_is_shown(verdict, evidence, s
     tags = with_preview(PAGE, shown, "https://s.example")
     for silent in ("no progress", "0 confirmed", "Searched"):
         assert silent not in tags
-    assert (shown.result is None) == (verdict not in ("done", "progress"))
+    assert (shown.result is None) == (verdict not in ("done", "progress", "reported"))
 
 
 def test_sources_confirmed_as_unrelated_are_not_counted():
@@ -92,7 +93,7 @@ def test_the_page_changes_only_in_its_title_and_the_added_tags():
     assert head.find("link").get("href") == tags["og:url"] == "https://s.example/promises/7"
     assert tags["og:image"] == "https://s.example/api/promises/7/preview.png"
     assert (tags["og:image:width"], tags["og:image:height"]) == ("1200", "630")
-    assert tags["og:image:alt"] == "Fák. Done, with evidence. 2 confirmed sources."
+    assert tags["og:image:alt"] == "Fák. Evidence it’s done. 2 confirmed sources."
     assert tags["twitter:card"] == "summary_large_image"
 
 
@@ -179,5 +180,5 @@ def test_the_colours_have_enough_contrast():
 
     assert contrast(image.INK, image.MARKER) >= 7  # the title
     for text, ground in [(image.INK, image.GROUND), (image.MUTED, image.GROUND),
-                         (image.WHITE, image.EVIDENCE)]:
+                         (image.WHITE, image.EVIDENCE), (image.WHITE, image.REPORTED)]:
         assert contrast(text, ground) >= 4.5, (text, ground)

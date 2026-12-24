@@ -67,11 +67,24 @@ def _amount(profile: LanguageProfile, number: str, multiplier: str | None) -> De
         return None
 
 
+# the end of a sentence, but not the stop of a date or an ordinal: "2024. április", "05. 12.",
+# "8. April". where the line ends too, only a small letter says it goes on
+_STOP_RE = re.compile(r"[.!?]\s*\n\s*(?![a-záéíóöőúüűäß])|[!?]\s+(?![a-záéíóöőúüűäß])"
+                      r"|(?<!\b\d)(?<!\b\d\d)\.\s+(?![a-záéíóöőúüűäß]|(?<=\d\.\s)\d)")
+_LIST_ITEM_RE = re.compile(r"\s*[-–•*]\s+")
+
+
 def _sentence_around(text: str, start: int, end: int) -> str:
-    left = max(text.rfind(". ", 0, start), text.rfind("\n", 0, start)) + 1
-    right = text.find(". ", end)
-    right = len(text) if right == -1 else right + 1
-    return " ".join(text[left:right].split())
+    """the sentence the span is in. an item of a list is one of its own, given without its dash"""
+    stops = [m.start() + 1 for m in _STOP_RE.finditer(text, 0, start)]
+    left = max(text.rfind("\n", 0, start) + 1, *stops, 0)
+    item = _LIST_ITEM_RE.match(text, left)
+    stop = _STOP_RE.search(text, end)
+    right = stop.start() + 1 if stop else len(text)
+    # other lines may only be wrapped, so just a list ends at the end of one
+    if (line := text.find("\n", end)) != -1 and (item or _LIST_ITEM_RE.match(text, line + 1)):
+        right = min(right, line)
+    return " ".join(text[item.end() if item else left:right].split())
 
 
 def _currency(profile: LanguageProfile, word: str) -> str:

@@ -1,0 +1,277 @@
+import { act, screen, waitFor, within } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { beforeEach, describe, expect, it, vi } from "vitest"
+
+import type { WorkspaceRow } from "@/api/client"
+import { renderSite, stubApi, tracked } from "@/test/site"
+
+const fasor = tracked(5, "Fasor telepítése", { topic: "green", deadline_year: 2025 })
+const road = tracked(6, "Kerékpárút építése", { deadline_year: 2027, verdict: "gap", trail: [], evidence: 0 })
+const heading = (name: string) => screen.findByRole("heading", { name, level: 1 })
+const box = () => screen.getByLabelText("Look up a promise")
+const link = (name: string | RegExp) => screen.findByRole("link", { name })
+
+beforeEach(() => {
+  vi.stubGlobal("scrollTo", () => {})
+  stubApi(undefined, [fasor, road])
+})
+
+describe("the front page", () => {
+  it("asks the question, and leads to everything without an introduction in the way", async () => {
+    renderSite("/")
+    expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+    expect(await link("or read all 2")).toHaveAttribute("href", "/promises")
+    expect(await link("Trees and parks")).toHaveAttribute("href", "/promises?topic=green")
+    expect(screen.queryByRole("dialog")).toBeNull()
+  })
+
+  it("takes what is typed to the list, and the focus with it", async () => {
+    renderSite("/")
+    await userEvent.type(await screen.findByLabelText("Look up a promise"), "fasor{Enter}")
+    expect(await link(/Fasor telepítése/)).toHaveAttribute("href", "/promises/5?q=fasor")
+    // the front page fades out beside it
+    const list = within(document.querySelector<HTMLElement>("main[data-view=list]")!)
+    await waitFor(() => expect(list.getByLabelText("Look up a promise")).toHaveFocus())
+    expect(document.title).toBe("All promises · Paper Trail")
+  })
+})
+
+describe("the wall", () => {
+  beforeEach(() => {
+    // a wall needs a width to hang things on
+    vi.stubGlobal("ResizeObserver", class {
+      heard: ResizeObserverCallback
+      constructor(heard: ResizeObserverCallback) {
+        this.heard = heard
+      }
+      observe() {
+        setTimeout(() => this.heard([{ borderBoxSize: [{ inlineSize: 1300, blockSize: 600 }], contentRect: { width: 1300, height: 600 } } as unknown as ResizeObserverEntry], this as unknown as ResizeObserver))
+      }
+      unobserve() {}
+      disconnect() {}
+    })
+  })
+
+  it("is one stop for Tab, and the arrow keys walk it", async () => {
+    renderSite("/")
+    const wall = await screen.findByRole("group", { name: /^Every promise/ })
+    const links = await within(wall).findAllByRole("link")
+    expect(links).toHaveLength(2)
+    expect(links.filter((l) => l.tabIndex === 0)).toHaveLength(1)
+    const first = links.find((l) => l.tabIndex === 0)!
+    act(() => first.focus())
+    for (const key of ["{ArrowRight}", "{ArrowDown}", "{ArrowLeft}"]) {
+      await userEvent.keyboard(key)
+      if (document.activeElement !== first) break
+    }
+    expect(document.activeElement).not.toBe(first)
+    expect(links).toContain(document.activeElement)
+    expect(document.activeElement).toHaveAttribute("tabindex", "0")
+  })
+})
+
+describe("while the server still reads the pages", () => {
+  // the map hasn't answered: it takes seconds when the PDF has to be fetched first
+  const waiting = () => stubApi(undefined, [fasor, road], undefined, new Promise(() => {}))
+
+  it("shows the promises already", async () => {
+    waiting()
+    renderSite("/promises/5")
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+  })
+
+  it("keeps the wall's place, and can already arrange it another way", async () => {
+    waiting()
+    renderSite("/")
+    expect(await screen.findByRole("heading", { name: /whole plan/ })).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: "Pages" })).toBeChecked()
+    await userEvent.click(screen.getByRole("radio", { name: "Topics" }))
+    expect(screen.getByRole("radio", { name: "Topics" })).toBeChecked()
+  })
+})
+
+describe("the list", () => {
+  it("opens an address with filters and a search on just those promises, and lets them all back", async () => {
+    renderSite("/promises?by=2027&q=kerekpar")
+    expect(await link(/Kerékpárút építése/)).toHaveAttribute("href", "/promises/6?by=2027&q=kerekpar")
+    expect(screen.queryByRole("link", { name: /Fasor/ })).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Show all" }))
+    expect(await link(/Fasor/)).toBeInTheDocument()
+    expect(box()).toHaveValue("")
+  })
+
+  it("narrows to a topic, and lets it go again", async () => {
+    renderSite("/promises")
+    const topic = await screen.findByRole("button", { name: "Trees and parks" })
+    await userEvent.click(topic)
+    expect(topic).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByText("1 promise")).toHaveAttribute("role", "status")
+    await userEvent.click(topic)
+    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+  })
+
+  it("keeps the review's search to the review, and brings it back with Back", async () => {
+    localStorage.setItem("paper-trail:intro-seen", "1")
+    const back = renderSite("/review?stage=all&q=fa")
+    expect(await screen.findByRole("searchbox")).toHaveValue("fa")
+    await userEvent.click(screen.getByRole("link", { name: "All promises" }))
+    expect(await link(/Fasor/)).toBeInTheDocument()
+    expect(box()).toHaveValue("")
+    act(() => back())
+    await waitFor(() => expect(screen.getByRole("searchbox")).toHaveValue("fa"))
+  })
+})
+
+describe("a promise's page", () => {
+  it("shows its words and its confirmed source", async () => {
+    renderSite("/promises/5")
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+    expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
+    expect(screen.getByText("We found evidence that this is moving.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
+    expect(document.title).toBe("Fasor telepítése · Paper Trail")
+  })
+
+  it("shows no proof its result doesn't claim", async () => {
+    stubApi(undefined, [{ ...fasor, verdict: "gap" } as WorkspaceRow])
+    renderSite("/promises/5")
+    expect(await screen.findByText("No evidence found yet.")).toBeInTheDocument()
+    expect(screen.queryByText("Evidence found")).toBeNull()
+    expect(screen.getByRole("button", { name: /1 other page we read/ })).toBeInTheDocument()
+  })
+
+  it("links to a saved copy only when the archive kept the quote", async () => {
+    const copy = (has_quote: boolean) => ({ url: "https://web.archive.org/x", captured_at: "2026-12-20T09:00:00Z", has_quote })
+    const kept = (has_quote: boolean) => ({ ...fasor, trail: [{ ...fasor.trail[0], saved_copies: [copy(has_quote)] }] }) as WorkspaceRow
+    stubApi(undefined, [kept(true), { ...kept(false), id: 7, group: [{ ...fasor.group[0], id: 7 }] }])
+    renderSite("/promises/5")
+    expect(await link(/^Saved copy, 20 December 2026/)).toHaveAttribute("href", "https://web.archive.org/x")
+    await userEvent.keyboard("{ArrowRight}")
+    await waitFor(() => expect(screen.queryByRole("link", { name: /^Saved copy/ })).toBeNull())
+  })
+
+  it("goes to its neighbours with the arrow keys, its heading taking the focus", async () => {
+    renderSite("/promises/5")
+    await heading("Fasor telepítése")
+    await userEvent.keyboard("{ArrowRight}")
+    const next = await heading("Kerékpárút építése")
+    await waitFor(() => expect(next).toHaveFocus())
+    expect(screen.getByRole("link", { name: "Next promise" })).toHaveAttribute("aria-disabled", "true")
+  })
+
+  it("goes back with Escape to the list as it was", async () => {
+    renderSite("/promises/6?q=kerekpar")
+    await heading("Kerékpárút építése")
+    await userEvent.keyboard("{Escape}")
+    expect(await screen.findByLabelText("Look up a promise")).toHaveValue("kerekpar")
+  })
+
+  it("isn't there for a promise nobody confirmed", async () => {
+    renderSite("/promises/1")
+    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
+    expect(screen.queryByText("Fák ültetése")).toBeNull()
+  })
+
+  it("asks the council in a letter the reader can change, which closing it doesn't lose", async () => {
+    renderSite("/promises/5")
+    await userEvent.click(await screen.findByRole("button", { name: "Ask the council about it" }))
+    const letter = await screen.findByRole("textbox", { name: "Letter" })
+    expect(letter).toHaveTextContent("Fasor telepítése 2025-ig")
+    await userEvent.type(letter, " Thanks!")
+    expect(decodeURIComponent(screen.getByRole("link", { name: "Open in email" }).getAttribute("href")!)).toMatch(/ Thanks!$/)
+    await userEvent.click(screen.getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+    await userEvent.click(screen.getByRole("button", { name: "Ask the council about it" }))
+    expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Letter" })).value).toMatch(/ Thanks!$/)
+  })
+
+  it("still opens at its address from before the pages had their own", async () => {
+    renderSite("/?view=commitment&row=5")
+    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+  })
+})
+
+describe("what changed", () => {
+  const change = (over: object) => ({
+    id: 1, happened_at: "2026-12-22T10:00:00", kind: "evidence_added", correction: false, promise_id: 5, promise_title: "Fasor telepítése",
+    source_title: "Hír", source_url: "https://example.org/news", relationship_before: null, relationship_after: "supporting", reason: null, ...over,
+  })
+  const corrected = change({ id: 2, kind: "relationship_changed", correction: true, relationship_before: "direct_implementation", reason: "It only announces the work." })
+  const stub = (changes: object[]) => stubApi(undefined, [fasor], undefined, undefined, changes)
+
+  it("tells each change with its reason, and leads to the promise and the feed", async () => {
+    stub([corrected, change({ promise_id: null, promise_title: "Gone" })])
+    renderSite("/what-changed")
+    expect(await heading("What changed")).toBeInTheDocument()
+    expect(await screen.findByText("It only announces the work.")).toBeInTheDocument()
+    expect(screen.getByText("Direct evidence").tagName).toBe("DEL")
+    expect(await link("Fasor telepítése")).toHaveAttribute("href", "/promises/5")
+    // a promise that is no longer there has no page to go to
+    expect(screen.getByRole("heading", { name: "Gone" })).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: "Gone" })).toBeNull()
+    expect(await link("Follow the feed")).toHaveAttribute("href", "/api/feed.xml")
+  })
+
+  it("says so when nothing changed yet, and leaves the history out of a promise", async () => {
+    stub([])
+    renderSite("/what-changed")
+    expect(await screen.findByRole("heading", { name: "Nothing has changed yet." })).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole("link", { name: "All promises" })[0])
+    await userEvent.click(await screen.findByRole("link", { name: /Fasor telepítése/ }))
+    await heading("Fasor telepítése")
+    expect(screen.queryByRole("heading", { name: "History" })).toBeNull()
+  })
+
+  it("is the history on the promise's own page", async () => {
+    stub([change({ id: 3, kind: "marked_done", source_title: null, source_url: null }), corrected])
+    renderSite("/promises/5")
+    const history = within(await screen.findByRole("region", { name: "History" }))
+    expect(history.getByText("Marked done")).toBeInTheDocument()
+    expect(history.getAllByText("22 December 2026")).toHaveLength(2)
+    expect(history.getByText("It only announces the work.")).toBeInTheDocument()
+  })
+})
+
+describe("how it works", () => {
+  it("answers one question at a time, and lets the reader choose the colours", async () => {
+    renderSite("/how-it-works")
+    expect(await heading("How it works")).toBeInTheDocument()
+    const question = screen.getByRole("button", { name: /No evidence found yet/ })
+    await userEvent.click(question)
+    expect(question).toHaveAttribute("aria-expanded", "true")
+    await userEvent.click(within(screen.getByRole("radiogroup", { name: "Colours" })).getByRole("radio", { name: /dark/i }))
+    await waitFor(() => expect(document.documentElement).toHaveClass("dark"))
+  })
+})
+
+describe("an address nobody knows", () => {
+  it("says so and leads back to the desk", async () => {
+    renderSite("/nowhere")
+    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
+    expect(document.title).toBe("Page not found · Paper Trail")
+    await userEvent.click(screen.getByRole("link", { name: "Back to the desk" }))
+    expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+  })
+})
+
+describe("when the promises don't load", () => {
+  it("says so and offers to try again", async () => {
+    vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }))
+    renderSite("/promises")
+    expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument()
+  })
+})
+
+describe("a browser that won't let the site save anything", () => {
+  it("still shows every page", async () => {
+    vi.spyOn(window, "localStorage", "get").mockImplementation(() => {
+      throw new DOMException("Access is denied for this document.", "SecurityError")
+    })
+    try {
+      renderSite("/")
+      expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+    } finally {
+      vi.restoreAllMocks()
+    }
+  })
+})

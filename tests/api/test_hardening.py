@@ -27,3 +27,13 @@ def test_local_store_refuses_paths_outside_its_root(tmp_path):
     assert store.read("plan.pdf") == b"%PDF"
     with pytest.raises(ValueError):
         store.read("../secrets.env")
+
+
+def test_local_store_offers_only_documents(tmp_path):
+    (tmp_path / "plan.pdf").write_bytes(b"%PDF")
+    (tmp_path / ".DS_Store").write_bytes(b"")
+    (tmp_path / "parsed").mkdir()  # where the Docling parser keeps its output
+    store = DocumentStore(tmp_path)
+    assert store.list() == ["plan.pdf"]
+    assert store.read("parsed") is None
+    assert DocumentStore(tmp_path / "missing").list() == []

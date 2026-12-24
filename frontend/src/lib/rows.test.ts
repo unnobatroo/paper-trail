@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { folio } from "@/components/ledger"
-import { confirmed, firstPage, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
+import { confirmed, firstPage, folio, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
 describe("firstPage", () => {
@@ -58,6 +57,6 @@ describe("row titles and quotes", () => {
   it("cites a passage repeated all over the strategy by its first pages and how many more", () => {
     const pages = [35, 37, 42, 44, 47]
     const r = row({ group: pages.map((p, i) => candidate({ id: i + 1, source_page: p })) })
-    expect(folio(r)).toBe("p. 35, 37 +3")
+    expect(folio(r)).toBe("Pages 35, 37 +3")
   })
 })

@@ -81,6 +81,19 @@ class LanguageProfile:
     # how the language says "by this year", the year captured: "2030-ig", "bis 2030"
     deadline_re: str = ""
 
+    # what a promise is about, for readers to browse by: (code, label, cues). the first topic
+    # with a cue that begins a word of the title wins, so narrow topics come before wide ones
+    topics: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
+
+    # the place whose promises these are, as readers call it: "Józsefváros". "" = not said, and the
+    # site says "the city"
+    place: str = ""
+
+    # the letter a reader can send the council about a promise, in the language it reads:
+    # {"subject": …, "body": …}. {page}, {quote} and {link} in the body are filled in. without
+    # one the site offers its english letter
+    council_letter: dict[str, str] = field(default_factory=dict)
+
     # a site's record collections worth searching for evidence, as its own search api names
     # them: council decisions, contracts, grants, notices (WordPress post types on hungarian
     # municipal sites: "dontesek", "szerzodesek", …). a site offering none is just skipped
@@ -116,7 +129,7 @@ class LanguageProfile:
             value = data[f.name]
             if f.name == "budget_cues":
                 value = {BudgetKind(k): tuple(v) for k, v in value.items()}
-            elif f.name == "jurisdictions":
+            elif f.name in ("jurisdictions", "topics"):
                 value = tuple((j["code"], j.get("label") or j["code"], tuple(j.get("cues", ())))
                               for j in value)
             elif f.name == "status_rules":
@@ -141,6 +154,8 @@ class LanguageProfile:
         profile = cls(**kwargs)
         profile._check_jurisdictions()
         profile._check_deadline_re()
+        profile._check_topics()
+        profile._check_council_letter()
         return profile
 
     def _check_jurisdictions(self) -> None:
@@ -162,6 +177,30 @@ class LanguageProfile:
             raise ValueError(f"deadline_re isn't a valid pattern: {exc}") from exc
         if groups != 1:
             raise ValueError("deadline_re needs exactly one group, the year")
+
+    def _check_topics(self) -> None:
+        """a blank cue would match every title, and two topics can't share a code"""
+        codes = [code.strip() for code, _, _ in self.topics]
+        if "" in codes or len(set(codes)) < len(codes):
+            raise ValueError("every topic needs a code of its own")
+        if any(not cue.strip() for _, _, cues in self.topics for cue in cues):
+            raise ValueError("a topic's cue can't be blank")
+
+    def _check_council_letter(self) -> None:
+        """a letter that leaves out the quote or the link asks about nothing in particular"""
+        letter = self.council_letter
+        if not letter:
+            return
+        if set(letter) != {"subject", "body"} or not letter["subject"].strip():
+            raise ValueError("council_letter needs a subject and a body, and nothing else")
+        if missing := [p for p in ("{page}", "{quote}", "{link}") if p not in letter["body"]]:
+            raise ValueError(f"council_letter's body has no {', '.join(missing)}")
+
+    def topic(self, title: str) -> str | None:
+        """the code of the first topic the title names, None when it names none"""
+        low = title.lower()
+        return next((code for code, _, cues in self.topics
+                     if any(re.search(r"(?<!\w)" + re.escape(c.lower()), low) for c in cues)), None)
 
     def deadline_year(self, text: str) -> int | None:
         """the last year a quote says something is due by. the last, so a promise in stages is
@@ -185,7 +224,7 @@ class LanguageProfile:
             value = getattr(self, f.name)
             if f.name == "budget_cues":
                 value = {k.value: list(v) for k, v in value.items()}
-            elif f.name == "jurisdictions":
+            elif f.name in ("jurisdictions", "topics"):
                 value = [{"code": c, "label": label, "cues": list(cues)}
                          for c, label, cues in value]
             elif f.name == "status_rules":

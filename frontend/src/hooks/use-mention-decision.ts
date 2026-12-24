@@ -28,7 +28,7 @@ export function useMentionDecision() {
         onDone?.()
       }
       if (decision === "accept")
-        acceptMention({ id, ...edit }, { onSuccess: done(edit ? "Saved as a commitment." : "Confirmed as a commitment.") })
+        acceptMention({ id, ...edit }, { onSuccess: done(edit ? "Saved as a promise." : "Confirmed as a promise.") })
       else rejectMention(id, { onSuccess: done("Rejected.") })
     },
     [queryClient, acceptMention, rejectMention],

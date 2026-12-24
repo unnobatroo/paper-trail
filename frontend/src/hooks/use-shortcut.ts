@@ -1,0 +1,24 @@
+import { useHotkeys } from "react-hotkeys-hook"
+
+/** Not with a modifier, not while a key is held down, not under a dialog, and not in a list that takes letters itself. */
+function meantForSomethingElse(e: KeyboardEvent): boolean {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.shiftKey && e.key.length > 1)) return true
+  if (e.target instanceof Element && e.target.closest("[role=listbox],[role=combobox],[contenteditable]")) return true
+  return !!document.querySelector("[role=dialog]")
+}
+
+/**
+ * What a key does on this page, off while someone types. Keys are named by what they type, so they
+ * hold on every keyboard layout; several are separated by a comma.
+ */
+export function useShortcut(keys: string, act: (key: string) => void, enabled = true) {
+  useHotkeys(keys, (e) => act(e.key.toLowerCase()), {
+    enabled,
+    useKey: true,
+    // a "?" or a "/" needs Shift on one keyboard and not on another
+    ignoreModifiers: true,
+    ignoreEventWhen: meantForSomethingElse,
+    enableOnFormTags: ["radio"],
+    preventDefault: true,
+  })
+}

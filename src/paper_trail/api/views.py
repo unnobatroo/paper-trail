@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from ..bootstrap import AppState
 from ..domain.models import Commitment, EvidenceLink, PolicyCandidate, saved_id
-from ..services.metrics_service import with_effective_flags
+from ..services.metrics_service import with_effective_flags, with_full_quotes
 from ..services.preview.promise import PromisePreview, preview_of
 from ..services.workspace_service import Row, build_rows
 from .schemas import CandidateView, LinkView
@@ -29,6 +29,8 @@ def link_views(state: AppState, links: list[EvidenceLink], lite: bool = False) -
             ev.organisations = []
             ev.locations = []
             ev.dates_mentioned = []
+    else:
+        with_full_quotes(ev_map, state.profile)
     budget_map = {} if lite else state.evidence.budgets_many(ids)
     copies = state.evidence.source_copies(ids)
     notes = state.policy.notes("link", [saved_id(l.id) for l in links])

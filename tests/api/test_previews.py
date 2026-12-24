@@ -27,12 +27,10 @@ def test_a_promises_page_carries_its_preview(site, state, decide, match):
     waiting = client.get(f"/promises/{promise}")
     assert waiting.headers["content-type"].startswith("text/html")
     assert 'content="Page 3 of S."' in waiting.text and "confirmed source" not in waiting.text
-    ev = state.evidence.link(link).evidence_id
-    with state.evidence._engine.begin() as conn:
-        conn.exec_driver_sql("UPDATE evidence SET status_hint = 'completed' WHERE id = %s", (ev,))
     decide(link, decision="accept", relationship="direct_implementation")
+    state.review.set_done(promise, True)
     done = client.get(f"/promises/{promise}").text
-    assert 'content="Done, with evidence. 1 confirmed source."' in done
+    assert 'content="Evidence it’s done. 1 confirmed source."' in done
     assert f'content="http://testserver/api/promises/{promise}/preview.png"' in done
     assert client.head(f"/promises/{promise}").status_code == 200
 
@@ -42,6 +40,20 @@ def test_a_promises_page_carries_its_preview(site, state, decide, match):
 def test_any_other_address_is_the_apps_own_page_unchanged(site, match, path):
     r = site().get(path)
     assert r.status_code == 200 and r.content == INDEX
+
+
+@pytest.mark.parametrize("path", ["/what-changed", "/how-it-works", "/review"])
+def test_the_other_pages_are_the_apps_own(site, path):
+    assert site().get(path).content == INDEX
+
+
+def test_an_address_nobody_knows_gets_the_page_that_says_so(site):
+    client = site()
+    r = client.get("/nowhere")
+    assert r.status_code == 404 and r.content == INDEX
+    for missing in ("/assets/gone.js", "/api/gone"):
+        r = client.get(missing)
+        assert r.status_code == 404 and r.content != INDEX
 
 
 def test_a_promise_nobody_confirmed_has_the_plain_page_and_no_picture(site, state, match):

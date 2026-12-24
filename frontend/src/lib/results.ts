@@ -1,0 +1,30 @@
+import type { WorkspaceRow } from "@/api/client"
+
+/** What the record says about one promise. The API decides it; this is its wording. */
+export type Result = NonNullable<WorkspaceRow["verdict"]>
+
+type Wording = {
+  key: Result
+  /** Beside a promise in a list. */
+  label: string
+  /** On its own page. */
+  sentence: string
+  /** How that was decided. */
+  why: string
+}
+
+/** In the order the promises are listed: what is known first, then what is still open. */
+export const RESULTS: Wording[] = [
+  { key: "done", label: "Evidence it’s done", sentence: "We found evidence that this is done.", why: "A person read the source and confirmed that it shows this promise is done." },
+  { key: "progress", label: "Evidence found", sentence: "We found evidence that this is moving.", why: "A person read the source and confirmed that it shows work on this promise." },
+  { key: "reported", label: "City reports progress", sentence: "The city says this is moving.", why: "The city’s own progress report says so. We found no independent evidence of progress yet." },
+  { key: "review", label: "Being checked", sentence: "We found something. A person still has to read it.", why: "The search found sources that look close. They stay out until a person has read them." },
+  { key: "gap", label: "No evidence found yet", sentence: "No evidence found yet.", why: "We searched the city’s documents and nothing was confirmed. The city may still have done it." },
+  { key: "unsearched", label: "Not looked up yet", sentence: "We haven’t looked this one up yet.", why: "The search for this one hasn’t run yet." },
+]
+
+const BY_KEY = new Map(RESULTS.map((r) => [r.key, r]))
+export const resultWording = (key: Result): Wording => BY_KEY.get(key)!
+
+/** Whether a promise may show proof: only its result decides, never the sources beside it. */
+export const isProven = (result: Result): boolean => result === "done" || result === "progress"

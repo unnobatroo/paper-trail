@@ -135,6 +135,85 @@
         }
       }
     },
+    "/api/documents/{document_id}/map": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Strategy Map",
+        "description": "the whole strategy at a glance: its pages in one image, and where on them every\nconfirmed quote sits",
+        "operationId": "strategy_map_api_documents__document_id__map_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StrategyMap"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/documents/{document_id}/map/image": {
+      "get": {
+        "tags": [
+          "documents"
+        ],
+        "summary": "Strategy Map Image",
+        "description": "every page of the strategy, small, in one image",
+        "operationId": "strategy_map_image_api_documents__document_id__map_image_get",
+        "parameters": [
+          {
+            "name": "document_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Document Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/documents/available": {
       "get": {
         "tags": [
@@ -1095,6 +1174,59 @@
         }
       }
     },
+    "/api/promises/{promise_id}/done": {
+      "post": {
+        "tags": [
+          "promises"
+        ],
+        "summary": "Set Done",
+        "description": "a reviewer says the whole promise is done, or takes that back",
+        "operationId": "set_done_api_promises__promise_id__done_post",
+        "parameters": [
+          {
+            "name": "promise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Promise Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/promises/{promise_id}/preview.png": {
       "get": {
         "tags": [
@@ -1499,10 +1631,12 @@
         "enum": [
           "evidence_added",
           "evidence_withdrawn",
-          "relationship_changed"
+          "relationship_changed",
+          "marked_done",
+          "done_withdrawn"
         ],
         "title": "ChangeKind",
-        "description": "what happened to a source on the public record"
+        "description": "what happened to a source on the public record, or to the mark that the promise is done"
       },
       "Commitment": {
         "properties": {
@@ -1655,6 +1789,18 @@
               }
             ],
             "title": "Checkable"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
           }
         },
         "type": "object",
@@ -1674,10 +1820,77 @@
           "source_page",
           "asset_owner_jurisdiction",
           "searched_at",
-          "checkable"
+          "checkable",
+          "done_at"
         ],
         "title": "Commitment",
         "description": "accepted objective/measure/target, parent_id is the whole hierarchy"
+      },
+      "CouncilLetter": {
+        "properties": {
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          }
+        },
+        "type": "object",
+        "required": [
+          "subject",
+          "body"
+        ],
+        "title": "CouncilLetter",
+        "description": "a letter about a promise, its {page}, {quote} and {link} still to be filled in"
+      },
+      "DoneOut": {
+        "properties": {
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done_at"
+        ],
+        "title": "DoneOut"
+      },
+      "DoneRequest": {
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why the mark is taken back. shown publicly, and kept only then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "title": "DoneRequest"
       },
       "EvidenceFlag": {
         "type": "string",
@@ -1729,6 +1942,11 @@
               }
             ],
             "title": "Published On"
+          },
+          "progress_report": {
+            "type": "boolean",
+            "title": "Progress Report",
+            "default": false
           },
           "snippet": {
             "type": "string",
@@ -1805,6 +2023,7 @@
           "title",
           "publisher",
           "published_on",
+          "progress_report",
           "snippet",
           "organisations",
           "locations",
@@ -2283,6 +2502,28 @@
             "type": "array",
             "title": "Jurisdictions"
           },
+          "topics": {
+            "items": {
+              "$ref": "#/components/schemas/TopicOption"
+            },
+            "type": "array",
+            "title": "Topics"
+          },
+          "place": {
+            "type": "string",
+            "title": "Place",
+            "default": ""
+          },
+          "council_letter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CouncilLetter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "currency": {
             "type": "string",
             "title": "Currency",
@@ -2303,6 +2544,9 @@
           "language_code",
           "glossary",
           "jurisdictions",
+          "topics",
+          "place",
+          "council_letter",
           "currency"
         ],
         "title": "MetaOut",
@@ -2428,12 +2672,31 @@
             "title": "Promise Title"
           },
           "source_title": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source Title"
           },
           "source_url": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source Url"
+          },
+          "progress_report": {
+            "type": "boolean",
+            "title": "Progress Report",
+            "default": false
           },
           "relationship_before": {
             "anyOf": [
@@ -2465,6 +2728,11 @@
               }
             ],
             "title": "Reason"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           }
         },
         "type": "object",
@@ -2477,12 +2745,41 @@
           "promise_title",
           "source_title",
           "source_url",
+          "progress_report",
           "relationship_before",
           "relationship_after",
-          "reason"
+          "reason",
+          "contract_changed"
         ],
         "title": "PublicChange",
         "description": "one change as readers see it, the api returns it as is"
+      },
+      "QuoteMark": {
+        "properties": {
+          "candidate_id": {
+            "type": "integer",
+            "title": "Candidate Id"
+          },
+          "page": {
+            "type": "integer",
+            "title": "Page"
+          },
+          "boxes": {
+            "items": {
+              "$ref": "#/components/schemas/HighlightBox"
+            },
+            "type": "array",
+            "title": "Boxes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "candidate_id",
+          "page",
+          "boxes"
+        ],
+        "title": "QuoteMark",
+        "description": "where one confirmed quote sits in its strategy"
       },
       "RelationshipType": {
         "type": "string",
@@ -2582,6 +2879,66 @@
         "title": "Status",
         "description": "what the source says, never what we guess about the commitment"
       },
+      "StrategyMap": {
+        "properties": {
+          "image_url": {
+            "type": "string",
+            "title": "Image Url"
+          },
+          "pages": {
+            "type": "integer",
+            "title": "Pages"
+          },
+          "columns": {
+            "type": "integer",
+            "title": "Columns"
+          },
+          "page_width": {
+            "type": "integer",
+            "title": "Page Width"
+          },
+          "page_height": {
+            "type": "integer",
+            "title": "Page Height"
+          },
+          "marks": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteMark"
+            },
+            "type": "array",
+            "title": "Marks"
+          }
+        },
+        "type": "object",
+        "required": [
+          "image_url",
+          "pages",
+          "columns",
+          "page_width",
+          "page_height",
+          "marks"
+        ],
+        "title": "StrategyMap",
+        "description": "every page of a strategy in one image, a grid of equal cells filled row by row, and every\nconfirmed quote's place on its page"
+      },
+      "TopicOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "TopicOption"
+      },
       "TrailRow": {
         "properties": {
           "commitment": {
@@ -2601,6 +2958,13 @@
             "type": "array",
             "title": "Relationships"
           },
+          "link_ids": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Link Ids"
+          },
           "confirmed_at": {
             "items": {
               "anyOf": [
@@ -2615,6 +2979,20 @@
             },
             "type": "array",
             "title": "Confirmed At"
+          },
+          "saved_copies": {
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/SourceCopy"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Saved Copies"
           },
           "budgets": {
             "items": {
@@ -2663,6 +3041,11 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           }
         },
         "type": "object",
@@ -2670,14 +3053,17 @@
           "commitment",
           "evidence",
           "relationships",
+          "link_ids",
           "confirmed_at",
+          "saved_copies",
           "budgets",
           "status",
           "status_excerpt",
           "gaps",
           "financial_states",
           "financially_executed",
-          "findings"
+          "findings",
+          "contract_changed"
         ],
         "title": "TrailRow",
         "description": "a commitment + everything verified about it, the api returns it as is"
@@ -2843,6 +3229,7 @@
                 "enum": [
                   "done",
                   "progress",
+                  "reported",
                   "gap",
                   "review",
                   "unsearched"
@@ -2853,6 +3240,23 @@
               }
             ],
             "title": "Verdict"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           },
           "searched": {
             "type": "boolean",
@@ -2885,6 +3289,17 @@
               }
             ],
             "title": "Deadline"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
           }
         },
         "type": "object",
@@ -2901,9 +3316,12 @@
           "searchable",
           "heading",
           "verdict",
+          "done_at",
+          "contract_changed",
           "searched",
           "deadline_year",
-          "deadline"
+          "deadline",
+          "topic"
         ],
         "title": "WorkspaceRow",
         "description": "One commitment across the pipeline, as the review workspace shows it."

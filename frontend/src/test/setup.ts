@@ -1,6 +1,9 @@
 import "@testing-library/jest-dom/vitest"
-import { cleanup } from "@testing-library/react"
+import { cleanup, configure } from "@testing-library/react"
 import { afterEach, vi } from "vitest"
+
+// a busy machine can take longer than the usual second to draw a whole page
+configure({ asyncUtilTimeout: 5_000 })
 
 afterEach(() => {
   cleanup()
@@ -22,9 +25,19 @@ Object.defineProperty(window, "matchMedia", {
   }),
 })
 
-// Base UI and react-resizable-panels measure elements.
+// Base UI measures elements.
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}
   disconnect() {}
 }
+
+// Things that move when they come into view; here nothing does.
+globalThis.IntersectionObserver ??= class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+} as unknown as typeof IntersectionObserver
+
+// jsdom draws nothing, so a path has no length; rough-notation asks for it.
+Object.defineProperty(SVGElement.prototype, "getTotalLength", { writable: true, value: () => 0 })

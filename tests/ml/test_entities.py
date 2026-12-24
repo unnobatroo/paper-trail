@@ -148,3 +148,26 @@ def test_a_space_grouped_malformed_number_is_no_amount_from_either_end():
     # a year that punctuation ends, then an amount, still reads
     assert [m.amount_native for m in entities.extract_money("2024. 500 000 Ft", HU)] == [
         "500000"]
+
+
+def test_a_quote_is_a_whole_sentence():
+    """from the page that confirms the solar panels: a list, then the sentence with the cue"""
+    text = ("Az alábbi feladatokra hirdetett eljárást:\n- Műszaki leírás\n"
+            "- A tervek bemutatása a Hivatal egységeinek\nA beszerzési eljárás nyerteséről a "
+            "Bizottság döntött 2024. április 8-i ülésén. A szerződés a következő hetekben készül.")
+
+    def quote(cue):
+        at = text.index(cue)
+        return entities._sentence_around(text, at, at + len(cue))
+
+    assert quote("nyerteséről") == ("A beszerzési eljárás nyerteséről a Bizottság döntött "
+                                    "2024. április 8-i ülésén.")
+    assert quote("Műszaki") == "Műszaki leírás"
+    assert quote("bemutatása") == "A tervek bemutatása a Hivatal egységeinek"
+    assert quote("feladatokra") == "Az alábbi feladatokra hirdetett eljárást:"
+    assert entities._sentence_around("Der Rat hat am 8. April 2024 zugestimmt. Neu.", 5, 8) == (
+        "Der Rat hat am 8. April 2024 zugestimmt.")
+    notice = "Mondja el!\nKezdete: 2024. december 2.\nVége: 2025. május 1.\nTovábbiak"
+    assert entities._sentence_around(notice, 12, 15) == "Kezdete: 2024. december 2."
+    assert entities._sentence_around("Kelt 2024. 05. 12. napján. Új.", 5, 9) == (
+        "Kelt 2024. 05. 12. napján.")

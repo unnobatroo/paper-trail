@@ -1,14 +1,20 @@
 import { useEffect, useRef, useState } from "react"
 
 import { useCandidateHighlight } from "@/api/hooks"
+import { Strokes } from "@/components/paper/paper"
 import { SourceFrame } from "@/components/source-frame"
 import { Skeleton } from "@/components/ui/skeleton"
+import { cn } from "@/lib/utils"
 
 type Props = {
   candidateId: number
   /** The strategy's own address, used when the page can't be drawn here. */
   pdfUrl?: string
   page: number
+  /** Only a glimpse of it, from closer by: the quote's own lines and a little around them. */
+  peep?: boolean
+  /** The marker runs along the quote as it appears. */
+  fresh?: boolean
 }
 
 /**
@@ -16,7 +22,7 @@ type Props = {
  * where it was written, and sees at once which words are meant. If the page can't be drawn (the
  * source is down, or isn't a pdf) the strategy's own viewer takes its place.
  */
-export function SourcePage({ candidateId, pdfUrl, page }: Props) {
+export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = false }: Props) {
   const highlight = useCandidateHighlight(candidateId)
   const scroller = useRef<HTMLDivElement>(null)
   const [drawn, setDrawn] = useState(false)
@@ -31,7 +37,7 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
 
   // the page could not be drawn, or the drawing could not be fetched: the pdf's own viewer instead
   if (highlight.isError || broken) return pdfUrl ? <SourceFrame url={pdfUrl} page={page} /> : null
-  if (!highlight.data) return <Skeleton className="min-h-96 w-full flex-1 rounded-xl" />
+  if (!highlight.data) return <Skeleton className={"min-h-60 w-full flex-1 rounded-none"} />
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -40,29 +46,21 @@ export function SourcePage({ candidateId, pdfUrl, page }: Props) {
         ref={scroller}
         aria-label={`Source page ${page}`}
         tabIndex={0}
-        className="relative motion-safe:scroll-smooth min-h-96 flex-1 overflow-auto rounded-xl bg-surface ring-1 ring-border focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        className={cn("light relative flex-1 overflow-x-clip overflow-y-auto bg-white focus-visible:-outline-offset-3", peep ? "min-h-0" : "min-h-60 compact:max-h-[60svh]")}
       >
-        <div className="relative">
+        <div className={cn("relative", peep && "-left-[14%] w-[118%]")}>
           <img
             src={highlight.data.image_url}
             alt={`Page ${page} of the strategy`}
             onLoad={() => setDrawn(true)}
             onError={() => setBroken(true)}
-            className="block w-full"
+            className="block w-full brightness-(--paper-light)"
           />
-          {highlight.data.boxes.map((b, i) => (
-            <span
-              key={i}
-              data-slot="highlight"
-              aria-hidden="true"
-              className="pointer-events-none absolute rounded-[2px] bg-yellow-300/45 mix-blend-multiply ring-1 ring-yellow-600/50"
-              style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%` }}
-            />
-          ))}
+          <Strokes lines={highlight.data.boxes} stroke={{ drawn: true, fresh, delay: 0.35, duration: 0.5 }} />
         </div>
       </section>
       {!highlight.data.found && (
-        <p role="note" className="layer-surface type-label px-4 py-3">
+        <p role="note" className="px-4 pb-2 text-sm text-muted-foreground">
           The words of this quote aren't in the page's text, so none are marked.
         </p>
       )}

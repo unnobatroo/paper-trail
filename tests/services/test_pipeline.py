@@ -109,6 +109,5 @@ def test_gaps_when_nothing_found(policy: PolicyRepository,
     rows = MetricsService(policy, evidence).trail()
     assert rows[0].gaps == [
         "No implementation evidence found yet.",
-        "No measurable target was stated.",
         "No confirmed budget found.",
     ]

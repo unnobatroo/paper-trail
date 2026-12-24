@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import UTC, date
+from datetime import UTC, date, datetime
 from html import escape
 from uuid import NAMESPACE_URL, uuid5
 
@@ -33,13 +33,14 @@ def atom_feed(changes: list[PublicChange], site: str, deployment: str = "") -> b
     # ids don't contain the address, so moving the site doesn't show every entry as new
     feed.id(uuid5(NAMESPACE_URL, f"paper-trail changes {deployment}").urn)
     feed.title(_text(" · ".join(filter(None, ["Paper Trail", deployment]))))
-    feed.subtitle("Sources confirmed, withdrawn and relabelled")
+    feed.subtitle("Sources confirmed, withdrawn and relabelled, and promises marked as done")
     feed.author(name="Paper Trail")
     feed.link(href=f"{site}/api/feed.xml", rel="self", type="application/atom+xml")
     feed.link(href=f"{site}/", rel="alternate", type="text/html")
-    if changes:
-        feed.updated(changes[0].happened_at)
-    for group in _by_promise_and_day(changes)[:MAX_ENTRIES]:
+    groups = _by_promise_and_day(changes)[:MAX_ENTRIES]
+    if groups:
+        feed.updated(max(map(_updated, groups)))
+    for group in groups:
         _add_entry(feed, group, site)
     return feed.atom_str(pretty=True)
 
@@ -54,6 +55,11 @@ def _by_promise_and_day(changes: list[PublicChange]) -> list[list[PublicChange]]
     return list(groups.values())
 
 
+def _updated(group: list[PublicChange]) -> datetime:
+    """when what its entry says last changed: a contract can change after the promise was marked"""
+    return max(at for c in group for at in (c.happened_at, c.contract_changed_at) if at)
+
+
 def _add_entry(feed: FeedGenerator, group: list[PublicChange], site: str) -> None:
     newest, first = group[0], group[-1]
     entry = feed.add_entry(order="append")
@@ -63,7 +69,7 @@ def _add_entry(feed: FeedGenerator, group: list[PublicChange], site: str) -> Non
     correction = "Correction: " if any(c.correction for c in group) else ""
     entry.title(_text(correction + newest.promise_title))
     entry.published(first.happened_at)
-    entry.updated(newest.happened_at)
+    entry.updated(_updated(group))
     page = f"{site}/" if newest.promise_id is None else f"{site}/promises/{newest.promise_id}"
     entry.link(href=page, rel="alternate", type="text/html")
     entry.content("".join(f"<p>{_sentence(c)}</p>" for c in group), type="html")
@@ -71,18 +77,26 @@ def _add_entry(feed: FeedGenerator, group: list[PublicChange], site: str) -> Non
 
 def _sentence(change: PublicChange) -> str:
     """what happened, as html"""
-    source = (f'<a href="{escape(_text(change.source_url))}">'
-              f"{escape(_text(change.source_title or change.source_url))}</a>")
+    url = _text(change.source_url or "")
+    source = f'<a href="{escape(url)}">{escape(_text(change.source_title or "") or url)}</a>'
+    own_report = "the city's own progress report" if change.progress_report else None
     before = _RELATIONSHIP.get(change.relationship_before)
     after = _RELATIONSHIP.get(change.relationship_after)
     match change.kind:
         case ChangeKind.EVIDENCE_ADDED:
-            said = f"Source confirmed: {source}" + (f" ({after})." if after else ".")
+            about = ", ".join(filter(None, [after, own_report]))
+            said = f"Source confirmed: {source}" + (f" ({about})." if about else ".")
         case ChangeKind.EVIDENCE_WITHDRAWN:
             said = f"Correction: the source {source} was withdrawn. It was listed as “{before}”."
         case ChangeKind.RELATIONSHIP_CHANGED:
             said = (f"Correction: the source {source} was relabelled from “{before}” "
                     f"to “{after}”.")
+        case ChangeKind.MARKED_DONE:
+            said = "A reviewer marked this promise as done, based on its confirmed sources."
+            if change.contract_changed:
+                said += " A contract behind them was later amended or cancelled."
+        case ChangeKind.DONE_WITHDRAWN:
+            said = "Correction: this promise is no longer marked as done."
     return said + (f" Reason: {escape(_text(change.reason))}" if change.reason else "")
 
 

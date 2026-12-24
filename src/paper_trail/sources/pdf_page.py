@@ -12,12 +12,14 @@ from __future__ import annotations
 import io
 import threading
 import unicodedata
+from collections.abc import Sequence
 from dataclasses import dataclass
 from functools import lru_cache
 from urllib.parse import urlsplit
 
 import pypdfium2 as pdfium
 import requests
+from PIL import Image
 
 from .fetch import read_capped, safe_get
 
@@ -25,6 +27,11 @@ MAX_PDF_BYTES = 40_000_000
 # when the whole quote can't be found, its longest opening that can still marks something useful,
 # but under this many letters a match is as likely to be chance as the quote
 _MIN_RUN = 20
+# the sheet of small pages: sharp enough for a page to be told by its shape and its headings
+_SHEET_COLUMNS = 16
+_SHEET_PAGE_WIDTH = 108
+# about 1,000 upright pages, each of which has to be drawn; webp itself ends at 16,383 pixels
+_SHEET_MAX_HEIGHT = 10_000
 # pdfium keeps global state and is not thread-safe; the api serves its sync routes from a pool
 _PDFIUM = threading.Lock()
 
@@ -90,6 +97,24 @@ def page_image(url: str, page_number: int) -> bytes:
     return render(download(url), page_number)
 
 
+@lru_cache(maxsize=2)
+def highlights(url: str, quotes: tuple[tuple[int, str], ...]) -> list[tuple[Box, ...]]:
+    """`locate_all` for the pdf at `url`, kept until a quote is added or changed"""
+    return locate_all(download(url), quotes)
+
+
+@lru_cache(maxsize=2)
+def sheet(url: str) -> Sheet:
+    """`measure_sheet` for the pdf at `url`"""
+    return measure_sheet(download(url))
+
+
+@lru_cache(maxsize=2)
+def sheet_image(url: str) -> bytes:
+    """`render_sheet` for the pdf at `url`; it is only drawn once"""
+    return render_sheet(download(url))
+
+
 def _letters(text: str) -> tuple[str, list[int]]:
     """letters and digits only, lower case, each with where it sits in `text`: quotes and the
     page's own text differ in line breaks, hyphens and spacing, never in the words themselves"""
@@ -151,6 +176,30 @@ def _open(pdf: bytes, page_number: int) -> tuple[pdfium.PdfDocument, pdfium.PdfP
     return document, document[page_number - 1]
 
 
+def _boxes(page: pdfium.PdfPage, textpage: pdfium.PdfTextPage, quote: str) -> tuple[Box, ...]:
+    """`quote`'s rectangles on an open page, none when the page's text doesn't contain it"""
+    page_text = textpage.get_text_range()
+    haystack, where = _letters(page_text)
+    needle, _ = _letters(quote)
+    start = haystack.find(needle) if needle else -1
+    if start < 0 and len(needle) > _MIN_RUN and haystack.find(needle[:_MIN_RUN]) >= 0:
+        # an opening is present or absent as a whole, so the longest one can be bisected
+        low, high = _MIN_RUN, len(needle) - 1
+        while low < high:
+            mid = (low + high + 1) // 2
+            low, high = (mid, high) if haystack.find(needle[:mid]) >= 0 else (low, mid - 1)
+        needle = needle[:low]
+        start = haystack.find(needle)
+    if start < 0:
+        return ()
+    first, last = where[start], where[start + len(needle) - 1]
+    # pdfium counts characters as it stores them; never ask past the end
+    spans = range(first, min(last + 1, textpage.count_chars()))
+    chars = [textpage.get_charbox(i) for i in spans if not page_text[i].isspace()]
+    crop, rotation = page.get_cropbox(), page.get_rotation()
+    return tuple(_on_display(r, crop, rotation) for r in _lines(chars))
+
+
 def locate(pdf: bytes, page_number: int, quote: str) -> PageView:
     """where `quote` sits on page `page_number` (1-based), as rectangles; `found` is False and
     there are none when the page's text doesn't contain it"""
@@ -158,28 +207,77 @@ def locate(pdf: bytes, page_number: int, quote: str) -> PageView:
         document, page = _open(pdf, page_number)
         with document:
             width, height = page.get_size()
-            crop, rotation = page.get_cropbox(), page.get_rotation()
-            textpage = page.get_textpage()
-            page_text = textpage.get_text_range()
-            haystack, where = _letters(page_text)
-            needle, _ = _letters(quote)
-            start = haystack.find(needle) if needle else -1
-            if start < 0 and len(needle) > _MIN_RUN and haystack.find(needle[:_MIN_RUN]) >= 0:
-                # an opening is present or absent as a whole, so the longest one can be bisected
-                low, high = _MIN_RUN, len(needle) - 1
-                while low < high:
-                    mid = (low + high + 1) // 2
-                    low, high = (mid, high) if haystack.find(needle[:mid]) >= 0 else (low, mid - 1)
-                needle = needle[:low]
-                start = haystack.find(needle)
-            if start < 0:
-                return PageView(width, height, (), False)
-            first, last = where[start], where[start + len(needle) - 1]
-            # pdfium counts characters as it stores them; never ask past the end
-            spans = range(first, min(last + 1, textpage.count_chars()))
-            chars = [textpage.get_charbox(i) for i in spans if not page_text[i].isspace()]
-    boxes = tuple(_on_display(r, crop, rotation) for r in _lines(chars))
+            boxes = _boxes(page, page.get_textpage(), quote)
     return PageView(width, height, boxes, bool(boxes))
+
+
+def locate_all(pdf: bytes, quotes: Sequence[tuple[int, str]]) -> list[tuple[Box, ...]]:
+    """`locate` for many (page, quote) pairs, in their order, each page opened once. a page the
+    pdf doesn't have holds nothing"""
+    by_page: dict[int, list[int]] = {}
+    for i, (page_number, _) in enumerate(quotes):
+        by_page.setdefault(page_number, []).append(i)
+    found: list[tuple[Box, ...]] = [()] * len(quotes)
+    for page_number, indexes in by_page.items():
+        # the lock is let go between pages, so a reader's own page never waits for all of them
+        with _PDFIUM:
+            try:
+                document, page = _open(pdf, page_number)
+            except PageMissing:
+                continue
+            with document:
+                textpage = page.get_textpage()
+                for i in indexes:
+                    found[i] = _boxes(page, textpage, quotes[i][1])
+    return found
+
+
+@dataclass(frozen=True)
+class Sheet:
+    """how `render_sheet` lays a pdf's pages out: equal cells, filled row by row"""
+
+    pages: int
+    columns: int
+    page_width: int
+    page_height: int
+
+    @property
+    def height(self) -> int:
+        return -(-self.pages // self.columns) * self.page_height
+
+
+def measure_sheet(pdf: bytes) -> Sheet:
+    """the layout of a pdf's pages on one sheet, each cell shaped like the first page. a pdf
+    too long for one picture is refused here, before any of it is drawn"""
+    with _PDFIUM:
+        document, page = _open(pdf, 1)
+        with document:
+            width, height = page.get_size()
+            pages = len(document)
+    sheet = Sheet(pages, _SHEET_COLUMNS, _SHEET_PAGE_WIDTH,
+                  round(_SHEET_PAGE_WIDTH * height / width))
+    if sheet.height > _SHEET_MAX_HEIGHT:
+        raise PdfUnavailable("the pdf has too many pages for one picture")
+    return sheet
+
+
+def render_sheet(pdf: bytes) -> bytes:
+    """every page, small, on one webp image. a page of another shape is stretched to its cell,
+    so a place on the page is the same share of the cell"""
+    layout = measure_sheet(pdf)
+    cell = (layout.page_width, layout.page_height)
+    image = Image.new("RGB", (layout.columns * cell[0], layout.height), "white")
+    for i in range(layout.pages):
+        with _PDFIUM:
+            document, page = _open(pdf, i + 1)
+            with document:
+                # drawn at twice the size and scaled down, or thin letters break up
+                small = page.render(scale=2 * cell[0] / page.get_width()).to_pil()
+        row, column = divmod(i, layout.columns)
+        image.paste(small.convert("RGB").resize(cell), (column * cell[0], row * cell[1]))
+    out = io.BytesIO()
+    image.save(out, "WEBP", quality=60)
+    return out.getvalue()
 
 
 def render(pdf: bytes, page_number: int, scale: float = 1.6) -> bytes:
