@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { MotionConfig } from "motion/react"
+import { flushSync } from "react-dom"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
@@ -30,7 +31,7 @@ export function WorkspacePage() {
   const address = useWorkspaceAddress()
   const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
-  const { rows, items, judging, current, currentItem, bulk } = work
+  const { rows, items, judging, current, bulk } = work
   const canReview = useCanReview()
 
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
@@ -45,13 +46,21 @@ export function WorkspacePage() {
     document.title = [place, "Review", deployment, "Paper Trail"].filter(Boolean).join(" · ")
   }, [stage, deployment])
 
-  const focusNextDetail = useFocusMoves(judging ? currentItem?.match.link.id : current?.id)
+  const focusNextDetail = useFocusMoves()
+
+  const open = judging ? address.openMatch : address.openRow
+  /** A step while the last decision is still leaving shows what comes next, so nothing is passed unseen. */
+  const step = (id: number) => {
+    if (!work.leaving.stamp) return open(id)
+    flushSync(work.leaving.skip)
+    focusNextDetail()
+  }
 
   // while judging, j and k walk the matches
   useReviewShortcuts({
     ids: judging ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id),
     openId: judging ? matchId : rowId,
-    onOpen: judging ? address.openMatch : address.openRow,
+    onOpen: step,
     onHelp: () => setDialog("shortcuts"),
     onSearchBox: () => searchRef.current?.focus(),
     onSelect: current && !judging ? () => bulk.selectMany([current.id], !bulk.selected.has(current.id)) : undefined,
@@ -86,7 +95,7 @@ export function WorkspacePage() {
         onSettings={() => setDialog("settings")}
       />
 
-      <ReviewPage address={address} work={work} onMovingOn={focusNextDetail} />
+      <ReviewPage address={address} work={work} onMovedOn={focusNextDetail} />
 
       <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
       <SettingsDialog {...dialogProps("settings")} />

@@ -1,4 +1,5 @@
 import type { Candidate, LinkView, WorkspaceRow } from "@/api/client"
+import { NO_TOPIC, type Topic } from "@/lib/filters"
 import { displayTitle, readableQuote } from "@/lib/labels"
 
 /** The source mention the panel shows: the one picked, else the first still open, else the first. */
@@ -29,6 +30,17 @@ export function firstPage(row: WorkspaceRow): number {
 /** Rows in the order of the strategy: by first page, then as listed. */
 export function inStrategyOrder(rows: WorkspaceRow[]): WorkspaceRow[] {
   return [...rows].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id)
+}
+
+export type TopicGroup = { topic: Topic; rows: WorkspaceRow[] }
+
+/** Rows by topic, the topics as the API lists them, each in the order of the strategy: the order of every list by topic. */
+export function byTopic(rows: WorkspaceRow[], topics: Topic[]): TopicGroup[] {
+  const ordered = inStrategyOrder(rows)
+  const topicOf = (row: WorkspaceRow) => topics.find((t) => t.code === row.topic) ?? NO_TOPIC
+  return [...topics, NO_TOPIC]
+    .map((topic) => ({ topic, rows: ordered.filter((row) => topicOf(row).code === topic.code) }))
+    .filter((group) => group.rows.length > 0)
 }
 
 /** A row's matches still to judge, the best first. */

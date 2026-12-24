@@ -1,3 +1,4 @@
+import { useIsPresent } from "motion/react"
 import { useHotkeys } from "react-hotkeys-hook"
 
 /** Not with a modifier, not while a key is held down, not under a dialog, and not in a list that takes letters itself. */
@@ -9,11 +10,13 @@ function meantForSomethingElse(e: KeyboardEvent): boolean {
 
 /**
  * What a key does on this page, off while someone types. Keys are named by what they type, so they
- * hold on every keyboard layout; several are separated by a comma.
+ * hold on every keyboard layout; several are separated by a comma. What is on its way out takes no
+ * more keys: they are meant for what comes in.
  */
 export function useShortcut(keys: string, act: (key: string) => void, enabled = true) {
+  const present = useIsPresent()
   useHotkeys(keys, (e) => act(e.key.toLowerCase()), {
-    enabled,
+    enabled: enabled && present,
     useKey: true,
     // a "?" or a "/" needs Shift on one keyboard and not on another
     ignoreModifiers: true,

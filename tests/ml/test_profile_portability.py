@@ -81,7 +81,8 @@ def test_the_first_topic_a_title_names_wins_and_its_cues_begin_a_word():
     assert LanguageProfile.from_dict(base).topic("Trees") is None
     assert profile.topics[1][1] == "green"  # a topic without a label shows its code
     assert LanguageProfile.from_dict(profile.to_dict()) == profile
-    for bad in ([move, move], [{"code": " ", "cues": ["x"]}], [{"code": "y", "cues": [""]}]):
+    blank, taken = {"code": " ", "cues": ["x"]}, {"code": "other", "cues": ["x"]}
+    for bad in ([move, move], [blank], [taken], [{"code": "y", "cues": [""]}]):
         with pytest.raises(ValueError, match="topic"):
             LanguageProfile.from_dict({**base, "topics": bad})
 

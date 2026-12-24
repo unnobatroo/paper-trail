@@ -1,7 +1,7 @@
-import { keepPreviousData, queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useEffect } from "react"
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef } from "react"
 
-import { api, unwrap, type Schemas } from "./client"
+import { api, unwrap, type Schemas, type WorkspaceOut } from "./client"
 
 /** The mutation key of confirming or rejecting a single source mention, wherever it is started. */
 export const MENTION_DECISION = ["mention-decision"] as const
@@ -26,7 +26,10 @@ export const useWorkspace = (f: Filters, staleTime?: number) =>
     queryKey: ["workspace", f],
     queryFn: async () =>
       unwrap(await api.GET("/api/workspace", { params: { query: { stage: f.stage, type: f.type, q: f.q, headings: f.headings } } })),
-    placeholderData: keepPreviousData,
+    // while a search is typed the list stays; another stage's rows would be shown as this one's,
+    // so only what holds for every stage is kept: the counts and the documents
+    placeholderData: (last: WorkspaceOut | undefined, query) =>
+      last && (query?.queryKey[1] as Filters).stage !== f.stage ? { ...last, rows: [] } : last,
     staleTime,
   })
 
@@ -58,28 +61,39 @@ export const highlightQuery = (candidateId: number) =>
 export const useCandidateHighlight = (candidateId: number) => useQuery(highlightQuery(candidateId))
 
 /**
- * Fetch the next rows' marked pages while the reviewer reads this one: the highlight into the
- * query cache, the page image into the browser's cache, so moving on shows them at once.
+ * Fetch what the desk shows next while the reviewer reads this one: the matches' details, the
+ * mentions' highlights and their page pictures, decoded, so moving on shows them at once.
  */
-export function usePrefetchSourcePages(candidateIds: number[]) {
+export function usePrefetchDesk(candidateIds: number[], linkIds: number[] = []) {
   const queryClient = useQueryClient()
   const key = candidateIds.join(",")
+  const links = linkIds.join(",")
+  useEffect(() => {
+    for (const id of links ? links.split(",").map(Number) : []) void queryClient.prefetchQuery(linkQuery(id))
+  }, [links, queryClient])
+  // held on to, or the browser may drop a picture before it is shown
+  const pictures = useRef<HTMLImageElement[]>([])
   useEffect(() => {
     for (const id of key ? key.split(",").map(Number) : [])
       queryClient
         .fetchQuery(highlightQuery(id))
         .then((h) => {
-          new Image().src = h.image_url
+          const picture = new Image()
+          picture.src = h.image_url
+          pictures.current = [...pictures.current.slice(-3), picture]
+          return picture.decode?.()
         })
         .catch(() => {}) // a page that can't be drawn falls back when it is opened
   }, [key, queryClient])
 }
 
-export const useLinkDetail = (linkId: number) =>
-  useQuery({
+const linkQuery = (linkId: number) =>
+  queryOptions({
     queryKey: ["link", linkId],
     queryFn: async () => unwrap(await api.GET("/api/links/{link_id}", { params: { path: { link_id: linkId } } })),
   })
+
+export const useLinkDetail = (linkId: number) => useQuery(linkQuery(linkId))
 
 export const useAvailableDocuments = (enabled: boolean) =>
   useQuery({

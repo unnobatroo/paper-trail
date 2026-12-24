@@ -12,18 +12,15 @@ import { InfoTip } from "@/components/tips"
 import { Button } from "@/components/ui/button"
 import { useMatchDecision } from "@/hooks/use-match-decision"
 import { useShortcut } from "@/hooks/use-shortcut"
+import { ANSWERS } from "@/lib/answers"
 import { useCanReview } from "@/lib/can-review"
 import { RELATIONSHIPS, type Relationship } from "@/lib/labels"
-import { mentionOf, rowQuote, type ReviewItem } from "@/lib/rows"
+import { bestFirst, mentionOf, rowQuote, type ReviewItem } from "@/lib/rows"
 import { REJECTED, answered, type VerdictStamp } from "@/lib/verdict-stamp"
 
 type Props = {
   item: ReviewItem
   documents: Record<string, string>
-  /** "3 of 254": how far through the matches this one is. */
-  position?: string
-  /** The one before it is still being stamped: nothing can be decided yet. */
-  covered: boolean
   onOpenMatch: (linkId: number) => void
   /** Called once the match is decided, so the next one can take its place. */
   onDecided: (stamp: VerdictStamp) => void
@@ -33,7 +30,7 @@ type Props = {
  * One match, judged by comparison: what the strategy promised beside what the source says, then
  * how the two relate. c confirms, r rejects, 1 to 5 pick the relationship.
  */
-export function MatchDesk({ item, documents, position, covered, onOpenMatch, onDecided }: Props) {
+export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
   const detail = useLinkDetail(item.match.link.id!)
   const view = detail.data ?? item.match
   const { link, evidence } = view
@@ -42,19 +39,23 @@ export function MatchDesk({ item, documents, position, covered, onOpenMatch, onD
   const canReview = useCanReview()
   const meta = useMeta()
   const { decide, pending } = useMatchDecision()
-  const [relationship, setRelationship] = useState<Relationship>(link.suggested_relationship)
+  const [picked, setPicked] = useState<Relationship>()
+  // decided before, it can be looked at again and corrected
+  const relationship = picked ?? link.relationship ?? link.suggested_relationship
 
   const mention = mentionOf(item)
   const pdfUrl = documents[String(mention.document_id)]
   const ownerCode = item.row.commitments.find((c) => c.id === link.commitment_id)?.asset_owner_jurisdiction
   const owner = meta.data?.jurisdictions.find((j) => j.code === ownerCode)?.label ?? ownerCode
 
+  const matches = bestFirst(item.row)
+
   const blocked = !canReview || pending || waiting
   const judge = (decision: "accept" | "reject") => {
-    if (blocked || covered) return
+    if (blocked) return
     decide(link.id!, decision, relationship, () => onDecided(decision === "accept" ? answered(relationship) : REJECTED))
   }
-  useShortcut("1,2,3,4,5", (key) => setRelationship(RELATIONSHIPS[Number(key) - 1]), !waiting && canReview)
+  useShortcut("1,2,3,4,5", (key) => setPicked(RELATIONSHIPS[Number(key) - 1]), !waiting && canReview)
   useShortcut("c", () => judge("accept"))
   useShortcut("r", () => judge("reject"))
 
@@ -63,7 +64,7 @@ export function MatchDesk({ item, documents, position, covered, onOpenMatch, onD
       action={
         <ActionCard
           aria-label="Decision"
-          aside={position}
+          aside={matches.length > 1 && `Match ${matches.findIndex((m) => m.link.id === link.id) + 1} of ${matches.length} for this promise`}
           question={
             <>
               <span className="flex items-center gap-1">
@@ -71,6 +72,7 @@ export function MatchDesk({ item, documents, position, covered, onOpenMatch, onD
                 <InfoTip about="What each answer means"><RelationshipHelp /></InfoTip>
               </span>
               <span>Match {Math.round(link.score * 100)}%</span>
+              {link.review_status !== "unreviewed" && <span>{link.review_status === "accepted" ? `Confirmed as: ${ANSWERS[link.relationship ?? link.suggested_relationship].label}` : "Rejected"}</span>}
             </>
           }
           buttons={
@@ -89,7 +91,7 @@ export function MatchDesk({ item, documents, position, covered, onOpenMatch, onD
           }
         >
           {/* there from the start, so nothing moves when the quote arrives */}
-          <RelationshipChoice value={relationship} onChange={setRelationship} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
+          <RelationshipChoice value={relationship} onChange={setPicked} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
         </ActionCard>
       }
     >

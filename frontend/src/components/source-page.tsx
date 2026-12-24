@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useLayoutEffect, useRef, useState } from "react"
 
 import { useCandidateHighlight } from "@/api/hooks"
 import { Strokes } from "@/components/paper/paper"
@@ -28,11 +28,12 @@ export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = fa
   const [drawn, setDrawn] = useState(false)
   const [broken, setBroken] = useState(false)
 
-  // once the page has its size, bring the marked words into view, a little below the top
-  useEffect(() => {
+  // once the page has its size, bring the marked words into view, a little below the top. before
+  // it is painted: nobody sees it scroll
+  useLayoutEffect(() => {
     const first = highlight.data?.boxes[0]
     const el = scroller.current
-    if (drawn && first && el) el.scrollTo({ top: first.y * el.scrollHeight - el.clientHeight / 3 })
+    if (drawn && first && el) el.scrollTop = first.y * el.scrollHeight - el.clientHeight / 3
   }, [drawn, highlight.data])
 
   // the page could not be drawn, or the drawing could not be fetched: the pdf's own viewer instead
@@ -48,15 +49,17 @@ export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = fa
         tabIndex={0}
         className={cn("light relative flex-1 overflow-x-clip overflow-y-auto bg-white focus-visible:-outline-offset-3", peep ? "min-h-0" : "min-h-60 compact:max-h-[60svh]")}
       >
-        <div className={cn("relative", peep && "-left-[14%] w-[118%]")}>
+        <div className={cn("relative", peep && "-left-[9%] w-[118%]")}>
           <img
+            // fetched ahead it is there already, and then it shows in the first frame
+            ref={(img) => { if (img?.complete && img.naturalWidth > 0) setDrawn(true) }}
             src={highlight.data.image_url}
             alt={`Page ${page} of the strategy`}
             onLoad={() => setDrawn(true)}
             onError={() => setBroken(true)}
-            className="block w-full brightness-(--paper-light)"
+            className={cn("block w-full brightness-(--paper-light)", !drawn && "opacity-0")}
           />
-          <Strokes lines={highlight.data.boxes} stroke={{ drawn: true, fresh, delay: 0.35, duration: 0.5 }} />
+          {drawn && <Strokes lines={highlight.data.boxes} stroke={{ drawn: true, fresh, delay: 0.1, duration: 0.4 }} />}
         </div>
       </section>
       {!highlight.data.found && (

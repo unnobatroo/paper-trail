@@ -53,8 +53,8 @@ function Stream({ changes }: { changes: Change[] }) {
           {ofDay.map((change) => (
             <motion.div
               key={change.id}
-              initial={still ? false : { opacity: 0, x: 40, rotate: 1.5 }}
-              whileInView={{ opacity: 1, x: 0, rotate: 0 }}
+              initial={still ? false : { opacity: 0, x: 40 }}
+              whileInView={{ opacity: 1, x: 0 }}
               viewport={{ once: true, amount: 0.3 }}
               transition={{ type: "spring", stiffness: 260, damping: 28 }}
             >

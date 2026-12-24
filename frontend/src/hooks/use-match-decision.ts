@@ -13,19 +13,20 @@ export function useMatchDecision() {
   const queryClient = useQueryClient()
   const { decideLink } = useReviewActions()
   const pending = useIsMutating({ mutationKey: MATCH_DECISION }) > 0
-  const decideMatch = decideLink.mutate
+  const decideMatch = decideLink.mutateAsync
 
   const decide = useCallback(
     (id: number, decision: "accept" | "reject", relationship: Schemas["RelationshipType"], onDone?: () => void) => {
       if (queryClient.isMutating({ mutationKey: MATCH_DECISION }) > 0) return
       decideMatch(
         { id, decision, relationship: decision === "accept" ? relationship : undefined },
-        {
-          onSuccess: () => {
-            toast.success(decision === "accept" ? "Match confirmed." : "Match rejected.")
-            onDone?.()
-          },
+      ).then(
+        // not a callback of mutate: those are dropped when the reviewer moves on before the answer
+        () => {
+          toast.success(decision === "accept" ? "Match confirmed." : "Match rejected.")
+          onDone?.()
         },
+        () => {}, // every failed change is reported in one place
       )
     },
     [queryClient, decideMatch],

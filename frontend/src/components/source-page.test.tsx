@@ -32,6 +32,9 @@ describe("SourcePage", () => {
     )
     const image = await screen.findByRole("img", { name: "Page 6 of the strategy" })
     expect(image).toHaveAttribute("src", "/api/documents/1/pages/6/image")
+    // nothing is marked before the page is there to see
+    expect(container.querySelectorAll("[data-slot=highlight]")).toHaveLength(0)
+    fireEvent.load(image)
     const markers = container.querySelectorAll("[data-slot=highlight]")
     expect(markers).toHaveLength(2)
     // each covers its line and a little more

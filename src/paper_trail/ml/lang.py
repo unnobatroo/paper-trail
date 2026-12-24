@@ -179,10 +179,12 @@ class LanguageProfile:
             raise ValueError("deadline_re needs exactly one group, the year")
 
     def _check_topics(self) -> None:
-        """a blank cue would match every title, and two topics can't share a code"""
+        """a blank cue matches every title; a code is one topic's, and not the interface's own"""
         codes = [code.strip() for code, _, _ in self.topics]
         if "" in codes or len(set(codes)) < len(codes):
             raise ValueError("every topic needs a code of its own")
+        if "other" in codes:
+            raise ValueError('"other" is what the interface files a promise without a topic under')
         if any(not cue.strip() for _, _, cues in self.topics for cue in cues):
             raise ValueError("a topic's cue can't be blank")
 

@@ -1,12 +1,23 @@
 import { describe, expect, it } from "vitest"
 
-import { confirmed, firstPage, folio, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
+import { byTopic, confirmed, firstPage, folio, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
 describe("firstPage", () => {
   it("is the lowest page of any mention, whichever mention is shown", () => {
     const r = row({ group: [candidate({ id: 1, source_page: 138 }), candidate({ id: 2, source_page: 6 })] })
     expect(firstPage(r)).toBe(6)
+  })
+})
+
+describe("byTopic", () => {
+  it("follows the API's topics, then the strategy, and ends with what has no topic it knows", () => {
+    const at = (id: number, source_page: number, topic: string | null) => row({ topic, group: [candidate({ id, source_page })] })
+    const rows = [at(1, 9, "energy"), at(2, 3, null), at(3, 4, "energy"), at(4, 8, "green"), at(5, 2, "moved away")]
+    const topics = [{ code: "green", label: "Trees" }, { code: "water", label: "Water" }, { code: "energy", label: "Energy" }]
+    expect(byTopic(rows, topics).map((g) => [g.topic.code, g.rows.map((r) => r.id)])).toEqual([
+      ["green", [4]], ["energy", [3, 1]], ["other", [5, 2]],
+    ])
   })
 })
 

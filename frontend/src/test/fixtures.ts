@@ -1,4 +1,4 @@
-import type { Candidate, WorkspaceOut, WorkspaceRow } from "@/api/client"
+import type { Candidate, LinkView, WorkspaceOut, WorkspaceRow } from "@/api/client"
 import type { CityPromise } from "@/lib/promises"
 
 /** A candidate with sensible defaults; override what the test cares about. */
@@ -48,6 +48,23 @@ export function row(over: Partial<WorkspaceRow> = {}): WorkspaceRow {
     topic: null,
     ...over,
   } as WorkspaceRow
+}
+
+/** A match waiting to be judged: a source that may be about the commitment. */
+export function match(id: number, score: number, title: string): LinkView {
+  return {
+    link: {
+      id, commitment_id: 1, evidence_id: id, features: {}, score, suggested_relationship: "supporting",
+      reasons: ["same place"], relationship: null, review_status: "unreviewed",
+    },
+    evidence: {
+      id, commitment_id: 1, url: `https://city.example/${id}`, title, publisher: "City", published_on: "2025-01-01",
+      snippet: "", organisations: [], locations: [], dates_mentioned: [], status_hint: "completed",
+      status_excerpt: "The trees were planted.", polarity: "affirmative", flags: [], procurement_ids: [], parcels: [],
+    },
+    budgets: [],
+    note: null,
+  } as unknown as LinkView
 }
 
 export function workspace(rows: WorkspaceRow[]): WorkspaceOut {
