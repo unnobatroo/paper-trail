@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from "react"
-import { LockIcon } from "lucide-react"
+import { LockIcon, RotateCwIcon } from "lucide-react"
 
 import mug from "@/assets/objects/mug.webp"
 import { useMeta } from "@/api/hooks"
@@ -113,9 +113,17 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
             <InfoTip about="Read-only">You can browse everything. If you have the key, add it in Settings.</InfoTip>
           </p>
         )}
-        <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />
+        {/* nothing is known of the stages until the rows are there: no zeros then */}
+        {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />}
       </div>
-      {empty ? <Notice title={notice.title} picture={mug}><p>{notice.text}</p>{work.hiddenHeadings > 0 && <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {work.hiddenHeadings} {work.hiddenHeadings === 1 ? "heading" : "headings"}</Button>}</Notice> : isMobile ? (
+      {ws.isError && !ws.data ? (
+        <div role="alert">
+          <Notice title="The papers didn’t arrive." picture={mug} lost>
+            <p>We couldn’t reach the server. It may just need a moment.</p>
+            <Button size="pill" onClick={() => void ws.refetch()}><RotateCwIcon strokeWidth={2.4} aria-hidden="true" />Try again</Button>
+          </Notice>
+        </div>
+      ) : empty ? <Notice title={notice.title} picture={mug}><p>{notice.text}</p>{work.hiddenHeadings > 0 && <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {work.hiddenHeadings} {work.hiddenHeadings === 1 ? "heading" : "headings"}</Button>}</Notice> : isMobile ? (
         <>
           {finished && <Notice title={notice.title} picture={mug}><p>{notice.text}</p></Notice>}
           <ReviewList address={address} work={work} />

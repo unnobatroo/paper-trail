@@ -73,7 +73,7 @@ export function Wall({ promises, mapComing }: { promises: CityPromise[]; mapComi
           <p className="mt-3.5 text-muted-foreground">
             {map && `${map.pages} pages, `}
             {promises.length} {promises.length === 1 ? "promise" : "promises"}.{" "}
-            <span className="[@media(hover:none)]:hidden">Point at {layout ? "a page" : "one"} to pick it up.</span>
+            <span className="[@media(hover:none)]:hidden">Point at {arrangement === "pages" ? "a page" : "one"} to pick it up.</span>
             <span className="[@media(hover:hover)]:hidden">Tap one to read it.</span>
           </p>
         </div>

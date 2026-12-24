@@ -326,9 +326,10 @@ describe("an address nobody knows", () => {
 })
 
 describe("when the promises don't load", () => {
-  it("says so and offers to try again", async () => {
+  it.each(["/promises", "/review"])("says so and offers to try again at %s", async (path) => {
+    localStorage.setItem("paper-trail:intro-seen", "1")
     vi.stubGlobal("fetch", async () => new Response("{}", { status: 500 }))
-    renderSite("/promises")
+    renderSite(path)
     expect(await screen.findByRole("button", { name: "Try again" })).toBeInTheDocument()
   })
 })

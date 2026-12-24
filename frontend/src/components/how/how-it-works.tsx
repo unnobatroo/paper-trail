@@ -19,11 +19,14 @@ import { buttonVariants } from "@/components/ui/button"
 import { PROMISES } from "@/lib/address"
 import { ANSWERS } from "@/lib/answers"
 import { chooseExample, lookedUp } from "@/lib/example"
-import type { CityPromise } from "@/lib/promises"
+import { sentenceBox, type CityPromise } from "@/lib/promises"
 import { StrategyMapContext } from "@/lib/strategy-map"
 import { cn } from "@/lib/utils"
 
 const STAMP_FALLS = 0.55 // seconds
+
+/** How far up the page goes for its sentence to stand near the top of the stage, with some of the page above it. */
+const sentenceInView = ({ lines }: CityPromise) => `min(1rem, max(6.5rem - ${lines.length ? sentenceBox(lines).y : 0} * 96% * var(--page-tall), 20rem - 96% * var(--page-tall)))`
 
 /** How a sentence in a plan becomes something one can check, played with a promise from the record. */
 export function HowItWorks({ promises }: { promises: CityPromise[] }) {
@@ -49,7 +52,7 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
         {({ on, still }) => (
           <>
           <img src={highlighter} alt="" className="absolute right-4 bottom-3.5 z-3 w-26 rotate-8 drop-shadow-[0_10px_7px_#0003] narrow:w-20" />
-          {promise && <motion.div className="light absolute -top-[16%] left-[2%] w-[96%] paper page-shape" initial={false} animate={{ y: on ? 0 : 60 }} transition={{ type: "spring", stiffness: 160, damping: 26 }}>
+          {promise && <motion.div className="light absolute top-0 left-[2%] w-[96%] paper page-shape" style={{ marginTop: sentenceInView(promise) }} initial={false} animate={{ y: on ? 0 : 60 }} transition={{ type: "spring", stiffness: 160, damping: 26 }}>
             <Paper promise={promise} large stroke={{ drawn: on, fresh: !still, delay: 0.45, duration: 1.1 }} />
           </motion.div>}
           </>

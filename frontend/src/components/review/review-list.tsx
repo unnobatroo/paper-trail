@@ -71,9 +71,7 @@ export function ReviewList({ address, work }: Props) {
 
       {/* keyed: another stage starts at its top. the padding is room for a focus outline */}
       <div key={stage} data-tour="list" className="pane -mx-2 flex-1 scroll-py-2 overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
-        {ws.isError ? (
-          <p role="alert" className="p-2.5 text-destructive">Could not load the workspace: {(ws.error as Error).message}</p>
-        ) : work.listing || unplaced ? (
+        {work.listing || unplaced ? (
           <p role="status" className="p-2.5 text-muted-foreground">Loading…</p>
         ) : work.nothingRead ? (
           <div className="flex flex-col gap-1 p-2.5">
