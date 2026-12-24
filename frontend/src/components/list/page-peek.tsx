@@ -9,7 +9,7 @@ type Props = { page: MarkedPage & { id?: number }; ref?: Ref<HTMLSpanElement>; c
 export function PagePeek({ page, ref, className }: Props) {
   return (
     <span aria-hidden="true" className="relative self-stretch">
-      <span ref={ref} data-home={page.id} data-tilt="-3" className={cn("light absolute top-4.5 w-21 -rotate-3 paper page-shape transition-[translate,rotate] duration-220 ease-settle group-hover:-translate-y-2.5 group-hover:rotate-1", className)}>
+      <span ref={ref} data-home={page.id} className={cn("light absolute top-4.5 w-21 paper page-shape transition-[translate] duration-220 ease-settle group-hover:-translate-y-2.5", className)}>
         <Paper promise={page} />
       </span>
     </span>

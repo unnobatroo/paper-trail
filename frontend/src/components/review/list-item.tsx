@@ -1,7 +1,8 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import type { ReactNode } from "react"
 
 import { PagePeek } from "@/components/list/page-peek"
 import type { MarkedPage } from "@/components/paper/paper"
+import { useKeptInView } from "@/hooks/use-kept-in-view"
 import { cn } from "@/lib/utils"
 
 type Props = {
@@ -19,11 +20,7 @@ type Props = {
 
 /** One entry of a list on the left of the review. A click anywhere on it opens it on the desk. */
 export function ListItem({ title, open, onOpen, page, before, children }: Props) {
-  const item = useRef<HTMLLIElement>(null)
-  // moving with the keyboard must never leave the open entry out of sight
-  useEffect(() => {
-    if (open) item.current?.scrollIntoView?.({ block: "nearest" })
-  }, [open])
+  const item = useKeptInView<HTMLLIElement>(open)
   return (
     <li
       ref={item}

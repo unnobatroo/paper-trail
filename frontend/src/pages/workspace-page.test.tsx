@@ -51,7 +51,7 @@ describe("WorkspacePage", () => {
     await waitFor(() => expect(next).toHaveFocus())
   })
 
-  // the pair that was decided stays on the desk under its stamp, and once kept taking the keys
+  // the pair that was decided stays on the desk under its stamp, and must take no more keys
   it.each([
     ["match", "/review?stage=review", "/api/links/11/decide", [
       row({ stage: "review", group: [candidate({ id: 5, normalized_title: "Fasor" })], pending: [match(11, 0.9, "First source")] }),
@@ -66,14 +66,89 @@ describe("WorkspacePage", () => {
     renderPage(path)
     await screen.findByRole("heading", { name: "Fasor" })
     await userEvent.keyboard("r")
-    await screen.findByRole("heading", { name: "Kutak" })
-    const moment = () => new Promise((resolve) => setTimeout(resolve, 100))
-    // the first decision is through, and its stamp is still there
-    await moment()
+    const posts = () => calls.filter((c) => c.method === "POST").map((c) => c.path)
+    await waitFor(() => expect(posts()).toEqual([decision]))
     await userEvent.keyboard("1cr")
-    await moment()
-    expect(calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual([decision])
+    // the next one takes the focus and the keys once it is there
+    const next = await screen.findByRole("heading", { name: "Kutak" })
+    await waitFor(() => expect(next).toHaveFocus())
+    expect(posts()).toEqual([decision])
+    expect(screen.queryByRole("heading", { name: "Fasor" })).toBeNull()
     for (const chosen of screen.queryAllByRole("radio", { name: "Direct evidence" })) expect(chosen).not.toBeChecked()
+    await userEvent.keyboard("r")
+    await waitFor(() => expect(posts()).toHaveLength(2))
+  })
+
+  describe("the list of matches to judge", () => {
+    const three = () => [
+      row({ stage: "review", topic: "green", group: [candidate({ id: 5, normalized_title: "Fasor" })], pending: [match(11, 0.9, "First source"), match(13, 0.5, "Third source")] }),
+      row({ stage: "review", group: [candidate({ id: 6, normalized_title: "Kutak" })], pending: [match(12, 0.8, "Second source")] }),
+    ]
+    const listed = () => within(screen.getByRole("complementary", { name: "Details" }).previousElementSibling as HTMLElement).getAllByRole("button").map((b) => b.textContent)
+
+    it("ticks a promise once its last match is decided, leaves it in its place, and opens it again", async () => {
+      const calls = stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "Fasor" })
+      expect(listed()).toEqual(["Trees and parks1 to check", "Fasor2, 2 matches", "Everything else1 to check", "Kutak"])
+      expect(screen.getByText("Match 1 of 2 for this promise")).toBeInTheDocument()
+      await userEvent.keyboard("r")
+      await screen.findByRole("heading", { name: "Third source" })
+      expect(listed()[1]).toBe("Fasor")
+      expect(screen.getByText("2 promises left")).toBeInTheDocument()
+      await waitFor(() => expect(screen.getByRole("heading", { name: "Fasor" })).toHaveFocus())
+      await userEvent.keyboard("c")
+      await screen.findByRole("heading", { name: "Kutak" })
+      expect(listed()).toEqual(["Trees and parks1 of 1 checked", "Fasor, checked", "Everything else1 to check", "Kutak"])
+      expect(screen.getByText("1 promise left")).toBeInTheDocument()
+      expect(screen.getByRole("progressbar", { name: "Promises checked" })).toHaveAttribute("aria-valuetext", "1 of 2")
+      // it can be corrected
+      await userEvent.click(screen.getByRole("button", { name: "Fasor, checked" }))
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("c")
+      await waitFor(() => expect(calls.filter((c) => c.path === "/api/links/11/decide")).toHaveLength(2))
+    })
+
+    it("is one card without headers where the API knows no topics", async () => {
+      stubApi({ ...META, topics: [] }, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "Fasor" })
+      expect(listed()).toEqual(["Fasor2, 2 matches", "Kutak"])
+    })
+
+    it("ticks nothing when the decision fails", async () => {
+      const calls = stubApi(META, [], three())
+      const answer = globalThis.fetch as unknown as (request: Request) => Promise<Response>
+      vi.stubGlobal("fetch", async (request: Request) => {
+        const response = await answer(request)
+        return request.method === "POST" ? new Response(JSON.stringify({ detail: "down" }), { status: 500 }) : response
+      })
+      renderPage("/review?stage=review&match=12")
+      await screen.findByRole("heading", { name: "Kutak" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(calls.some((c) => c.method === "POST")).toBe(true))
+      await waitFor(() => expect(screen.getByRole("button", { name: "Reject" })).toBeEnabled())
+      expect(screen.getByText("0 checked")).toBeInTheDocument()
+      expect(screen.getByRole("heading", { name: "Kutak" })).toBeInTheDocument()
+    })
+
+    it("leaves a reviewer who went on where they are when a slow decision comes through", async () => {
+      stubApi(META, [], three())
+      const answer = globalThis.fetch as unknown as (request: Request) => Promise<Response>
+      let letThrough = () => {}
+      vi.stubGlobal("fetch", async (request: Request) => {
+        if (request.method === "POST") await new Promise<void>((resolve) => (letThrough = resolve))
+        return answer(request)
+      })
+      renderPage("/review?stage=review&match=12")
+      await screen.findByRole("heading", { name: "Kutak" })
+      await userEvent.keyboard("r")
+      await userEvent.keyboard("kk")
+      await screen.findByRole("heading", { name: "First source" })
+      letThrough()
+      await screen.findByText("1 checked")
+      expect(screen.getByRole("heading", { name: "First source" })).toBeInTheDocument()
+    })
   })
 
   it("selects every shown row at once, and lets them go again", async () => {

@@ -8,8 +8,9 @@ import tram from "@/assets/objects/tram.webp"
 import type { CityPromise } from "@/lib/promises"
 
 /** Measured from the desk's centre, in percent of its size, so the middle stays clear for the question. */
-type Spot = { x: number; y: number; tilt: number }
+type Spot = { x: number; y: number }
 
+/** A page lies straight: it is there to be read. */
 export type SheetSpot = Spot & {
   /** In pixels. */
   width: number
@@ -22,15 +23,15 @@ export type SheetSpot = Spot & {
 }
 
 export const SHEET_SPOTS: SheetSpot[] = [
-  { x: -39, y: -20, tilt: -5, width: 172, phone: { x: -34, y: 39 } },
-  { x: -33.5, y: 27, tilt: 3, width: 268, cutFrom: 520, phone: { x: 2, y: 43, width: 226 } },
-  { x: 29, y: -27, tilt: 5, width: 158, clipped: true, phone: { x: 37, y: 40 } },
-  { x: 40.5, y: 6, tilt: -4, width: 176 },
-  { x: 25, y: 34, tilt: -4, width: 262, cutFrom: 520 },
+  { x: -39, y: -20, width: 172, phone: { x: -34, y: 39 } },
+  { x: -33.5, y: 27, width: 268, cutFrom: 520, phone: { x: 2, y: 43, width: 226 } },
+  { x: 29, y: -27, width: 158, clipped: true, phone: { x: 37, y: 40 } },
+  { x: 40.5, y: 6, width: 176 },
+  { x: 25, y: 34, width: 262, cutFrom: 520 },
 ]
 
 /** `roomy` ones lie so close to the question that a small desk has no room for them. */
-export type NoteSpot = Spot & { topic: string; roomy?: boolean }
+export type NoteSpot = Spot & { tilt: number; topic: string; roomy?: boolean }
 
 export const NOTE_SPOTS: NoteSpot[] = [
   { topic: "green", x: -24, y: -31, tilt: 4 },
@@ -43,7 +44,7 @@ export const NOTE_SPOTS: NoteSpot[] = [
 ]
 
 /** `width` is in pixels. */
-export type ObjectSpot = Spot & { picture: string; width: number }
+export type ObjectSpot = Spot & { tilt: number; picture: string; width: number }
 
 export const OBJECT_SPOTS: ObjectSpot[] = [
   { picture: plant, x: -15.5, y: -37, tilt: 8, width: 112 },

@@ -1,12 +1,12 @@
-import { useCallback, useEffect, useMemo } from "react"
+import { useCallback, useEffect, useMemo, useState } from "react"
 import { toast } from "sonner"
 
 import type { WorkspaceRow } from "@/api/client"
-import { useActiveJobs, usePrefetchSourcePages, useReviewActions, useWorkspace } from "@/api/hooks"
+import { useActiveJobs, useMeta, usePrefetchDesk, useReviewActions, useWorkspace } from "@/api/hooks"
 import { useBulkActions } from "@/hooks/use-bulk-actions"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { inStrategyOrder, mentionOf, reviewItems, shown } from "@/lib/rows"
+import { byTopic, inStrategyOrder, mentionOf, reviewItems, shown } from "@/lib/rows"
 
 /**
  * What the review works on: the rows the address asks for, the matches in them, which one is open,
@@ -33,21 +33,27 @@ export function useReviewWork(address: WorkspaceAddress) {
 
   // judging works match by match, not row by row
   const judging = stage === "review"
-  const items = useMemo(() => (judging ? reviewItems(rows) : []), [judging, rows])
+  const { judged, markJudged } = useJudged(q)
+  const { waiting, checked } = useMemo(() => judging ? stillWaiting(rows, judged, kind) : { waiting: [], checked: [] }, [judging, rows, judged, kind])
+  const meta = useMeta()
+  // the topics give the list its order: until they are known there is none
+  const topics = meta.data?.topics ?? (meta.isError ? NO_TOPICS : undefined)
+  const groups = useMemo(() => (topics ? byTopic([...waiting, ...checked], topics) : []), [waiting, checked, topics])
+  const checkedIds = useMemo(() => new Set(checked.map((r) => r.id)), [checked])
+  const items = useMemo(() => reviewItems(groups.flatMap((g) => g.rows)), [groups])
+  const toJudge = useMemo(() => items.filter((it) => !checkedIds.has(it.row.id)), [items, checkedIds])
   const current = rows.find((r) => r.id === rowId) ?? null
   const currentItem = items.find((it) => it.match.link.id === matchId) ?? null
 
-  // the next two pages to look at, so they are ready when the reviewer gets there. a phone pays
+  // the next two to look at, so they are ready when the reviewer gets there. a phone pays
   // for its data: it only fetches what is opened
+  const coming = useMemo(() => (judging && !isMobile ? items.slice(currentItem ? items.indexOf(currentItem) + 1 : 0).filter((it) => toJudge.includes(it)).slice(0, 2) : []), [judging, isMobile, items, currentItem, toJudge])
   const upcoming = useMemo(() => {
-    if (judging) {
-      const i = currentItem ? items.indexOf(currentItem) : -1
-      return items.slice(i + 1, i + 3).map((it) => mentionOf(it).id!)
-    }
+    if (judging) return coming.map((it) => mentionOf(it).id!)
     const i = current ? rows.indexOf(current) : -1
     return rows.slice(i + 1, i + 3).filter((r) => r.stage === "confirm").map((r) => shown(r).id!)
-  }, [judging, items, currentItem, rows, current])
-  usePrefetchSourcePages(isMobile ? [] : upcoming)
+  }, [judging, coming, rows, current])
+  usePrefetchDesk(isMobile ? [] : upcoming, coming.map((it) => it.match.link.id!))
 
   const { findEvidence } = useReviewActions()
   const searchJobs = useActiveJobs("find_evidence").data ?? []
@@ -83,9 +89,9 @@ export function useReviewWork(address: WorkspaceAddress) {
     // placeholder rows are the previous stage's: picking one would replace the row asked for
     if (isMobile || !ws.data || ws.isPlaceholderData) return
     if (judging) {
-      if (!currentItem && items.length) openMatch(items[0].match.link.id!)
+      if (!currentItem && toJudge.length) openMatch(toJudge[0].match.link.id!)
     } else if (!current && rows.length) openRow(rows[0].id)
-  }, [isMobile, ws.data, ws.isPlaceholderData, judging, currentItem, items, openMatch, current, rows, openRow])
+  }, [isMobile, ws.data, ws.isPlaceholderData, judging, currentItem, toJudge, openMatch, current, rows, openRow])
 
   const counts: Record<string, number> = stageCounts ?? {}
   return {
@@ -93,9 +99,45 @@ export function useReviewWork(address: WorkspaceAddress) {
     /** No strategy has been read yet. */
     nothingRead: Object.values(counts).every((n) => !n),
     judging, items, current, currentItem,
+    /** The matches in the list that nobody has decided yet. */
+    toJudge,
+    /** The promises to judge by topic, with those whose last match was decided in this visit. */
+    groups, checkedIds, left: waiting.length, markJudged,
+    /** The list of what was asked for isn't there yet. */
+    listing: !ws.data || (ws.isPlaceholderData && !ws.data.rows.length) || (judging && !topics),
     searchJobs, searchingIds, searching: searchJobs.length > 0, startSearch,
     bulk: useBulkActions(rows),
   }
+}
+
+const NO_TOPICS: [] = []
+
+/** A match decided in this visit, with its promise as it was before the first of its matches was. */
+type Judged = { id: number; row: WorkspaceRow; q: string }
+
+/**
+ * What was decided in this visit. It stays in the list with a tick, so nothing moves under the
+ * reviewer's hands, and a promise can be opened and corrected.
+ */
+function useJudged(q: string) {
+  const [all, setAll] = useState<Judged[]>([])
+  const markJudged = useCallback(
+    (id: number, row: WorkspaceRow) =>
+      setAll((all) => (all.some((j) => j.id === id) ? all : [...all, { id, q, row: all.find((j) => j.row.id === row.id)?.row ?? row }])),
+    [q],
+  )
+  // whether a promise fits another search only the server knows
+  const judged = useMemo(() => (q ? all.filter((j) => j.q === q) : all), [all, q])
+  return { judged, markJudged }
+}
+
+/** The rows with matches left to judge, and the ones this visit finished. The server's list may be a decision behind. */
+function stillWaiting(rows: WorkspaceRow[], judged: Judged[], kind: string) {
+  const decided = new Set(judged.map((j) => j.id))
+  const waiting = rows.map((r) => ({ ...r, pending: r.pending.filter((m) => !decided.has(m.link.id!)) })).filter((r) => r.pending.length > 0)
+  const open = new Set(waiting.map((r) => r.id))
+  const checked = [...new Map(judged.map((j) => [j.row.id, j.row])).values()].filter((r) => !open.has(r.id) && (kind === "all" || r.kind === kind))
+  return { waiting, checked }
 }
 
 export type ReviewWork = ReturnType<typeof useReviewWork>

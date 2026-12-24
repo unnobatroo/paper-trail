@@ -5,18 +5,13 @@ import { Paper } from "@/components/paper/paper"
 import type { Flight } from "@/hooks/use-way-back"
 import { RETURN } from "@/lib/motion"
 
-/** From the page's place on the promise to the one it lies in now, which may be tilted there. */
+/** From the page's place on the promise to the one it lies in now. */
 function wayHome({ from, home }: Flight) {
   const to = home.getBoundingClientRect()
-  const tilt = Number(home.dataset.tilt ?? 0)
-  const turned = (Math.abs(tilt) * Math.PI) / 180
-  // the box around a tilted page is wider than the page
-  const width = to.width / (Math.cos(turned) + (from.height / from.width) * Math.sin(turned))
   return {
     x: to.x + to.width / 2 - (from.x + from.width / 2),
     y: to.y + to.height / 2 - (from.y + from.height / 2),
-    scale: width / from.width,
-    rotate: tilt,
+    scale: to.width / from.width,
   }
 }
 

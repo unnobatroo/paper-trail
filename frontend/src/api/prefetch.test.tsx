@@ -3,9 +3,9 @@ import { renderHook } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 
-import { highlightQuery, usePrefetchSourcePages } from "@/api/hooks"
+import { highlightQuery, usePrefetchDesk } from "@/api/hooks"
 
-describe("usePrefetchSourcePages", () => {
+describe("usePrefetchDesk", () => {
   it("fetches the coming mentions' highlights into the cache, once each", async () => {
     const asked: string[] = []
     vi.stubGlobal("fetch", async (request: Request) => {
@@ -18,7 +18,7 @@ describe("usePrefetchSourcePages", () => {
     })
     const client = new QueryClient()
     const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    const { rerender } = renderHook(({ ids }) => usePrefetchSourcePages(ids), { wrapper, initialProps: { ids: [7, 8] } })
+    const { rerender } = renderHook(({ ids }) => usePrefetchDesk(ids), { wrapper, initialProps: { ids: [7, 8] } })
 
     await vi.waitFor(() => expect(client.getQueryData(highlightQuery(8).queryKey)).toBeDefined())
     expect(client.getQueryData(highlightQuery(7).queryKey)?.image_url).toBe("/img/7")

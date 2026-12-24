@@ -11,9 +11,9 @@ import type { Lifted } from "@/lib/site-navigation"
 import { READING } from "@/lib/reading"
 
 /** The pages under the top one, waiting for their turn. */
-const UNDERNEATH = { x: 14, y: 10, rotate: 1.4, scale: 0.985 }
-const OFF = { x: "-115%", y: -40, rotate: -13, zIndex: 2 }
-const LYING = { x: 0, y: 0, rotate: -0.6, scale: 1, opacity: 1, zIndex: 1 }
+const UNDERNEATH = { x: 14, y: 10, scale: 0.985 }
+const OFF = { x: "-115%", y: -40, zIndex: 2 }
+const LYING = { x: 0, y: 0, scale: 1, opacity: 1, zIndex: 1 }
 /** The marker once more, for a visitor who points at the words it marks. */
 const AGAIN = { delay: 0, duration: 0.4 }
 

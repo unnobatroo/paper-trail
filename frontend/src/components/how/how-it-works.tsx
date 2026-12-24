@@ -23,7 +23,6 @@ import type { CityPromise } from "@/lib/promises"
 import { StrategyMapContext } from "@/lib/strategy-map"
 import { cn } from "@/lib/utils"
 
-const TILTS = [-1.2, 0.8, -0.4]
 const STAMP_FALLS = 0.55 // seconds
 
 /** How a sentence in a plan becomes something one can check, played with a promise from the record. */
@@ -65,11 +64,11 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
               <SearchIcon className="size-4.5 shrink-0" strokeWidth={2.4} />
               <Typed text={lookedUp(promise)} on={on} still={still} />
             </div>
-            {TILTS.map((tilt, i) => (
+            {[0, 1, 2].map((i) => (
               <motion.div
-                key={tilt}
+                key={i}
                 initial={false}
-                animate={on ? { opacity: 1, y: 0, rotate: tilt } : { opacity: 0, y: 70, rotate: 6 }}
+                animate={on ? { opacity: 1, y: 0 } : { opacity: 0, y: 70 }}
                 transition={{ type: "spring", stiffness: 240, damping: 24, delay: on && !still ? 0.9 + i * 0.16 : 0 }}
               >
                 <Cutting source={sources[i]} />

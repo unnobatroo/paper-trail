@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react"
 import { LockIcon } from "lucide-react"
 
 import mug from "@/assets/objects/mug.webp"
@@ -20,32 +20,36 @@ import { useCanReview } from "@/lib/can-review"
 import type { Stage } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
-import { STAMP_STAYS, SLIDES_AWAY, type VerdictStamp } from "@/lib/verdict-stamp"
+import type { VerdictStamp } from "@/lib/verdict-stamp"
 
 type Props = {
   address: WorkspaceAddress
   work: ReviewWork
-  /** A decision was made: focus goes to what opens next. */
-  onMovingOn: () => void
+  /** A decision was made and the next one is there: it takes the focus. */
+  onMovedOn: () => void
 }
 
 /**
  * Where the record is built, one decision at a time: the stages and their list on the left, what
  * is open from it on the desk beside it. A small screen opens the desk over the list instead.
  */
-export function ReviewPage({ address, work, onMovingOn }: Props) {
-  const { ws, rows, items, judging, current, currentItem } = work
+export function ReviewPage({ address, work, onMovedOn }: Props) {
+  const { ws, rows, items, toJudge, judging, current, currentItem } = work
   const isMobile = useIsMobile()
   const canReview = useCanReview()
   const known = !!useMeta().data
 
-  const { stamp, putDown } = useVerdictStamp()
-  /** After a decision, the next one (or the one before, at the end) takes its place. */
-  const moveOn = (ids: number[], decided: number, open: (id: number | null) => void, verdict: VerdictStamp) => {
+  const [stamp, setStamp] = useState<VerdictStamp | null>(null)
+  // what is on the desk by the time the server has answered
+  const onDesk = useRef<number>(undefined)
+  /** After a decision, the next one (or the one before, at the end) takes its place, unless the reviewer went on already. */
+  const moveOn = (ids: number[], decided: number, show: (id: number | null) => void, verdict: VerdictStamp) => {
+    if (onDesk.current !== decided) return
     const i = ids.indexOf(decided)
-    onMovingOn()
-    putDown(verdict)
-    open(ids[i + 1] ?? ids[i - 1] ?? null)
+    const next = ids[i + 1] ?? ids[i - 1] ?? null
+    if (next !== null) setStamp(verdict)
+    else document.getElementById("main")?.focus({ preventScroll: true })
+    show(next)
   }
 
   const documents = ws.data?.documents ?? {}
@@ -59,10 +63,11 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
       <MatchDesk
         item={currentItem}
         documents={documents}
-        position={`${items.indexOf(currentItem) + 1} of ${items.length}`}
-        covered={!!stamp}
         onOpenMatch={address.openMatch}
-        onDecided={(verdict) => moveOn(items.map((it) => it.match.link.id!), id, address.openMatch, verdict)}
+        onDecided={(verdict) => {
+          work.markJudged(id, currentItem.row)
+          moveOn(items.filter((it) => it === currentItem || toJudge.includes(it)).map((it) => it.match.link.id!), id, address.openMatch, verdict)
+        }}
       />
     )
   } else if (!judging && current && ws.data) {
@@ -75,17 +80,25 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
         position={`${rows.indexOf(current) + 1} of ${rows.length}`}
         searching={work.searching}
         onSearch={(row) => void work.startSearch([row])}
-        covered={!!stamp}
         onDecided={(verdict) => moveOn(rows.map((r) => r.id), current.id, address.openRow, verdict)}
         onReview={address.reviewMatches}
       />
     )
   }
 
+  useLayoutEffect(() => {
+    onDesk.current = open
+  }, [open])
+
   // nothing in the whole stage, rather than nothing a search or a filter leaves
-  const waiting = !ws.data || ws.isPlaceholderData || address.unplaced
-  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? items : rows).length
-  const pile = <DeskStack id={open} stamp={stamp}>{desk}</DeskStack>
+  const waiting = work.listing || ws.isPlaceholderData || address.unplaced
+  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? toJudge : rows).length
+  const gone = () => {
+    if (!stamp) return
+    setStamp(null)
+    onMovedOn()
+  }
+  const pile = <DeskStack id={open} stamp={stamp} onGone={gone}>{desk}</DeskStack>
 
   return (
     <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:gap-3.5 compact:px-0">
@@ -114,7 +127,7 @@ export function ReviewPage({ address, work, onMovingOn }: Props) {
           </Sheet>
         </>
       ) : (
-        <div className={cn("grid min-h-0 flex-1 gap-7", judging || address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
+        <div className={cn("grid min-h-0 flex-1 gap-7", judging ? "grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]" : address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
           <ReviewList address={address} work={work} />
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
             {pile}
@@ -140,16 +153,4 @@ const EMPTY: Record<Stage, { title: string; text: string }> = {
   review: { title: "That’s all of them.", text: "Nothing is waiting for you." },
   done: { title: "Nothing decided yet.", text: "Promises end up here once their sources have been judged." },
   rejected: { title: "Nothing here.", text: "Sentences that turned out not to be promises end up here." },
-}
-
-/** The stamp on what was just decided, until that has left the desk. */
-function useVerdictStamp() {
-  const [stamp, setStamp] = useState<VerdictStamp | null>(null)
-  useEffect(() => {
-    if (!stamp) return
-    const timer = setTimeout(() => setStamp(null), (STAMP_STAYS + SLIDES_AWAY) * 1000)
-    return () => clearTimeout(timer)
-  }, [stamp])
-  // a new one each time: two of the same kind in a row are two stamps
-  return { stamp, putDown: (verdict: VerdictStamp) => setStamp({ ...verdict }) }
 }

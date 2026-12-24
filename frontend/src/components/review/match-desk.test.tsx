@@ -7,7 +7,7 @@ import { describe, expect, it, vi } from "vitest"
 import { MatchDesk } from "@/components/review/match-desk"
 import { MatchList } from "@/components/review/match-list"
 import { readableQuote } from "@/lib/labels"
-import { cleanTitle, reviewItems, type ReviewItem } from "@/lib/rows"
+import { byTopic, cleanTitle, reviewItems, type ReviewItem } from "@/lib/rows"
 import { PrefsProvider } from "@/lib/prefs"
 import { candidate, match, row } from "@/test/fixtures"
 
@@ -28,19 +28,18 @@ function wrap(children: ReactNode) {
   )
 }
 
-const desk = (item: ReviewItem, onOpenMatch = vi.fn(), covered = false) =>
-  render(wrap(<MatchDesk item={item} documents={{ "1": "https://city.example/strategy.pdf" }} position="1 of 2" covered={covered} onDecided={vi.fn()} onOpenMatch={onOpenMatch} />))
+const desk = (item: ReviewItem, onOpenMatch = vi.fn()) =>
+  render(wrap(<MatchDesk item={item} documents={{ "1": "https://city.example/strategy.pdf" }} onDecided={vi.fn()} onOpenMatch={onOpenMatch} />))
 
 describe("matches to judge", () => {
   it("are listed by promise, and a promise opens on its best match", async () => {
     const items = reviewItems([trees])
     expect(items.map((it) => it.match.link.id)).toEqual([12, 11])
     const onOpen = vi.fn()
-    render(wrap(<MatchList items={items} cursor={11} onOpen={onOpen} />))
+    render(wrap(<MatchList groups={byTopic([trees], [])} checked={new Set()} cursor={11} onOpen={onOpen} />))
     // the promise, without its plan code, is the open one whichever of its matches is on the desk
-    const promise = screen.getByRole("button", { name: "Plant trees" })
+    const promise = screen.getByRole("button", { name: "Plant trees, 2 matches" })
     expect(promise).toHaveAttribute("aria-current", "true")
-    expect(screen.getByText("Page 6 · 2 matches")).toBeInTheDocument()
     await userEvent.click(promise)
     expect(onOpen).toHaveBeenCalledWith(12)
   })
@@ -97,19 +96,6 @@ describe("the match desk", () => {
     expect(screen.getByRole("radio", { name: /^supporting/i })).toBeChecked() // the 1 was ignored
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
     expect(screen.getByText("same place")).toHaveTextContent("Why it was matched: same place")
-  })
-})
-
-describe("while the pair before it is still being stamped", () => {
-  it("nothing is decided about the one coming in", async () => {
-    const asked: string[] = []
-    vi.stubGlobal("fetch", async (request: Request) => {
-      asked.push(request.method)
-      return new Response(JSON.stringify({ detail: "x" }), { status: 404 })
-    })
-    desk(reviewItems([trees])[0], vi.fn(), true)
-    await userEvent.keyboard("cr")
-    expect(asked).not.toContain("POST")
   })
 })
 

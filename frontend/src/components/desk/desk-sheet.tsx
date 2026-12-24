@@ -43,7 +43,6 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
           ref={page}
           // a clipping shows too little of the page for it to come back to
           data-home={clipping ? undefined : promise.id}
-          data-tilt={spot.tilt}
           className={cn("block page-shape", clipping
             ? "absolute top-[calc(var(--top)*var(--page)*var(--page-tall)*-1+var(--margin-top))] left-[calc(var(--left)*var(--page)*-1+var(--margin-left))] w-(--page) bg-white"
             : "relative w-full paper")}

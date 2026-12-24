@@ -30,7 +30,7 @@ export function WorkspacePage() {
   const address = useWorkspaceAddress()
   const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
-  const { rows, items, judging, current, currentItem, bulk } = work
+  const { rows, items, judging, current, bulk } = work
   const canReview = useCanReview()
 
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
@@ -45,7 +45,7 @@ export function WorkspacePage() {
     document.title = [place, "Review", deployment, "Paper Trail"].filter(Boolean).join(" · ")
   }, [stage, deployment])
 
-  const focusNextDetail = useFocusMoves(judging ? currentItem?.match.link.id : current?.id)
+  const focusNextDetail = useFocusMoves()
 
   // while judging, j and k walk the matches
   useReviewShortcuts({
@@ -86,7 +86,7 @@ export function WorkspacePage() {
         onSettings={() => setDialog("settings")}
       />
 
-      <ReviewPage address={address} work={work} onMovingOn={focusNextDetail} />
+      <ReviewPage address={address} work={work} onMovedOn={focusNextDetail} />
 
       <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
       <SettingsDialog {...dialogProps("settings")} />

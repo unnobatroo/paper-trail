@@ -33,7 +33,7 @@ export type DeskProps = {
 }
 
 type Props = DeskProps & {
-  spot: { x: number; y: number; tilt: number; phone?: { x: number; y: number } }
+  spot: { x: number; y: number; tilt?: number; phone?: { x: number; y: number } }
   landed: boolean
   /** Only there to be looked at. */
   hidden?: boolean
@@ -51,13 +51,14 @@ export function DeskThing({ desk, order, settled, over, onOver, spot, landed, hi
   const canDrag = useMediaQuery(FINE_POINTER)
   const dragged = useRef(false)
   const lifted = over === "this"
+  const tilt = spot.tilt ?? 0
   return (
     <motion.div
       aria-hidden={hidden}
       className={cn("on-desk", canDrag && "cursor-grab active:cursor-grabbing", className)}
       style={{ "--x": spot.x, "--y": spot.y, "--phone-x": spot.phone?.x, "--phone-y": spot.phone?.y, ...style } as CSSProperties}
-      initial={still || settled ? false : { opacity: 0, x: -spot.x * 8, y: 260, rotate: spot.tilt * 5, scale: 0.8 }}
-      animate={{ opacity: over === "other" ? 0.16 : 1, x: 0, y: 0, rotate: lifted ? 0 : spot.tilt, scale: lifted ? 1.28 : over === "match" ? 1.1 : 1, zIndex: lifted ? 5 : 1 }}
+      initial={still || settled ? false : { opacity: 0, x: -spot.x * 8, y: 260, rotate: tilt * 5, scale: 0.8 }}
+      animate={{ opacity: over === "other" ? 0.16 : 1, x: 0, y: 0, rotate: lifted ? 0 : tilt, scale: lifted ? 1.28 : over === "match" ? 1.1 : 1, zIndex: lifted ? 5 : 1 }}
       transition={landed ? LIFT : { ...LAND, delay: 0.12 + order * 0.045 }}
       drag={canDrag}
       dragConstraints={desk}

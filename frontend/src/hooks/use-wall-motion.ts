@@ -31,7 +31,7 @@ export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: R
     const middle = (field.current?.clientWidth ?? 0) / 2
     const sheets = [...(pages.current?.children ?? [])] as HTMLElement[]
     sheets.forEach((sheet, i) => {
-      const from = `translate(${(middle - sheet.offsetLeft) * 0.7}px, ${-sheet.offsetTop - 420}px) rotate(${(i % 7) * 9 - 27}deg) scale(1.9)`
+      const from = `translate(${(middle - sheet.offsetLeft) * 0.7}px, ${-sheet.offsetTop - 420}px) scale(1.9)`
       sheet.animate([{ opacity: 0, transform: from }, {}], { ...DEAL, delay: i * 5 })
     })
     const places = [...plan.places.values()]

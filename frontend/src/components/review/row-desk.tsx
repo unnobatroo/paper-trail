@@ -16,7 +16,6 @@ type Props = {
   onSearch: (row: WorkspaceRow) => void
   /** A mention was confirmed or rejected here; the next row can take its place. */
   onDecided: (stamp: VerdictStamp) => void
-  covered: boolean
   /** Take this commitment's matches to be judged. */
   onReview: (row: WorkspaceRow) => void
 }
@@ -24,7 +23,7 @@ type Props = {
 const MENTION_STATUS: Record<string, string> = { accepted: "confirmed", rejected: "rejected", unreviewed: "to confirm" }
 
 /** One row on the desk: to confirm it, or to see what is on record for it. */
-export function RowDesk({ row, documents, commitments, covered, onDecided, ...record }: Props) {
+export function RowDesk({ row, documents, commitments, onDecided, ...record }: Props) {
   const [picked, setPicked] = useState<number | undefined>()
   // past confirming, it opens on a mention that became a commitment, so there is a record
   const c = shown(row, picked ?? (row.stage === "confirm" ? undefined : row.trail[0]?.commitment.candidate_id ?? undefined))
@@ -42,6 +41,6 @@ export function RowDesk({ row, documents, commitments, covered, onDecided, ...re
   const shared = { row, mention: c, picker, pdfUrl: documents[String(c.document_id)] }
 
   return row.stage === "confirm"
-    ? <MentionDesk key={c.id} {...shared} commitments={commitments} position={record.position} covered={covered} onDecided={onDecided} />
+    ? <MentionDesk key={c.id} {...shared} commitments={commitments} position={record.position} onDecided={onDecided} />
     : <RecordDesk {...shared} {...record} />
 }
