@@ -38,7 +38,7 @@ frontend_changed() {
 }
 
 if frontend_changed; then
-    cd frontend || exit 0
+    cd frontend 2>/dev/null || true # deleted: both tools are skipped, earlier failures still count
     for command in "tsc -b" oxlint; do
         tool=${command%% *}
         if [ -x "node_modules/.bin/$tool" ] && command -v node >/dev/null; then
