@@ -8,5 +8,6 @@ import { cn } from "@/lib/utils"
 export function Thing({ name, className }: { name: ThingName; className?: string }) {
   const [loaded, img] = useLoaded()
   const { picture, mm, width, height } = THINGS[name]
-  return <img {...img} src={picture} alt="" width={width} height={height} draggable={false} style={{ "--wide": mm } as CSSProperties} className={cn("pointer-events-none h-auto w-[calc(var(--wide)*var(--mm))] max-w-none transition-opacity duration-350", !loaded && "opacity-0", className)} />
+  // the plant is the largest picture a first visit waits for
+  return <img {...img} src={picture} fetchPriority={name === "plant" ? "high" : undefined} alt="" width={width} height={height} draggable={false} style={{ "--wide": mm } as CSSProperties} className={cn("pointer-events-none h-auto w-[calc(var(--wide)*var(--mm))] max-w-none transition-opacity duration-350", !loaded && "opacity-0", className)} />
 }

@@ -79,7 +79,7 @@ def _sentence(change: PublicChange) -> str:
     """what happened, as html"""
     url = _text(change.source_url or "")
     source = f'<a href="{escape(url)}">{escape(_text(change.source_title or "") or url)}</a>'
-    own_report = "the city's own progress report" if change.progress_report else None
+    own_report = "the council's own progress report" if change.progress_report else None
     before = _RELATIONSHIP.get(change.relationship_before)
     after = _RELATIONSHIP.get(change.relationship_after)
     match change.kind:

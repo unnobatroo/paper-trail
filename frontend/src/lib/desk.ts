@@ -28,7 +28,7 @@ const A5 = 176
 
 export const SHEET_SPOTS: SheetSpot[] = [
   { x: -39, y: -20, width: A5, phone: { x: -26, y: 765, width: 146 } },
-  { x: -35, y: 29, width: 268, cutFrom: 520, phone: { x: 13, y: 950, width: 226 } },
+  { x: -35.75, y: 29, width: 268, cutFrom: 520, phone: { x: 13, y: 950, width: 226 } },
   { x: 29, y: -25, width: A5, clipped: true, phone: { x: 24, y: 785, width: 146 } },
   { x: 40.5, y: 7, width: A5, phone: { x: -26, y: 1226, width: 146 } },
   { x: 25, y: 34, width: 262, cutFrom: 520, phone: { x: -10, y: 1432, width: 226 } },

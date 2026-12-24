@@ -35,7 +35,7 @@ import type { Arrangement } from "@/lib/wall/arrange"
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
 
-const TITLES = { front: "Did the city keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", lost: "Page not found" }
+const TITLES = { front: "Did the council keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", lost: "Page not found" }
 
 /** The pages anyone can read: the front page, every promise, one promise, what changed, how it works, and who made it. One component, so things travel between them. */
 export function PublicSite() {

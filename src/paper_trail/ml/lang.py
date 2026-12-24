@@ -86,7 +86,7 @@ class LanguageProfile:
     topics: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
 
     # the place whose promises these are, as readers call it: "Józsefváros". "" = not said, and the
-    # site says "the city"
+    # site says "the council"
     place: str = ""
 
     # the letter a reader can send the council about a promise, in the language it reads:

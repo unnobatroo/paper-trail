@@ -112,7 +112,7 @@ function Row({ entry: { id, title, mark, status, muted, aside }, open, titles, o
         data-cursor={open ? "" : undefined}
         // relative: hidden words would otherwise lie outside the pane and make the page longer
         className={cn(
-          "relative flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left tracking-[-0.01em] outline-none hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:h-11 [&_svg]:size-4.5 [&_svg]:shrink-0",
+          "relative flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left tracking-[-0.01em] hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:h-11 [&_svg]:size-4.5 [&_svg]:shrink-0",
           muted && "text-muted-foreground",
           open && "light bg-mark font-[600] text-ink hover:bg-mark",
         )}

@@ -19,7 +19,7 @@ beforeEach(() => {
 describe("the front page", () => {
   it("asks the question, and leads to everything without an introduction in the way", async () => {
     renderSite("/")
-    expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+    expect(await heading("Did the council keep its promises?")).toBeInTheDocument()
     expect(await link("or read all 2")).toHaveAttribute("href", "/promises")
     expect(await link("Trees and parks")).toHaveAttribute("href", "/promises?topic=green")
     expect(screen.queryByRole("dialog")).toBeNull()
@@ -224,17 +224,17 @@ describe("a promise's page", () => {
     expect(screen.getByRole("button", { name: /1 other page we read/ })).toBeInTheDocument()
   })
 
-  it("shows what only the city reports as its own word, not as proof", async () => {
+  it("shows what only the council reports as its own word, not as proof", async () => {
     const own = structuredClone(fasor)
     own.verdict = "reported"
     own.trail[0].evidence[0].progress_report = true
     stubApi(undefined, [own])
     renderSite("/promises/5")
-    expect(await screen.findByText("The city says this is moving.")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("City’s own progress report")
+    expect(await screen.findByText("The council says this is moving.")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("Council’s own progress report")
     expect(screen.queryByText(/other page/)).toBeNull()
-    await userEvent.click(screen.getByRole("button", { name: "City’s own progress report" }))
-    expect(await screen.findByText("The city wrote this about its own work.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Council’s own progress report" }))
+    expect(await screen.findByText("The council wrote this about its own work.")).toBeInTheDocument()
   })
 
   it("says when a contract behind it was cancelled, in the list, on its page and in its history", async () => {
@@ -279,14 +279,14 @@ describe("a promise's page", () => {
     await heading("Fasor telepítése")
     const list = within(screen.getByRole("navigation", { name: "Promises in this list" }))
     const names = () => list.getAllByRole("link").map((l) => l.textContent).slice(1)
-    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, City reports progress"])
+    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, Council reports progress"])
     expect(list.getByRole("link", { name: /^Fasor/ })).toHaveAttribute("aria-current", "page")
     await userEvent.click(list.getByRole("link", { name: /^Faültetés/ }))
     await heading("Faültetés")
     // the next topic opens with its promise
     await userEvent.keyboard("{ArrowRight}")
     await heading("Kerékpárút építése")
-    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, City reports progress", "Kerékpárút építése, Evidence it’s done"])
+    expect(names()).toEqual(["Fasor telepítése, Being checked", "Faültetés, Council reports progress", "Kerékpárút építése, Evidence it’s done"])
   })
 
   it("names no topic where the API knows none", async () => {
@@ -491,7 +491,7 @@ describe("an address nobody knows", () => {
     expect(await heading("There’s no page 404")).toBeInTheDocument()
     expect(document.title).toBe("Page not found · Paper Trail")
     await userEvent.click(screen.getByRole("link", { name: "Back to the front page" }))
-    expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+    expect(await heading("Did the council keep its promises?")).toBeInTheDocument()
   })
 })
 
@@ -547,7 +547,7 @@ describe("a browser that won't let the site save anything", () => {
     })
     try {
       renderSite("/")
-      expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+      expect(await heading("Did the council keep its promises?")).toBeInTheDocument()
     } finally {
       vi.restoreAllMocks()
     }

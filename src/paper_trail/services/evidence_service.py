@@ -6,7 +6,7 @@ find_evidence below runs five steps in order. each step has its own file in serv
   2. reading.py    download those pages and store their text
   3. ranking.py    pick the few passages that are really about it
   4. judging.py    ask a model what each passage says about it. with that model, reports.py
-                   also has it read the city's own progress reports in full
+                   also has it read the council's own progress reports in full
   5. recording.py  save them as suggestions
 
 nothing here decides anything. a person accepts or rejects every suggestion
@@ -103,8 +103,8 @@ class EvidenceService:
         links = self.recorder.record_all(commitment, judged, sources)
 
         if run.reports_unchecked:
-            run.warn("The city's progress reports weren't checked in full, so this search doesn't "
-                     "count as finished. Search again later.")
+            run.warn("The council's progress reports weren't checked in full, so this search "
+                     "doesn't count as finished. Search again later.")
         elif run.answered:
             # finding nothing is an answer too
             self._repo.mark_searched(saved_id(commitment.id))
@@ -115,7 +115,7 @@ class EvidenceService:
 
     def _check_reports(self, commitment: Commitment, passages: list[Passage], sources: Sources,
                        run: Run) -> tuple[list[tuple[Passage, Judgement]], list[Passage]]:
-        """what the city's progress reports say, and the search's passages without the ones the
+        """what the council's progress reports say, and the search's passages without the ones the
         judge has read there or found a better one for. when the reports can't be checked, the
         search's passages stand"""
         reports = [page for page in (self.reports.reports(sources, run) if self.reports else [])

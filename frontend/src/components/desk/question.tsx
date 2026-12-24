@@ -22,21 +22,21 @@ type Props = {
 /** What the site is about, and the way in: the question in the middle of the desk. */
 export function Question({ text, onText, onSearch, total }: Props) {
   const still = useReducedMotionConfig()
-  const place = useMeta().data?.place || "the city"
+  const place = useMeta().data?.place || "the council"
   return (
     <div className="pointer-events-none absolute top-1/2 left-1/2 z-3 grid w-[min(41.25rem,100%-2rem)] grid-cols-[minmax(0,1fr)] -translate-x-1/2 -translate-y-[52%] justify-items-center text-center *:pointer-events-auto narrow:top-28 narrow:translate-y-0 tiny:relative tiny:top-0 tiny:pt-20 tiny:pb-10">
       <motion.div className="mb-3" initial={still ? false : { y: 50 }} animate={{ y: 0 }} transition={{ ...LAND, delay: 0.3 }}>
         <Mascot travels size={118} className="narrow:w-22" />
       </motion.div>
       <h1 tabIndex={-1} className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.98] font-[660] tracking-[-0.06em] outline-none narrow:text-[clamp(1.75rem,9.4vw,3.75rem)]">
-        <Rising order={0}>Did the city keep</Rising>{" "}
+        <Rising order={0}>Did the council keep</Rising>{" "}
         <Rising order={1}>
           its{" "}
           <Highlight delay={1000}>promises?</Highlight>
         </Rising>
       </h1>
       <p className="mt-5.5 mb-7 max-w-[30em] text-[1.1875rem] leading-[1.42] text-balance text-foreground/80 narrow:mt-4 narrow:mb-5 narrow:text-[1.0625rem]">
-        Look up what {place} promised for the climate, read it in the city’s own words, and see what happened next.
+        Look up what {place} promised to do about the climate, read it in the council’s own words and see what came of it.
       </p>
       <SearchBar value={text} onChange={onText} onSubmit={onSearch}>
         <Button type="submit" size="pill" className="narrow:size-11 narrow:px-0">

@@ -663,7 +663,8 @@ def test_a_report_is_found_whatever_page_its_address_points_at(policy, evidence,
     run = Run()
     reports = svc.reports.reports(svc.finder.sources_for(com), run)
     assert [page.url for page in reports] == [REPORT]
-    assert run.warnings == ["The city's progress report https://rev8.hu/gone.pdf couldn't be read, "
+    assert run.warnings == ["The council's progress report https://rev8.hu/gone.pdf "
+                            "couldn't be read, "
                             "so it wasn't checked."]
 
 

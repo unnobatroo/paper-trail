@@ -40,9 +40,9 @@ function SavedCopy({ copy }: { copy: Schemas["SourceCopy"] }) {
       >
         <ArchiveIcon className="size-3.75" aria-hidden="true" />
         Saved copy, {longDay(copy.captured_at)}
-        <span className="sr-only">. Kept by the Wayback Machine in case the city removes the page (opens in a new tab)</span>
+        <span className="sr-only">. Kept by the Wayback Machine in case the council removes the page (opens in a new tab)</span>
       </TooltipTrigger>
-      <TooltipContent>Kept by the Wayback Machine in case the city removes the page</TooltipContent>
+      <TooltipContent>Kept by the Wayback Machine in case the council removes the page</TooltipContent>
     </Tooltip>
   )
 }
