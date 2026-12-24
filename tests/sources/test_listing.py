@@ -333,14 +333,15 @@ def test_a_page_s_text_leaves_out_what_is_around_it():
         assert around not in page.text
 
 
-@pytest.mark.parametrize("wrapper", ["<div class='has-cookie-bar'><main>{}</main></div>",
-                                     "<nav>{}</nav>"])
-def test_a_page_keeps_its_text_when_everything_looks_like_its_surroundings(wrapper):
+def test_a_page_keeps_its_text_when_everything_looks_like_its_surroundings():
     from paper_trail.sources.fetch import _read_html
 
-    text = "<p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p>"
-    page = _read_html("https://x.hu/a/", f"<html><body>{wrapper.format(text)}</body></html>",
-                      "https://x.hu/a/")
+    # none holds half of the text, so each is dropped, and nothing would be left
+    around = (f"<header><p>{'Józsefváros honlapja, a kerület hírei. ' * 9}</p></header>"
+              f"<div class='has-cookie-bar'><div id='content'><p>"
+              f"{'Az önkormányzat száz fát ültetett. ' * 9}</p></div></div>"
+              f"<div role='dialog'><p>{'Iratkozzon fel a hírlevelünkre még ma! ' * 9}</p></div>")
+    page = _read_html("https://x.hu/a/", f"<html><body>{around}</body></html>", "https://x.hu/a/")
     assert page is not None and "száz fát" in page.text
 
 
@@ -354,6 +355,20 @@ def test_a_wrapper_with_most_of_the_page_s_text_is_not_its_surroundings(wrapper)
     beside = "<div><p>" + "Hívja az ügyfélszolgálatot bármikor. " * 5 + "</p></div>"
     script = f"<script>{'var a = 1;' * 900}</script>"
     page = _read_html("https://x.hu/a/", f"<html><body>{wrapper.format(article)}{beside}{script}"
+                      "</body></html>", "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text
+
+
+@pytest.mark.parametrize("wrapper", ["<div class='has-cookie-bar'>{}</div>",
+                                     "<div role='dialog'>{}</div>"])
+@pytest.mark.parametrize("article", ["<div id='content'><h1>Fásítás</h1>{}</div>",
+                                     "<main>{}</main>"])
+def test_a_short_article_with_a_heading_or_main_is_not_a_notice(wrapper, article):
+    from paper_trail.sources.fetch import _read_html
+
+    article = article.format("<p>Az önkormányzat száz fát ültetett.</p>")
+    beside = "<div><p>" + "Hívja az ügyfélszolgálatot bármikor. " * 12 + "</p></div>"
+    page = _read_html("https://x.hu/a/", f"<html><body>{wrapper.format(article)}{beside}"
                       "</body></html>", "https://x.hu/a/")
     assert page is not None and "száz fát" in page.text
 

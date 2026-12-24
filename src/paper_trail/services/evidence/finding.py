@@ -52,8 +52,8 @@ class Sources:
         """a page's title. a download is often named after its file, the registry knows better"""
         if downloaded_title == url or _FILENAME.search(downloaded_title):
             for source in self.registry:
-                if address(source.url) == address(url):
-                    return source.title or downloaded_title
+                if source.title and address(source.url) == address(url):
+                    return source.title
         return downloaded_title
 
 
@@ -176,8 +176,11 @@ def can_be_evidence(url: str, strategies: set[str]) -> bool:
 
 def address(url: str) -> str:
     """host, path and query, so that we recognise the same file whatever its ?ver= says, while
-    ?p=10 and ?p=20 stay two pages"""
-    parts = urlsplit(url)
+    ?p=10 and ?p=20 stay two pages. a malformed one is only itself"""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
     query = urlencode(sorted((k, v) for k, v in parse_qsl(parts.query) if k != "ver"))
     where = f"{host_of(url)}{parts.path.rstrip('/')}"
     return f"{where}?{query}" if query else where

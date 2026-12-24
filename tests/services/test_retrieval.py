@@ -90,6 +90,11 @@ def test_source_catalogue_comes_from_db(policy, evidence, tmp_path):
     sources.registry = [OfficialSource(url="https://jozsefvaros.hu/report.pdf?id=1", title="One")]
     assert sources.title("https://jozsefvaros.hu/report.pdf?id=1&ver=2", "report.pdf") == "One"
     assert sources.title("https://jozsefvaros.hu/report.pdf?id=2", "report.pdf") == "report.pdf"
+    # neither a malformed address nor a twin without a title hides the one that has it
+    sources.registry = [OfficialSource(url="http://[x/report.pdf", title="Broken"),
+                        OfficialSource(url="https://jozsefvaros.hu/report.pdf#page=2"),
+                        OfficialSource(url="https://jozsefvaros.hu/report.pdf", title="Report")]
+    assert sources.title("https://jozsefvaros.hu/report.pdf", "report.pdf") == "Report"
 
 
 def test_full_document_is_chunked(policy, evidence, tmp_path):

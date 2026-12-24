@@ -9,8 +9,13 @@ from paper_trail.jobs.postgres import PostgresJobRunner, PostgresWorker
 from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.services.maintenance.merging import merge_duplicates
 from paper_trail.services.source_copies import SourceCopier
-from paper_trail.sources.archive import ArchiveRefused, ArchiveUnavailable, CopyUnreadable
-from paper_trail.sources.fetch import FetchedPage
+from paper_trail.sources.archive import (
+    ArchiveRefused,
+    ArchiveUnavailable,
+    CopyUnreadable,
+    WaybackArchive,
+)
+from paper_trail.sources.fetch import Download, FetchedPage
 
 URL = "https://x.hu/fasor/"
 QUOTE = "A fasor 200 fája elkészült."
@@ -68,6 +73,20 @@ def test_an_existing_copy_with_the_quote_is_used(evidence, confirm, save):
     assert (copy.url, copy.captured_at.year, copy.has_quote) == (OLDER, 2025, True)
     assert archive.captured == []
     assert evidence.source_copies([link.evidence_id]) == {link.evidence_id: copy}
+
+
+def test_a_quote_saved_with_a_page_s_surroundings_is_found_in_its_copy(confirm, save, monkeypatch):
+    """passages confirmed before pages were cleaned may hold an icon's name"""
+    html = ("<html><body><main><p>A fasor</p><p><i class='material-icons'>event_available</i> "
+            f"{QUOTE}</p><p>{'A lakók is segítettek az ültetésben. ' * 9}</p></main></body></html>")
+    archive = WaybackArchive()
+    monkeypatch.setattr(archive, "find", lambda url: [OLD])
+    monkeypatch.setattr(archive, "capture", lambda url: NEW)  # never the real archive.org
+    monkeypatch.setattr(archive, "_download", lambda url, when, exact=True: Download(
+        url, "text/html", "utf-8", html.encode()))
+    for quote in (f"event_available {QUOTE}", QUOTE):
+        copy = save(confirm(title=quote, quote=quote), archive)
+        assert (copy.url, copy.has_quote) == (OLD, True)
 
 
 @pytest.mark.parametrize("text", ["A fasor tervei.", None])
