@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 
 from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
-from ..domain.models import Commitment, PolicyCandidate
+from ..domain.models import Commitment, PolicyCandidate, saved_id
 from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
 from ..repositories.evidence import EvidenceRepository
@@ -62,7 +62,7 @@ class ReviewService:
                          if _same_commitment(c.title, c.kind) == same), None)
         if existing is not None:
             self._policy.set_candidate_status(candidate_id, ReviewStatus.ACCEPTED)
-            return existing.id
+            return saved_id(existing.id)
         cid = self._policy.add_commitment(Commitment(
             **cand.model_dump(include=_CARRIED), candidate_id=cand.id, parent_id=parent_id,
             kind=kind, title=title, summary=cand.text,
@@ -88,7 +88,7 @@ class ReviewService:
         return len(candidate_ids)
 
     def reject_all_pending(self) -> int:
-        return self.reject_candidates([c.id for c in self.queue()])
+        return self.reject_candidates([saved_id(c.id) for c in self.queue()])
 
     def queue(self) -> list[PolicyCandidate]:
         return self._policy.candidates(ReviewStatus.UNREVIEWED)

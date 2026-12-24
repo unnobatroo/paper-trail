@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hmac
 import logging
-from collections.abc import Iterable, Iterator
+from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from datetime import date
 from functools import lru_cache
@@ -56,7 +56,7 @@ def strategy_with_url(state: AppState, document_id: int) -> SourceDocument:
 
 
 @contextmanager
-def source_page_errors() -> Iterator[None]:
+def source_page_errors() -> Generator[None]:
     """a strategy's page that can't be read, as the http answer for it"""
     try:
         yield

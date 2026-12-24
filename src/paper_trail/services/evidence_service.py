@@ -16,7 +16,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
-from ..domain.models import Commitment, EvidenceLink
+from ..domain.models import Commitment, EvidenceLink, saved_id
 from ..ml.embeddings import EmbeddingProvider
 from ..ml.judge import JevJudge, Judgement
 from ..ml.lang import LanguageProfile
@@ -107,7 +107,7 @@ class EvidenceService:
                      "count as finished. Search again later.")
         elif run.answered:
             # finding nothing is an answer too
-            self._repo.mark_searched(commitment.id)
+            self._repo.mark_searched(saved_id(commitment.id))
         else:
             run.warn("No source could be read, so this commitment stays in To search "
                      "to be tried again.")
@@ -120,7 +120,7 @@ class EvidenceService:
         search's passages stand"""
         reports = [page for page in (self.reports.reports(sources, run) if self.reports else [])
                    if not self._decided(commitment, page.url)]
-        if not reports:
+        if not self.reports or not reports:
             return [], passages
         to_check = self.reports.passages(commitment, reports, run)
         found = self.reports.check(commitment, to_check, sources, run)
@@ -136,7 +136,7 @@ class EvidenceService:
                        if p.page.text not in matched and (p.page.text, p.text) not in read]
 
     def _decided(self, commitment: Commitment, url: str) -> bool:
-        return self._repo.reviewed_evidence_id(commitment.id, url) is not None
+        return self._repo.reviewed_evidence_id(saved_id(commitment.id), url) is not None
 
     def find_passages(self, commitment: Commitment, sources: Sources, run: Run) -> list[Passage]:
         """steps 1 to 3: the passages worth a reviewer's time, best first. saves no suggestion"""

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 
 import psycopg
@@ -11,7 +11,7 @@ from ...repositories.db import connect
 
 
 @contextmanager
-def transaction(url: str, *, yes: bool) -> Iterator[psycopg.Connection]:
+def transaction(url: str, *, yes: bool) -> Generator[psycopg.Connection[dict]]:
     """committed with `yes`, else rolled back, which makes it a dry run"""
     with connect(url) as conn:
         yield conn

@@ -26,6 +26,7 @@ class SiteFiles(StaticFiles):
             # a missing file, or an api route, is no page
             if error.status_code != 404 or scope["path"].startswith(("/api/", "/assets/")):
                 raise
+            assert self.directory is not None  # always given, in api/app.py
             return FileResponse(Path(self.directory) / "index.html", status_code=404)
 
 

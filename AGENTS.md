@@ -8,10 +8,13 @@
   solved by a dependency in `pyproject.toml` (or a small,
   well-maintained addition), use it — don't hand-roll equivalents.
   Deliberate exceptions exist (e.g. `ml/entities.py` parses money with regexes
-  on purpose, exact and checkable); match them, don't repeat them.
+  on purpose, exact and checkable); match them, don't repeat them. This rule wins over
+  Ponytail's advice against adding dependencies.
+- Before calling a library, check the real signature or docs of its installed version.
+- Report only checks you actually ran, and say what you didn't check.
 - Keep diffs focused; match the conventions of the file you're in.
-- Checks: `make check` runs what CI gates on (pytest, the pre-commit
-  hooks: ruff, uv-lock, and the frontend's lint, tests and build). `uvx
+- Checks: `make check` runs what CI gates on (pytest, ty, the pre-commit hooks: ruff, uv-lock,
+  the frontend's lint, knip, tests and build, and the generated API types). `uvx
   pre-commit install` runs the hooks on every commit. Database changes go
   in a new numbered file under `db/sql/` plus an Alembic revision, never an edit.
 - **Docs live in the GitHub wiki only** (`unnobatroo/paper-trail.wiki`): update it

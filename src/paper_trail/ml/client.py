@@ -16,8 +16,10 @@ def model_client(base_url: str | None, api_key: str | None = None,
     # goethe self-signs, MODEL_CA_BUNDLE is its cert. a global
     # REQUESTS_CA_BUNDLE would also break the public cas we fetch sources with
     verify = os.environ.get("MODEL_CA_BUNDLE") or True
+    # openai types only httpx2's client, but still takes httpx's (its is_legacy_httpx_sync_client)
     return OpenAI(base_url=base_url, api_key=api_key or "none", timeout=timeout,
-                  max_retries=2, http_client=httpx.Client(verify=verify, timeout=timeout))
+                  max_retries=2, http_client=httpx.Client(  # ty: ignore[invalid-argument-type]
+                      verify=verify, timeout=timeout))
 
 
 def ask_json[M: BaseModel](client: OpenAI, model: str, prompt: str, schema: type[M], name: str,

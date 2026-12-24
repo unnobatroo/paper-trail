@@ -5,7 +5,7 @@ the judge is optional. without it, or when it can't be reached, simple rules dec
 
 from __future__ import annotations
 
-from ...domain.models import Commitment
+from ...domain.models import Commitment, saved_id
 from ...ml import judge as jev
 from ...ml.judge import JevJudge, Judgement, JudgeUnavailable, Source
 from ...repositories.evidence import EvidenceRepository
@@ -35,7 +35,7 @@ class PassageJudge:
             run.warn(f"The judge couldn't be asked whether this can be checked "
                      f"({exc}); it was searched anyway.")
             return None
-        self._repo.set_checkable(commitment.id, checkable)
+        self._repo.set_checkable(saved_id(commitment.id), checkable)
         return checkable
 
     def related(self, commitment: Commitment, passages: list[Passage], sources: Sources,
@@ -65,4 +65,4 @@ class PassageJudge:
     def _own_words(self, commitment: Commitment) -> str:
         """the strategy's own sentence. our summary is a paraphrase, and it can make a heading
         ("A1.2. Közös zöld-értékünk") sound like an action"""
-        return self._repo.strategy_quote(commitment.id) or commitment.summary
+        return self._repo.strategy_quote(saved_id(commitment.id)) or commitment.summary

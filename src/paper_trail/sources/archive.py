@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import os
 import re
-from collections.abc import Iterator
+from collections.abc import Generator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from itertools import islice
@@ -53,8 +53,16 @@ class ArchiveRefused(Exception):
     """this page can't be archived, and asking again won't change that"""
 
 
+def _dated(address: str) -> re.Match[str]:
+    """when a copy was made and of which url, from its address"""
+    found = _DATED.search(address)
+    if found is None:
+        raise ValueError(f"not the address of a copy: {address}")
+    return found
+
+
 def captured_at(address: str) -> datetime:
-    return datetime.strptime(_DATED.search(address)[1], "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+    return datetime.strptime(_dated(address)[1], "%Y%m%d%H%M%S").replace(tzinfo=UTC)
 
 
 class WaybackArchive:
@@ -76,7 +84,7 @@ class WaybackArchive:
 
     def read(self, address: str) -> fetch.FetchedPage | None:
         """a copy's text, read from the bytes the site sent then. None if it has no text"""
-        url, when = _DATED.search(address)[2], captured_at(address)
+        url, when = _dated(address)[2], captured_at(address)
 
         def shown(document: str) -> fetch.Download | None:
             # the document was saved along with its page, or a little later
@@ -132,7 +140,7 @@ def _capture_error(exc: WaybackRuntimeError) -> Exception:
 
 
 @contextmanager
-def _wayback_errors() -> Iterator[None]:
+def _wayback_errors() -> Generator[None]:
     """the wayback library's errors, as the ones above"""
     try:
         yield

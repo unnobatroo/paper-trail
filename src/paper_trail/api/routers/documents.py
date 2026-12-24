@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException, Path, Response
 
 from ...bootstrap import AppState
 from ...domain.enums import ReviewStatus
-from ...domain.models import SourceDocument
+from ...domain.models import SourceDocument, saved_id
 from ...jobs import JobQueue
 from ...sources import pdf_page
 from ..deps import (
@@ -69,7 +69,7 @@ def strategy_map(document_id: int, response: Response,
         page_width=sheet.page_width,
         page_height=sheet.page_height,
         # four decimals place a mark to a tenth of a point, in half the bytes
-        marks=[QuoteMark(candidate_id=c.id, page=c.source_page, boxes=[
+        marks=[QuoteMark(candidate_id=saved_id(c.id), page=c.source_page, boxes=[
             HighlightBox(x=round(b.x, 4), y=round(b.y, 4), w=round(b.w, 4), h=round(b.h, 4))
             for b in boxes]) for c, boxes in zip(mentions, found, strict=True)],
     )

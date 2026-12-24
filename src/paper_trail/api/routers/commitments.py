@@ -40,4 +40,4 @@ def set_jurisdiction(commitment_id: int, req: JurisdictionRequest,
                                    "type": "value_error"}]) from exc
     except ValueError as exc:
         raise HTTPException(404, str(exc)) from exc
-    return state.policy.commitment(commitment_id)
+    return found(state.policy.commitment(commitment_id), f"commitment {commitment_id}")

@@ -45,7 +45,9 @@ def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview
     words to show"""
     # the mention that speaks for the row: the first a person confirmed
     mention = next((c for c in row.group if c.review_status == ReviewStatus.ACCEPTED), None)
-    title = mention and shorten(_title(row.title, mention), _LONGEST_TITLE, placeholder="…")
+    if mention is None:
+        return None
+    title = shorten(_title(row.title, mention), _LONGEST_TITLE, placeholder="…")
     if not title:
         return None
     # a picture has no room to say that a contract behind the result was cancelled

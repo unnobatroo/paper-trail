@@ -8,7 +8,7 @@ from datetime import datetime
 from pydantic import Field
 
 from ..domain.enums import ChangeKind, RelationshipType
-from ..domain.models import DomainModel
+from ..domain.models import DomainModel, saved_id
 from ..ml.accountability import PassageAuditor
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
@@ -91,7 +91,7 @@ class ChangesService:
                   for e, relationship, confirmed in zip(row.evidence, row.relationships,
                                                         row.confirmed_at, strict=True)
                   if relationship == RelationshipType.DIRECT_IMPLEMENTATION]
-        contracts = self._evidence.artifacts_many([e.id for e, _ in direct])
+        contracts = self._evidence.artifacts_many([saved_id(e.id) for e, _ in direct])
         return min((max(filter(None, [contract.updated_at, confirmed]))
                     for e, confirmed in direct
                     for contract in PassageAuditor.changed_elsewhere(e, contracts.get(e.id, []))),

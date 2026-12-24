@@ -9,7 +9,7 @@ from __future__ import annotations
 from decimal import Decimal
 
 from ...domain.enums import EvidenceFlag, EvidencePolarity, RelationshipType, Status
-from ...domain.models import BudgetRecord, Commitment, EvidenceItem, EvidenceLink
+from ...domain.models import BudgetRecord, Commitment, EvidenceItem, EvidenceLink, saved_id
 from ...ml import entities, matching
 from ...ml.accountability import PassageAuditor
 from ...ml.judge import Judgement
@@ -70,12 +70,12 @@ class MatchRecorder:
         relationship, reasons = self._be_careful(evidence, contracts, relationship, reasons)
         if passage.relevance is not None:
             reasons.append(f"relevance {passage.relevance:.2f} by the reranker")
-        if self._older_than_strategy(page):
+        if page.published_on and self._older_than_strategy(page):
             reasons.append(f"published {page.published_on.year} — predates the "
                            "strategy, so it can only be context")
 
         link = EvidenceLink(
-            commitment_id=commitment.id,
+            commitment_id=saved_id(commitment.id),
             evidence_id=evidence.id,
             features=features,
             score=matching.score(features),
@@ -93,7 +93,7 @@ class MatchRecorder:
         audit = self._auditor.audit(text)
         places = names.places + self._places.resolve(text, page.url, names.places)
         return EvidenceItem(
-            commitment_id=commitment.id,
+            commitment_id=saved_id(commitment.id),
             url=page.url,
             title=page.title,
             publisher=sources.publisher(page.url),
