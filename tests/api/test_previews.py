@@ -27,12 +27,10 @@ def test_a_promises_page_carries_its_preview(site, state, decide, match):
     waiting = client.get(f"/promises/{promise}")
     assert waiting.headers["content-type"].startswith("text/html")
     assert 'content="Page 3 of S."' in waiting.text and "confirmed source" not in waiting.text
-    ev = state.evidence.link(link).evidence_id
-    with state.evidence._engine.begin() as conn:
-        conn.exec_driver_sql("UPDATE evidence SET status_hint = 'completed' WHERE id = %s", (ev,))
     decide(link, decision="accept", relationship="direct_implementation")
+    state.review.set_done(promise, True)
     done = client.get(f"/promises/{promise}").text
-    assert 'content="Done, with evidence. 1 confirmed source."' in done
+    assert 'content="Evidence it’s done. 1 confirmed source."' in done
     assert f'content="http://testserver/api/promises/{promise}/preview.png"' in done
     assert client.head(f"/promises/{promise}").status_code == 200
 

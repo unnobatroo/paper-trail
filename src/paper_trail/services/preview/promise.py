@@ -10,11 +10,11 @@ from ...domain.enums import ReviewStatus
 from ...domain.models import PolicyCandidate, SourceDocument
 from ..workspace_service import Row, display_title
 
-# only what confirmed sources back, in the words of the app's redesign (VERDICTS in
-# frontend/src/lib/overview.ts, which says "Evidence of progress" until that is merged).
+# only what confirmed sources back, in the words of the app (frontend/src/lib/results.ts).
 # every other verdict says something is missing, which can be our own search falling short, and a
 # shared picture outlives its correction. so those show neither a result nor how many sources
-RESULTS = {"done": "Done, with evidence", "progress": "Evidence found"}
+RESULTS = {"done": "Evidence it’s done", "progress": "Evidence found",
+           "reported": "City reports progress"}
 
 # a dotted section number in front of a title ("2.1."), never part of what it says like "CO2"
 _SECTION_NUMBER = re.compile(r"^\d+(?:\.\d+)+\.?\s+")
@@ -48,7 +48,8 @@ def preview_of(row: Row, documents: dict[int, SourceDocument]) -> PromisePreview
     title = mention and shorten(_title(row.title, mention), _LONGEST_TITLE, placeholder="…")
     if not title:
         return None
-    if row.verdict in RESULTS:
+    # a picture has no room to say that a contract behind the result was cancelled
+    if row.verdict in RESULTS and not row.contract_changed:
         verdict = row.verdict
         # not row.evidence: that also counts the sources confirmed as unrelated
         sources = sum(r.is_evidence for t in row.trail for r in t.relationships)

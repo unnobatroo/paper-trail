@@ -25,7 +25,7 @@ function placeFor(promise: CityPromise, plan: Plan, wallWidth: number, width: nu
 }
 
 /** On the ink of its label, whatever the theme. */
-const RESULT_COLOR = { done: "text-success", progress: "text-success", review: "text-mark", gap: "text-muted-foreground", unsearched: "text-muted-foreground" }
+const RESULT_COLOR = { done: "text-success", progress: "text-success", reported: "text-(--sky-11)", review: "text-mark", gap: "text-muted-foreground", unsearched: "text-muted-foreground" }
 
 type Props = { promise: CityPromise; plan: Plan; wallWidth: number; sheetRef: Ref<HTMLDivElement> }
 

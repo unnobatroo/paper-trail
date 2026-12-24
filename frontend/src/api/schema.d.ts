@@ -515,6 +515,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/promises/{promise_id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Done
+         * @description a reviewer says the whole promise is done, or takes that back
+         */
+        post: operations["set_done_api_promises__promise_id__done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/promises/{promise_id}/preview.png": {
         parameters: {
             query?: never;
@@ -660,10 +680,10 @@ export interface components {
         };
         /**
          * ChangeKind
-         * @description what happened to a source on the public record
+         * @description what happened to a source on the public record, or to the mark that the promise is done
          * @enum {string}
          */
-        ChangeKind: "evidence_added" | "evidence_withdrawn" | "relationship_changed";
+        ChangeKind: "evidence_added" | "evidence_withdrawn" | "relationship_changed" | "marked_done" | "done_withdrawn";
         /**
          * Commitment
          * @description accepted objective/measure/target, parent_id is the whole hierarchy
@@ -706,6 +726,8 @@ export interface components {
             searched_at: string | null;
             /** Checkable */
             checkable: number | null;
+            /** Done At */
+            done_at: string | null;
         };
         /**
          * CouncilLetter
@@ -716,6 +738,21 @@ export interface components {
             subject: string;
             /** Body */
             body: string;
+        };
+        /** DoneOut */
+        DoneOut: {
+            /** Done At */
+            done_at: string | null;
+        };
+        /** DoneRequest */
+        DoneRequest: {
+            /** Done */
+            done: boolean;
+            /**
+             * Reason
+             * @description why the mark is taken back. shown publicly, and kept only then
+             */
+            reason?: string | null;
         };
         /**
          * EvidenceFlag
@@ -743,6 +780,11 @@ export interface components {
             publisher: string;
             /** Published On */
             published_on: string | null;
+            /**
+             * Progress Report
+             * @default false
+             */
+            progress_report: boolean;
             /**
              * Snippet
              * @default
@@ -1031,13 +1073,23 @@ export interface components {
             /** Promise Title */
             promise_title: string;
             /** Source Title */
-            source_title: string;
+            source_title: string | null;
             /** Source Url */
-            source_url: string;
+            source_url: string | null;
+            /**
+             * Progress Report
+             * @default false
+             */
+            progress_report: boolean;
             relationship_before: components["schemas"]["RelationshipType"] | null;
             relationship_after: components["schemas"]["RelationshipType"] | null;
             /** Reason */
             reason: string | null;
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
         };
         /**
          * QuoteMark
@@ -1159,6 +1211,11 @@ export interface components {
             financially_executed: boolean;
             /** Findings */
             findings: string[];
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -1226,7 +1283,14 @@ export interface components {
             /** Heading */
             heading: boolean;
             /** Verdict */
-            verdict: ("done" | "progress" | "gap" | "review" | "unsearched") | null;
+            verdict: ("done" | "progress" | "reported" | "gap" | "review" | "unsearched") | null;
+            /** Done At */
+            done_at: string | null;
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
             /**
              * Searched
              * @default false
@@ -2049,6 +2113,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_done_api_promises__promise_id__done_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
                 };
             };
             /** @description Validation Error */

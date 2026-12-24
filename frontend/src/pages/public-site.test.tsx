@@ -223,10 +223,11 @@ describe("what changed", () => {
   })
 
   it("is the history on the promise's own page", async () => {
-    stub([corrected])
+    stub([change({ id: 3, kind: "marked_done", source_title: null, source_url: null }), corrected])
     renderSite("/promises/5")
     const history = within(await screen.findByRole("region", { name: "History" }))
-    expect(history.getByText("22 December 2026")).toBeInTheDocument()
+    expect(history.getByText("Marked done")).toBeInTheDocument()
+    expect(history.getAllByText("22 December 2026")).toHaveLength(2)
     expect(history.getByText("It only announces the work.")).toBeInTheDocument()
   })
 })

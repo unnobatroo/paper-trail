@@ -37,16 +37,18 @@ class RelationshipType(StrEnum):
 
 
 class ChangeKind(StrEnum):
-    """what happened to a source on the public record"""
+    """what happened to a source on the public record, or to the mark that the promise is done"""
 
     EVIDENCE_ADDED = "evidence_added"
     EVIDENCE_WITHDRAWN = "evidence_withdrawn"
     RELATIONSHIP_CHANGED = "relationship_changed"
+    MARKED_DONE = "marked_done"
+    DONE_WITHDRAWN = "done_withdrawn"
 
     @property
     def is_correction(self) -> bool:
         """something already published changed"""
-        return self is not ChangeKind.EVIDENCE_ADDED
+        return self not in (ChangeKind.EVIDENCE_ADDED, ChangeKind.MARKED_DONE)
 
     @classmethod
     def between(cls, before: RelationshipType | None,

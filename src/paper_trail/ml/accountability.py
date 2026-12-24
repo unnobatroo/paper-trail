@@ -112,14 +112,20 @@ class PassageAuditor:
             next((g for g in m.groups() if g), m.group(0)) for m in rx.finditer(text)))
 
     @staticmethod
+    def changed_elsewhere(evidence: EvidenceItem, artifacts: Iterable[ImplementationArtifact]
+                          ) -> list[ImplementationArtifact]:
+        """the contracts this passage names that another one says were amended or cancelled"""
+        return [a for a in artifacts if a.status != ArtifactStatus.ACTIVE
+                and a.status_evidence_id != evidence.id]
+
+    @staticmethod
     def effective_flags(evidence: EvidenceItem,
                         artifacts: Iterable[ImplementationArtifact]) -> list[EvidenceFlag]:
         """stored flags + a regression warning if another passage killed or changed a contract
         this one names. computed on read so it hits evidence that's already accepted
         """
         flags = list(evidence.flags)
-        regressed = any(a.status != ArtifactStatus.ACTIVE
-                        and a.status_evidence_id != evidence.id for a in artifacts)
+        regressed = PassageAuditor.changed_elsewhere(evidence, artifacts)
         if regressed and EvidenceFlag.REGRESSION_WARNING not in flags:
             flags.append(EvidenceFlag.REGRESSION_WARNING)
         return flags

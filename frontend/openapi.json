@@ -1174,6 +1174,59 @@
         }
       }
     },
+    "/api/promises/{promise_id}/done": {
+      "post": {
+        "tags": [
+          "promises"
+        ],
+        "summary": "Set Done",
+        "description": "a reviewer says the whole promise is done, or takes that back",
+        "operationId": "set_done_api_promises__promise_id__done_post",
+        "parameters": [
+          {
+            "name": "promise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Promise Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoneRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoneOut"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/promises/{promise_id}/preview.png": {
       "get": {
         "tags": [
@@ -1578,10 +1631,12 @@
         "enum": [
           "evidence_added",
           "evidence_withdrawn",
-          "relationship_changed"
+          "relationship_changed",
+          "marked_done",
+          "done_withdrawn"
         ],
         "title": "ChangeKind",
-        "description": "what happened to a source on the public record"
+        "description": "what happened to a source on the public record, or to the mark that the promise is done"
       },
       "Commitment": {
         "properties": {
@@ -1734,6 +1789,18 @@
               }
             ],
             "title": "Checkable"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
           }
         },
         "type": "object",
@@ -1753,7 +1820,8 @@
           "source_page",
           "asset_owner_jurisdiction",
           "searched_at",
-          "checkable"
+          "checkable",
+          "done_at"
         ],
         "title": "Commitment",
         "description": "accepted objective/measure/target, parent_id is the whole hierarchy"
@@ -1776,6 +1844,53 @@
         ],
         "title": "CouncilLetter",
         "description": "a letter about a promise, its {page}, {quote} and {link} still to be filled in"
+      },
+      "DoneOut": {
+        "properties": {
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done_at"
+        ],
+        "title": "DoneOut"
+      },
+      "DoneRequest": {
+        "properties": {
+          "done": {
+            "type": "boolean",
+            "title": "Done"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "why the mark is taken back. shown publicly, and kept only then"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done"
+        ],
+        "title": "DoneRequest"
       },
       "EvidenceFlag": {
         "type": "string",
@@ -1827,6 +1942,11 @@
               }
             ],
             "title": "Published On"
+          },
+          "progress_report": {
+            "type": "boolean",
+            "title": "Progress Report",
+            "default": false
           },
           "snippet": {
             "type": "string",
@@ -1903,6 +2023,7 @@
           "title",
           "publisher",
           "published_on",
+          "progress_report",
           "snippet",
           "organisations",
           "locations",
@@ -2551,12 +2672,31 @@
             "title": "Promise Title"
           },
           "source_title": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source Title"
           },
           "source_url": {
-            "type": "string",
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Source Url"
+          },
+          "progress_report": {
+            "type": "boolean",
+            "title": "Progress Report",
+            "default": false
           },
           "relationship_before": {
             "anyOf": [
@@ -2588,6 +2728,11 @@
               }
             ],
             "title": "Reason"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           }
         },
         "type": "object",
@@ -2600,9 +2745,11 @@
           "promise_title",
           "source_title",
           "source_url",
+          "progress_report",
           "relationship_before",
           "relationship_after",
-          "reason"
+          "reason",
+          "contract_changed"
         ],
         "title": "PublicChange",
         "description": "one change as readers see it, the api returns it as is"
@@ -2894,6 +3041,11 @@
             },
             "type": "array",
             "title": "Findings"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           }
         },
         "type": "object",
@@ -2910,7 +3062,8 @@
           "gaps",
           "financial_states",
           "financially_executed",
-          "findings"
+          "findings",
+          "contract_changed"
         ],
         "title": "TrailRow",
         "description": "a commitment + everything verified about it, the api returns it as is"
@@ -3076,6 +3229,7 @@
                 "enum": [
                   "done",
                   "progress",
+                  "reported",
                   "gap",
                   "review",
                   "unsearched"
@@ -3086,6 +3240,23 @@
               }
             ],
             "title": "Verdict"
+          },
+          "done_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Done At"
+          },
+          "contract_changed": {
+            "type": "boolean",
+            "title": "Contract Changed",
+            "default": false
           },
           "searched": {
             "type": "boolean",
@@ -3145,6 +3316,8 @@
           "searchable",
           "heading",
           "verdict",
+          "done_at",
+          "contract_changed",
           "searched",
           "deadline_year",
           "deadline",

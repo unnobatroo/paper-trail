@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -45,10 +46,23 @@ class JurisdictionRequest(BaseModel):
     jurisdiction: str = Field(min_length=1)
 
 
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class DoneRequest(BaseModel):
+    done: bool
+    reason: Reason | None = Field(
+        default=None, description="why the mark is taken back. shown publicly, and kept only then")
+
+
+class DoneOut(DomainModel):
+    done_at: datetime | None  # when it was marked as done; None = it isn't
+
+
 class LinkDecisionRequest(BaseModel):
     decision: str = Field(pattern="^(accept|reject)$")
     relationship: RelationshipType | None = None
-    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)] | None = Field(
+    reason: Reason | None = Field(
         default=None, description="why something already published changes. shown publicly, and "
                                   "kept only when it does")
 
@@ -186,11 +200,17 @@ class WorkspaceRow(DomainModel):
     heading: bool  # only a heading, waiting to be confirmed
     # what the record says, for the overview: only evidence a person accepted counts. None when
     # the row isn't a tracked commitment (to confirm, rejected, or nothing to look for)
-    verdict: Literal["done", "progress", "gap", "review", "unsearched"] | None = None
+    # "done": a person marked the whole promise as done. "reported": only the municipality's own
+    # progress reports show progress
+    verdict: Literal["done", "progress", "reported", "gap", "review", "unsearched"] | None = None
+    done_at: datetime | None = None  # when it was marked as done
+    # a contract behind its direct evidence was later amended or cancelled: show it next to the
+    # verdict, "done" too
+    contract_changed: bool = False
     # search coverage: every commitment of the row searched, or with nothing to search
     searched: bool = False
-    # the last year it was promised by. "passed": the year is over and no accepted source
-    # shows it completed; "soon": due this year or next. None without a year, or once done
+    # the last year it was promised by. "passed": the year is over and nobody
+    # marked it as done; "soon": due this year or next. None without a year, or once done
     deadline_year: int | None = None
     deadline: Literal["passed", "soon", "later"] | None = None
     topic: str | None = None  # one of GET /api/meta's topics; None when its title names none

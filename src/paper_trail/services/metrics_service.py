@@ -70,6 +70,8 @@ class TrailRow(DomainModel):
     financial_states: list[BudgetKind] = Field(default_factory=list)
     financially_executed: bool = False
     findings: list[str] = Field(default_factory=list)
+    # a contract or project behind its direct evidence was later amended or cancelled
+    contract_changed: bool = False
 
 
 class MetricsService:
@@ -132,20 +134,21 @@ class MetricsService:
                 budgets=budgets,
                 status=status,
                 status_excerpt=excerpt,
-                gaps=self._gaps(items, budgets, direct),
+                gaps=self._gaps(com, budgets, direct),
                 financial_states=money.states,
                 financially_executed=money.executed,
                 findings=findings,
+                contract_changed=bool(regressed),
             ))
         return rows
 
-    def _gaps(self, items: list[EvidenceItem], budgets: list[BudgetRecord],
+    def _gaps(self, com: Commitment, budgets: list[BudgetRecord],
               direct: list[EvidenceItem]) -> list[str]:
         gaps = []
         if not direct:
             gaps.append("No implementation evidence found yet.")
-        elif all(e.status_hint != Status.COMPLETED for e in direct):
-            gaps.append("No completion evidence found.")
+        elif com.done_at is None:
+            gaps.append("Not confirmed as done.")
         if not budgets:
             gaps.append("No confirmed budget found.")
         return gaps

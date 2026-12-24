@@ -22,7 +22,7 @@ type Props = {
   own?: boolean
 }
 
-/** One change on the public record: what happened, to which promise, why, and with which source. */
+/** One change on the public record: what happened, to which promise, why, and with which source, if it was about one. */
 export function ChangeEntry({ change: c, own = false }: Props) {
   const still = useReducedMotion()
   const { label, icon: Icon, color } = CHANGES[c.kind]
@@ -65,11 +65,13 @@ export function ChangeEntry({ change: c, own = false }: Props) {
           </motion.p>
         )}
         {c.reason && <p className="max-w-[36em] break-words text-foreground/80">{c.reason}</p>}
-        <a href={c.source_url} target="_blank" rel="noreferrer" className="mt-1 flex w-full flex-wrap items-baseline gap-x-3.5 gap-y-1 border-t pt-3 text-[0.9375rem] leading-[1.35] hover:underline">
-          <SourceText>{c.source_title || c.source_url}</SourceText>
-          <small className="inline-flex items-center gap-0.75 text-sm text-muted-foreground">{siteOf(c.source_url)}<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /></small>
-          <span className="sr-only">(opens in a new tab)</span>
-        </a>
+        {c.source_url && (
+          <a href={c.source_url} target="_blank" rel="noreferrer" className="mt-1 flex w-full flex-wrap items-baseline gap-x-3.5 gap-y-1 border-t pt-3 text-[0.9375rem] leading-[1.35] hover:underline">
+            <SourceText>{c.source_title || c.source_url}</SourceText>
+            <small className="inline-flex items-center gap-0.75 text-sm text-muted-foreground">{siteOf(c.source_url)}<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /></small>
+            <span className="sr-only">(opens in a new tab)</span>
+          </a>
+        )}
       </div>
     </article>
   )

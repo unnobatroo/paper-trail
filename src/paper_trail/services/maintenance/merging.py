@@ -9,8 +9,10 @@ from __future__ import annotations
 import psycopg
 
 from ...domain.enums import ChangeKind
-from ...repositories.mapping import accepted_as, published
-from ..workspace_service import display_title
+from ...domain.models import Commitment, PolicyCandidate
+from ...repositories.evidence import CLEAR_UNBACKED_DONE
+from ...repositories.mapping import accepted_as, published, to_model
+from ..workspace_service import commitments_of_promises, display_title
 from .transaction import transaction
 
 # how little a decision claims: a rejection claims nothing, then the weakest relationship
@@ -36,12 +38,15 @@ def merge_duplicates(url: str, *, yes: bool) -> dict[str, int]:
     onto it, and where both have the same source keep one version of it, the one a reviewer
     decided on if either was. gives how many of each it did. a dry run without `yes`"""
     with transaction(url, yes=yes) as conn:
+        # first, and in the order a reviewer's decision locks them: that one waits, or this does
+        conn.execute("SELECT 1 FROM commitments ORDER BY id FOR UPDATE")
         merger = CommitmentMerger(conn)
         for copies in _duplicates(conn):
             keeper = min(copies, key=lambda c: (-c["decided"], c["id"]))["id"]
             for copy in copies:
                 if copy["id"] != keeper:
                     merger.merge(keeper, copy["id"])
+        _clear_unbacked_marks(conn)
     return merger.counts
 
 
@@ -57,6 +62,18 @@ def _duplicates(conn: psycopg.Connection) -> list[list[dict]]:
         title = " ".join(display_title(row["title"]).lower().split())
         groups.setdefault((title, row["kind"]), []).append(row)
     return [group for group in groups.values() if len(group) > 1]
+
+
+def _clear_unbacked_marks(conn: psycopg.Connection) -> None:
+    """the more cautious decision was kept, which can take away what a promise's done mark stood
+    on. looked at once everything is merged, when each promise has the commitments it keeps"""
+    commitments = [to_model(Commitment, row) for row in conn.execute("SELECT * FROM commitments")]
+    mentions = [to_model(PolicyCandidate, row) for row in conn.execute("SELECT * FROM candidates")]
+    promises = list(commitments_of_promises(mentions, commitments).values())
+    in_one = {c for ids in promises for c in ids}
+    # one whose mention is gone stands for itself
+    for ids in promises + [[c.id] for c in commitments if c.id not in in_one]:
+        conn.execute(CLEAR_UNBACKED_DONE.format(ids="%(ids)s"), {"ids": ids})
 
 
 class CommitmentMerger:
@@ -145,11 +162,12 @@ class CommitmentMerger:
 
     def _drop_commitment(self, keeper: int, copy: int) -> None:
         """the copy goes, once nothing hangs off it"""
-        # searched once is searched: the kept commitment takes the latest search of any copy
+        # searched once is searched: the kept commitment takes the latest search of any copy. a
+        # copy marked as done said so about the same promise
         self._conn.execute("""
-            UPDATE commitments SET searched_at = greatest(searched_at,
-                (SELECT searched_at FROM commitments WHERE id = %s))
-            WHERE id = %s""", (copy, keeper))
+            UPDATE commitments k SET searched_at = greatest(k.searched_at, c.searched_at),
+                done_at = least(k.done_at, c.done_at)
+            FROM commitments c WHERE c.id = %s AND k.id = %s""", (copy, keeper))
         self._leave_no_circle(keeper, copy)
         self._conn.execute("UPDATE commitments SET parent_id = %s WHERE parent_id = %s",
                            (keeper, copy))
