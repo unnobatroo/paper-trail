@@ -68,7 +68,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
           <Bilingual text={promise.title} en={promise.mention.note?.title_en} />
         </h1>
         <div onPointerEnter={onQuote} onFocus={onQuote}>
-          <Heading className="mt-6">What the city promised</Heading>
+          <Heading className="mt-6">What the council promised</Heading>
           <blockquote className="font-source text-[1.3125rem] leading-[1.42] font-normal tracking-[-0.005em]">
             <SourceText className="marked">{promise.quote}</SourceText>
           </blockquote>
@@ -77,11 +77,11 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
       </StoryCard>
       <StoryCard order={1}>
         <div className="mb-3 flex min-h-8 items-center gap-0.5">
-          <Heading className="m-0">What happened next</Heading>
+          <Heading className="m-0 whitespace-nowrap">What happened next</Heading>
           <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
           {proven && shown.length > 0 && (
             <motion.div
-              className="-my-3 ml-auto shrink-0 narrow:hidden"
+              className="-my-3 -mr-1 ml-auto shrink-0 narrow:hidden"
               initial={still ? false : { opacity: 0, scale: 1.9, rotate: -20 }}
               animate={{ opacity: 1, scale: 1, rotate: 4 }}
               transition={{ ...LIFT, delay: READING.delay + READING.duration + 0.3 }}

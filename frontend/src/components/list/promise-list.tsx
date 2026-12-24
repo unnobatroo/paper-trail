@@ -107,7 +107,7 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
       <PromiseRows found={found} words={words} settled={settled} search={search} />
       {!found.length && (promises.length ? (
         <Notice title="I can’t find that one." thing="glass" lost beside>
-          <p>The strategy is in {meta?.language_name || "the city’s own language"}, so try a topic above or a {meta?.language_name ? `${meta.language_name} ` : ""}word.</p>
+          <p>The strategy is in {meta?.language_name || "the council’s own language"}, so try a topic above or a {meta?.language_name ? `${meta.language_name} ` : ""}word.</p>
           <Button variant="secondary" size="pill" onClick={onShowAll}>Show all promises</Button>
         </Notice>
       ) : (

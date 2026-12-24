@@ -1,4 +1,4 @@
-"""the city's own progress reports: every passage is read, not only the ones a search ranks high
+"""the council's own progress reports: every passage is read, not only the ones a search ranks high
 
 a report covers hundreds of promises, so the passage about one of them is easily outranked. on 28
 Józsefváros promises the reports show progress on (AI-labelled), search alone found the right
@@ -39,7 +39,7 @@ class ReportChecker:
                              if s.progress_report and can_be_evidence(s.url, strategies))
         pages = {url: self._pages.get(url) for url in urls}
         for url in [url for url, page in pages.items() if page is None]:
-            run.warn(f"The city's progress report {url} couldn't be read, so it wasn't checked.")
+            run.warn(f"The council's progress report {url} couldn't be read, so it wasn't checked.")
         return [page for page in pages.values() if page is not None]
 
     def passages(self, commitment: Commitment, reports: list[FetchedPage],
@@ -47,7 +47,7 @@ class ReportChecker:
         """what there is to check in the reports, closest first, up to the limit"""
         passages = self._ranker.every_passage(commitment, reports)
         if len(passages) > MAX_PASSAGES:
-            run.warn(f"The city's progress reports are long: only the {MAX_PASSAGES} closest "
+            run.warn(f"The council's progress reports are long: only the {MAX_PASSAGES} closest "
                      "passages were checked.")
         return passages[:MAX_PASSAGES]
 
@@ -55,7 +55,7 @@ class ReportChecker:
               run: Run) -> list[tuple[Passage, Judgement]] | None:
         """each report's best passage about the commitment, when it has one. None when the judge
         couldn't be asked about all of them, which doesn't mean the reports say nothing"""
-        run.say(f"Checking {len(passages)} passages of the city's progress reports…")
+        run.say(f"Checking {len(passages)} passages of the council's progress reports…")
         best: dict[str, tuple[Passage, Judgement]] = {}
         for start in range(0, len(passages), _BATCH):
             for passage, judgement in self._judge.related(

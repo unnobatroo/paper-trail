@@ -14,7 +14,7 @@ from ..workspace_service import Row, display_title
 # every other verdict says something is missing, which can be our own search falling short, and a
 # shared picture outlives its correction. so those show neither a result nor how many sources
 RESULTS = {"done": "Evidence it’s done", "progress": "Evidence found",
-           "reported": "City reports progress"}
+           "reported": "Council reports progress"}
 
 # a dotted section number in front of a title ("2.1."), never part of what it says like "CO2"
 _SECTION_NUMBER = re.compile(r"^\d+(?:\.\d+)+\.?\s+")

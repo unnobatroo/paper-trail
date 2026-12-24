@@ -11,7 +11,7 @@ type Props = {
   thing: ThingName
   /** Something was looked for and isn't there. */
   lost?: boolean
-  /** The words stand beside the character where there is room, so that the page stays low. */
+  /** The words stand beside the character where there is room, so that the page stays low; in a wide window they start beside the line above. */
   beside?: boolean
   children: ReactNode
 }
@@ -19,7 +19,7 @@ type Props = {
 /** Says that a list is empty, and what to do about it. */
 export function Notice({ title, thing, lost = false, beside = false, children }: Props) {
   return (
-    <div className={cn("grid justify-items-center gap-2 px-4 py-4 text-center", beside && "md:mx-auto md:w-fit md:grid-cols-[auto_auto] md:items-center md:gap-x-36 md:text-left")}>
+    <div className={cn("grid justify-items-center gap-2 px-4 py-4 text-center", beside && "md:mx-auto md:w-fit md:grid-cols-[auto_auto] md:items-center md:gap-x-36 md:text-left lg:-mt-7 lg:py-0")}>
       <div className="relative">
         <Thing name={thing} className="absolute bottom-0 left-1/2 z-1 translate-x-14 -rotate-10 drop-shadow-lying narrow:translate-x-11" />
         <Mascot size={120} mood={lost ? "lost" : "calm"} />

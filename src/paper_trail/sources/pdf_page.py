@@ -1,6 +1,6 @@
 """one page of a source pdf: rendered to an image, with the rectangles a quote covers on it
 
-The review app shows the page a quote was read from and marks the quote. The city's own server
+The review app shows the page a quote was read from and marks the quote. The council's own server
 can't be used for that from the browser (no CORS, no range requests, megabytes per file), so the
 api fetches the pdf, finds the quote in the page's text and draws the page, and the browser only
 gets a small image and a few rectangles. pypdf reads text but can't draw a page or say where a

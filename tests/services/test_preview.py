@@ -37,7 +37,7 @@ def preview(title="Fák", verdict=None, evidence=0, unrelated=0, group=None, **a
 @pytest.mark.parametrize("verdict, evidence, summary", [
     ("done", 1, "Evidence it’s done. 1 confirmed source."),
     ("progress", 3, "Evidence found. 3 confirmed sources."),
-    ("reported", 1, "City reports progress. 1 confirmed source."),
+    ("reported", 1, "Council reports progress. 1 confirmed source."),
     # confirmed sources that show no progress don't make the result ours to spread either
     ("gap", 2, "Page 12 of Klímastratégia."),
     ("gap", 0, "Page 12 of Klímastratégia."),

@@ -30,7 +30,7 @@ export function chooseExample(promises: CityPromise[]): Example {
   return { promise, sources: [...proof, ...others], proof: proofOf(promise) }
 }
 
-/** The source that proves it. The city's word about its own work is no example of that. */
+/** The source that proves it. The council's word about its own work is no example of that. */
 const proofOf = ({ result, row }: CityPromise) => (isProven(result) ? sourcesOf(row).proof.find((s) => !s.ev.progress_report) : undefined)
 
 /** What someone might type to find it. */

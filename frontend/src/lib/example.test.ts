@@ -18,7 +18,7 @@ describe("chooseExample", () => {
     expect(chooseExample([proven(1, { result: "gap" })]).proof).toBeUndefined()
   })
 
-  it("never takes the city's own word for proof", () => {
+  it("never takes the council's own word for proof", () => {
     const own = (id: number, result: Result) => {
       const p = proven(id, { result })
       p.row.trail[0].evidence[0].progress_report = true

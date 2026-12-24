@@ -107,8 +107,8 @@ export const FLAG_HELP: Record<string, string> = {
     "The passage talks about repairs or maintenance and never about an upgrade. Routine upkeep may not count as climate action.",
 }
 
-/** A source that is the city's word about itself. */
-export const OWN_REPORT = "City’s own progress report"
+/** A source that is the council's word about itself. */
+export const OWN_REPORT = "Council’s own progress report"
 
 export const POLARITY_LABEL: Record<string, string> = {
   affirmative: "",

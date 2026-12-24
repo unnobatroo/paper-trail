@@ -95,7 +95,7 @@ def test_the_done_mark_is_told_without_a_source_and_a_city_report_is_named():
     assert entry["said"] == [
         "Correction: this promise is no longer marked as done. Reason: One street of ten.",
         "A reviewer marked this promise as done, based on its confirmed sources.",
-        "Source confirmed: A page (direct evidence, the city's own progress report)."]
+        "Source confirmed: A page (direct evidence, the council's own progress report)."]
 
 
 def test_a_contract_changed_later_updates_the_entry_and_the_feed():

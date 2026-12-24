@@ -58,7 +58,7 @@ function Portrait() {
       <Clip />
       <figure className="light blueprint rounded-[3px] p-3 shadow-paper">
         <div className="border-2 border-white/70">
-          <motion.img src={portrait} alt="Jalol, drawn in white lines on blueprint paper" width={1000} height={1000} className="h-auto w-full" initial={still ? false : { clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }} transition={{ ...DRAW, delay: 0.3 }} />
+          <motion.img src={portrait} fetchPriority="high" alt="Jalol, drawn in white lines on blueprint paper" width={1000} height={1000} className="h-auto w-full" initial={still ? false : { clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }} transition={{ ...DRAW, delay: 0.3 }} />
           <figcaption className="grid grid-cols-[auto_1fr] border-t-2 border-white/70 font-hand text-base *:px-3.5 *:py-2">
             <span className="border-r-2 border-white/70">Fig. 1</span>
             <span>Jaloliddin Ismailov</span>

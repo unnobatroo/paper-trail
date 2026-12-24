@@ -7,7 +7,7 @@ import { BUDGET_LABEL, FLAG_HELP, FLAG_LABEL, OWN_REPORT, POLARITY_LABEL, money 
 import { CONTRACT_CHANGED } from "@/lib/results"
 import { cn } from "@/lib/utils"
 
-/** What to be careful about in a source: that the city wrote it itself, a cancellation, a flag; and its procurement numbers. */
+/** What to be careful about in a source: that the council wrote it itself, a cancellation, a flag; and its procurement numbers. */
 export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
   const polarity = POLARITY_LABEL[ev.polarity]
   if (!polarity && !ev.progress_report && !ev.flags.length && !ev.procurement_ids.length) return null
@@ -27,10 +27,10 @@ export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
   )
 }
 
-/** On every source that is the city's word about itself. */
+/** On every source that is the council's word about itself. */
 export function OwnReport() {
   return (
-    <Explained about={OWN_REPORT} info="The city wrote this about its own work.">
+    <Explained about={OWN_REPORT} info="The council wrote this about its own work.">
       <Chip tone="blue"><LandmarkIcon aria-hidden="true" />{OWN_REPORT}</Chip>
     </Explained>
   )
