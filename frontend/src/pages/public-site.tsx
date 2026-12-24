@@ -121,7 +121,7 @@ export function PublicSite() {
               <SkipLink />
               <SiteHeader fixed={view !== "front"} view={view} />
               <AnimatePresence mode="popLayout">
-                <motion.main key={view} id="content" data-view={view} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
+                <motion.main key={view} id="content" data-view={view} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                   {pages[view]()}
                 </motion.main>
               </AnimatePresence>
@@ -184,6 +184,10 @@ function useSiteNavigation(view: View, leave: () => void) {
     },
     [],
   )
+  // who goes back before it has faded finds it in its own place again
+  useLayoutEffect(() => {
+    document.querySelector<HTMLElement>(`main[data-view=${view}]`)?.style.removeProperty("translate")
+  }, [view])
   // Back and Forward bring nothing along
   return arrivedBy === "PUSH" ? { go, ...taken } : { go }
 }
