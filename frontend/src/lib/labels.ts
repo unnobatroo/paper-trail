@@ -32,7 +32,7 @@ export const STAGE_INFO: Record<Stage, { tab: string; label: string; hint: strin
   confirm: { tab: "Confirm", label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
   search: { tab: "Search", label: "To search", hint: "Find official sources", tone: "blue" },
   review: { tab: "Judge", label: "To judge", hint: "Confirm or reject suggested matches", tone: "purple" },
-  done: { tab: "Done", label: "Done", hint: "Nothing left to do", tone: "green" },
+  done: { tab: "Checked", label: "Checked", hint: "Nothing left to judge", tone: "grey" },
   rejected: { tab: "Rejected", label: "Rejected", hint: "Not a promise", tone: "grey" },
 }
 
