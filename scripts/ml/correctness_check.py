@@ -7,11 +7,14 @@
     promises-bence.xlsx --sample round-1/sample.json --app $APP --out round-2 --seed 20261224
   uv run python scripts/ml/correctness_check.py score promises-*.xlsx evidence-*.xlsx \\
     --sample round-1/sample.json round-2/sample.json --app $APP
+  uv run python scripts/ml/correctness_check.py score promises-*.xlsx \\
+    --sample round-1/sample.json --answers out/*/today.json out/*/statements.json
 
 round 1 asks which entries are real promises and which promises are missing. round 2 asks about the
 evidence, only for promises a person confirmed in round 1. score works with round 1 alone.
 keep sample.json away from the people: it says what the app thinks, the workbooks never do.
-score reads the app's answers when it runs, so the same labels measure every later version
+score reads the app's answers when it runs, so the same labels measure every later version.
+--answers scores what compare_models.py saved instead, on the pages people finished
 """
 
 import argparse
@@ -79,6 +82,13 @@ def app_answers(app: str) -> dict:
     return {"all": workspace["rows"], "rows": shown,
             "links": get("/api/links"),
             "documents": workspace["documents"]}
+
+
+def saved_answers(saved: dict) -> dict:
+    """a model's items from compare_models.py, in the shape of the site's promises"""
+    return {"rows": [{"title": i["title"], "group": [{
+        "source_page": i["page"], "source_excerpt": i["quote"], "normalized_title": i["title"],
+        "review_status": "accepted"}]} for i in saved["items"]]}
 
 
 def confirmed(row: dict) -> list[dict]:
@@ -520,6 +530,30 @@ def score_missed(people: list[dict], app: dict) -> tuple[list[str], list[str]]:
           if missed else [])]
 
 
+def score_model(people: list[dict], saved: dict) -> list[str]:
+    """a model's saved items against the promises people wrote down on the finished pages"""
+    app = saved_answers(saved)
+    pages, lines = pages_read(people)
+    here = [r for r in app["rows"] if r["group"][0]["source_page"] in pages]
+    written = [r for r in here if any(r in matching(l, app) for l in lines)]
+    promises = [r for r in here if any(r in matching(l, app) for l in lines
+                                       if l[KIND] in guide.CHECKABLE)]
+    listed, details = score_missed(people, app)
+    return [
+        f"{saved['model']} at {saved['revision'][:7]}, prompt “{saved['prompt']}”, "
+        f"{saved['seconds'] / 60:.0f} minutes, no usable answer for {len(saved['unread'])} of "
+        f"{saved['pages']} pages, {len(pages & set(saved['unread']))} of them finished by people",
+        "Of the promises people wrote down, how many does it have?", *listed,
+        "Of its items on these pages, how many did people write down?",
+        f"  as targets or actions: {share(len(promises), len(here))}",
+        f"  with broad goals: {share(len(written), len(here))}",
+        *details,
+        *(["Its items nobody wrote down. Please check by hand, people miss some too:"]
+          if len(written) < len(here) else []),
+        *(f"  page {r['group'][0]['source_page']}: {title_of(r)}: "
+          f"{squash(r['group'][0]['source_excerpt'])}" for r in here if r not in written)]
+
+
 def score_search(people: list[dict], sample: dict, app: dict) -> list[str]:
     """of the promises with proof, how many have its source or passage among all the app found"""
     proven = {k: a for k, a in first(people, "Evidence", OUTCOME).items()
@@ -636,6 +670,15 @@ def score(args) -> None:
     for path in args.sample:
         sample |= json.loads(path.read_text(encoding="utf-8"))
     people = [read_labels(path, sample) for path in args.labels]
+    if args.answers:
+        if not (pages := pages_read(people)[0]):
+            raise SystemExit("nobody marked a page as finished yet")
+        files = [json.loads(path.read_text(encoding="utf-8")) for path in args.answers]
+        for saved in files:
+            print(*score_model(people, saved), sep="\n", end="\n\n")
+        print(f"{len(pages)} pages can show a big difference between models, not a small one.",
+              *dict.fromkeys(saved["note"] for saved in files), sep="\n")
+        return
     app = app_answers(args.app)
     listed, about_pages = score_missed(people, app)
     parts = [(title, lines) for title, lines in (
@@ -672,8 +715,10 @@ def main() -> None:
     s.add_argument("--sample", type=Path, nargs="+", required=True,
                    help="the sample.json of each round")
     s.set_defaults(run=score)
-    for command in (p, e, s):
-        command.add_argument("--app", required=True, help="address of the site")
+    against = s.add_mutually_exclusive_group(required=True)
+    against.add_argument("--answers", type=Path, nargs="+", help="files of compare_models.py read")
+    for command, required in ((p, True), (e, True), (against, False)):
+        command.add_argument("--app", required=required, help="address of the site")
     args = ap.parse_args()
     args.run(args)
 

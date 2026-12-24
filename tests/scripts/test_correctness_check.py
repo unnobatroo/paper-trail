@@ -307,3 +307,27 @@ def test_a_draw_never_overwrites_files(tmp_path):
     (tmp_path / "sample.json").touch()
     with pytest.raises(SystemExit, match=r"sample\.json is already there"):
         check.new_files(tmp_path, "evidence.xlsx")
+
+
+def test_a_models_saved_items_stand_in_for_the_site(app, sample, tmp_path):
+    page = sample["pages"][0]["page"]
+
+    def fill(book):
+        write(book, guide.MISSED, 2, FINISHED="Yes", ON_PAGE=page, KIND=guide.ACTION,
+              WORDS="The town will build a bench beside the old mill")
+        write(book, guide.MISSED, 3, ON_PAGE=page, KIND=guide.GOAL, WORDS="The town gets greener")
+        write(book, guide.MISSED, 4, ON_PAGE=page, KIND=guide.ACTION, WORDS="A new well is dug")
+    anna = filled(sample, tmp_path / "a.xlsx", fill)
+    items = [{"page": at, "title": title, "quote": quote} for at, title, quote in (
+        (page, "Bench", "The town will build a bench beside the old mill"),
+        (page, "Greener", "The town gets greener"), (page, "Rain", "It may rain less by 2050"),
+        (page + 1, "Elsewhere", "Not on a finished page"))]
+    text = "\n".join(check.score_model([anna], {
+        "model": "M", "revision": "0123456789", "prompt": "today", "seconds": 120, "pages": 9,
+        "unread": [page], "items": items}))
+    assert "M at 0123456, prompt “today”, 2 minutes" in text
+    assert "1 of 9 pages, 1 of them finished by people" in text
+    assert "  targets and actions: 1 of 2" in text and "  as targets or actions: 1 of 3" in text
+    assert text.count("  with broad goals: 2 of 3") == 2
+    assert "A new well is dug" in text and "Rain: It may rain less by 2050" in text
+    assert "Elsewhere" not in text
