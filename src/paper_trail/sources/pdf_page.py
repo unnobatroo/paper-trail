@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 import pypdfium2 as pdfium
 import requests
 from PIL import Image
+from pypdfium2 import raw as pdfium_c
 
 from .fetch import read_capped, safe_get
 
@@ -32,6 +33,9 @@ _SHEET_COLUMNS = 16
 _SHEET_PAGE_WIDTH = 108
 # about 1,000 upright pages, each of which has to be drawn; webp itself ends at 16,383 pixels
 _SHEET_MAX_HEIGHT = 10_000
+# the longest side a page is drawn at. a pdf may declare a page of any size, and one made up to be
+# huge would take gigabytes to draw; an A0 poster at the usual scale is 5,400
+_MAX_SIDE = 6_000
 # pdfium keeps global state and is not thread-safe; the api serves its sync routes from a pool
 _PDFIUM = threading.Lock()
 
@@ -193,9 +197,11 @@ def _boxes(page: pdfium.PdfPage, textpage: pdfium.PdfTextPage, quote: str) -> tu
     if start < 0:
         return ()
     first, last = where[start], where[start + len(needle) - 1]
-    # pdfium counts characters as it stores them; never ask past the end
-    spans = range(first, min(last + 1, textpage.count_chars()))
-    chars = [textpage.get_charbox(i) for i in spans if not page_text[i].isspace()]
+    # pdfium leaves some of the characters it stores (a NUL) out of the text, so a place in the
+    # text isn't always the character's own number; -1 is a place that has none
+    stored = [pdfium_c.FPDFText_GetCharIndexFromTextIndex(textpage, i)
+              for i in range(first, last + 1) if not page_text[i].isspace()]
+    chars = [textpage.get_charbox(i) for i in stored if i >= 0]
     crop, rotation = page.get_cropbox(), page.get_rotation()
     return tuple(_on_display(r, crop, rotation) for r in _lines(chars))
 
@@ -261,6 +267,11 @@ def measure_sheet(pdf: bytes) -> Sheet:
     return sheet
 
 
+def _draw(page: pdfium.PdfPage, scale: float) -> Image.Image:
+    """an open page as an image, smaller than asked for when it would be larger than _MAX_SIDE"""
+    return page.render(scale=min(scale, _MAX_SIDE / max(page.get_size()))).to_pil()
+
+
 def render_sheet(pdf: bytes) -> bytes:
     """every page, small, on one webp image. a page of another shape is stretched to its cell,
     so a place on the page is the same share of the cell"""
@@ -272,7 +283,7 @@ def render_sheet(pdf: bytes) -> bytes:
             document, page = _open(pdf, i + 1)
             with document:
                 # drawn at twice the size and scaled down, or thin letters break up
-                small = page.render(scale=2 * cell[0] / page.get_width()).to_pil()
+                small = _draw(page, 2 * cell[0] / page.get_width())
         row, column = divmod(i, layout.columns)
         image.paste(small.convert("RGB").resize(cell), (column * cell[0], row * cell[1]))
     out = io.BytesIO()
@@ -285,7 +296,7 @@ def render(pdf: bytes, page_number: int, scale: float = 1.6) -> bytes:
     with _PDFIUM:
         document, page = _open(pdf, page_number)
         with document:
-            image = page.render(scale=scale).to_pil()
+            image = _draw(page, scale)
     out = io.BytesIO()
     image.save(out, "WEBP", quality=82)
     return out.getvalue()

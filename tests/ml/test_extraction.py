@@ -100,6 +100,10 @@ def test_title_code_must_be_on_the_page():
     assert grounded_title("1.01 Carbon neutral roadmap", "t", page) == (
         "1.01 Carbon neutral roadmap", "1.01")
     assert grounded_title("Roadmap", "t", page) == ("Roadmap", None)
+    # a longer code on the page doesn't vouch for a shorter one; its spacing doesn't matter
+    longer = "M12 Trees. 11.2 Parks. 1.2.3 Roofs. M 3 Shade in 2030"
+    assert [grounded_title(t, "t", longer)[1] for t in ("M1 Trees", "1.2 Parks", "M12 Trees",
+                                                        "M3 Shade")] == [None, None, "M12", "M3"]
 
 
 def _cand(page, quote, title="t"):
