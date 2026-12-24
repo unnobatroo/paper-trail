@@ -1,5 +1,5 @@
 import { useRef, type ReactNode } from "react"
-import { motion, useReducedMotion, useTransform } from "motion/react"
+import { motion, useReducedMotionConfig, useTransform } from "motion/react"
 
 import { useScrolled } from "@/hooks/use-scrolled"
 import { FADE } from "@/lib/motion"
@@ -16,7 +16,7 @@ type Props = {
 /** Something that comes to rest on the desk as it is scrolled into the window, and lifts off again on the way back. */
 export function Arrive({ order = 0, tilt = 0, className, children }: Props) {
   const place = useRef<HTMLDivElement>(null)
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const rested = useScrolled(place, "0 1.05", `0 ${0.7 - order * 0.04}`)
   const y = useTransform(rested, [0, 1], [48 + order * 18, 0])
   const rotate = useTransform(rested, [0, 1], [tilt * 2, tilt])

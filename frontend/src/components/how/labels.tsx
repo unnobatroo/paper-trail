@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotionConfig } from "motion/react"
 
 import { SectionHeading } from "@/components/site/section-heading"
 import { Stamp } from "@/components/site/stamp"
@@ -46,6 +46,6 @@ function ResultStamp({ result, color }: { result: Result; color?: string }) {
 /** Comes down on the paper once it is in sight. */
 function Stamped({ tilt, children }: { tilt: number; children: ReactNode }) {
   const rest = { scale: 1, opacity: 1, rotate: tilt }
-  const falling = useReducedMotion() ? { initial: false as const, animate: rest } : { initial: { scale: 1.25, opacity: 0, rotate: tilt }, whileInView: rest, viewport: { once: true, amount: 0.6 } }
+  const falling = useReducedMotionConfig() ? { initial: false as const, animate: rest } : { initial: { scale: 1.25, opacity: 0, rotate: tilt }, whileInView: rest, viewport: { once: true, amount: 0.6 } }
   return <motion.div {...falling} transition={LIFT}>{children}</motion.div>
 }

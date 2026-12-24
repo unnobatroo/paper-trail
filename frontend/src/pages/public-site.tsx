@@ -1,6 +1,6 @@
-import { Suspense, lazy, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, LayoutGroup, MotionConfig, motion } from "motion/react"
-import { useLocation, useMatch } from "react-router"
+import { useLocation, useMatch, useOutlet } from "react-router"
 
 import { Desk } from "@/components/desk/desk"
 import { Countdown } from "@/components/front/countdown"
@@ -9,7 +9,9 @@ import { Shelf } from "@/components/front/shelf"
 import { PromiseList } from "@/components/list/promise-list"
 import { PromisePage } from "@/components/promise/promise-page"
 import { ReturningPage } from "@/components/paper/returning-page"
-import { Failed, Loading, Lost } from "@/components/site/moment"
+import { Lost } from "@/components/site/lost"
+import { Failed, Loading } from "@/components/site/moment"
+import { MovementNote } from "@/components/site/movement-choice"
 import { PaperPlane } from "@/components/site/paper-plane"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
@@ -20,20 +22,16 @@ import { useListFilters } from "@/hooks/use-list-filters"
 import { useWayBack } from "@/hooks/use-way-back"
 import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
-import { pageHeading, useCameFrom, useFocusAfterNavigation, useSiteNavigation } from "@/hooks/use-site-navigation"
+import { pageHeading, useCameFrom, useFocusAfterNavigation, usePageTransition, useSiteNavigation } from "@/hooks/use-site-navigation"
 import { useStrategy } from "@/hooks/use-strategy"
 import { PROMISES, promisePath } from "@/lib/address"
+import { usePrefs } from "@/lib/prefs"
 import { countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
 import { viewOf, type View } from "@/lib/view"
 import type { Arrangement } from "@/lib/wall/arrange"
-
-// pages of their own, loaded when someone goes there
-const ChangesPage = lazy(() => import("@/components/changes/changes-page").then((m) => ({ default: m.ChangesPage })))
-const HowItWorks = lazy(() => import("@/components/how/how-it-works").then((m) => ({ default: m.HowItWorks })))
-const AboutPage = lazy(() => import("@/components/about/about-page").then((m) => ({ default: m.AboutPage })))
 
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
@@ -56,7 +54,12 @@ export function PublicSite() {
   const [arrangement, setArrangement] = useState<Arrangement>("pages")
   const { leave, flight, landed } = useWayBack(view, promise)
   const { go, lifted, typing } = useSiteNavigation(view, leave)
-  const settled = useCameFrom(view) === "promise"
+  const cameFrom = useCameFrom(view)
+  const settled = cameFrom === "promise"
+  usePageTransition(pathname, view, cameFrom)
+  // the pages that are loaded when someone goes there
+  const loaded = useOutlet(promises)
+  const { moves } = usePrefs()
   const index = useMemo(() => searchIndex(promises ?? []), [promises])
   // what is found follows the typing, and never holds it up
   const looked = useDeferredValue(text)
@@ -130,27 +133,28 @@ export function PublicSite() {
           mapComing={mapComing}
         />
       ) : <Lost />,
-    changed: () => <ChangesPage />,
-    about: () => <AboutPage />,
-    how: () => (promises ? <HowItWorks promises={promises} /> : waiting),
+    changed: () => loaded,
+    about: () => loaded,
+    how: () => (promises ? loaded : waiting),
     lost: () => <Lost />,
   }
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={moves ? "never" : "always"}>
       <SiteNavigation value={go}>
         <StrategyMapContext value={map}>
           <LayoutGroup>
-            <div className="flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
+            <div className="group/site flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
               {/* the address stays as it is, so the link moves the focus itself */}
               <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
               <SiteHeader fixed={view !== "front"} view={view} />
               <AnimatePresence mode="popLayout">
                 <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
-                  <Suspense fallback={<Loading />}>{pages[view]()}</Suspense>
+                  {pages[view]()}
                 </motion.main>
               </AnimatePresence>
               {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
+              <MovementNote />
               {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter />}
             </div>
           </LayoutGroup>

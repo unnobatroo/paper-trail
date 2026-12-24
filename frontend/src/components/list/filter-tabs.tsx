@@ -29,11 +29,14 @@ export function FilterTabs({ label, choices, value, onChange, className }: Props
     const seen = row.current?.getBoundingClientRect()
     if (on && seen && (on.left < seen.left || on.right > seen.right)) row.current!.scrollLeft += on.left + on.width / 2 - seen.left - seen.width / 2
   }, [value, choices.length])
+  const off = ({ code, count }: Pick<Choice, "code" | "count">) => count === 0 && value !== code
   return (
     <motion.div initial={value ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }}>
       <ToggleGroup
         ref={row}
         aria-label={label}
+        // with nothing in it to stop at, the row itself is where the keyboard scrolls it
+        tabIndex={choices.every(off) ? 0 : undefined}
         value={value ? [value] : []}
         onValueChange={([code]) => onChange(code ?? null)}
         className={cn("mt-4 w-full flex-wrap justify-center gap-1.5 narrow:-mx-3.5 narrow:mt-3 narrow:scrollbar-none narrow:w-auto narrow:flex-nowrap narrow:justify-start narrow:overflow-x-auto narrow:px-3.5 narrow:py-0.75", className)}
@@ -42,7 +45,7 @@ export function FilterTabs({ label, choices, value, onChange, className }: Props
           <ToggleGroupItem
             key={code}
             value={code}
-            disabled={count === 0 && value !== code}
+            disabled={off({ code, count })}
             style={{ "--note": color } as CSSProperties}
             className="relative isolate h-9.5 gap-1.75 light rounded-full bg-[color-mix(in_srgb,var(--note),#fff_45%)] px-3.25 text-[0.9062rem] font-[570] text-ink shadow-[0_0_0_1px_#0000000d] hover:bg-(--note) hover:text-ink aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--ink)] dark:brightness-90 pointer-coarse:h-11 narrow:h-11"
           >

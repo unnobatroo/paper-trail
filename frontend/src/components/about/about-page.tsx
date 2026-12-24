@@ -1,5 +1,5 @@
 import { useRef, type CSSProperties, type ReactNode } from "react"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotionConfig } from "motion/react"
 
 import portrait from "@/assets/objects/portrait.webp"
 import { Belongings } from "@/components/about/belongings"
@@ -52,7 +52,7 @@ export function AboutPage() {
 
 /** The maker as a drawing on blue paper. The lines appear from left to right, as if a pen went over the sheet. */
 function Portrait() {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   return (
     <div className="relative mt-6 narrow:mx-auto narrow:mt-5 narrow:w-full narrow:max-w-90">
       <Clip />

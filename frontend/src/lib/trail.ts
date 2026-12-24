@@ -47,8 +47,8 @@ export function sourcesOf(row: WorkspaceRow): { proof: Recorded[]; others: Recor
 export const lastSearched = (row: WorkspaceRow): string | undefined =>
   row.commitments.flatMap((c) => c.searched_at ?? []).sort().at(-1)
 
-/** How many different pages of each site a person has read and put on record. */
-export function pagesRead(rows: WorkspaceRow[]): Map<string, number> {
+/** How many different pages of each site a person has confirmed as a source. */
+export function pagesConfirmed(rows: WorkspaceRow[]): Map<string, number> {
   const urls = new Set(rows.flatMap((row) => row.trail.flatMap((t) => t.evidence.map((ev) => ev.url))))
   const bySite = new Map<string, number>()
   for (const site of [...urls].map(siteOf)) bySite.set(site, (bySite.get(site) ?? 0) + 1)

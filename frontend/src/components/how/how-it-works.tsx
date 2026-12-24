@@ -1,4 +1,5 @@
 import { ArrowRightIcon } from "lucide-react"
+import { useOutletContext } from "react-router"
 
 import { Blueprint } from "@/components/how/blueprint"
 import { Cabinet } from "@/components/how/cabinet"
@@ -20,7 +21,8 @@ import { cn } from "@/lib/utils"
 const FOLLOWED = 119
 
 /** How a sentence in a plan becomes something one can check. */
-export function HowItWorks({ promises }: { promises: CityPromise[] }) {
+export function HowItWorks() {
+  const promises = useOutletContext<CityPromise[]>()
   const followed = promiseOf(promises, FOLLOWED)
 
   return (
@@ -28,7 +30,7 @@ export function HowItWorks({ promises }: { promises: CityPromise[] }) {
       <div className="mb-14 grid justify-items-center gap-4.5 text-center narrow:mb-9.5">
         <div aria-hidden="true" className="flex items-end gap-6.5 [--mm:0.95px] *:[img]:drop-shadow-lying narrow:gap-4 narrow:[--mm:0.72px]">
           <Thing name="plant" className="-rotate-12" />
-          <Mascot size={112} className="mb-4" />
+          <Mascot travels size={112} className="mb-4" />
           <Thing name="mug" />
         </div>
         <h1 tabIndex={-1} className="page-title">How it <Highlight>works</Highlight></h1>

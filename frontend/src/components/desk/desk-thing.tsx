@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { motion, useReducedMotion } from "motion/react"
+import { motion, useReducedMotionConfig } from "motion/react"
 
 import { FADE, LAND, LIFT, NEXT } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -48,7 +48,7 @@ type Props = DeskProps & {
  * pushed around with a mouse. What it opens is a link inside it, so nothing depends on dragging.
  */
 export function DeskThing({ desk, order, settled, over, onOver, spot, landed, hidden, className, style, children }: Props) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const canDrag = useMediaQuery(FINE_POINTER)
   const dragged = useRef(false)
   // a drag measures the desk again when anything on it changes size, which would stop a thing on its way

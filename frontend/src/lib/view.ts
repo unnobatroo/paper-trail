@@ -5,4 +5,14 @@ export type View = "front" | "list" | "promise" | "changed" | "how" | "about" | 
 
 const VIEWS: Record<string, View> = { [HOME]: "front", [PROMISES]: "list", [CHANGED]: "changed", [HOW]: "how", [ABOUT]: "about" }
 
+/** The pages from left to right, as the header has them. */
+const ORDER: View[] = ["front", "list", "promise", "changed", "how", "about", "lost"]
+const SLIDES: View[] = ["changed", "how", "about"]
+
+/** Whether the whole page slides away for the next one. Between the others the pages of the strategy fly, one by one. */
+export const slides = (from: View, to: View): boolean => from !== to && (SLIDES.includes(from) || SLIDES.includes(to))
+
+/** On which side of a page another one is. */
+export const sideOf = (from: View, to: View): "back" | "on" => (ORDER.indexOf(to) < ORDER.indexOf(from) ? "back" : "on")
+
 export const viewOf = (path: string): View => VIEWS[path] ?? (path.startsWith(`${PROMISES}/`) ? "promise" : "lost")

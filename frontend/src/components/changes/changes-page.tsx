@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react"
+import { motion, useReducedMotionConfig, useScroll, useSpring, useTransform } from "motion/react"
 import { RssIcon } from "lucide-react"
 
 import { LATEST_CHANGES, useChanges } from "@/api/hooks"
@@ -26,7 +26,7 @@ export function ChangesPage() {
         <a href={FEED} className={buttonVariants({ variant: "secondary", size: "pill" })}><RssIcon aria-hidden="true" />Follow the feed</a>
       </div>
       {/* the heading is there from the start, and keeps the focus it got. the footer waits out of sight, so nothing pushes it */}
-      {!changes ? <Skeleton role="status" aria-label="Loading what changed" className="h-80 rounded-2xl" /> : changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet." thing="mug"><p>Each source shows up here on the day it is added, corrected or taken back.</p></Notice>}
+      {!changes ? <Skeleton data-loading role="status" aria-label="Loading what changed" className="h-80 rounded-2xl" /> : changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet." thing="mug"><p>Each source shows up here on the day it is added, corrected or taken back.</p></Notice>}
       {changes?.length === LATEST_CHANGES && <p className="mt-8 text-muted-foreground">These are the latest {LATEST_CHANGES}. <a href={FEED} className="underline underline-offset-3">The feed</a> has the older ones.</p>}
     </div>
   )
@@ -37,7 +37,7 @@ const FEED = "/api/feed.xml"
 /** The days along a marker line, which a tram draws as the reader goes down. */
 function Stream({ changes }: { changes: Change[] }) {
   const list = useRef<HTMLDivElement>(null)
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const { scrollYProgress } = useScroll({ target: list, offset: ["start 75%", "end 65%"] })
   const drawn = useSpring(scrollYProgress, FOLLOW)
   const undrawn = useTransform(drawn, (v) => `${(v - 1) * 100}%`)

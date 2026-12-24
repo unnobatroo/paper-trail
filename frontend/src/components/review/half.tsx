@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotion } from "motion/react"
+import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotionConfig } from "motion/react"
 import { ArrowUpRightIcon } from "lucide-react"
 
 import { Clip } from "@/components/site/clip"
@@ -43,7 +43,7 @@ const LEAVES = { opacity: 0, y: -14, transition: { duration: SLIDES_AWAY, delay:
 
 /** The stamp coming down on what was just decided. */
 function Verdict({ className }: { className?: string }) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const present = useIsPresent()
   const stamp = usePresenceData() as VerdictStamp | null
   if (present || !stamp) return null

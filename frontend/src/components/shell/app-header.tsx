@@ -33,7 +33,7 @@ export function AppHeader({ search, progress, ingesting, onIngest, onSettings, .
       {search}
       {progress && (
         <p role="status" className="flex items-center gap-2 text-sm text-info max-sm:order-4 max-sm:basis-full">
-          <Loader2Icon className="size-4 shrink-0 motion-safe:animate-spin" aria-hidden="true" />
+          <Loader2Icon className="size-4 shrink-0 animate-spin" aria-hidden="true" />
           {progress}
         </p>
       )}

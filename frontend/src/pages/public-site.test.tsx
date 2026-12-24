@@ -347,7 +347,7 @@ describe("a promise's page", () => {
 
   it("isn't there for a promise nobody confirmed", async () => {
     renderSite("/promises/1")
-    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
+    expect(await heading("There’s no page 404")).toBeInTheDocument()
     expect(screen.queryByText("Fák ültetése")).toBeNull()
   })
 
@@ -473,10 +473,46 @@ describe("about", () => {
 describe("an address nobody knows", () => {
   it("says so and leads back to the desk", async () => {
     renderSite("/nowhere")
-    expect(await heading("This page isn’t in the pile")).toBeInTheDocument()
+    expect(await heading("There’s no page 404")).toBeInTheDocument()
     expect(document.title).toBe("Page not found · Paper Trail")
-    await userEvent.click(screen.getByRole("link", { name: "Back to the desk" }))
+    await userEvent.click(screen.getByRole("link", { name: "Back to the front page" }))
     expect(await heading("Did the city keep its promises?")).toBeInTheDocument()
+  })
+})
+
+describe("the pile of pages where there is no page", () => {
+  it("can be looked through to the bottom, and put back", async () => {
+    stubApi(undefined, [fasor], undefined, { url: "/map.webp", pages: 30, columns: 5, page_width: 100, page_height: 141, marks: [] })
+    renderSite("/nowhere")
+    // of the four pages picked for it, this strategy only has one
+    expect(await screen.findByText("This is page 29.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Look under it" }))
+    expect(screen.getByText("It’s not under there either.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Put them back" }))
+    expect(screen.getByText("This is page 29.")).toBeInTheDocument()
+  })
+})
+
+describe("the animations", () => {
+  it("can be stopped and played again, and that is remembered", async () => {
+    renderSite("/about")
+    await userEvent.click(await screen.findByRole("button", { name: "Stop animations" }))
+    expect(document.documentElement).toHaveAttribute("data-still")
+    expect(localStorage.getItem("paper-trail.moves")).toBe("off")
+    await userEvent.click(screen.getByRole("button", { name: "Play animations" }))
+    expect(document.documentElement).not.toHaveAttribute("data-still")
+    expect(screen.queryByRole("complementary", { name: "Animations" })).toBeNull()
+  })
+
+  it("are off where the device asks for less motion, which is said until the visitor chooses", async () => {
+    const plain = window.matchMedia
+    vi.stubGlobal("matchMedia", (query: string) => ({ ...plain(query), matches: query.includes("reduce") }))
+    renderSite("/about")
+    const note = within(await screen.findByRole("complementary", { name: "Animations" }))
+    expect(document.documentElement).toHaveAttribute("data-still")
+    await userEvent.click(note.getByRole("button", { name: "Play animations" }))
+    expect(document.documentElement).not.toHaveAttribute("data-still")
+    expect(screen.queryByRole("complementary", { name: "Animations" })).toBeNull()
   })
 })
 

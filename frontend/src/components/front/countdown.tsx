@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react"
-import { animate, useInView, useReducedMotion } from "motion/react"
+import { animate, useInView, useReducedMotionConfig } from "motion/react"
 
 import { Arrive } from "@/components/site/arrive"
 import { SectionHeading } from "@/components/site/section-heading"
@@ -56,7 +56,7 @@ export function Countdown({ promises }: { promises: CityPromise[] }) {
 /** The days run down to what is left of them. */
 function Days() {
   const text = useRef<HTMLParagraphElement>(null)
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const seen = useInView(text, { once: true, amount: 0.6 })
   useEffect(() => {
     if (!seen || still) return

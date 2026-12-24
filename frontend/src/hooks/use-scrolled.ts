@@ -1,5 +1,5 @@
 import type { RefObject } from "react"
-import { useMotionValue, useReducedMotion, useScroll, useSpring, type MotionValue } from "motion/react"
+import { useMotionValue, useReducedMotionConfig, useScroll, useSpring, type MotionValue } from "motion/react"
 
 import { FOLLOW } from "@/lib/motion"
 
@@ -11,7 +11,7 @@ type Edge = `${number} ${number}`
  * Where motion isn't wanted it is at `rest` for good.
  */
 export function useScrolled(element: RefObject<HTMLElement | null>, from: Edge, to: Edge, rest = 1): MotionValue<number> {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const { scrollYProgress } = useScroll({ target: element, offset: [from, to] })
   const trailing = useSpring(scrollYProgress, FOLLOW)
   const resting = useMotionValue(rest)

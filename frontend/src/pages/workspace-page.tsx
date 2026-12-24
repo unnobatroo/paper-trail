@@ -20,6 +20,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
 import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
+import { usePrefs } from "@/lib/prefs"
 import { useCanReview } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
 import { STAGE_INFO, counted, type Stage } from "@/lib/labels"
@@ -31,6 +32,7 @@ const focusNextDetail = () => (document.querySelector<HTMLElement>("[data-detail
 
 /** The review, where the record is built: the list, what is open beside it, and the tools around them. */
 export function WorkspacePage() {
+  const { moves } = usePrefs()
   const address = useWorkspaceAddress()
   const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
@@ -78,7 +80,7 @@ export function WorkspacePage() {
     : searches > 0 ? `Finding evidence (${counted(searches, "job")})` : null
 
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={moves ? "never" : "always"}>
       <TooltipProvider>
         <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
           <SkipLink href="#main" />

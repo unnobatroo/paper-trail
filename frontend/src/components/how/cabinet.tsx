@@ -8,7 +8,7 @@ import { Arrive } from "@/components/site/arrive"
 import { SectionHeading } from "@/components/site/section-heading"
 import { FADE, LAND } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
-import { pagesRead } from "@/lib/trail"
+import { pagesConfirmed } from "@/lib/trail"
 
 type Drawer = { site: string; name: string; inside: string; example: string; means: string }
 
@@ -25,8 +25,8 @@ const DRAWERS: Drawer[] = [
 export function Cabinet({ promises }: { promises: CityPromise[] }) {
   const [open, setOpen] = useState(DRAWERS[0].site)
   const drawer = DRAWERS.find((d) => d.site === open)!
-  const read = useMemo(() => {
-    const bySite = pagesRead(promises.map((p) => p.row))
+  const confirmed = useMemo(() => {
+    const bySite = pagesConfirmed(promises.map((p) => p.row))
     const own = DRAWERS.map(({ site }) => bySite.get(site) ?? 0)
     const all = [...bySite.values()].reduce((sum, n) => sum + n, 0)
     // the last drawer has what the others don't
@@ -44,14 +44,14 @@ export function Cabinet({ promises }: { promises: CityPromise[] }) {
                 <span className="block font-hand text-[0.9375rem] leading-tight text-(--sand-11)">{site}</span>
               </span>
               <span className="h-2.5 w-11 rounded-full bg-(--sand-11) shadow-[0_3px_3px_#0004,inset_0_1px_1px_#fff8]" aria-hidden="true" />
-              <span className="sr-only">{read.get(site)} pages read</span>
+              <span className="sr-only">{confirmed.get(site)} pages confirmed</span>
             </Tabs.Tab>
           ))}
         </Tabs.List>
         <Tabs.Panel value={open} className="relative -ml-3 h-84 narrow:ml-0 narrow:h-90">
           <AnimatePresence initial={false}>
             <motion.div key={open} className="light absolute inset-0 grid content-center gap-3 rounded-r-[3px] bg-white p-9 pl-14 text-foreground shadow-paper brightness-(--paper-light) narrow:rounded-[3px] narrow:p-6" initial={{ x: -60, opacity: 0 }} animate={{ x: 0, opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.2 } }} transition={{ ...LAND, opacity: FADE }}>
-              <p className="text-[4rem] leading-none font-[680] tracking-[-0.06em]">{read.get(open)}<span className="ml-2.5 text-[1.1875rem] font-[620] tracking-[-0.03em]">pages read so far</span></p>
+              <p className="text-[4rem] leading-none font-[680] tracking-[-0.06em]">{confirmed.get(open)}<span className="ml-2.5 text-[1.1875rem] font-[620] tracking-[-0.03em]">pages confirmed so far</span></p>
               <p className="text-[1.1875rem] leading-[1.4]">{drawer.inside}</p>
               <p className="border-l-3 border-mark pl-3.5 leading-[1.35]"><SourceText className="font-source text-[1.0625rem]">{drawer.example}</SourceText><span className="mt-1 block font-hand text-base text-muted-foreground">{drawer.means}</span></p>
             </motion.div>

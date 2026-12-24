@@ -1,9 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider } from "next-themes"
-import { BrowserRouter } from "react-router"
+import { RouterProvider, createBrowserRouter } from "react-router"
 
 import { PrefsProvider } from "@/lib/prefs"
-import { SiteRoutes } from "@/routes"
+import { ROUTES } from "@/routes"
+
+const router = createBrowserRouter(ROUTES)
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -21,9 +23,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <PrefsProvider>
           {/* a page changes at once: a transition would hold back what is typed and picked */}
-          <BrowserRouter useTransitions={false}>
-            <SiteRoutes />
-          </BrowserRouter>
+          <RouterProvider router={router} useTransitions={false} />
         </PrefsProvider>
       </QueryClientProvider>
     </ThemeProvider>

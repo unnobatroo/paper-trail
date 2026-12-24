@@ -77,7 +77,7 @@ export function RowEntry({ row, open, selected, busy, cards = false, showStage, 
         {!busy && last && <><span aria-hidden="true">·</span><span className={TONE_TEXT[last.tone]}>{last.word}</span></>}
         {busy && (
           <span role="status" className="inline-flex items-center gap-1.5 text-info">
-            <Loader2Icon className="size-3.5 motion-safe:animate-spin" aria-hidden="true" />
+            <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" />
             Searching…
           </span>
         )}

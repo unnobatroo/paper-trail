@@ -1,5 +1,5 @@
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
-import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from "motion/react"
+import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotionConfig, useTransform, type MotionValue } from "motion/react"
 import { ArrowRightIcon } from "lucide-react"
 
 import { Paper } from "@/components/paper/paper"
@@ -23,7 +23,7 @@ const BUILDINGS = ["Teleki tér market", "The Mayor’s Office", "Tücsöklak nu
 /** One promise from the record, followed from the page it stands on to the last thing known about it. Scrolling brings up paper after paper. */
 export function CaseFile({ promise }: { promise: CityPromise }) {
   const board = useRef<HTMLDivElement>(null)
-  const still = !!useReducedMotion()
+  const still = !!useReducedMotionConfig()
   const followed = useScrolled(board, "0 0.7", "1 1")
   const [reached, setReached] = useState(still ? STOPS.length - 1 : -1)
   // the string always goes on to the pin of the last paper, however the page is scrolled: it never stops on the way

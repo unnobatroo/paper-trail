@@ -1,5 +1,5 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "react"
-import { animate, motion, useMotionValue, useReducedMotion } from "motion/react"
+import { animate, motion, useMotionValue, useReducedMotionConfig } from "motion/react"
 
 import { Paper } from "@/components/paper/paper"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -28,7 +28,7 @@ type Props = {
 
 /** The page the promise stands on, as wide as its card, with a marker running along the sentence. */
 export function PromiseSheet({ promise, lifted, coming, back, asked, pages, sheetRef }: Props) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const [start] = useState({ id: promise.id, coming, lifted: coming ? undefined : lifted })
   // the first one is brought here or simply lies here; from then on they slide
   const [moved, setMoved] = useState(false)
@@ -69,7 +69,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
 
 /** Brings the card from where its page was picked up to its place, so that the page in it covers the one picked up. */
 function useFlight(from: Lifted | undefined, page: RefObject<HTMLDivElement | null>) {
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const x = useMotionValue(0)
   const y = useMotionValue(0)
   const scale = useMotionValue(1)

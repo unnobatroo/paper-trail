@@ -1,5 +1,5 @@
 import { useRef } from "react"
-import { motion, useInView, useReducedMotion } from "motion/react"
+import { motion, useInView, useReducedMotionConfig } from "motion/react"
 
 import { SectionHeading } from "@/components/site/section-heading"
 import { DRAW } from "@/lib/motion"
@@ -18,7 +18,7 @@ const BORROWED = [
 /** The open source work the site is made of, as a till would print it. */
 export function Receipt() {
   const till = useRef<HTMLDivElement>(null)
-  const still = !!useReducedMotion()
+  const still = !!useReducedMotionConfig()
   const seen = useInView(till, { once: true, amount: 0.3 })
   const printed = seen || still
   return (

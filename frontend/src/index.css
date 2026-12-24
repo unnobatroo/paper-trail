@@ -6,6 +6,26 @@
 @import "@fontsource/architects-daughter/latin.css";
 @import "@fontsource/architects-daughter/latin-ext.css";
 
+/* what is read until Mona Sans is there: Arial, made as wide and as tall as it, so nothing moves when it comes */
+@font-face {
+  font-family: "Mona Sans stand-in";
+  src: local("Arial"), local("ArialMT");
+  font-weight: 200 550;
+  size-adjust: 104.3%;
+  ascent-override: 104.5%;
+  descent-override: 30.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "Mona Sans stand-in";
+  src: local("Arial Bold"), local("Arial-BoldMT");
+  font-weight: 551 900;
+  size-adjust: 101%;
+  ascent-override: 107.9%;
+  descent-override: 31.7%;
+  line-gap-override: 0%;
+}
+
 /* Radix Colors. A scale turns dark inside .dark and light again inside .light, on any element.
    The ones that only colour paper and ink have no dark side here. */
 @import "@radix-ui/colors/sand.css";
@@ -134,7 +154,7 @@ html.dark {
 }
 
 @theme inline {
-  --font-sans: "Mona Sans Variable", system-ui, sans-serif;
+  --font-sans: "Mona Sans Variable", "Mona Sans stand-in", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-source: "Newsreader Variable", Georgia, serif;
   --text-xs: 0.8125rem;
@@ -502,8 +522,55 @@ html.dark {
   animation-duration: 0.35s;
 }
 
-/* the design's own movements stop where asked; motion's are stopped by MotionConfig */
-@media (prefers-reduced-motion: reduce) {
+/* another page: the old one is gone before the new one slides in from the side it is on, and the character walks over to its new place */
+:root[data-going] {
+  &::view-transition-old(root) {
+    animation: page-out 0.2s ease-in both;
+  }
+  &::view-transition-new(root) {
+    animation: page-in 0.8s 0.15s var(--ease-settle) both;
+  }
+  &::view-transition-group(character) {
+    animation-duration: 0.9s;
+    animation-timing-function: var(--ease-settle);
+  }
+}
+:root[data-going="back"] {
+  --side: -1;
+}
+/* where nothing should move, the next page only fades in */
+:root[data-still][data-going] {
+  --side: 0;
+  &::view-transition-old(root) {
+    animation-duration: 0.12s;
+  }
+  &::view-transition-new(root) {
+    animation-duration: 0.3s;
+  }
+}
+:root[data-going="at-once"] {
+  &::view-transition-old(*) {
+    display: none;
+  }
+  &::view-transition-new(*) {
+    animation: none;
+  }
+}
+@keyframes page-out {
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--side, 1) * -1rem));
+  }
+}
+@keyframes page-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--side, 1) * 2rem));
+  }
+}
+
+/* the design's own movements stop where asked; Motion's are stopped by MotionConfig */
+:root[data-still] {
   *,
   ::before,
   ::after {

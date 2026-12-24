@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { useInView, useReducedMotion } from "motion/react"
+import { useInView, useReducedMotionConfig } from "motion/react"
 import { annotate } from "rough-notation"
 
 import { cn } from "@/lib/utils"
@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils"
 /** Runs a marker over a word of a heading, by hand, once the heading is in sight and stands. */
 export function Highlight({ children, delay = 400 }: { children: string; delay?: number }) {
   const word = useRef<HTMLSpanElement>(null)
-  const still = useReducedMotion()
+  const still = useReducedMotionConfig()
   const seen = useInView(word, { once: true, amount: 0.8 })
   const [marked, setMarked] = useState(false)
   useEffect(() => {
