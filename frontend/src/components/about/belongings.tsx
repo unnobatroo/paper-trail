@@ -69,7 +69,7 @@ function Badge() {
 
 function Tape() {
   return (
-    <div className="relative w-72.5 brightness-(--paper-light)">
+    <div className="relative w-72.5 tight:w-56 brightness-(--paper-light)">
       <Thing name="cassette" className="w-full drop-shadow-lying" />
       <div className="light absolute inset-x-[12%] top-[12%] text-foreground">
         <p className="border-b border-(--sand-8) font-hand text-[1.625rem] leading-none">Hozier</p>
