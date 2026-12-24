@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { candidate, row } from "@/test/fixtures"
+import { candidate, match, row } from "@/test/fixtures"
 import { META, renderSite, stubApi, tracked } from "@/test/site"
 
 const renderPage = (path = "/review?stage=all") => renderSite(path)
@@ -49,6 +49,31 @@ describe("WorkspacePage", () => {
     const next = await screen.findByRole("heading", { name: /Napelemek/ })
     // and takes focus there, since the control that decided is gone
     await waitFor(() => expect(next).toHaveFocus())
+  })
+
+  // the pair that was decided stays on the desk under its stamp, and once kept taking the keys
+  it.each([
+    ["match", "/review?stage=review", "/api/links/11/decide", [
+      row({ stage: "review", group: [candidate({ id: 5, normalized_title: "Fasor" })], pending: [match(11, 0.9, "First source")] }),
+      row({ stage: "review", group: [candidate({ id: 6, normalized_title: "Kutak" })], pending: [match(12, 0.8, "Second source")] }),
+    ]],
+    ["passage", "/review?stage=confirm", "/api/candidates/5/reject", [
+      row({ group: [candidate({ id: 5, normalized_title: "Fasor" })] }),
+      row({ group: [candidate({ id: 6, normalized_title: "Kutak" })] }),
+    ]],
+  ])("decides nothing with a key pressed while the %s before is being stamped", async (_, path, decision, rows) => {
+    const calls = stubApi(META, [], rows)
+    renderPage(path)
+    await screen.findByRole("heading", { name: "Fasor" })
+    await userEvent.keyboard("r")
+    await screen.findByRole("heading", { name: "Kutak" })
+    const moment = () => new Promise((resolve) => setTimeout(resolve, 100))
+    // the first decision is through, and its stamp is still there
+    await moment()
+    await userEvent.keyboard("1cr")
+    await moment()
+    expect(calls.filter((c) => c.method === "POST").map((c) => c.path)).toEqual([decision])
+    for (const chosen of screen.queryAllByRole("radio", { name: "Direct evidence" })) expect(chosen).not.toBeChecked()
   })
 
   it("selects every shown row at once, and lets them go again", async () => {

@@ -4,29 +4,12 @@ import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
 
-import type { LinkView } from "@/api/client"
 import { MatchDesk } from "@/components/review/match-desk"
 import { MatchList } from "@/components/review/match-list"
 import { readableQuote } from "@/lib/labels"
 import { cleanTitle, reviewItems, type ReviewItem } from "@/lib/rows"
 import { PrefsProvider } from "@/lib/prefs"
-import { candidate, row } from "@/test/fixtures"
-
-function match(id: number, score: number, title: string): LinkView {
-  return {
-    link: {
-      id, commitment_id: 1, evidence_id: id, features: {}, score, suggested_relationship: "supporting",
-      reasons: ["same place"], relationship: null, review_status: "unreviewed",
-    },
-    evidence: {
-      id, commitment_id: 1, url: `https://city.example/${id}`, title, publisher: "City", published_on: "2025-01-01",
-      snippet: "", organisations: [], locations: [], dates_mentioned: [], status_hint: "completed",
-      status_excerpt: "The trees were planted.", polarity: "affirmative", flags: [], procurement_ids: [], parcels: [],
-    },
-    budgets: [],
-    note: null,
-  } as unknown as LinkView
-}
+import { candidate, match, row } from "@/test/fixtures"
 
 const trees = row({
   id: 1,
