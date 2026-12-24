@@ -77,7 +77,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
       </StoryCard>
       <StoryCard order={1}>
         <div className="mb-3 flex min-h-8 items-center gap-0.5">
-          <Heading className="m-0 whitespace-nowrap">What happened next</Heading>
+          <Heading className={cn("m-0", result !== "done" && "whitespace-nowrap")}>What happened next</Heading>
           <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
           {proven && shown.length > 0 && (
             <motion.div
