@@ -4,6 +4,9 @@
 #
 #   scripts/ops/review_pr.sh 134 [model]     models: `agy models`
 #
+# A small fix may merge on this review and the required checks. A big or risky change waits for
+# CodeRabbit too. Check each finding against the code first: some are wrong.
+#
 # Gemini sees a throwaway copy of the pull request's files, never this checkout, so an
 # untracked .env can't reach it. The copy sits in subfolders because agy loads AGENTS.md,
 # hooks and skills from its start folder, and a pull request must not bring its own.
