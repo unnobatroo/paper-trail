@@ -6,11 +6,12 @@ Pure functions with no web framework in them, so the API and the tests share one
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
 
 from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
-from ..domain.models import Commitment, PolicyCandidate
+from ..domain.models import Commitment, PolicyCandidate, saved_id
 from ..ml.judge import worth_searching
 from ..ml.lang import LanguageProfile
 
@@ -156,7 +157,7 @@ def _deadline(r: Row, this_year: int) -> str | None:
     return "soon" if r.deadline_year <= this_year + _SOON_YEARS else "later"
 
 
-def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
+def build_rows(cands: Sequence[PolicyCandidate], commitments: list[Commitment],
                links: list, trail: list, profile: LanguageProfile | None = None,
                this_year: int | None = None) -> list[Row]:
     """Group candidates, commitments, links and trail rows into one Row per commitment.
@@ -188,7 +189,7 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         first, group = group[0], sorted(group, key=is_heading)
         coms = [m for c in group for m in com_by_cand.get(c.id, [])]
         trails = [trail_by_id[m.id] for m in coms if m.id in trail_by_id]
-        row = Row(id=first.id, title=first.normalized_title,
+        row = Row(id=saved_id(first.id), title=first.normalized_title,
                   kind=group[0].suggested_type.value, group=group, commitments=coms,
                   trail=trails, pending=[lv for m in coms for lv in pending.get(m.id, [])],
                   evidence=sum(len(t.evidence) for t in trails),
@@ -215,7 +216,7 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
 def commitments_of_promises(cands: list[PolicyCandidate],
                             commitments: list[Commitment]) -> dict[int, list[int]]:
     """Return each promise's id, the one of its row, with the ids of its commitments."""
-    return {row.id: [c.id for c in row.commitments]
+    return {row.id: [saved_id(c.id) for c in row.commitments]
             for row in build_rows(cands, commitments, [], [])}
 
 

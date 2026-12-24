@@ -5,7 +5,7 @@ Project rules live in `AGENTS.md`. They are not repeated here.
 ## Commands
 
 - tests: `make test` (`uv run pytest -q`)
-- full check, same as CI: `make check` (tests + `uvx pre-commit run --all-files`)
+- full check, same as CI: `make check` (what it covers is in `AGENTS.md`)
 - format: `make fmt`
 
 ## Rules

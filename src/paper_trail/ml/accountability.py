@@ -187,7 +187,7 @@ class FinancialAuditor:
             if value is None or b.fiscal_year is None:
                 continue
             slot = by_key.setdefault((b.fiscal_year, b.currency), {})
-            slot[b.kind] = max(slot.get(b.kind, 0), value)
+            slot[b.kind] = max(slot.get(b.kind, Decimal(0)), value)
         out = []
         for (year, currency), kinds in sorted(by_key.items()):
             planned = next((kinds[k] for k in _APPROPRIATIONS if k in kinds), None)

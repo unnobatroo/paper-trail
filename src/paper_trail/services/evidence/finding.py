@@ -109,8 +109,8 @@ class PageFinder:
             # the owner's name narrows a big utility's site down to the right asset
             owner = sources.owner_name if domain in sources.owner_domains else ""
             urls += self._search_web(domain, f"{question} {owner}".strip(), run)
-            if keywords:
-                urls += self._search_records(domain, keywords, run)
+            if keywords and self.records:
+                urls += self._search_records(self.records, domain, keywords, run)
         urls += [source.url for source in sources.registry]
 
         urls = [url.split("#")[0] for url in urls]
@@ -129,11 +129,12 @@ class PageFinder:
         run.answered = True
         return [hit.url for hit in hits]
 
-    def _search_records(self, domain: str, keywords: list[str], run: Run) -> list[str]:
+    def _search_records(self, records: SiteRecords, domain: str, keywords: list[str],
+                        run: Run) -> list[str]:
         """the site's own search reaches decisions and contracts that a web search engine never
         indexed"""
         try:
-            found = self.records.search(domain, keywords, RECORDS_PER_SITE)
+            found = records.search(domain, keywords, RECORDS_PER_SITE)
         except requests.RequestException as exc:
             run.warn(f"{domain}'s own record search couldn't be reached "
                      f"({type(exc).__name__}); its decisions weren't searched.")

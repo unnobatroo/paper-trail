@@ -10,6 +10,7 @@ import json
 import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
+from typing import Any
 
 from ..domain.enums import BudgetKind, Status
 
@@ -121,7 +122,7 @@ class LanguageProfile:
     @classmethod
     def from_dict(cls, data: dict) -> LanguageProfile:
         # unknown keys get skipped, older db profiles still carry the regex ner fields
-        kwargs = {}
+        kwargs: dict[str, Any] = {}
         for f in fields(cls):
             if f.name not in data:
                 continue

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import builtins
 from pathlib import Path
 
 
@@ -20,6 +21,6 @@ class DocumentStore:
         path = self._path(name)
         return path.read_bytes() if path.is_file() else None
 
-    def list(self) -> list[str]:
+    def list(self) -> builtins.list[str]:
         """the documents, without hidden files and Docling's folder of parsed ones"""
         return sorted(p.name for p in self._root.glob("[!.]*") if p.is_file())

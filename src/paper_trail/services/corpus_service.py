@@ -14,6 +14,7 @@ from dataclasses import replace
 from datetime import date
 from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
+from ..domain.models import saved_id
 from ..repositories.corpus import CorpusItem, CorpusRepository
 from ..sources import oparl, sitemaps
 from ..sources.fetch import FetchedPage
@@ -192,15 +193,15 @@ class SiteReading:
             self._fail(item, f"indexing: {type(exc).__name__}: {exc}")
             return
         self.counts["chunks"] += chunks
-        self._corpus.indexed(item.id, page.url, page.title)
+        self._corpus.indexed(saved_id(item.id), page.url, page.title)
         self.counts["indexed"] += 1
 
     def _skip(self, item: CorpusItem, reason: str) -> None:
-        self._corpus.skipped(item.id, reason)
+        self._corpus.skipped(saved_id(item.id), reason)
         self.counts["skipped"] += 1
 
     def _fail(self, item: CorpusItem, error: str) -> None:
-        self._corpus.failed(item.id, error)
+        self._corpus.failed(saved_id(item.id), error)
         self.counts["failed"] += 1
 
 

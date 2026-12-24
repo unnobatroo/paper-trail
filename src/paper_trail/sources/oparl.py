@@ -98,9 +98,10 @@ def _pages(url: str, host: str, read: Read, sleep: Callable[[float], None],
         if page is None:
             raise OparlReadError(f"couldn't read {url}")
         yield page
-        url = (page.get("links") or {}).get("next")
-        if not url:
+        following = (page.get("links") or {}).get("next")
+        if not following:
             return
+        url = following
     raise ListingIncomplete(f"stopped after {MAX_PAGES} pages of an OParl list; next: {url}")
 
 

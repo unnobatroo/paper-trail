@@ -6,6 +6,7 @@ regexes on purpose, money has to be exact and checkable
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation
 from functools import lru_cache
@@ -43,7 +44,7 @@ def _number(profile: LanguageProfile) -> str:
 @lru_cache(maxsize=8)
 def _money_re(profile: LanguageProfile) -> re.Pattern:
     # longest first, or "m" eats the start of "million"
-    def alt(words):
+    def alt(words: Iterable[str]) -> str:
         return "|".join(re.escape(w) for w in sorted(words, key=len, reverse=True)) or r"(?!)"
     cur, mult, num = alt(profile.currency_words), alt(profile.multiplier_words), _number(profile)
     # "2,5 millió Ft" or "£2.5 million". a currency word starts a word of its own: the "ft" of

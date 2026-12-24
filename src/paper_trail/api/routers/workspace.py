@@ -7,6 +7,7 @@ from collections import Counter
 from fastapi import APIRouter, Depends, Query
 
 from ...bootstrap import AppState
+from ...domain.models import saved_id
 from ...services.workspace_service import matches_filter, stage_counts
 from ..deps import get_state
 from ..schemas import WorkspaceOut, WorkspaceRow
@@ -35,4 +36,4 @@ def workspace(stage: str = "all", kind: str = Query("all", alias="type"), q: str
         hidden_headings={} if headings else dict(Counter(
             r.kind for r in rows if r.heading and matches_filter(r, stage, kind, q, True))),
         commitments=coms,
-        documents={d.id: d.url for d in state.policy.documents() if d.url})
+        documents={saved_id(d.id): d.url for d in state.policy.documents() if d.url})

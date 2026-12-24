@@ -50,7 +50,7 @@ def merge_duplicates(url: str, *, yes: bool) -> dict[str, int]:
     return merger.counts
 
 
-def _duplicates(conn: psycopg.Connection) -> list[list[dict]]:
+def _duplicates(conn: psycopg.Connection[dict]) -> list[list[dict]]:
     """the commitments that share a title and a kind, together"""
     rows = conn.execute("""
         SELECT c.id, c.title, c.kind, (
@@ -64,7 +64,7 @@ def _duplicates(conn: psycopg.Connection) -> list[list[dict]]:
     return [group for group in groups.values() if len(group) > 1]
 
 
-def _clear_unbacked_marks(conn: psycopg.Connection) -> None:
+def _clear_unbacked_marks(conn: psycopg.Connection[dict]) -> None:
     """the more cautious decision was kept, which can take away what a promise's done mark stood
     on. looked at once everything is merged, when each promise has the commitments it keeps"""
     commitments = [to_model(Commitment, row) for row in conn.execute("SELECT * FROM commitments")]
@@ -79,7 +79,7 @@ def _clear_unbacked_marks(conn: psycopg.Connection) -> None:
 class CommitmentMerger:
     """puts one copy of a commitment into the one that is kept, and counts what it did"""
 
-    def __init__(self, conn: psycopg.Connection):
+    def __init__(self, conn: psycopg.Connection[dict]):
         self._conn = conn
         self.counts = {"commitments merged": 0, "matches moved": 0,
                        "repeated matches dropped": 0, "decisions carried over": 0,
