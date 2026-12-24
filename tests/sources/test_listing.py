@@ -315,6 +315,35 @@ def test_a_malformed_link_costs_only_itself_not_the_page():
     assert "száz fát" in page.text and page.documents == ("https://x.hu/b.pdf",)
 
 
+def test_a_page_s_text_leaves_out_what_is_around_it():
+    from paper_trail.sources.fetch import _read_html
+
+    text = "<p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p>"
+    page = _read_html("https://x.hu/a/", f"""<html><body>
+        <header><p>Józsefváros honlapja, a kerület hírei minden nap</p></header>
+        <main><header><p>A fasor 2025-ben készült el</p></header>
+        <p><i class="material-icons">event_available</i> 2025. május 7.</p>{text}</main>
+        <div id="cookie-notice"><p>Weboldalainkon sütiket használunk a jobb élményért.</p></div>
+        <div role="dialog"><p>Iratkozzon fel a hírlevelünkre még ma!</p></div>
+        <footer><p>Ügyfélszolgálat: hétfőtől péntekig, nyolctól négyig</p></footer>
+        </body></html>""", "https://x.hu/a/")
+    assert "száz fát" in page.text and "2025. május 7." in page.text
+    assert "A fasor 2025-ben készült el" in page.text  # an article's own header is content
+    for around in ("honlapja", "event_available", "sütiket", "hírlevelünkre", "Ügyfélszolgálat"):
+        assert around not in page.text
+
+
+@pytest.mark.parametrize("wrapper", ["<div class='has-cookie-bar'><main>{}</main></div>",
+                                     "<nav>{}</nav>"])
+def test_a_page_keeps_its_text_when_everything_looks_like_its_surroundings(wrapper):
+    from paper_trail.sources.fetch import _read_html
+
+    text = "<p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p>"
+    page = _read_html("https://x.hu/a/", f"<html><body>{wrapper.format(text)}</body></html>",
+                      "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text
+
+
 def test_a_malformed_viewer_address_leaves_the_page_as_it_is(monkeypatch):
     from paper_trail.sources import fetch
 

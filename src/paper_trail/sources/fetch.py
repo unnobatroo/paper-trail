@@ -210,6 +210,27 @@ def _read_pdf(url: str, content: bytes, parser=None) -> FetchedPage | None:
     return FetchedPage(url=url, title=name, text=text)
 
 
+# what a page shows around its content, by its markup, so it holds in every language: icon fonts
+# (their text is the icon's name), cookie notices, dialogs, menus, and the page's header and footer
+_AROUND = [
+    "//*[contains(@class, 'material-icons') or contains(@class, 'material-symbols')]",
+    "//*[self::div or self::section or self::aside or self::dialog]"
+    "[contains(@id, 'cookie') or contains(@class, 'cookie')"
+    " or contains(@id, 'gdpr') or contains(@class, 'gdpr')][not(.//main or .//article)]",
+    "//*[@role='dialog' or @aria-modal='true'"
+    " or contains(concat(' ', normalize-space(@class), ' '), ' modal ')]"
+    "[not(.//main or .//article)]",
+    "//nav | //*[@role='navigation'] | //footer[not(ancestor::main or ancestor::article)]"
+    " | //*[@role='contentinfo'] | //header[not(ancestor::main or ancestor::article)]",
+]
+
+
+def _main_text(html: str) -> str:
+    """what the page says, without what is around it. all of it when nothing else is left: its
+    linked documents still count"""
+    return trafilatura.extract(html, prune_xpath=_AROUND) or trafilatura.extract(html) or ""
+
+
 def _read_html(url: str, html: str, base: str) -> FetchedPage | None:
     # htmldate chokes on junk dates (+25:00 lol), a bad date shouldn't cost the page
     try:
@@ -217,7 +238,7 @@ def _read_html(url: str, html: str, base: str) -> FetchedPage | None:
     except Exception:
         meta = None
     try:
-        text = trafilatura.extract(html) or ""
+        text = _main_text(html)
     except Exception:
         return None
     if not text.strip():
