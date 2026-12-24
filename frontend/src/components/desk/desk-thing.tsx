@@ -27,8 +27,8 @@ export type DeskProps = {
   order: number
   /** It lies there already: the visitor comes back to the desk as they left it. */
   settled: boolean
-  /** What the visitor points at or types about: this, something else, or nothing. */
-  over: "this" | "match" | "other" | null
+  /** What the visitor points at or types about: this, or neither. */
+  over: "this" | "match" | null
   onOver: (over: boolean) => void
 }
 
@@ -58,7 +58,7 @@ export function DeskThing({ desk, order, settled, over, onOver, spot, landed, hi
       className={cn("on-desk", canDrag && "cursor-grab active:cursor-grabbing", className)}
       style={{ "--x": spot.x, "--y": spot.y, "--phone-x": spot.phone?.x, "--phone-y": spot.phone?.y, ...style } as CSSProperties}
       initial={still || settled ? false : { opacity: 0, x: -spot.x * 8, y: 260, rotate: tilt * 5, scale: 0.8 }}
-      animate={{ opacity: over === "other" ? 0.16 : 1, x: 0, y: 0, rotate: lifted ? 0 : tilt, scale: lifted ? 1.28 : over === "match" ? 1.1 : 1, zIndex: lifted ? 5 : 1 }}
+      animate={{ opacity: 1, x: 0, y: 0, rotate: lifted ? 0 : tilt, scale: lifted ? 1.28 : over === "match" ? 1.1 : 1, zIndex: lifted ? 5 : 1 }}
       transition={landed ? LIFT : { ...LAND, delay: 0.12 + order * 0.045 }}
       drag={canDrag}
       dragConstraints={desk}
