@@ -24,8 +24,8 @@ export function Highlight({ children, delay = 400 }: { children: string; delay?:
     }
   }, [delay, still, seen])
   return (
-    // the mark is drawn beside the word, under it
-    <em className="relative isolate inline-block not-italic [&>svg]:-z-1">
+    // the mark is drawn beside the word, under it; paper has other widths than the window it was drawn for
+    <em className="relative isolate inline-block not-italic [&>svg]:-z-1 print:[&>svg]:hidden">
       <span ref={word} className={cn("inline-block px-[0.08em] leading-[0.98] transition-colors delay-250 duration-350", marked && "text-ink")}>{children}</span>
     </em>
   )
