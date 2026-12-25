@@ -59,10 +59,10 @@ export function ChangeEntry({ change: c, own = false }: Props) {
           <motion.p initial={still ? false : "before"} whileInView="after" viewport={IN_SIGHT} className="flex flex-wrap items-center gap-2 font-[600]">
             <del className="relative text-muted-foreground no-underline">
               {ANSWERS[c.relationship_before].label}
-              <motion.i aria-hidden="true" variants={STRIKING} className="absolute inset-x-0 top-[54%] h-[0.1em] origin-left bg-current keep-color" />
+              <motion.i aria-hidden="true" variants={STRIKING} className="absolute inset-x-0 top-[54%] h-[0.1em] origin-left bg-current keep-color print:transform-none!" />
             </del>
             <ArrowRightIcon className="size-4" role="img" aria-label="is now" />
-            <motion.ins variants={INKING} className="rounded-[0.3125rem] bg-mark px-2 text-ink no-underline">{ANSWERS[c.relationship_after].label}</motion.ins>
+            <motion.ins variants={INKING} className="print:[clip-path:none]! rounded-[0.3125rem] bg-mark px-2 text-ink no-underline">{ANSWERS[c.relationship_after].label}</motion.ins>
           </motion.p>
         )}
         {c.contract_changed && <ContractNote />}
