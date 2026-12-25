@@ -19,12 +19,13 @@ def source_excerpt(page_text: str, excerpt: str) -> str | None:
     want = "".join(excerpt.replace(SOFT_HYPHEN, "").split())
     if not want:
         return None
-    page = _LINE_END_HYPHEN.sub(SOFT_HYPHEN, page_text)
-    # page chars minus whitespace, plus where each one sits in the real text
-    at = [i for i, ch in enumerate(page) if not ch.isspace()]
-    pattern = f"{SOFT_HYPHEN}?".join(
-        f"[{ch}{SOFT_HYPHEN}]" if ch in "-\u2010" else re.escape(ch) for ch in want)
-    found = re.search(pattern, "".join(page[i] for i in at))
+    line_ends = {m.start() for m in _LINE_END_HYPHEN.finditer(page_text)}
+    # the page chars that count, plus where each one sits in the real text. a hyphen at the end
+    # of a line is a "\n" among them, which no other char can be
+    at = [i for i, ch in enumerate(page_text) if not ch.isspace() and ch != SOFT_HYPHEN]
+    page = "".join("\n" if i in line_ends else page_text[i] for i in at)
+    pattern = "\n?".join(f"[{ch}\n]" if ch in "-\u2010" else re.escape(ch) for ch in want)
+    found = re.search(pattern, page)
     return page_text[at[found.start()]:at[found.end() - 1] + 1] if found else None
 
 

@@ -32,25 +32,28 @@ class AnswerChecker:
                             [p.page_number for p in pages])
                 continue
             for item in reply.items:
-                candidate = self._candidate(item, page_text.get(item.page, ""), report)
+                candidate = self._candidate(item, page_text, report)
                 if candidate:
                     found.append(candidate)
         return dedupe(found)
 
-    def _candidate(self, item: _Item, page_text: str, report: ReadReport
+    def _candidate(self, item: _Item, page_texts: dict[int, str], report: ReadReport
                    ) -> PolicyCandidate | None:
         """the item as a candidate, or None: another kind of thing, a quote that isn't on the
         page it names, a row of a fact sheet, or no title or text"""
         kind = CandidateType(item.type) if item.type in CandidateType else None
         if kind not in KINDS:
             return None
+        page_text = page_texts.get(item.page, "")
         receipt = source_excerpt(page_text, item.excerpt)
         if not receipt:
-            log.warning("quote not found on page %s, item left out: %.200s",
-                        item.page, item.excerpt)
-            report.quote_was_missing(item.page)
+            log.warning("quote not found on page %s (read: %s), item left out: %.200r",
+                        item.page, list(page_texts), item.excerpt)
+            if item.page in page_texts:  # the model can name a page it wasn't given
+                report.quote_was_missing(item.page)
             return None
-        if form_row(receipt, self._form_labels):
+        # the page may split a label over two lines, the model quotes it whole
+        if any(form_row(quote, self._form_labels) for quote in (receipt, item.excerpt)):
             return None
         title, code = grounded_title(item.normalized_title, item.text, page_text)
         # after grounded_title: a title that was only an invented code can end up empty too

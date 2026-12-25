@@ -96,11 +96,28 @@ def test_receipt_survives_a_word_split_at_the_end_of_a_line():
     assert source_excerpt(page, "Klima-schutzkonzept") == "Klima-\nschutzkon- \n  zept"
     assert source_excerpt(page, "Radwege und E-Bikes") == "Rad\u00adwege und E-\nBikes"
     assert source_excerpt("Radwege", "Rad\u00adwege") == "Radwege"
-    # inside a line, and between numbers, a hyphen still counts
+    assert source_excerpt("Rad\u00ad\u00adwege", "Radwege") == "Rad\u00ad\u00adwege"
+    # inside a line, and between numbers, a hyphen still counts, and a soft one isn't one
+    assert source_excerpt("Rad\u00adwege", "Rad-wege") is None
     assert source_excerpt("E-Bikes", "EBikes") is None
     assert source_excerpt("EBikes", "E-Bikes") is None
     assert source_excerpt("2021-\n2030", "20212030") is None
     assert source_excerpt("2021-\n2030", "2021-2030") == "2021-\n2030"
+    # no text makes the search run away
+    assert source_excerpt("\u00ad" * 60 + "-" * 60 + "y", "-" * 40 + "x") is None
+
+
+def test_a_fact_sheet_row_with_a_split_label_is_dropped_and_a_page_not_read_is_not_named():
+    from paper_trail.domain.models import DocumentPage
+    from paper_trail.ml.asking import Answer, ReadReport, _Item, _Reply
+    from paper_trail.ml.checking import AnswerChecker
+    window = [DocumentPage(page_number=7, text="Idő-\ntáv 2021-2030\nFák ültetése a parkban.")]
+    items = [_Item(type="measure", normalized_title="t", text="t", page=page, excerpt=excerpt)
+             for page, excerpt in [(7, "Időtáv 2021-2030"), (99, "Fák ültetése a parkban."),
+                                   (7, "Napelemek")]]
+    report = ReadReport()
+    assert AnswerChecker(HU).candidates([Answer(window, _Reply(items=items))], window, report) == []
+    assert report.missing_quotes == {7: 1}
 
 
 def test_title_code_must_be_on_the_page():
