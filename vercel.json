@@ -8,6 +8,12 @@
     { "source": "/about", "destination": "/index.html" },
     { "source": "/review", "destination": "/index.html" }
   ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+    }
+  ],
   "regions": ["lhr1"],
   "functions": { "api/index.py": { "maxDuration": 30, "includeFiles": "frontend/dist/index.html" } }
 }

@@ -1,6 +1,9 @@
 """finding a quote on a pdf page, and drawing the page"""
 
+import io
+
 import pytest
+from PIL import Image
 
 from paper_trail.sources import pdf_page
 from paper_trail.sources.pdf_page import (
@@ -64,9 +67,6 @@ def test_a_turned_page_puts_the_marks_where_the_turned_text_is():
     assert turned.h > turned.w and upright.w > upright.h
     assert turned.x > 0.5
     image = render(make_pdf(["x"], rotate=90), 1)
-    import io
-
-    from PIL import Image
     width, height = Image.open(io.BytesIO(image)).size
     assert width > height  # and the page is drawn turned too
 
@@ -88,9 +88,6 @@ def test_characters_the_text_leaves_out_do_not_shift_the_marks():
 
 
 def test_a_page_of_an_absurd_size_is_drawn_small():
-    import io
-
-    from PIL import Image
     image = Image.open(io.BytesIO(render(make_pdf(["x"], crop="0 0 612 792"), 1, scale=100)))
     assert max(image.size) <= 6_001  # pdfium rounds up
 
@@ -104,6 +101,13 @@ def test_the_page_renders_as_a_small_webp():
     image = render(PAGE, 1)
     assert image[:4] == b"RIFF" and image[8:12] == b"WEBP"
     assert len(image) < 100_000
+
+
+def test_a_page_keeps_every_pixel_only_when_that_makes_it_smaller():
+    photo = io.BytesIO()
+    Image.effect_noise((300, 400), 60).convert("RGB").save(photo, "PDF")
+    # webp names its lossless kind VP8L
+    assert render(PAGE, 1)[12:16] == b"VP8L" and render(photo.getvalue(), 1)[12:16] != b"VP8L"
 
 
 class _Response:
@@ -179,9 +183,6 @@ def test_many_quotes_are_located_in_their_order_and_a_missing_page_holds_none():
 
 
 def test_a_sheet_gives_every_page_an_equal_cell():
-    import io
-
-    from PIL import Image
     layout = measure_sheet(PAGE)
     assert (layout.pages, layout.page_width, layout.page_height) == (1, 108, 140)
     image = Image.open(io.BytesIO(render_sheet(PAGE)))
@@ -190,8 +191,6 @@ def test_a_sheet_gives_every_page_an_equal_cell():
 
 @pytest.mark.parametrize(("pages", "size"), [(1100, (595, 842)), (17, (100, 5000))])
 def test_a_pdf_too_long_for_one_picture_is_refused_before_it_is_drawn(pages, size, monkeypatch):
-    import io
-
     import pypdfium2 as pdfium
     pdf, out = pdfium.PdfDocument.new(), io.BytesIO()
     for _ in range(pages):

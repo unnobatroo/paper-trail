@@ -56,6 +56,14 @@ def test_an_address_nobody_knows_gets_the_page_that_says_so(site):
         assert r.status_code == 404 and r.content != INDEX
 
 
+def test_browsers_keep_the_files_whose_names_change_with_them(site, tmp_path):
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "assets" / "index-abc.js").write_text("1")
+    client = site()
+    assert "immutable" in client.get("/assets/index-abc.js").headers["cache-control"]
+    assert "immutable" not in client.get("/").headers.get("cache-control", "")
+
+
 def test_a_promise_nobody_confirmed_has_the_plain_page_and_no_picture(site, state, match):
     client = site()
     for status in (ReviewStatus.UNREVIEWED, ReviewStatus.REJECTED):
