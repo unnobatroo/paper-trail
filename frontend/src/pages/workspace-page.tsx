@@ -16,6 +16,7 @@ import { SkipLink } from "@/components/skip-link"
 import { Tour } from "@/components/tour"
 import { Toaster } from "@/components/ui/sonner"
 import { TooltipProvider } from "@/components/ui/tooltip"
+import { useInbox } from "@/hooks/use-inbox"
 import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
 import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
@@ -34,6 +35,7 @@ export function WorkspacePage() {
   const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
   const { rows, items, judging, current, bulk } = work
+  const inbox = useInbox(address)
   const canSearch = useCanChangePromises()
 
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
@@ -44,22 +46,26 @@ export function WorkspacePage() {
   // the tab, the history and a screen reader tell the pages apart by their title
   const deployment = useMeta().data?.deployment
   useEffect(() => {
-    const place = STAGE_INFO[stage as Stage]?.label ?? "All promises"
+    const place = inbox.reading ? "From readers" : STAGE_INFO[stage as Stage]?.label ?? "All promises"
     document.title = [place, "Review", deployment, "Paper Trail"].filter(Boolean).join(" · ")
-  }, [stage, deployment])
+  }, [stage, inbox.reading, deployment])
 
-  const open = judging ? address.openMatch : address.openRow
+  // what the list holds, for j and k to walk
+  const listed = inbox.reading
+    ? { ids: inbox.messages.map((m) => m.id), openId: inbox.message?.id ?? null, open: address.openMessage }
+    : judging
+      ? { ids: items.map((it) => it.match.link.id!), openId: matchId, open: address.openMatch }
+      : { ids: rows.map((r) => r.id), openId: rowId, open: address.openRow }
   /** A step while the last decision is still leaving shows what comes next, so nothing is passed unseen. */
   const step = (id: number) => {
-    if (!work.leaving.stamp) return open(id)
+    if (!work.leaving.stamp) return listed.open(id)
     flushSync(work.leaving.skip)
     focusNextDetail()
   }
 
-  // while judging, j and k walk the matches
   useReviewShortcuts({
-    ids: judging ? items.map((it) => it.match.link.id!) : rows.map((r) => r.id),
-    openId: judging ? matchId : rowId,
+    ids: listed.ids,
+    openId: listed.openId,
     onOpen: step,
     onHelp: () => setDialog("shortcuts"),
     onSearchBox: () => searchRef.current?.focus(),
@@ -81,7 +87,7 @@ export function WorkspacePage() {
       <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
         <SkipLink href="#main" />
         <AppHeader
-          search={<SearchBox value={address.text} onChange={address.setText} inputRef={searchRef} />}
+          search={<SearchBox label={inbox.reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef} />}
           progress={progress}
           ingesting={ingestJobs.length > 0}
           onIngest={() => setDialog("ingest")}
@@ -92,7 +98,7 @@ export function WorkspacePage() {
           onSettings={() => setDialog("settings")}
         />
 
-        <ReviewPage address={address} work={work} onMovedOn={focusNextDetail} />
+        <ReviewPage address={address} work={work} inbox={inbox} onMovedOn={focusNextDetail} />
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
         <SettingsDialog {...dialogProps("settings")} />

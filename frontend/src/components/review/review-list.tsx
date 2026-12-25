@@ -20,11 +20,6 @@ type Props = { address: WorkspaceAddress; work: ReviewWork }
 export function ReviewList({ address, work }: Props) {
   const { stage, unplaced, kind, q, headings } = address
   const { ws, rows, judging, checkedIds, left, bulk } = work
-  /** A click in the list goes there at once, whatever is still leaving the desk. */
-  const going = (open: (id: number) => void) => (id: number) => {
-    if (work.leaving.stamp) work.leaving.skip()
-    open(id)
-  }
   const canSearch = useCanChangePromises()
   const cards = stage === "search" || stage === "done"
   const map = useStrategyMap(cards ? rows[0]?.group[0].document_id : undefined).data
@@ -80,7 +75,7 @@ export function ReviewList({ address, work }: Props) {
             <p className="text-muted-foreground">Use Ingest at the top to read a strategy PDF.</p>
           </div>
         ) : judging ? (
-          <MatchList groups={work.groups} checked={checkedIds} cursor={address.matchId} onOpen={going(address.openMatch)} />
+          <MatchList groups={work.groups} checked={checkedIds} cursor={address.matchId} onOpen={work.leaving.past(address.openMatch)} />
         ) : (
           <StrategyMapContext value={map}>
             <RowList
@@ -90,7 +85,7 @@ export function ReviewList({ address, work }: Props) {
               showStage={stage === "all" || stage === "rejected"}
               cursor={address.rowId}
               selected={bulk.selected}
-              onOpen={going(address.openRow)}
+              onOpen={work.leaving.past(address.openRow)}
               onSelectMany={bulk.selectMany}
               onSearch={(r) => void work.startSearch([r])}
               searchDisabled={!canSearch || work.searching}

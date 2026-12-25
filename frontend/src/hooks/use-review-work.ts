@@ -20,14 +20,16 @@ export function useReviewWork(address: WorkspaceAddress) {
 
   // The server filters by stage and search; the kind filter is applied here, so the kind
   // counts stay whole while one kind is selected.
-  const ws = useWorkspace({ stage, type: "all", q, headings })
+  // what readers sent can be about any promise, and a search there looks through the messages
+  const readers = stage === "readers"
+  const ws = useWorkspace(readers ? { stage: "all", type: "all", q: "", headings: false } : { stage, type: "all", q, headings })
   const stageRows: WorkspaceRow[] = useMemo(() => inStrategyOrder(ws.data?.rows ?? []), [ws.data])
   const kindCounts = useMemo(() => {
     const n: Record<string, number> = {}
     for (const r of stageRows) n[r.kind] = (n[r.kind] ?? 0) + 1
     return n
   }, [stageRows])
-  const rows = useMemo(() => (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [stageRows, kind])
+  const rows = useMemo(() => readers ? NO_ROWS : (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [readers, stageRows, kind])
   const stageCounts = ws.data?.stage_counts
   const hiddenByKind = ws.data?.hidden_headings ?? {}
   const hiddenHeadings = kind === "all" ? Object.values(hiddenByKind).reduce((n, c) => n + c, 0) : (hiddenByKind[kind] ?? 0)
@@ -113,6 +115,7 @@ export function useReviewWork(address: WorkspaceAddress) {
 }
 
 const NO_TOPICS: [] = []
+const NO_ROWS: [] = []
 const NO_JOBS: [] = []
 
 /** A match decided in this visit, with its promise as it was before the first of its matches was. */

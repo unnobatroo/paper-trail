@@ -3,7 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void }
 
 const SHORTCUTS: [string, string][] = [
-  ["j  k", "Next and previous row or match"],
+  ["j  k", "Next and previous row, match or message"],
   ["c", "Confirm the open promise, or the open match with the chosen relationship"],
   ["r", "Reject the open promise or match"],
   ["1–5", "Choose how the open match relates (Judge)"],

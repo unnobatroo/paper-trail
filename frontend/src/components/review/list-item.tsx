@@ -12,6 +12,8 @@ type Props = {
   onOpen: () => void
   /** The page it stands on: the entry is then a card, like a promise in the public list. */
   page?: MarkedPage
+  /** A card also where there is no page to show. */
+  card?: boolean
   /** What stands before the title: the box to tick. */
   before?: ReactNode
   /** What stands under it. */
@@ -19,7 +21,7 @@ type Props = {
 }
 
 /** One entry of a list on the left of the review. A click anywhere on it opens it on the desk. */
-export function ListItem({ title, open, onOpen, page, before, children }: Props) {
+export function ListItem({ title, open, onOpen, page, card = !!page, before, children }: Props) {
   const item = useKeptInView<HTMLLIElement>(open)
   return (
     <li
@@ -27,7 +29,7 @@ export function ListItem({ title, open, onOpen, page, before, children }: Props)
       data-cursor={open ? "" : undefined}
       className={cn(
         "group relative flex gap-2.5 px-3.5",
-        page
+        card
           ? "my-1.5 min-h-29 items-center gap-3.5 overflow-clip rounded-2xl bg-card py-3 shadow-card transition-shadow duration-180 hover:shadow-[0_0_0_1.5px_var(--foreground),0_14px_28px_-14px_#00000045] data-cursor:shadow-[0_0_0_1.5px_var(--foreground),0_14px_28px_-14px_#00000045]"
           : "rounded-xl py-2.75 hover:bg-soft data-cursor:bg-card data-cursor:shadow-paper",
       )}

@@ -29,7 +29,11 @@ export const useReaderMessages = (reviewKey: string) =>
   useQuery({
     // another key asks again, and without one nothing stays on the screen
     queryKey: [...WAITING, reviewKey],
-    queryFn: async () => unwrap(await api.GET("/api/reader-messages")),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/api/reader-messages")
+      if (!data) throw new NotSent(response.status, errorMessage(error))
+      return data
+    },
     enabled: reviewKey !== "",
     retry: false,
   })
@@ -42,11 +46,13 @@ export function useDeleteReaderMessage() {
   })
 }
 
-/** Fetch the page behind a message's link. Nothing is saved. */
-export const useReadLink = () =>
-  useMutation({
-    mutationFn: async (id: number) => unwrap(await api.POST("/api/reader-messages/{message_id}/read", { params: { path: { message_id: id } } })),
-    onError: () => {}, // said beside the link
+/** The page behind a message's link, read when `refetch` asks for it and kept while the reviewer looks at other messages. Nothing is saved. */
+export const useReadLink = (id: number) =>
+  useQuery({
+    queryKey: ["reader-link", id],
+    queryFn: async () => unwrap(await api.POST("/api/reader-messages/{message_id}/read", { params: { path: { message_id: id } } })),
+    enabled: false,
+    retry: false,
   })
 
 /** Put the page on the record as a source of the promise, which deals with the message. */
