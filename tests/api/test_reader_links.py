@@ -122,8 +122,9 @@ def test_a_page_that_cannot_be_read_says_why(state, post, add, sent, monkeypatch
     assert post(9999, "read").status_code == 404 and _waiting(state) == 2
 
 
-def test_the_strategy_is_no_source_of_itself(state, page, post, add, sent):
-    state.policy.add_document(SourceDocument(title="S", publisher="P", url=FOUND_AT))
+@pytest.mark.parametrize("url", [LINK, FOUND_AT])
+def test_the_strategy_is_no_source_of_itself(state, page, post, add, sent, url):
+    state.policy.add_document(SourceDocument(title="S", publisher="P", url=url))
     message = sent()
     assert post(message, "read").status_code == add(message).status_code == 422
 
@@ -136,7 +137,7 @@ def test_a_decided_page_is_never_overwritten(state, page, post, add, decide, sen
     state.review.reject_link(link)
     message = sent()
     assert post(message, "read").json()["already"] == {
-        "link_id": link, "review_status": "rejected", "relationship": None}
+        "link_id": link, "review_status": "rejected"}
     assert add(message, relationship="supporting").status_code == 409
     assert state.evidence.link(link).review_status == "rejected" and _waiting(state) == 1
 

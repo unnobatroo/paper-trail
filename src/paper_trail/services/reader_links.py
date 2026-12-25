@@ -17,7 +17,7 @@ from ..repositories.reader_messages import ReaderMessageRepository
 from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
 from ..sources.public_link import LinkUnreadable, read_link
-from ..sources.web_search import allowed
+from ..sources.web_search import address, allowed
 from .evidence.finding import PageFinder, can_be_evidence, strategy_addresses
 from .evidence.recording import MatchRecorder
 from .workspace_service import saved_promises
@@ -97,6 +97,7 @@ class ReaderLinkService:
 
     def _page(self, url: str) -> FetchedPage:
         page = self._fetch(url)
-        if not can_be_evidence(page.url, strategy_addresses(self._evidence)):
+        strategies = strategy_addresses(self._evidence)
+        if address(url) in strategies or not can_be_evidence(page.url, strategies):
             raise LinkUnreadable("The strategy itself, or a site's front page, can't be a source.")
         return page

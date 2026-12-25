@@ -109,8 +109,8 @@ def read_link(message_id: int, state: AppState = Depends(get_state)) -> ReaderLi
         url=got.page.url, title=got.title, published_on=got.page.published_on,
         publisher=got.publisher, official=got.official, passages=got.passages,
         passage_count=got.passage_count,
-        already=LinkedAlready(link_id=saved_id(link.id), review_status=link.review_status,
-                              relationship=link.relationship) if link else None)
+        already=LinkedAlready(link_id=saved_id(link.id),
+                              review_status=link.review_status) if link else None)
 
 
 @router.post("/{message_id}/add", status_code=201, dependencies=[Depends(require_reviewer)])

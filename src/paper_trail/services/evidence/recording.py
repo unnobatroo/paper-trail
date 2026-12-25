@@ -88,9 +88,10 @@ class MatchRecorder:
 
     def describe(self, commitment_id: int, page: FetchedPage, passage: str,
                  sources: Sources) -> EvidenceItem:
-        """what a search would save about the passage. saves nothing"""
+        """what a search would save about the passage, without the names only a model finds: this
+        runs in the api, which loads none. saves nothing"""
         self._places.refresh()
-        return self._describe(commitment_id, page, passage, self._ner.find(passage), sources)
+        return self._describe(commitment_id, page, passage, NoNer().find(passage), sources)
 
     def _describe(self, commitment_id: int, page: FetchedPage, text: str, names: Found,
                   sources: Sources) -> EvidenceItem:

@@ -2646,23 +2646,12 @@
           },
           "review_status": {
             "$ref": "#/components/schemas/ReviewStatus"
-          },
-          "relationship": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/RelationshipType"
-              },
-              {
-                "type": "null"
-              }
-            ]
           }
         },
         "type": "object",
         "required": [
           "link_id",
-          "review_status",
-          "relationship"
+          "review_status"
         ],
         "title": "LinkedAlready"
       },

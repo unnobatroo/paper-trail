@@ -98,7 +98,7 @@ def _read(url: str, until: float) -> FetchedPage:
 
 def _download(url: str, until: float) -> Download:
     with _open(url, until) as response:
-        if not response.ok:
+        if response.status_code != 200:
             raise LinkUnreadable(f"The site answered with an error ({response.status_code}).")
         content = bytearray()
         # read1 gives what has arrived, so a site that sends a byte at a time runs out of time too

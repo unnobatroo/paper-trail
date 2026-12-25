@@ -1049,7 +1049,6 @@ export interface components {
             /** Link Id */
             link_id: number;
             review_status: components["schemas"]["ReviewStatus"];
-            relationship: components["schemas"]["RelationshipType"] | null;
         };
         /**
          * MatchFeatures

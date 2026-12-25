@@ -287,14 +287,14 @@ class EvidenceRepository(Repo):
         `promise`: all its commitments"""
         with self._engine.begin() as conn:
             allow_writes(conn)
-            # first, so that of two clicks at once the second waits here, and finds nothing
-            if not conn.execute(text("DELETE FROM reader_messages WHERE id = :id"),
-                                {"id": message.id}).rowcount:
-                raise MessageGone
-            # two messages with the same link take turns too
+            # two clicks at once, or two messages with the same link, take turns here. locked before
+            # the message, as merging duplicates does
             conn.execute(text("""
                 SELECT 1 FROM commitments WHERE id = ANY(:ids) ORDER BY id
                 FOR NO KEY UPDATE"""), {"ids": promise})
+            if not conn.execute(text("DELETE FROM reader_messages WHERE id = :id"),
+                                {"id": message.id}).rowcount:
+                raise MessageGone
             if self._links_to(conn, [ev.url, message.url or ""], promise):
                 raise AlreadyThere
             evidence_id = conn.execute(
@@ -302,6 +302,8 @@ class EvidenceRepository(Repo):
                 _evidence_values(ev)).scalar()
             if evidence_id is None:  # a search has just found it as well
                 raise AlreadyThere
+            # shortcut: sums and contract numbers in the passage don't count as the promise's budget
+            # or contracts, until the public site's login may insert into those tables
             # nothing suggested this one. the column can't be empty, so it says what the person did
             link_id = conn.execute(text("""
                 INSERT INTO links(commitment_id, evidence_id, suggested_relationship, reasons,

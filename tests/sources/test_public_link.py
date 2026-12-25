@@ -45,6 +45,8 @@ class _Site(BaseHTTPRequestHandler):
         elif path in PAGES:
             kind, body = PAGES[path]
             self._answer(200, body, **{"Content-Type": kind})
+        elif path == "/nowhere":
+            self._answer(302, ARTICLE.encode())
         else:
             self._answer(404, b"")
 
@@ -127,8 +129,8 @@ def test_only_public_websites(looked_up, url):
 
 @pytest.mark.parametrize(("path", "why"), [
     ("inside", "public website"), ("other-port", "public website"), ("loop", "too many times"),
-    ("gone", "404"), ("app", "JavaScript"), ("scan.pdf", "scan"), ("broken.pdf", "damaged"),
-    ("photo", "not a page"), ("table.xlsx", "Excel")])
+    ("gone", "404"), ("nowhere", "302"), ("app", "JavaScript"), ("scan.pdf", "scan"),
+    ("broken.pdf", "damaged"), ("photo", "not a page"), ("table.xlsx", "Excel")])
 def test_what_cannot_be_read_says_why(site, path, why):
     with pytest.raises(LinkUnreadable, match=why):
         read_link(f"{site}/{path}")
@@ -151,6 +153,9 @@ def test_a_site_that_never_finishes_or_text_that_takes_forever(site, monkeypatch
     assert time.monotonic() - started < 2
 
 
-def test_a_site_that_is_not_there(site):
+def test_a_site_that_is_not_there(site, monkeypatch):
+    with socket.create_server(("127.0.0.1", 0)) as closed:
+        port = closed.getsockname()[1]
+    monkeypatch.setattr(public_link, "_WEB_PORTS", (port,))
     with pytest.raises(LinkUnreadable, match="reached"):
-        read_link("http://news.example/")
+        read_link(f"http://news.example:{port}/")
