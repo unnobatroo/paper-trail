@@ -29,7 +29,7 @@ export const useWorkspace = (f: Filters, staleTime?: number) =>
     // while a search is typed the list stays; another stage's rows would be shown as this one's,
     // so only what holds for every stage is kept: the counts and the documents
     placeholderData: (last: WorkspaceOut | undefined, query) =>
-      last && (query?.queryKey[1] as Filters).stage !== f.stage ? { ...last, rows: [] } : last,
+      last && (query?.queryKey[1] as Filters | undefined)?.stage !== f.stage ? { ...last, rows: [] } : last,
     staleTime,
   })
 

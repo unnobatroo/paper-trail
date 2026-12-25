@@ -1,6 +1,6 @@
 """The review workspace's rows: what needs doing for each commitment, and in which stage.
 
-Pure functions with no web framework in them, so the API and the tests share one set of rules.
+Plain functions with no web framework in them, so the API and the tests share one set of rules.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
 from ..domain.models import Commitment, PolicyCandidate, saved_id
 from ..ml.judge import worth_searching
 from ..ml.lang import LanguageProfile
+from ..repositories.policy import PolicyRepository
 
 STAGES = ("confirm", "search", "review", "done", "rejected")
 KIND_ORDER = ["objective", "target", "measure", "indicator", "background", "unclear"]
@@ -223,6 +224,11 @@ def commitments_of_promises(cands: list[PolicyCandidate],
     """Return each promise's id, the one of its row, with the ids of its commitments."""
     return {row.id: [saved_id(c.id) for c in row.commitments]
             for row in build_rows(cands, commitments, [], [])}
+
+
+def saved_promises(policy: PolicyRepository) -> dict[int, list[int]]:
+    """Return `commitments_of_promises` for everything that is stored."""
+    return commitments_of_promises(policy.candidates(), policy.commitments())
 
 
 def stage_counts(rows: list[Row]) -> dict[str, int]:

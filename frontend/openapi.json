@@ -2417,24 +2417,6 @@
         ],
         "title": "JobOut"
       },
-      "JurisdictionOption": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "label"
-        ],
-        "title": "JurisdictionOption"
-      },
       "JurisdictionRequest": {
         "properties": {
           "jurisdiction": {
@@ -2637,14 +2619,14 @@
           },
           "jurisdictions": {
             "items": {
-              "$ref": "#/components/schemas/JurisdictionOption"
+              "$ref": "#/components/schemas/ProfileOption"
             },
             "type": "array",
             "title": "Jurisdictions"
           },
           "topics": {
             "items": {
-              "$ref": "#/components/schemas/TopicOption"
+              "$ref": "#/components/schemas/ProfileOption"
             },
             "type": "array",
             "title": "Topics"
@@ -2778,6 +2760,25 @@
         ],
         "title": "PageHighlight",
         "description": "where a candidate's quote sits on its source page, and where to get the page as an image"
+      },
+      "ProfileOption": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "ProfileOption",
+        "description": "a jurisdiction or a topic: its code, and what readers call it"
       },
       "PublicChange": {
         "properties": {
@@ -3185,24 +3186,6 @@
         ],
         "title": "StrategyMap",
         "description": "every page of a strategy in one image, a grid of equal cells filled row by row, and every\nconfirmed quote's place on its page"
-      },
-      "TopicOption": {
-        "properties": {
-          "code": {
-            "type": "string",
-            "title": "Code"
-          },
-          "label": {
-            "type": "string",
-            "title": "Label"
-          }
-        },
-        "type": "object",
-        "required": [
-          "code",
-          "label"
-        ],
-        "title": "TopicOption"
       },
       "TrailRow": {
         "properties": {

@@ -8,14 +8,15 @@ from html import escape
 from .image import HEIGHT, WIDTH
 from .promise import PromisePreview
 
-_TITLE = re.compile(r"<title>.*?</title>", re.S)
+# the title, and the site's own description after it, which says nothing about one promise
+_TITLE = re.compile(r'<title>.*?</title>(\s*<meta name="description"[^>]*>)?', re.S)
 
 
 def with_preview(html: str, preview: PromisePreview, site: str) -> str:
     """`html` with the promise's title and preview tags, and otherwise as it was. `site` is the
     public address: these tags only work with full ones"""
     url = f"{site}/promises/{preview.id}"
-    named = {"twitter:card": "summary_large_image"}
+    named = {"description": preview.summary, "twitter:card": "summary_large_image"}
     properties = {
         "og:site_name": "Paper Trail",
         "og:type": "article",

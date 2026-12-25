@@ -967,13 +967,6 @@ export interface components {
             /** Created At */
             created_at: string;
         };
-        /** JurisdictionOption */
-        JurisdictionOption: {
-            /** Code */
-            code: string;
-            /** Label */
-            label: string;
-        };
         /** JurisdictionRequest */
         JurisdictionRequest: {
             /** Jurisdiction */
@@ -1058,9 +1051,9 @@ export interface components {
             /** Glossary */
             glossary: components["schemas"]["GlossaryTerm"][];
             /** Jurisdictions */
-            jurisdictions: components["schemas"]["JurisdictionOption"][];
+            jurisdictions: components["schemas"]["ProfileOption"][];
             /** Topics */
-            topics: components["schemas"]["TopicOption"][];
+            topics: components["schemas"]["ProfileOption"][];
             /**
              * Place
              * @default
@@ -1115,6 +1108,16 @@ export interface components {
             boxes: components["schemas"]["HighlightBox"][];
             /** Image Url */
             image_url: string;
+        };
+        /**
+         * ProfileOption
+         * @description a jurisdiction or a topic: its code, and what readers call it
+         */
+        ProfileOption: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
         };
         /**
          * PublicChange
@@ -1275,13 +1278,6 @@ export interface components {
             page_height: number;
             /** Marks */
             marks: components["schemas"]["QuoteMark"][];
-        };
-        /** TopicOption */
-        TopicOption: {
-            /** Code */
-            code: string;
-            /** Label */
-            label: string;
         };
         /**
          * TrailRow

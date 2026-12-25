@@ -62,12 +62,13 @@ function Days() {
   const still = useReducedMotionConfig()
   const seen = useInView(text, { once: true, amount: 0.6 })
   useEffect(() => {
-    if (!seen || still) return
+    const shown = text.current
+    if (!shown || !seen || still) return
     const left = daysLeft()
-    const run = animate(left + 90, left, { ...DRAW, onUpdate: (n) => text.current && (text.current.textContent = Math.round(n).toLocaleString("en")) })
+    const run = animate(left + 90, left, { ...DRAW, onUpdate: (n) => { shown.textContent = Math.round(n).toLocaleString("en") } })
     return () => {
       run.stop()
-      if (text.current) text.current.textContent = left.toLocaleString("en")
+      shown.textContent = left.toLocaleString("en")
     }
   }, [seen, still])
   return <p ref={text} className="text-[4.5rem] leading-none font-[720] tracking-[-0.045em] tabular-nums">{daysLeft().toLocaleString("en")}</p>

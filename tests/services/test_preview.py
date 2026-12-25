@@ -16,6 +16,7 @@ from paper_trail.services.workspace_service import Row
 
 DOCUMENTS = {1: SourceDocument(id=1, title="Klímastratégia", publisher="P")}
 PAGE = ('<!doctype html>\r\n<html lang="en">\n  <head>\n    <title>Paper Trail</title>\n'
+        '    <meta name="description" content="The site." />\n'
         '    <script>const a = "<b>"</script>\n  </head>\n  <body></body>\n</html>\n')
 
 
@@ -85,11 +86,13 @@ def test_the_title_reads_as_it_does_in_the_app(title, about, shown):
 
 def test_the_page_changes_only_in_its_title_and_the_added_tags():
     made = with_preview(PAGE, preview(verdict="done", evidence=2), "https://s.example")
-    before, after = PAGE.split("<title>Paper Trail</title>")
+    before, after = PAGE.split('<title>Paper Trail</title>\n    '
+                               '<meta name="description" content="The site." />')
     assert made.startswith(before) and made.endswith(after)
     head = html.fromstring(made).find("head")
     tags = {m.get("property") or m.get("name"): m.get("content") for m in head.findall("meta")}
     assert head.findtext("title") == "Fák · Paper Trail"
+    assert tags["description"] == tags["og:description"] and made.count('"description"') == 1
     assert head.find("link").get("href") == tags["og:url"] == "https://s.example/promises/7"
     assert tags["og:image"] == "https://s.example/api/promises/7/preview.png"
     assert (tags["og:image:width"], tags["og:image:height"]) == ("1200", "630")

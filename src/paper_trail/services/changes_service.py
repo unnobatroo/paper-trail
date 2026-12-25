@@ -13,7 +13,7 @@ from ..ml.accountability import PassageAuditor
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
 from .metrics_service import MetricsService, TrailRow
-from .workspace_service import commitments_of_promises, display_title
+from .workspace_service import display_title, saved_promises
 
 
 class PublicChange(DomainModel):
@@ -48,18 +48,14 @@ class ChangesService:
 
     def latest(self, limit: int | None = None) -> list[PublicChange]:
         """the newest first, on every promise"""
-        return self._public(self._promises(), None, limit)
+        return self._public(saved_promises(self._policy), None, limit)
 
     def of_promise(self, promise_id: int, limit: int | None = None) -> list[PublicChange] | None:
         """the newest first, on every commitment of this promise. None = no such promise"""
-        promises = self._promises()
+        promises = saved_promises(self._policy)
         if promise_id not in promises:
             return None
         return self._public(promises, promises[promise_id], limit)
-
-    def _promises(self) -> dict[int, list[int]]:
-        """promise id -> its commitments' ids"""
-        return commitments_of_promises(self._policy.candidates(), self._policy.commitments())
 
     def _public(self, promises: dict[int, list[int]], commitment_ids: list[int] | None,
                 limit: int | None) -> list[PublicChange]:
