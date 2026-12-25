@@ -406,7 +406,9 @@ describe("WorkspacePage", () => {
   it("is read-only until the review key is saved, when the deployment asks for one", async () => {
     const calls = stubApi({ ...META, review_required: true })
     renderPage()
-    expect(await screen.findByText(/^Read-only: deciding needs a review key/)).toBeInTheDocument()
+    // it is there from the start, unseen, to keep its room
+    const note = await screen.findByText(/^Read-only: deciding needs a review key/)
+    await waitFor(() => expect(note).not.toHaveAttribute("inert"))
     // the first row opens by itself, with its decision buttons switched off
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()

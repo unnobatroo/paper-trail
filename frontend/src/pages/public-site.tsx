@@ -135,7 +135,7 @@ export function PublicSite() {
     changed: () => loaded,
     about: () => loaded,
     how: () => (promises ? loaded : waiting),
-    lost: () => <Lost />,
+    lost: () => <Lost coming={mapComing || (!promises && !failed)} />,
   }
 
   return (

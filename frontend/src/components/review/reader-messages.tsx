@@ -8,19 +8,21 @@ import { useDeleteReaderMessage, useReaderMessages } from "@/api/reader-messages
 import { SourceText } from "@/components/bilingual"
 import { Chip } from "@/components/chip"
 import { Notice } from "@/components/site/notice"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { promisePath } from "@/lib/address"
 import { longDay } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { siteOf } from "@/lib/trail"
+import { cn } from "@/lib/utils"
 
 const KINDS = { source: { icon: LinkIcon, label: "A source" }, problem: { icon: FlagIcon, label: "Something’s wrong" } }
 
 /** What readers sent about the promises, for whoever has the review key. Shown as they wrote it; nothing here gets onto the record by itself. */
 export function ReaderMessages() {
   const { reviewKey } = usePrefs()
-  const on = useMeta().data?.reader_messages
+  const meta = useMeta()
+  const on = meta.data?.reader_messages
   const { data: messages, isError, isLoading, isFetching, refetch } = useReaderMessages(reviewKey)
   const remove = useDeleteReaderMessage()
   const [open, setOpen] = useState(false)
@@ -33,7 +35,9 @@ export function ReaderMessages() {
     )
   }
   // its room while they load, so that nothing beside it moves when it comes
-  if (isLoading && on !== false) return <Button variant="secondary" size="pill" className="invisible"><MailIcon />From readers <b className="text-sm font-[680]">0</b></Button>
+  if (reviewKey && on !== false && !messages?.length && (isLoading || meta.isLoading)) {
+    return <span aria-hidden="true" className={cn(buttonVariants({ variant: "secondary", size: "pill" }), "invisible")}><MailIcon />From readers <b className="text-sm font-[680] tabular-nums">0</b></span>
+  }
   // when readers can't send any more, those still waiting are dealt with first
   if (!messages || (!on && !open && !messages.length)) return null
   return (
