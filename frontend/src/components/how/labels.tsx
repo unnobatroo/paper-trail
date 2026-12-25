@@ -3,7 +3,7 @@ import { motion, useReducedMotionConfig } from "motion/react"
 
 import { SectionHeading } from "@/components/site/section-heading"
 import { Stamp } from "@/components/site/stamp"
-import { LIFT } from "@/lib/motion"
+import { IN_SIGHT, LIFT } from "@/lib/motion"
 import { resultWording, type Result } from "@/lib/results"
 
 const LABELS: { result: Result; color?: string; tilt: number; says: string }[] = [
@@ -46,6 +46,6 @@ function ResultStamp({ result, color }: { result: Result; color?: string }) {
 /** Comes down on the paper once it is in sight. */
 function Stamped({ tilt, children }: { tilt: number; children: ReactNode }) {
   const rest = { scale: 1, opacity: 1, rotate: tilt }
-  const falling = useReducedMotionConfig() ? { initial: false as const, animate: rest } : { initial: { scale: 1.25, opacity: 0, rotate: tilt }, whileInView: rest, viewport: { once: true, amount: 0.6 } }
+  const falling = useReducedMotionConfig() ? { initial: false as const, animate: rest } : { initial: { scale: 1.25, opacity: 0, rotate: tilt }, whileInView: rest, viewport: IN_SIGHT }
   return <motion.div {...falling} transition={LIFT}>{children}</motion.div>
 }

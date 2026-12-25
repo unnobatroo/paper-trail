@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import { useInView, useReducedMotionConfig } from "motion/react"
 
 import { NARROW, type Plan } from "@/lib/wall/arrange"
-import { SETTLE } from "@/lib/motion"
+import { IN_SIGHT, SETTLE } from "@/lib/motion"
 
 const EASING = `cubic-bezier(${SETTLE})`
 const DEAL = { duration: 1100, easing: EASING, fill: "backwards" } as const
@@ -25,7 +25,7 @@ type Refs = {
  */
 export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: Refs): boolean {
   const still = useReducedMotionConfig()
-  const seen = useInView(field, { once: true, amount: 0.25 })
+  const seen = useInView(field, IN_SIGHT)
 
   useEffect(() => {
     if (!plan || !seen || still || dealt) return

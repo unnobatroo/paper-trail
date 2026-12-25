@@ -27,6 +27,12 @@ describe("the pages", () => {
     expect(grid.page(12).y).toBeGreaterThan(grid.page(11).y)
     expect(grid.height).toBeGreaterThan(500)
   })
+
+  it("stay large enough to see in a window as low as a phone held sideways", () => {
+    const { page, height } = arrange("pages", { promises: [], topics: [], map: MAP, room: { width: 816, height: 120 } })
+    expect(page!(1).width).toBeGreaterThan(28)
+    expect(height).toBe(420)
+  })
 })
 
 describe("the promises on their pages", () => {

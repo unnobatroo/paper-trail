@@ -37,7 +37,7 @@ type Wall = { promises: CityPromise[]; topics: Topic[]; map?: Sheet; room: { wid
 
 export function arrange(arrangement: Arrangement, { promises, topics, map, room }: Wall): Plan {
   const narrow = room.width < NARROW
-  const grid = map && pageGrid(map, room, narrow)
+  const grid = map && pageGrid(map, { ...room, height: Math.max(LEAST_HEIGHT, room.height) }, narrow)
   const height = Math.max(LEAST_HEIGHT, grid?.height ?? HEIGHT)
   if (arrangement === "pages")
     return { arrangement, height, page: grid?.page, places: grid ? onPages(promises, grid) : new Map(), groups: [] }

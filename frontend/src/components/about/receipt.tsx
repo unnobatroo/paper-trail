@@ -2,7 +2,7 @@ import { useRef } from "react"
 import { motion, useInView, useReducedMotionConfig } from "motion/react"
 
 import { SectionHeading } from "@/components/site/section-heading"
-import { DRAW } from "@/lib/motion"
+import { DRAW, IN_SIGHT } from "@/lib/motion"
 
 const BORROWED = [
   { name: "Qwen3", does: "reads the strategy", href: "https://github.com/QwenLM/Qwen3" },
@@ -19,7 +19,7 @@ const BORROWED = [
 export function Receipt() {
   const till = useRef<HTMLDivElement>(null)
   const still = !!useReducedMotionConfig()
-  const seen = useInView(till, { once: true, amount: 0.3 })
+  const seen = useInView(till, IN_SIGHT)
   const printed = seen || still
   return (
     <section aria-labelledby="borrowed" className="mb-27.5 grid grid-cols-[1fr_1.2fr] items-center gap-16 narrow:mb-16 narrow:grid-cols-1 narrow:gap-0">
