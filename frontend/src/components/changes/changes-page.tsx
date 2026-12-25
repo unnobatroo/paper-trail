@@ -11,7 +11,7 @@ import { Notice } from "@/components/site/notice"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { byDay, type Change } from "@/lib/changes"
-import { FOLLOW, LAND } from "@/lib/motion"
+import { FOLLOW, IN_SIGHT, LAND } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /** Everything that happened to the sources on record, the newest first. */
@@ -58,7 +58,7 @@ function Stream({ changes }: { changes: Change[] }) {
               key={change.id}
               initial={still ? false : { opacity: 0, x: 24 }}
               whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
+              viewport={IN_SIGHT}
               transition={LAND}
             >
               <ChangeEntry change={change} />

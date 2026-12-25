@@ -2,7 +2,7 @@ import { useRef, type ReactNode } from "react"
 import { motion, useReducedMotionConfig, useTransform } from "motion/react"
 
 import { useScrolled } from "@/hooks/use-scrolled"
-import { FADE } from "@/lib/motion"
+import { FADE, IN_SIGHT } from "@/lib/motion"
 
 type Props = {
   /** Its turn among the things that arrive together. */
@@ -24,7 +24,7 @@ export function Arrive({ order = 0, tilt = 0, className, children }: Props) {
   return (
     <div ref={place} className={className}>
       {/* where nothing should move, it fades in */}
-      <motion.div initial={still ? { opacity: 0 } : false} whileInView={{ opacity: 1 }} viewport={{ once: true, amount: 0.2 }} transition={FADE} style={{ y, rotate, scale, willChange: "transform" }} className="h-full">{children}</motion.div>
+      <motion.div initial={still ? { opacity: 0 } : false} whileInView={{ opacity: 1 }} viewport={IN_SIGHT} transition={FADE} style={{ y, rotate, scale, willChange: "transform" }} className="h-full">{children}</motion.div>
     </div>
   )
 }

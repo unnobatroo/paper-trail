@@ -9,7 +9,7 @@ import { promisePath } from "@/lib/address"
 import { ANSWERS } from "@/lib/answers"
 import { CHANGES, type Change } from "@/lib/changes"
 import { longDay } from "@/lib/labels"
-import { INKED } from "@/lib/motion"
+import { IN_SIGHT, INKED } from "@/lib/motion"
 import { siteOf } from "@/lib/trail"
 import { cn } from "@/lib/utils"
 
@@ -56,7 +56,7 @@ export function ChangeEntry({ change: c, own = false }: Props) {
           </h3>
         )}
         {c.kind === "relationship_changed" && c.relationship_before && c.relationship_after && (
-          <motion.p initial={still ? false : "before"} whileInView="after" viewport={{ once: true, amount: 1 }} className="flex flex-wrap items-center gap-2 font-[600]">
+          <motion.p initial={still ? false : "before"} whileInView="after" viewport={IN_SIGHT} className="flex flex-wrap items-center gap-2 font-[600]">
             <del className="relative text-muted-foreground no-underline">
               {ANSWERS[c.relationship_before].label}
               <motion.i aria-hidden="true" variants={STRIKING} className="absolute inset-x-0 top-[54%] h-[0.1em] origin-left bg-current keep-color" />
