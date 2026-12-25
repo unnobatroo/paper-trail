@@ -1,3 +1,5 @@
+import type { ComponentProps } from "react"
+
 import type { Schemas } from "@/api/client"
 import { LandmarkIcon, TriangleAlertIcon } from "lucide-react"
 
@@ -36,13 +38,20 @@ export function OwnReport() {
   )
 }
 
+/** Something to look out for, on amber with a warning sign. */
+export function Caution({ className, children, ...props }: ComponentProps<"p">) {
+  return (
+    <p className={cn("flex w-fit gap-1.5 rounded-md bg-(--amber-4) px-2 py-1 text-[0.9375rem] leading-snug font-[570] text-(--amber-12)", className)} {...props}>
+      <TriangleAlertIcon className="mt-[0.15em] size-[1.1em] shrink-0" aria-hidden="true" />
+      {children}
+    </p>
+  )
+}
+
 /** Beside a result that a changed contract puts in doubt. */
 export function ContractNote({ className }: { className?: string }) {
   return (
-    <p className={cn("flex w-fit gap-1.5 rounded-md bg-(--amber-4) px-2 py-1 text-[0.9375rem] leading-snug font-[570] text-(--amber-12)", className)}>
-      <TriangleAlertIcon className="mt-[0.15em] size-[1.1em] shrink-0" aria-hidden="true" />
-      {CONTRACT_CHANGED}
-    </p>
+    <Caution className={className}>{CONTRACT_CHANGED}</Caution>
   )
 }
 

@@ -555,6 +555,67 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reader-messages/challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Challenge
+         * @description the puzzle a browser solves before it sends a message. each one works once
+         */
+        get: operations["challenge_api_reader_messages_challenge_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reader-messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Waiting
+         * @description the newest first
+         */
+        get: operations["waiting_api_reader_messages_get"];
+        put?: never;
+        /** Send */
+        post: operations["send_api_reader_messages_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reader-messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete
+         * @description one that is dealt with
+         */
+        delete: operations["delete_api_reader_messages__message_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -980,6 +1041,8 @@ export interface components {
             llm_extraction: boolean;
             /** Review Required */
             review_required: boolean;
+            /** Reader Messages */
+            reader_messages: boolean;
             /** Language Profile Loaded */
             language_profile_loaded: boolean;
             /**
@@ -1102,6 +1165,48 @@ export interface components {
             page: number;
             /** Boxes */
             boxes: components["schemas"]["HighlightBox"][];
+        };
+        /** ReaderMessageRequest */
+        ReaderMessageRequest: {
+            /** Promise Id */
+            promise_id: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "source" | "problem";
+            /** Url */
+            url?: string | null;
+            /** Note */
+            note?: string | null;
+            /**
+             * Altcha
+             * @description the solved challenge
+             */
+            altcha: string;
+        };
+        /** ReaderMessageView */
+        ReaderMessageView: {
+            /** Id */
+            id: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "source" | "problem";
+            /** Url */
+            url: string | null;
+            /** Note */
+            note: string | null;
+            /** Promise Id */
+            promise_id: number | null;
+            /** Promise Title */
+            promise_title: string;
         };
         /**
          * RelationshipType
@@ -2174,6 +2279,116 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    challenge_api_reader_messages_challenge_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+        };
+    };
+    waiting_api_reader_messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReaderMessageView"][];
+                };
+            };
+        };
+    };
+    send_api_reader_messages_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReaderMessageRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_api_reader_messages__message_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
             };
             /** @description Validation Error */
             422: {

@@ -228,9 +228,7 @@ html.dark {
     scrollbar-gutter: stable;
   }
   body {
-    @apply bg-background text-base font-medium tracking-[-0.012em] text-foreground;
-    background-image: radial-gradient(var(--dots) 0.9px, transparent 1.1px);
-    background-size: 1.75rem 1.75rem;
+    @apply desk-ground text-base font-medium tracking-[-0.012em] text-foreground;
     /* quotes from the web carry long unbroken strings (urls, file names): break them rather
        than let them push past their box */
     overflow-wrap: break-word;
@@ -272,6 +270,10 @@ html.dark {
 }
 
 /* Surfaces. */
+/* the desk itself, with its dots */
+@utility desk-ground {
+  background: radial-gradient(var(--dots) 0.9px, transparent 1.1px) 0 0 / 1.75rem 1.75rem var(--background);
+}
 @utility layer-card {
   @apply rounded-2xl bg-card shadow-card;
   @media print {
@@ -354,6 +356,10 @@ html.dark {
     --frame: var(--ink);
     color: var(--ink);
   }
+}
+/* where one writes on a sheet of paper: the desk shows through */
+@utility writing {
+  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring;
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {

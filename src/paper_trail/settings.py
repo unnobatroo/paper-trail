@@ -119,6 +119,8 @@ class Settings(BaseSettings):
         default="", validation_alias="DEPLOYMENT")
     review_key: str = Field(
         default="", validation_alias="REVIEW_KEY")
+    # signs the puzzles that keep bots from sending readers' messages. unset = readers can't send
+    altcha_secret: str = Field(default="", validation_alias="ALTCHA_SECRET")
 
     @model_validator(mode="after")
     def validate_runtime(self):
@@ -134,6 +136,10 @@ class Settings(BaseSettings):
             raise ValueError("searxng requires SEARXNG_URL")
         if self.reranker_model not in ("", "none", "off") and not self.rerank_base_url:
             raise ValueError("a reranker needs RERANK_BASE_URL")
+        if self.altcha_secret and len(self.altcha_secret.strip()) < 32:
+            raise ValueError("altcha_secret must have at least 32 characters")
+        if self.altcha_secret and not self.review_key:
+            raise ValueError("readers' messages need a review key, or nobody could read them")
         if self.environment == "production":
             if self.job_mode != "external":
                 raise ValueError("production requires external job workers")

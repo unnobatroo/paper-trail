@@ -4,6 +4,7 @@ import { LockIcon, RotateCwIcon } from "lucide-react"
 import { useMeta } from "@/api/hooks"
 import { DeskStack } from "@/components/review/half"
 import { MatchDesk } from "@/components/review/match-desk"
+import { ReaderMessages } from "@/components/review/reader-messages"
 import { ReviewList } from "@/components/review/review-list"
 import { RowDesk } from "@/components/review/row-desk"
 import { StageTabs } from "@/components/review/stage-tabs"
@@ -117,7 +118,11 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
           </p>
         )}
         {/* nothing is known of the stages until the rows are there: no zeros then */}
-        {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />}
+        {/* over the clip of the sheet below, which reaches up to here */}
+        <div className="relative z-5 flex max-w-full flex-wrap items-center gap-3">
+          <ReaderMessages />
+          {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />}
+        </div>
       </div>
       {ws.isError && !ws.data ? (
         <div role="alert">

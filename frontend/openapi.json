@@ -1262,6 +1262,142 @@
           }
         }
       }
+    },
+    "/api/reader-messages/challenge": {
+      "get": {
+        "tags": [
+          "reader messages"
+        ],
+        "summary": "Challenge",
+        "description": "the puzzle a browser solves before it sends a message. each one works once",
+        "operationId": "challenge_api_reader_messages_challenge_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Challenge Api Reader Messages Challenge Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reader-messages": {
+      "get": {
+        "tags": [
+          "reader messages"
+        ],
+        "summary": "Waiting",
+        "description": "the newest first",
+        "operationId": "waiting_api_reader_messages_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReaderMessageView"
+                  },
+                  "type": "array",
+                  "title": "Response Waiting Api Reader Messages Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "reader messages"
+        ],
+        "summary": "Send",
+        "operationId": "send_api_reader_messages_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReaderMessageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "type": "object",
+                  "title": "Response Send Api Reader Messages Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reader-messages/{message_id}": {
+      "delete": {
+        "tags": [
+          "reader messages"
+        ],
+        "summary": "Delete",
+        "description": "one that is dealt with",
+        "operationId": "delete_api_reader_messages__message_id__delete",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Delete Api Reader Messages  Message Id  Delete"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2474,6 +2610,10 @@
             "type": "boolean",
             "title": "Review Required"
           },
+          "reader_messages": {
+            "type": "boolean",
+            "title": "Reader Messages"
+          },
           "language_profile_loaded": {
             "type": "boolean",
             "title": "Language Profile Loaded"
@@ -2539,6 +2679,7 @@
           "search_provider",
           "llm_extraction",
           "review_required",
+          "reader_messages",
           "language_profile_loaded",
           "language_name",
           "language_code",
@@ -2780,6 +2921,130 @@
         ],
         "title": "QuoteMark",
         "description": "where one confirmed quote sits in its strategy"
+      },
+      "ReaderMessageRequest": {
+        "properties": {
+          "promise_id": {
+            "type": "integer",
+            "title": "Promise Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "source",
+              "problem"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "pattern": "^[^\\s\\x00-\\x1f]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500,
+                "pattern": "^[^\\x00]+$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "altcha": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Altcha",
+            "description": "the solved challenge"
+          }
+        },
+        "type": "object",
+        "required": [
+          "promise_id",
+          "kind",
+          "altcha"
+        ],
+        "title": "ReaderMessageRequest"
+      },
+      "ReaderMessageView": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "source",
+              "problem"
+            ],
+            "title": "Kind"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "promise_id": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Promise Id"
+          },
+          "promise_title": {
+            "type": "string",
+            "title": "Promise Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "created_at",
+          "kind",
+          "url",
+          "note",
+          "promise_id",
+          "promise_title"
+        ],
+        "title": "ReaderMessageView"
       },
       "RelationshipType": {
         "type": "string",

@@ -5,7 +5,14 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import (
+    AfterValidator,
+    AnyHttpUrl,
+    BaseModel,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 from ..domain.enums import CandidateType, RelationshipType
 from ..domain.models import (
@@ -16,6 +23,7 @@ from ..domain.models import (
     EvidenceLink,
     Note,
     PolicyCandidate,
+    ReaderMessageKind,
     SourceCopy,
 )
 from ..jobs import Job
@@ -53,6 +61,46 @@ class DoneRequest(BaseModel):
     done: bool
     reason: Reason | None = Field(
         default=None, description="why the mark is taken back. shown publicly, and kept only then")
+
+
+def _web_address(value: str) -> str:
+    """as it was typed, once it is known to be an http(s) address"""
+    AnyHttpUrl(value)
+    return value
+
+
+# no control characters: postgres can't store the null one, and an address has none
+WebAddress = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=2000, pattern=r"^[^\s\x00-\x1f]+$"),
+    AfterValidator(_web_address)]
+ReaderNote = Annotated[
+    str, StringConstraints(strip_whitespace=True, max_length=500, pattern=r"^[^\x00]+$")]
+
+
+class ReaderMessageRequest(BaseModel):
+    promise_id: int
+    kind: ReaderMessageKind
+    url: WebAddress | None = None
+    note: ReaderNote | None = None
+    altcha: str = Field(max_length=4000, description="the solved challenge")
+
+    @model_validator(mode="after")
+    def says_something(self):
+        if self.kind == "source" and self.url is None:
+            raise ValueError("a source needs its link")
+        if self.kind == "problem" and self.note is None:
+            raise ValueError("say what is wrong")
+        return self
+
+
+class ReaderMessageView(DomainModel):
+    id: int
+    created_at: datetime
+    kind: ReaderMessageKind
+    url: str | None
+    note: str | None
+    promise_id: int | None  # None = its promise is no longer on the site
+    promise_title: str
 
 
 class DoneOut(DomainModel):
@@ -151,6 +199,7 @@ class MetaOut(DomainModel):
     search_provider: str
     llm_extraction: bool
     review_required: bool  # mutations need X-Review-Key
+    reader_messages: bool  # readers can suggest a source, or say what is wrong
     # false until `maintenance profile import`, the rules find nothing without one
     language_profile_loaded: bool
     language_name: str = ""  # "Hungarian", labels the original-language toggle

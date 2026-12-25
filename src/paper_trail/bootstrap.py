@@ -18,11 +18,13 @@ from .repositories.corpus import CorpusRepository
 from .repositories.evidence import EvidenceRepository
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
 from .repositories.policy import PolicyRepository
+from .repositories.reader_messages import ReaderMessageRepository
 from .services.changes_service import ChangesService
 from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
 from .services.metrics_service import MetricsService
+from .services.reader_messages import ReaderMessageService
 from .services.review_service import ReviewService
 from .services.source_copies import SourceCopier
 from .settings import Settings, load
@@ -48,6 +50,7 @@ class AppState:
     copier: SourceCopier
     metrics: MetricsService
     changes: ChangesService
+    reader_messages: ReaderMessageService
     docs: DocumentStore
     profile: LanguageProfile
 
@@ -132,6 +135,8 @@ def build_state(settings: Settings | None = None) -> AppState:
         copier=SourceCopier(evidence, WaybackArchive(parser)),
         metrics=MetricsService(policy, evidence, profile),
         changes=ChangesService(policy, evidence),
+        reader_messages=ReaderMessageService(ReaderMessageRepository(settings.database_url),
+                                             policy, settings.altcha_secret),
         docs=docs,
         profile=profile,
     )
