@@ -7,19 +7,25 @@ from difflib import SequenceMatcher
 
 from ..domain.models import PolicyCandidate
 
+SOFT_HYPHEN = "\u00ad"
+# a hyphen between two letters, the second on the next line
+_LINE_END_HYPHEN = re.compile(r"(?<=[^\W\d_])[-\u2010](?=[^\S\n]*\n\s*[^\W\d_])")
+
 
 def source_excerpt(page_text: str, excerpt: str) -> str | None:
     """the excerpt as it really sits on the page, or None. whitespace doesn't count: pdf text
-    has spaces mid-word ("bizonyít ékalapú", "létr e") and models quote the clean word"""
-    want = "".join(excerpt.split())
+    has spaces mid-word ("bizonyít ékalapú", "létr e") and models quote the clean word. a hyphen
+    at the end of a line may be the word's own or only split it, so the quote can have it or not"""
+    want = "".join(excerpt.replace(SOFT_HYPHEN, "").split())
     if not want:
         return None
+    page = _LINE_END_HYPHEN.sub(SOFT_HYPHEN, page_text)
     # page chars minus whitespace, plus where each one sits in the real text
-    at = [i for i, ch in enumerate(page_text) if not ch.isspace()]
-    start = "".join(page_text[i] for i in at).find(want)
-    if start < 0:
-        return None
-    return page_text[at[start]:at[start + len(want) - 1] + 1]
+    at = [i for i, ch in enumerate(page) if not ch.isspace()]
+    pattern = f"{SOFT_HYPHEN}?".join(
+        f"[{ch}{SOFT_HYPHEN}]" if ch in "-\u2010" else re.escape(ch) for ch in want)
+    found = re.search(pattern, "".join(page[i] for i in at))
+    return page_text[at[found.start()]:at[found.end() - 1] + 1] if found else None
 
 
 def form_row(quote: str, labels: tuple[str, ...]) -> bool:
