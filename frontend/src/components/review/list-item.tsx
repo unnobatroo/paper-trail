@@ -30,7 +30,7 @@ export function ListItem({ title, open, onOpen, page, card = !!page, before, chi
       className={cn(
         "group relative flex gap-2.5 px-3.5",
         card
-          ? "my-1.5 min-h-29 items-center gap-3.5 overflow-clip rounded-2xl bg-card py-3 shadow-card transition-shadow duration-180 hover:shadow-[0_0_0_1.5px_var(--foreground),0_14px_28px_-14px_#00000045] data-cursor:shadow-[0_0_0_1.5px_var(--foreground),0_14px_28px_-14px_#00000045]"
+          ? "my-1.5 min-h-29 items-center gap-3.5 overflow-clip rounded-2xl bg-card py-3 shadow-card transition-shadow duration-180 not-data-cursor:hover:shadow-[0_0_0_1px_var(--sand-8),0_14px_28px_-14px_#00000045] data-cursor:shadow-[0_0_0_1.5px_var(--foreground),0_14px_28px_-14px_#00000045]"
           : "rounded-xl py-2.75 hover:bg-soft data-cursor:bg-card data-cursor:shadow-paper",
       )}
     >

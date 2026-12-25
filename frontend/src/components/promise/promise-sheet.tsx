@@ -2,6 +2,7 @@ import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "r
 import { animate, motion, useMotionValue, useReducedMotionConfig } from "motion/react"
 
 import { Paper } from "@/components/paper/paper"
+import { Clip } from "@/components/site/clip"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LAY, SLIDE } from "@/lib/motion"
 import { sentenceBox, type CityPromise } from "@/lib/promises"
@@ -41,8 +42,10 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
   return (
     <motion.div
       style={flight}
-      className="sticky top-18 z-2 h-[calc(100dvh-5.5rem)] overflow-clip rounded-2xl shadow-card [--eye:46cqh] [--w:100cqw] [container-type:size] narrow:relative narrow:top-0 narrow:h-[46dvh] narrow:rounded-none narrow:[--eye:58cqh] narrow:[--w:118cqw] print:hidden"
+      className="sticky top-22 z-2 h-[calc(100dvh-6.5rem)] narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
+      <Clip small className="narrow:hidden" />
+      <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card [--eye:46cqh] [--w:100cqw] [container-type:size] narrow:rounded-none narrow:[--eye:58cqh] narrow:[--w:118cqw]">
       {/* the paper goes on under a page that is shorter than its card */}
       <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />
       {coming ? <Skeleton role="status" aria-label="Loading the page" className="light absolute inset-0 rounded-none" /> : (
@@ -63,6 +66,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
       <span className="absolute bottom-3.5 left-3.5 z-2 rounded-xl bg-ink px-3 py-0.75 text-[0.8438rem] text-white">
         Page {promise.page}{pages && ` of ${pages}`}
       </span>
+      </div>
     </motion.div>
   )
 }

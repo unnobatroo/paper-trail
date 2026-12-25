@@ -12,6 +12,7 @@ import { History } from "@/components/promise/history"
 import { MoreAbout } from "@/components/promise/more-about"
 import { ReaderMessage } from "@/components/promise/reader-message"
 import { SourceClipping } from "@/components/promise/source-clipping"
+import { SourceTray } from "@/components/promise/source-tray"
 import { CopyButton } from "@/components/site/copy-button"
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
@@ -103,7 +104,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
           </div>
         </div>
         <div className="mt-4.5 grid gap-2.5">
-          {shown.map((source) => <SourceClipping key={source.ev.id} source={source} />)}
+          {shown.length > 0 && <SourceTray>{shown.map((source) => <SourceClipping key={source.ev.id} source={source} />)}</SourceTray>}
           {!shown.length && <p className="text-pretty text-foreground/80">{stillOpen(promise)}</p>}
           {findings.map((finding) => <p key={finding} className="text-destructive">{finding}</p>)}
         </div>

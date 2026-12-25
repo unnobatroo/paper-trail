@@ -274,6 +274,18 @@ html.dark {
 @utility desk-ground {
   background: radial-gradient(var(--dots) 0.9px, transparent 1.1px) 0 0 / 1.75rem 1.75rem var(--background);
 }
+/* a search: a white pill that glows like the marker while it is typed in */
+@utility search-field {
+  --field-drop: 0 6px 16px -8px #0000003d;
+  border-radius: calc(infinity * 1px);
+  background-color: var(--card);
+  box-shadow: 0 0 0 1.5px var(--edge), var(--field-drop);
+  transition: box-shadow 150ms;
+  &:focus-within {
+    box-shadow: 0 0 0 2.5px var(--focus-edge), 0 0 0 8px color-mix(in srgb, var(--mark) var(--focus-glow), transparent), var(--field-drop);
+  }
+}
+
 @utility layer-card {
   @apply rounded-2xl bg-card shadow-card;
   @media print {
