@@ -11,8 +11,6 @@ import { STATUS_SENTENCE, evidenceKind, longDay } from "@/lib/labels"
 import { bestFirst } from "@/lib/rows"
 import { siteOf } from "@/lib/trail"
 
-const percent = (score: number) => `${Math.round(score * 100)}%`
-
 type Props = {
   row: WorkspaceRow
   /** The match, with its details once they are loaded. */
@@ -28,16 +26,17 @@ export function SourceHalf({ row, view, waiting, onOpenMatch }: Props) {
   const quote = ev?.status_excerpt || ev?.snippet
   const about = ev && [ev.publisher, evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")
   const matches = bestFirst(row)
-  const nth = (i: number) => `${i + 1} of ${matches.length}`
   const picker = matches.length > 1 && (
     <SimpleSelect
       label="Which match to judge"
-      short={nth(matches.findIndex((m) => m.link.id === link.id))}
+      short={`${matches.findIndex((m) => m.link.id === link.id) + 1} of ${matches.length}`}
       value={String(link.id)}
       onChange={(id) => onOpenMatch(Number(id))}
-      options={matches.map((m, i) => ({
-        value: String(m.link.id),
-        label: `${nth(i)} · ${percent(m.link.score)} · ${m.evidence?.title || m.evidence?.url || "Source"}`,
+      options={matches.map(({ link, evidence: found }) => ({
+        value: String(link.id),
+        label: found?.title || found?.url || "Source",
+        about: [found && siteOf(found.url), found?.published_on && longDay(found.published_on)].filter(Boolean).join(" · ") || "Official source",
+        aside: <>{Math.round(link.score * 100)}%<span className="sr-only"> match</span></>,
       }))}
     />
   )

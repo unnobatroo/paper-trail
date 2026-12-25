@@ -49,7 +49,7 @@ describe("matches to judge", () => {
     const onOpenMatch = vi.fn()
     desk(reviewItems([trees])[0], onOpenMatch)
     await userEvent.click(screen.getByRole("combobox", { name: "Which match to judge" }))
-    await userEvent.click(await screen.findByRole("option", { name: "2 of 2 · 40% · Weaker source" }))
+    await userEvent.click(await screen.findByRole("option", { name: /^Weaker source.*40% ?match$/ }))
     expect(onOpenMatch).toHaveBeenCalledWith(11)
   })
 })
