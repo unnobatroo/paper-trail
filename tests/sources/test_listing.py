@@ -315,6 +315,77 @@ def test_a_malformed_link_costs_only_itself_not_the_page():
     assert "száz fát" in page.text and page.documents == ("https://x.hu/b.pdf",)
 
 
+def test_a_page_s_text_leaves_out_what_is_around_it():
+    from paper_trail.sources.fetch import _read_html
+
+    text = "<p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p>"
+    page = _read_html("https://x.hu/a/", f"""<html><body>
+        <header><p>Józsefváros honlapja, a kerület hírei minden nap</p></header>
+        <main><header><p>A fasor 2025-ben készült el</p></header>
+        <p><i class="material-icons">event_available</i> 2025. május 7.</p>{text}</main>
+        <div id="cookie-notice"><p>Weboldalainkon sütiket használunk a jobb élményért.</p></div>
+        <div role="dialog"><p>Iratkozzon fel a hírlevelünkre még ma!</p></div>
+        <footer><p>Ügyfélszolgálat: hétfőtől péntekig, nyolctól négyig</p></footer>
+        </body></html>""", "https://x.hu/a/")
+    assert "száz fát" in page.text and "2025. május 7." in page.text
+    assert "A fasor 2025-ben készült el" in page.text  # an article's own header is content
+    for around in ("honlapja", "event_available", "sütiket", "hírlevelünkre", "Ügyfélszolgálat"):
+        assert around not in page.text
+
+
+@pytest.mark.parametrize("page_tag", ["html", "html class='modal'"])
+def test_a_notice_inside_the_article_s_wrapper_does_not_cost_the_article(page_tag):
+    from paper_trail.sources.fetch import _read_html
+
+    # the wrapper holds most of the text, but not once its notice is gone
+    notice = f"<div id='cookie-notice'><p>{'Weboldalunk sütiket használ. ' * 7}</p></div>"
+    article = f"<div id='content'><p>{'Az önkormányzat száz fát ültetett. ' * 9}</p></div>"
+    beside = f"<div><p>{'Hívja az ügyfélszolgálatot bármikor. ' * 10}</p></div>"
+    page = _read_html("https://x.hu/a/", f"<{page_tag}><body><header>{notice}{article}</header>"
+                      f"{beside}</body></html>", "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text and "sütiket" not in page.text
+
+
+def test_a_page_keeps_its_text_when_everything_looks_like_its_surroundings():
+    from paper_trail.sources.fetch import _read_html
+
+    # none holds half of the text, so each is dropped, and nothing would be left
+    around = (f"<header><p>{'Józsefváros honlapja, a kerület hírei. ' * 9}</p></header>"
+              f"<div class='has-cookie-bar'><div id='content'><p>"
+              f"{'Az önkormányzat száz fát ültetett. ' * 9}</p></div></div>"
+              f"<div role='dialog'><p>{'Iratkozzon fel a hírlevelünkre még ma! ' * 9}</p></div>")
+    page = _read_html("https://x.hu/a/", f"<html><body>{around}</body></html>", "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text
+
+
+@pytest.mark.parametrize("wrapper", ["<div class='has-cookie-bar'>{}</div>",
+                                     "<div class='modal'>{}</div>", "<header>{}</header>"])
+def test_a_wrapper_with_most_of_the_page_s_text_is_not_its_surroundings(wrapper):
+    from paper_trail.sources.fetch import _read_html
+
+    article = "<div id='content'><p>" + "Az önkormányzat száz fát ültetett. " * 9 + "</p></div>"
+    # what is left beside the wrapper must not pass for the page, nor a script count as its text
+    beside = "<div><p>" + "Hívja az ügyfélszolgálatot bármikor. " * 5 + "</p></div>"
+    script = f"<script>{'var a = 1;' * 900}</script>"
+    page = _read_html("https://x.hu/a/", f"<html><body>{wrapper.format(article)}{beside}{script}"
+                      "</body></html>", "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text
+
+
+@pytest.mark.parametrize("wrapper", ["<div class='has-cookie-bar'>{}</div>",
+                                     "<div role='dialog'>{}</div>"])
+@pytest.mark.parametrize("article", ["<div id='content'><h1>Fásítás</h1>{}</div>",
+                                     "<main>{}</main>"])
+def test_a_short_article_with_a_heading_or_main_is_not_a_notice(wrapper, article):
+    from paper_trail.sources.fetch import _read_html
+
+    article = article.format("<p>Az önkormányzat száz fát ültetett.</p>")
+    beside = "<div><p>" + "Hívja az ügyfélszolgálatot bármikor. " * 12 + "</p></div>"
+    page = _read_html("https://x.hu/a/", f"<html><body>{wrapper.format(article)}{beside}"
+                      "</body></html>", "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text
+
+
 def test_a_malformed_viewer_address_leaves_the_page_as_it_is(monkeypatch):
     from paper_trail.sources import fetch
 

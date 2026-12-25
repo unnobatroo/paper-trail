@@ -57,4 +57,5 @@ class SourceCopier:
 
     def _has_quote(self, address: str, source: EvidenceItem) -> bool:
         page = self._archive.read(address)
-        return page is not None and source_excerpt(page.text, source.snippet) is not None
+        return page is not None and any(source_excerpt(text, source.snippet) is not None
+                                        for text in (page.text, page.whole_text))

@@ -95,7 +95,7 @@ class MatchRecorder:
         return EvidenceItem(
             commitment_id=saved_id(commitment.id),
             url=page.url,
-            title=page.title,
+            title=sources.title(page.url, page.title),
             publisher=sources.publisher(page.url),
             published_on=page.published_on,
             snippet=text,
