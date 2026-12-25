@@ -1,17 +1,9 @@
+@AGENTS.md
+
 # Claude Code notes
 
-Project rules live in `AGENTS.md`. They are not repeated here.
-
-## Commands
-
-- tests: `make test` (`uv run pytest -q`)
-- full check, same as CI: `make check` (what it covers is in `AGENTS.md`)
-- format: `make fmt`
-
-## Rules
-
-- smallest change that works, no unrelated refactors
+- tests: `make test`; full check, same as CI: `make check`; format: `make fmt`
+- run the narrowest useful check first; `make test` / `make check` before calling work done
 - don't touch `.env` or secrets
 - don't commit or push unless asked
-- run the narrowest useful check first; `make test` / `make check` before calling work done
 - final report: what changed, what you found, how you verified, open issues

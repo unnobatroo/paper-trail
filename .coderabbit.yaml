@@ -19,6 +19,9 @@ reviews:
     - "!data/**"
     - "!uv.lock"
     - "!**/*.lock"
+    # copies from vercel-labs/agent-skills
+    - "!.claude/skills/vercel-react-best-practices/**"
+    - "!.claude/skills/web-design-guidelines/**"
   path_instructions:
     - path: "src/paper_trail/**"
       instructions: |
