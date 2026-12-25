@@ -68,7 +68,7 @@ export function WorkspacePage() {
     onOpen: step,
     onHelp: () => setDialog("shortcuts"),
     onSearchBox: () => searchRef.current?.focus(),
-    onSelect: current && !judging ? () => bulk.selectMany([current.id], !bulk.selected.has(current.id)) : undefined,
+    onSelect: current && work.selectable ? () => bulk.selectMany([current.id], !bulk.selected.has(current.id)) : undefined,
     onFindEvidence:
       current && !judging && canSearch && current.stage === "search" && !work.searching
         ? () => void work.startSearch([current])

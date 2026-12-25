@@ -32,6 +32,9 @@ export const CONTRACT_CHANGED = "A contract behind this was later amended or can
 const BY_KEY = new Map(RESULTS.map((r) => [r.key, r]))
 export const resultWording = (key: Result): Wording => BY_KEY.get(key)!
 
+/** A result where only its icon shows, with the contract that changed behind it. */
+export const resultInWords = (key: Result, contractChanged: boolean): string => `${resultWording(key).label}${contractChanged ? `. ${CONTRACT_CHANGED}` : ""}`
+
 /** Whether a promise may show proof: only its result decides, never the sources beside it. */
 export const isProven = (result: Result): boolean => result === "done" || result === "progress"
 

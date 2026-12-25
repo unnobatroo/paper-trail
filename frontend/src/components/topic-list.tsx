@@ -13,7 +13,13 @@ import { cn } from "@/lib/utils"
 type Entry = {
   id: number
   title: string
-  mark: ReactNode
+  /** A reading aid before a title in another language. */
+  english?: string
+  /** Its own words, under the title. */
+  quote?: string
+  /** What stands before it and is pressed on its own: the box to tick. */
+  box?: ReactNode
+  mark?: ReactNode
   /** What its circle shows, in words. */
   status?: string
   /** Dealt with: it stays in its place, muted. */
@@ -37,7 +43,7 @@ type Props = {
 
 type Title = Pick<Entry, "title" | "status">
 
-/** Promises by topic, one line each, under headers that stay in sight and can be folded. */
+/** Promises by topic, one line each unless they are quoted, under headers that stay in sight and can be folded. */
 export function TopicList({ label, groups, openId, onOpen, hrefOf, oneTopic = false }: Props) {
   const hasTopics = !!useMeta().data?.topics.length
   const openTopic = groups.find((g) => g.entries.some((e) => e.id === openId))?.topic.code
@@ -71,11 +77,12 @@ export function TopicList({ label, groups, openId, onOpen, hrefOf, oneTopic = fa
 
 type RowProps = { entry: Entry; open: boolean; titles: ReturnType<typeof createTooltipHandle<Title>>; onOpen: (id: number) => void; href?: string }
 
-function Row({ entry: { id, title, mark, status, muted, aside }, open, titles, onOpen, href }: RowProps) {
+function Row({ entry: { id, title, english, quote, box, mark, status, muted, aside }, open, titles, onOpen, href }: RowProps) {
   const row = useKeptInView<HTMLLIElement>(open)
   return (
     // the margins are what the topic's header and the end of the list cover
-    <li ref={row} className="scroll-mt-12 scroll-mb-20">
+    <li ref={row} className="flex scroll-mt-12 scroll-mb-20 items-start">
+      {box && <div className="flex h-10 w-7.5 shrink-0 items-center justify-center pointer-coarse:h-11 pointer-coarse:w-9">{box}</div>}
       <TooltipTrigger
         handle={titles}
         payload={{ title, status }}
@@ -83,16 +90,20 @@ function Row({ entry: { id, title, mark, status, muted, aside }, open, titles, o
         delay={500}
         onClick={href ? inApp(() => onOpen(id)) : () => onOpen(id)}
         aria-current={open ? (href ? "page" : "true") : undefined}
+        aria-description={quote}
         data-cursor={open ? "" : undefined}
         // relative: hidden words would otherwise lie outside the pane and make the page longer
         className={cn(
-          "relative flex h-10 w-full items-center gap-2.5 rounded-lg px-2.5 text-left tracking-[-0.01em] hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:h-11 [&_svg]:size-4.5 [&_svg]:shrink-0",
+          "relative flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-left tracking-[-0.01em] hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-11 [&_svg]:size-4.5 [&_svg]:shrink-0",
           muted && "text-muted-foreground",
           open && "light bg-mark font-[600] text-ink hover:bg-mark",
         )}
       >
         {mark}
-        <span className="min-w-0 flex-1 truncate"><SourceText>{title}</SourceText></span>
+        <span className={cn("min-w-0 flex-1", quote && "py-2")}>
+          <span className="block truncate">{english && `${english} · `}<SourceText>{title}</SourceText></span>
+          {quote && <span className="mt-0.5 line-clamp-2 font-source text-base leading-snug font-normal opacity-75" aria-hidden="true"><SourceText>{quote}</SourceText></span>}
+        </span>
         {status && <span className="sr-only">, {status}</span>}
         {aside}
       </TooltipTrigger>

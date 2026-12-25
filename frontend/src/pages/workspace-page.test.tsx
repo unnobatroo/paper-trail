@@ -18,8 +18,8 @@ describe("WorkspacePage", () => {
   it("shows the stage counts and the commitments the API returns", async () => {
     stubApi()
     renderPage()
-    expect(await screen.findByRole("button", { name: "Fák ültetése" })).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Napelemek" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: /^Fák ültetése/ })).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: /^Napelemek/ })).toBeInTheDocument()
     // the stages run along the top, each with its count
     expect(stage("Confirm 1")).toBeInTheDocument()
     expect(stage("Search 1")).toBeInTheDocument()
@@ -28,9 +28,9 @@ describe("WorkspacePage", () => {
   it("asks the server for the stage you pick, because filtering lives on the server", async () => {
     const calls = stubApi()
     renderPage()
-    await screen.findByRole("button", { name: "Fák ültetése" })
+    await screen.findByRole("button", { name: /^Fák ültetése/ })
     await userEvent.click(stage("Search 1"))
-    await waitFor(() => expect(screen.queryByRole("button", { name: "Fák ültetése" })).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByRole("button", { name: /^Fák ültetése/ })).not.toBeInTheDocument())
     expect(calls.some((c) => c.path === "/api/workspace" && c.query.includes("stage=search"))).toBe(true)
   })
 
@@ -331,7 +331,7 @@ describe("WorkspacePage", () => {
   it("names the page and says how many rows are listed", async () => {
     stubApi()
     renderPage("/review?stage=search")
-    await screen.findByRole("button", { name: "Napelemek" })
+    await screen.findByRole("button", { name: /^Napelemek/ })
     expect(document.title).toBe("To search · Review · test · Paper Trail")
     expect(screen.getByText("1 promise listed")).toHaveAttribute("role", "status")
   })
@@ -341,7 +341,7 @@ describe("WorkspacePage", () => {
     vi.stubGlobal("matchMedia", (query: string) => ({ ...real(query), matches: query.includes("height") }))
     stubApi()
     renderPage()
-    const open = await screen.findByRole("button", { name: "Fák ültetése" })
+    const open = await screen.findByRole("button", { name: /^Fák ültetése/ })
     expect(screen.queryByRole("complementary", { name: "Details" })).not.toBeInTheDocument()
     await userEvent.click(open)
     expect(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Confirm/ })).toBeInTheDocument()
@@ -371,7 +371,7 @@ describe("WorkspacePage", () => {
   it("asks the server for every kind, whatever the list shows", async () => {
     const calls = stubApi()
     renderPage()
-    await screen.findByRole("button", { name: "Fák ültetése" })
+    await screen.findByRole("button", { name: /^Fák ültetése/ })
     // the kind filter lives in the client, so the server is always asked for all kinds
     expect(calls.filter((c) => c.path === "/api/workspace").every((c) => c.query.includes("type=all"))).toBe(true)
   })
@@ -379,7 +379,7 @@ describe("WorkspacePage", () => {
   it("lists the keyboard shortcuts on ?", async () => {
     stubApi()
     renderPage()
-    await screen.findByRole("button", { name: "Fák ültetése" })
+    await screen.findByRole("button", { name: /^Fák ültetése/ })
     await userEvent.keyboard("?")
     expect(await screen.findByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument()
   })
@@ -395,7 +395,7 @@ describe("WorkspacePage", () => {
   it("ignores shortcuts while typing in the search box", async () => {
     const calls = stubApi()
     renderPage()
-    await screen.findByRole("button", { name: "Fák ültetése" })
+    await screen.findByRole("button", { name: /^Fák ültetése/ })
     const box = screen.getByRole("searchbox", { name: "Search promises" })
     box.focus()
     await userEvent.keyboard("jc")
@@ -499,7 +499,7 @@ describe("WorkspacePage, an older link to a row", () => {
   it("keeps the stage you pick, even with a row open", async () => {
     stubApi()
     renderPage("/review?stage=search&row=2")
-    await screen.findByRole("button", { name: "Napelemek" })
+    await screen.findByRole("button", { name: /^Napelemek/ })
     await userEvent.click(stage("Confirm 1"))
     await waitFor(() => expect(stage("Confirm 1")).toHaveAttribute("aria-checked", "true"))
   })
@@ -508,7 +508,7 @@ describe("WorkspacePage, an older link to a row", () => {
     const calls = stubApi()
     renderPage("/?row=2")
     // row 2 waits in Search, not in the default Confirm
-    expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: /^Napelemek/ })).toBeInTheDocument()
     expect(calls.some((c) => c.path === "/api/workspace" && c.query.includes("stage=all"))).toBe(true)
   })
 })
@@ -519,7 +519,7 @@ describe("WorkspacePage, the review without a stage in its address", () => {
   it("opens on the first stage with something waiting, and lets you pick an empty one", async () => {
     stubApi(META, [], [row({ kind: "measure", stage: "search", group: [candidate({ id: 2, normalized_title: "Napelemek", review_status: "accepted" })] })])
     renderPage("/review")
-    expect(await screen.findByRole("button", { name: "Napelemek" })).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: /^Napelemek/ })).toBeInTheDocument()
     expect(stage("Search 1")).toHaveAttribute("aria-checked", "true")
     await userEvent.click(stage("Confirm 0"))
     expect(await screen.findByText("Nothing to confirm.")).toBeInTheDocument()

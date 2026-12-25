@@ -1,21 +1,13 @@
 import { ArrowLeftIcon } from "lucide-react"
 
+import { ResultMark } from "@/components/list/result-mark"
 import { SiteLink } from "@/components/site/site-link"
 import { TopicList } from "@/components/topic-list"
 import { counted } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
-import { CONTRACT_CHANGED, resultWording, type Result } from "@/lib/results"
+import { resultInWords } from "@/lib/results"
 import type { TopicGroup } from "@/lib/rows"
 import { useGo } from "@/lib/site-navigation"
-
-const COLOR: Record<Result, string> = {
-  done: "text-(--jade-11)",
-  progress: "text-(--jade-11)",
-  reported: "text-(--sky-11)",
-  review: "text-(--amber-11)",
-  gap: "opacity-45",
-  unsearched: "opacity-45",
-}
 
 type Props = {
   /** The list the visitor came from. */
@@ -51,8 +43,7 @@ export function PromiseNav({ found, groups, openId, list, addressOf }: Props) {
               count: <>{rows.length}<span className="sr-only"> {rows.length === 1 ? "promise" : "promises"}</span></>,
               entries: rows.map((row) => {
                 const { title, result } = byId.get(row.id)!
-                const { icon: Icon, label } = resultWording(result)
-                return { id: row.id, title, mark: <Icon className={COLOR[result]} aria-hidden="true" />, status: `${label}${row.contract_changed ? `. ${CONTRACT_CHANGED}` : ""}` }
+                return { id: row.id, title, mark: <ResultMark result={result} />, status: resultInWords(result, row.contract_changed) }
               }),
             }))}
           />

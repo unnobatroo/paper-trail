@@ -192,7 +192,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
           </Sheet>
         </>
       ) : (
-        <div className={cn("grid min-h-0 flex-1 gap-7", judging || reading ? "grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]" : address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] gap-7">
           {list}
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
             {finished ? <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice> : pile}
