@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import datetime
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, StringConstraints
@@ -15,6 +16,7 @@ from ..domain.models import (
     EvidenceLink,
     Note,
     PolicyCandidate,
+    SourceCopy,
 )
 from ..jobs import Job
 from ..services.metrics_service import TrailRow
@@ -44,9 +46,25 @@ class JurisdictionRequest(BaseModel):
     jurisdiction: str = Field(min_length=1)
 
 
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=500)]
+
+
+class DoneRequest(BaseModel):
+    done: bool
+    reason: Reason | None = Field(
+        default=None, description="why the mark is taken back. shown publicly, and kept only then")
+
+
+class DoneOut(DomainModel):
+    done_at: datetime | None  # when it was marked as done; None = it isn't
+
+
 class LinkDecisionRequest(BaseModel):
     decision: str = Field(pattern="^(accept|reject)$")
     relationship: RelationshipType | None = None
+    reason: Reason | None = Field(
+        default=None, description="why something already published changes. shown publicly, and "
+                                  "kept only when it does")
 
 
 class BulkLinksRequest(BaseModel):
@@ -60,6 +78,7 @@ class LinkView(DomainModel):
     link: EvidenceLink
     evidence: EvidenceItem | None = None
     budgets: list[BudgetRecord] = Field(default_factory=list)
+    saved_copy: SourceCopy | None = None
     note: Note | None = None
 
 
@@ -84,19 +103,43 @@ class PageHighlight(DomainModel):
     image_url: str
 
 
+class QuoteMark(DomainModel):
+    """where one confirmed quote sits in its strategy"""
+    candidate_id: int
+    page: int
+    boxes: list[HighlightBox]  # empty when the page's own text doesn't contain the quote
+
+
+class StrategyMap(DomainModel):
+    """every page of a strategy in one image, a grid of equal cells filled row by row, and every
+    confirmed quote's place on its page"""
+    image_url: str
+    pages: int
+    columns: int
+    page_width: int  # of one cell, in the image's pixels
+    page_height: int
+    marks: list[QuoteMark]
+
+
 class GlossaryTerm(DomainModel):
     term: str
     meaning: str
 
 
-class TranslateRequest(BaseModel):
-    # public endpoint, so bounded: a page of ui strings, not a free translator
-    texts: list[Annotated[str, StringConstraints(max_length=4000)]] = Field(max_length=50)
-
-
 class JurisdictionOption(DomainModel):
     code: str
     label: str
+
+
+class TopicOption(DomainModel):
+    code: str
+    label: str
+
+
+class CouncilLetter(DomainModel):
+    """a letter about a promise, its {page}, {quote} and {link} still to be filled in"""
+    subject: str
+    body: str
 
 
 class MetaOut(DomainModel):
@@ -108,7 +151,6 @@ class MetaOut(DomainModel):
     search_provider: str
     llm_extraction: bool
     review_required: bool  # mutations need X-Review-Key
-    translation: bool
     # false until `maintenance profile import`, the rules find nothing without one
     language_profile_loaded: bool
     language_name: str = ""  # "Hungarian", labels the original-language toggle
@@ -117,6 +159,12 @@ class MetaOut(DomainModel):
     glossary: list[GlossaryTerm] = Field(default_factory=list)
     # who can own a commitment's work here, from the profile; the first is the municipality
     jurisdictions: list[JurisdictionOption] = Field(default_factory=list)
+    # what promises are about here, from the profile, in the order they are matched
+    topics: list[TopicOption] = Field(default_factory=list)
+    # whose promises these are, as readers call the place; "" when the profile doesn't say
+    place: str = ""
+    # the letter readers can send the council, in its own language; none without one
+    council_letter: CouncilLetter | None = None
     # the local currency (ISO 4217), for formatting amounts
     currency: str = ""
 
@@ -152,13 +200,20 @@ class WorkspaceRow(DomainModel):
     heading: bool  # only a heading, waiting to be confirmed
     # what the record says, for the overview: only evidence a person accepted counts. None when
     # the row isn't a tracked commitment (to confirm, rejected, or nothing to look for)
-    verdict: Literal["done", "progress", "gap", "review", "unsearched"] | None = None
+    # "done": a person marked the whole promise as done. "reported": only the municipality's own
+    # progress reports show progress
+    verdict: Literal["done", "progress", "reported", "gap", "review", "unsearched"] | None = None
+    done_at: datetime | None = None  # when it was marked as done
+    # a contract behind its direct evidence was later amended or cancelled: show it next to the
+    # verdict, "done" too
+    contract_changed: bool = False
     # search coverage: every commitment of the row searched, or with nothing to search
     searched: bool = False
-    # the last year it was promised by. "passed": the year is over and no accepted source
-    # shows it completed; "soon": due this year or next. None without a year, or once done
+    # the last year it was promised by. "passed": the year is over and nobody
+    # marked it as done; "soon": due this year or next. None without a year, or once done
     deadline_year: int | None = None
     deadline: Literal["passed", "soon", "later"] | None = None
+    topic: str | None = None  # one of GET /api/meta's topics; None when its title names none
 
 
 class WorkspaceOut(DomainModel):

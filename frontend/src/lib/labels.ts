@@ -1,6 +1,8 @@
 /** Display wording for the values the API returns. Presentation only: no rules live here. */
 
-export type Tone = "grey" | "blue" | "amber" | "green" | "purple" | "teal" | "red"
+import type { Schemas } from "@/api/client"
+
+export type Tone = "grey" | "blue" | "amber" | "green" | "purple" | "red"
 
 export const KIND_LABEL: Record<string, string> = {
   objective: "objective",
@@ -25,23 +27,13 @@ export const KIND_ORDER = ["objective", "target", "measure", "indicator", "backg
 export const STAGES = ["confirm", "search", "review", "done", "rejected"] as const
 export type Stage = (typeof STAGES)[number]
 
-export const STAGE_INFO: Record<Stage, { label: string; hint: string; tone: Tone }> = {
-  confirm: { label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
-  search: { label: "To search", hint: "Find official sources", tone: "blue" },
-  review: { label: "To review", hint: "Confirm or reject suggested matches", tone: "purple" },
-  done: { label: "Done", hint: "Nothing left to do", tone: "green" },
-  rejected: { label: "Rejected", hint: "Not a commitment", tone: "grey" },
-}
-
-export const STATUS_LABEL: Record<string, string> = {
-  announced: "announced",
-  planned: "planned",
-  in_preparation: "in preparation",
-  in_implementation: "in progress",
-  completed: "completed",
-  budget_evidence: "budget evidence",
-  background_only: "background only",
-  unknown: "unclear",
+/** `tab` names the step, `label` a commitment that waits in it. */
+export const STAGE_INFO: Record<Stage, { tab: string; label: string; hint: string; tone: Tone }> = {
+  confirm: { tab: "Confirm", label: "To confirm", hint: "Check the promise against the strategy", tone: "amber" },
+  search: { tab: "Search", label: "To search", hint: "Find official sources", tone: "blue" },
+  review: { tab: "Judge", label: "To judge", hint: "Confirm or reject suggested matches", tone: "purple" },
+  done: { tab: "Checked", label: "Checked", hint: "Nothing left to judge", tone: "grey" },
+  rejected: { tab: "Rejected", label: "Rejected", hint: "Not a promise", tone: "grey" },
 }
 
 export const STATUS_SENTENCE: Record<string, string> = {
@@ -55,54 +47,40 @@ export const STATUS_SENTENCE: Record<string, string> = {
   unknown: "This looks related, but it doesn't confirm implementation.",
 }
 
-export const STATUS_TONE: Record<string, Tone> = {
-  announced: "grey",
-  planned: "blue",
-  in_preparation: "blue",
-  in_implementation: "blue",
-  completed: "green",
-  budget_evidence: "blue",
-  background_only: "grey",
-}
-
 export const REL_LABEL: Record<string, string> = {
-  direct_implementation: "evidence it happened",
-  supporting: "supporting evidence",
-  budget: "budget information",
+  direct_implementation: "direct evidence",
+  supporting: "supporting",
+  budget: "budget",
   related_but_indirect: "related, but indirect",
   probably_unrelated: "probably unrelated",
 }
 
-export const REL_TONE: Record<string, Tone> = {
-  direct_implementation: "green",
-  supporting: "blue",
-  budget: "blue",
-  related_but_indirect: "amber",
-  probably_unrelated: "grey",
-}
+export type Relationship = Schemas["RelationshipType"]
+
+/** In the order of the keys that pick them, 1 to 5. */
+export const RELATIONSHIPS = Object.keys(REL_LABEL) as Relationship[]
 
 export const REL_HELP: Record<string, string> = {
   direct_implementation:
-    "The source directly documents work on this commitment. It may describe planned, ongoing or completed work; check the excerpt.",
+    "The source shows that this commitment, or part of it, was carried out, is running or was formally decided. A plan or a proposal is supporting evidence.",
   supporting:
     "The source adds relevant context or supporting detail, but does not directly establish implementation.",
   budget:
     "The source records an estimated cost, approved funding or reported spending. A money figure alone does not prove completion.",
   related_but_indirect:
-    "The source concerns related work, but its connection to this commitment is indirect.",
+    "The source concerns related work, but its connection to this promise is indirect.",
   probably_unrelated:
-    "The source does not establish a useful relationship to this commitment.",
+    "The source does not establish a useful relationship to this promise.",
 }
 
 /** Which trail group a relationship belongs to; anything unknown counts as supporting. */
 export const BUCKET: Record<string, string> = {
-  direct_implementation: "Implementation",
+  direct_implementation: "Direct evidence",
   budget: "Budget",
   probably_unrelated: "Probably unrelated",
 }
-export const BUCKET_ORDER = ["Implementation", "Supporting", "Budget", "Probably unrelated"]
 export const BUCKET_TONE: Record<string, Tone> = {
-  Implementation: "green",
+  "Direct evidence": "green",
   Supporting: "blue",
   Budget: "blue",
   "Probably unrelated": "grey",
@@ -129,6 +107,9 @@ export const FLAG_HELP: Record<string, string> = {
     "The passage talks about repairs or maintenance and never about an upgrade. Routine upkeep may not count as climate action.",
 }
 
+/** A source that is the council's word about itself. */
+export const OWN_REPORT = "Council’s own progress report"
+
 export const POLARITY_LABEL: Record<string, string> = {
   affirmative: "",
   amendment: "Reports an amendment",
@@ -144,11 +125,16 @@ export function displayTitle(title: string | null | undefined): string {
 /**
  * A quote as it should read on screen: one line of text, and the private-use glyphs a PDF's
  * symbol fonts leave behind (U+F0B7 is a bullet) shown as bullets instead of empty boxes, and
- * the parser's own marks ("<!-- page 6 -->") left out. The stored quote stays exactly as the page
+ * the parser's own marks ("<!-- page 6 -->", a heading's "##") left out. The stored quote stays exactly as the page
  * had it, since receipts are checked against it.
  */
 export function readableQuote(text: string): string {
-  return text.replace(/<!--.*?-->/gs, " ").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
+  return text.replace(/<!--.*?-->/gs, " ").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
+}
+
+/** Whether a quote reads as a sentence: a bare item of a list only names a thing, and says nothing about it. */
+export function isSentence(text: string): boolean {
+  return /[.!?…]["'“”„’»«]*$/.test(text.trim())
 }
 
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
@@ -169,10 +155,19 @@ export function day(iso: string): string {
   return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString(undefined, { dateStyle: "medium" })
 }
 
-/** A label and a link that opens the strategy PDF at the page. */
-export function pageLink(docUrl: string | undefined, page: number): { text: string; href?: string } {
-  if (!docUrl) return { text: `Source · page ${page}` }
-  return { text: `Strategy · page ${page}`, href: `${docUrl.split("#")[0]}#page=${page}` }
+/** A date in a sentence, in the site's own language: "22 April 2024". */
+export function longDay(iso: string): string {
+  return new Date(iso.length === 10 ? `${iso}T00:00` : iso).toLocaleDateString("en-GB", { dateStyle: "long" })
+}
+
+/** The address that opens the strategy's PDF at the page, when the strategy has one. */
+export function pageLink(docUrl: string | undefined, page: number): string | undefined {
+  return docUrl && `${docUrl.split("#")[0]}#page=${page}`
+}
+
+/** "1 match", "3 matches". */
+export function counted(n: number, one: string, many = `${one}s`): string {
+  return `${n} ${n === 1 ? one : many}`
 }
 
 /**

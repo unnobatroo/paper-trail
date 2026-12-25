@@ -2,7 +2,7 @@
 
 import seed_gazetteer as seed
 
-from paper_trail.repositories.store import EvidenceRepository
+from paper_trail.repositories.places import PlaceRepository
 
 
 def test_seed_dedupes_ways_of_one_street(dsn, monkeypatch, capsys):
@@ -13,5 +13,5 @@ def test_seed_dedupes_ways_of_one_street(dsn, monkeypatch, capsys):
         ("street", "Bérkocsis utca", "way/2", None),
         ("square", "Kálvária tér", "way/3", None)]))
     seed.main("VIII. kerület")
-    assert sorted(EvidenceRepository(dsn).place_names()) == ["Bérkocsis utca", "Kálvária tér"]
+    assert sorted(PlaceRepository(dsn).place_names()) == ["Bérkocsis utca", "Kálvária tér"]
     assert "2 places" in capsys.readouterr().out

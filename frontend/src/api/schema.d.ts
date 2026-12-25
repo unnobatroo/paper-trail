@@ -92,6 +92,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/documents/{document_id}/map": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Strategy Map
+         * @description the whole strategy at a glance: its pages in one image, and where on them every
+         *     confirmed quote sits
+         */
+        get: operations["strategy_map_api_documents__document_id__map_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/documents/{document_id}/map/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Strategy Map Image
+         * @description every page of the strategy, small, in one image
+         */
+        get: operations["strategy_map_image_api_documents__document_id__map_image_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/documents/available": {
         parameters: {
             query?: never;
@@ -390,23 +431,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/translate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Translate */
-        post: operations["translate_api_translate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/workspace": {
         parameters: {
             query?: never;
@@ -423,6 +447,106 @@ export interface paths {
          *     shown either way, so the stage buttons keep their numbers while you filter.
          */
         get: operations["workspace_api_workspace_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changes
+         * @description the newest first
+         */
+        get: operations["changes_api_changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/feed.xml": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Feed
+         * @description the same as an Atom feed, one entry per promise per day
+         */
+        get: operations["feed_api_feed_xml_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/promises/{promise_id}/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Changes
+         * @description what changed on its public record, the newest first
+         */
+        get: operations["changes_api_promises__promise_id__changes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/promises/{promise_id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set Done
+         * @description a reviewer says the whole promise is done, or takes that back
+         */
+        post: operations["set_done_api_promises__promise_id__done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/promises/{promise_id}/preview.png": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Preview Image
+         * @description the picture shown with a shared link to it
+         */
+        get: operations["preview_image_api_promises__promise_id__preview_png_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -555,6 +679,12 @@ export interface components {
             note: components["schemas"]["Note"] | null;
         };
         /**
+         * ChangeKind
+         * @description what happened to a source on the public record, or to the mark that the promise is done
+         * @enum {string}
+         */
+        ChangeKind: "evidence_added" | "evidence_withdrawn" | "relationship_changed" | "marked_done" | "done_withdrawn";
+        /**
          * Commitment
          * @description accepted objective/measure/target, parent_id is the whole hierarchy
          */
@@ -596,6 +726,33 @@ export interface components {
             searched_at: string | null;
             /** Checkable */
             checkable: number | null;
+            /** Done At */
+            done_at: string | null;
+        };
+        /**
+         * CouncilLetter
+         * @description a letter about a promise, its {page}, {quote} and {link} still to be filled in
+         */
+        CouncilLetter: {
+            /** Subject */
+            subject: string;
+            /** Body */
+            body: string;
+        };
+        /** DoneOut */
+        DoneOut: {
+            /** Done At */
+            done_at: string | null;
+        };
+        /** DoneRequest */
+        DoneRequest: {
+            /** Done */
+            done: boolean;
+            /**
+             * Reason
+             * @description why the mark is taken back. shown publicly, and kept only then
+             */
+            reason?: string | null;
         };
         /**
          * EvidenceFlag
@@ -623,6 +780,11 @@ export interface components {
             publisher: string;
             /** Published On */
             published_on: string | null;
+            /**
+             * Progress Report
+             * @default false
+             */
+            progress_report: boolean;
             /**
              * Snippet
              * @default
@@ -761,6 +923,11 @@ export interface components {
             /** Decision */
             decision: string;
             relationship?: components["schemas"]["RelationshipType"] | null;
+            /**
+             * Reason
+             * @description why something already published changes. shown publicly, and kept only when it does
+             */
+            reason?: string | null;
         };
         /**
          * LinkView
@@ -771,6 +938,7 @@ export interface components {
             evidence: components["schemas"]["EvidenceItem"] | null;
             /** Budgets */
             budgets: components["schemas"]["BudgetRecord"][];
+            saved_copy: components["schemas"]["SourceCopy"] | null;
             note: components["schemas"]["Note"] | null;
         };
         /**
@@ -812,8 +980,6 @@ export interface components {
             llm_extraction: boolean;
             /** Review Required */
             review_required: boolean;
-            /** Translation */
-            translation: boolean;
             /** Language Profile Loaded */
             language_profile_loaded: boolean;
             /**
@@ -830,6 +996,14 @@ export interface components {
             glossary: components["schemas"]["GlossaryTerm"][];
             /** Jurisdictions */
             jurisdictions: components["schemas"]["JurisdictionOption"][];
+            /** Topics */
+            topics: components["schemas"]["TopicOption"][];
+            /**
+             * Place
+             * @default
+             */
+            place: string;
+            council_letter: components["schemas"]["CouncilLetter"] | null;
             /**
              * Currency
              * @default
@@ -880,6 +1054,56 @@ export interface components {
             image_url: string;
         };
         /**
+         * PublicChange
+         * @description one change as readers see it, the api returns it as is
+         */
+        PublicChange: {
+            /** Id */
+            id: number;
+            /**
+             * Happened At
+             * Format: date-time
+             */
+            happened_at: string;
+            kind: components["schemas"]["ChangeKind"];
+            /** Correction */
+            correction: boolean;
+            /** Promise Id */
+            promise_id: number | null;
+            /** Promise Title */
+            promise_title: string;
+            /** Source Title */
+            source_title: string | null;
+            /** Source Url */
+            source_url: string | null;
+            /**
+             * Progress Report
+             * @default false
+             */
+            progress_report: boolean;
+            relationship_before: components["schemas"]["RelationshipType"] | null;
+            relationship_after: components["schemas"]["RelationshipType"] | null;
+            /** Reason */
+            reason: string | null;
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
+        };
+        /**
+         * QuoteMark
+         * @description where one confirmed quote sits in its strategy
+         */
+        QuoteMark: {
+            /** Candidate Id */
+            candidate_id: number;
+            /** Page */
+            page: number;
+            /** Boxes */
+            boxes: components["schemas"]["HighlightBox"][];
+        };
+        /**
          * RelationshipType
          * @description how a source relates to a commitment
          * @enum {string}
@@ -890,6 +1114,21 @@ export interface components {
          * @enum {string}
          */
         ReviewStatus: "unreviewed" | "accepted" | "rejected";
+        /**
+         * SourceCopy
+         * @description a confirmed source's page as the Wayback Machine keeps it
+         */
+        SourceCopy: {
+            /** Url */
+            url: string;
+            /**
+             * Captured At
+             * Format: date-time
+             */
+            captured_at: string;
+            /** Has Quote */
+            has_quote: boolean;
+        };
         /**
          * SourceDocument
          * @description an ingested official document
@@ -914,6 +1153,32 @@ export interface components {
          */
         Status: "announced" | "planned" | "in_preparation" | "in_implementation" | "completed" | "budget_evidence" | "background_only" | "unknown";
         /**
+         * StrategyMap
+         * @description every page of a strategy in one image, a grid of equal cells filled row by row, and every
+         *     confirmed quote's place on its page
+         */
+        StrategyMap: {
+            /** Image Url */
+            image_url: string;
+            /** Pages */
+            pages: number;
+            /** Columns */
+            columns: number;
+            /** Page Width */
+            page_width: number;
+            /** Page Height */
+            page_height: number;
+            /** Marks */
+            marks: components["schemas"]["QuoteMark"][];
+        };
+        /** TopicOption */
+        TopicOption: {
+            /** Code */
+            code: string;
+            /** Label */
+            label: string;
+        };
+        /**
          * TrailRow
          * @description a commitment + everything verified about it, the api returns it as is
          */
@@ -923,14 +1188,14 @@ export interface components {
             evidence: components["schemas"]["EvidenceItem"][];
             /** Relationships */
             relationships: components["schemas"]["RelationshipType"][];
+            /** Link Ids */
+            link_ids: number[];
             /** Confirmed At */
             confirmed_at: (string | null)[];
+            /** Saved Copies */
+            saved_copies: (components["schemas"]["SourceCopy"] | null)[];
             /** Budgets */
             budgets: components["schemas"]["BudgetRecord"][];
-            /** @default unknown */
-            status: components["schemas"]["Status"];
-            /** Status Excerpt */
-            status_excerpt: string | null;
             /** Gaps */
             gaps: string[];
             /** Financial States */
@@ -942,11 +1207,11 @@ export interface components {
             financially_executed: boolean;
             /** Findings */
             findings: string[];
-        };
-        /** TranslateRequest */
-        TranslateRequest: {
-            /** Texts */
-            texts: string[];
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -1014,7 +1279,14 @@ export interface components {
             /** Heading */
             heading: boolean;
             /** Verdict */
-            verdict: ("done" | "progress" | "gap" | "review" | "unsearched") | null;
+            verdict: ("done" | "progress" | "reported" | "gap" | "review" | "unsearched") | null;
+            /** Done At */
+            done_at: string | null;
+            /**
+             * Contract Changed
+             * @default false
+             */
+            contract_changed: boolean;
             /**
              * Searched
              * @default false
@@ -1024,6 +1296,8 @@ export interface components {
             deadline_year: number | null;
             /** Deadline */
             deadline: ("passed" | "soon" | "later") | null;
+            /** Topic */
+            topic: string | null;
         };
     };
     responses: never;
@@ -1125,6 +1399,66 @@ export interface operations {
             path: {
                 document_id: number;
                 page: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strategy_map_api_documents__document_id__map_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrategyMap"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    strategy_map_image_api_documents__document_id__map_image_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                document_id: number;
             };
             cookie?: never;
         };
@@ -1672,41 +2006,6 @@ export interface operations {
             };
         };
     };
-    translate_api_translate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TranslateRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     workspace_api_workspace_get: {
         parameters: {
             query?: {
@@ -1729,6 +2028,152 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["WorkspaceOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    changes_api_changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    feed_api_feed_xml_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    changes_api_promises__promise_id__changes_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                promise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicChange"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_done_api_promises__promise_id__done_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DoneRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DoneOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_image_api_promises__promise_id__preview_png_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                promise_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -13,7 +13,7 @@ import openai
 import requests
 from sqlalchemy import text
 
-from ..repositories.store import Repo
+from ..repositories.database import Repo
 from . import Handler, Job, dedupe_key
 
 log = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ class PostgresJobRunner(Repo):
                 "INSERT INTO jobs(id, kind, payload, dedupe_key)"
                 " VALUES (:id, :kind, CAST(:payload AS jsonb), :key) RETURNING *"),
                 {"id": uuid.uuid4().hex, "kind": kind, "payload": json.dumps(payload),
-                 "key": key}).mappings().first()
+                 "key": key}).mappings().one()
         return _job(row)
 
     def get(self, job_id: str) -> Job | None:

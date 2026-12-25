@@ -8,7 +8,7 @@ from collections import deque
 from collections.abc import Callable, Collection, Iterator
 from dataclasses import dataclass
 from datetime import date
-from urllib.parse import parse_qsl, urljoin, urlsplit
+from urllib.parse import parse_qsl, urlsplit
 from xml.parsers import expat
 
 import requests
@@ -16,7 +16,7 @@ from protego import Protego
 
 from ..domain.models import OfficialSource
 from .fetch import read_capped, safe_get
-from .web_search import allowed, host_of
+from .web_search import allowed, full_address, host_of
 
 # where sites keep their sitemap when robots.txt doesn't say (wordpress core, yoast, the default)
 _USUAL = ("wp-sitemap.xml", "sitemap_index.xml", "sitemap.xml")
@@ -43,18 +43,25 @@ class Entry:
     title: str = ""
 
 
-def _read(url: str, domains: Collection[str]) -> bytes | None:
-    try:
-        response = safe_get(url, domains)
-    except (requests.RequestException, OSError):
-        return None
+def _download(url: str, domains: Collection[str]) -> bytes:
+    """the file at this address; raises when the site doesn't give it, or it's too big to read"""
+    response = safe_get(url, domains)
     try:
         response.raise_for_status()
-        return read_capped(response)
-    except (requests.RequestException, OSError):
-        return None
+        content = read_capped(response)
     finally:  # streamed: close it, or a 404 leaks the socket
         getattr(response, "close", lambda: None)()
+    if content is None:
+        raise requests.RequestException(f"{url} is too big to read")
+    return content
+
+
+def _read(url: str, domains: Collection[str]) -> bytes | None:
+    """the file at this address, or None when it can't be had, whatever the reason"""
+    try:
+        return _download(url, domains)
+    except (requests.RequestException, OSError):
+        return None
 
 
 def _date(text: str | None, url: str) -> date | None:
@@ -124,7 +131,9 @@ def parse(content: bytes, base: str) -> tuple[list[str], list[Entry]]:
             continue
         if not loc:
             continue
-        loc = urljoin(base, loc)
+        loc = full_address(base, loc)
+        if loc is None:
+            continue
         (maps.append(loc) if is_index else entries.append(Entry(loc, kind, _date(when, loc))))
     return maps, entries
 
@@ -169,16 +178,40 @@ def _feed_item(node: ET.Element, base: str) -> list[Entry]:
     enclosure = fields.get("enclosure")  # rss
     if enclosure is not None and enclosure.get("url"):
         documents.append(enclosure.get("url"))
-    found = [Entry(urljoin(base, page), "feed", _date(when, page))] if page else []
+    found = []
+    if page and (url := full_address(base, page)):
+        found.append(Entry(url, "feed", _date(when, page)))
     for href in documents:
-        url = urljoin(base, href)
-        found.append(Entry(url, "document", _date(when, url)))
+        if url := full_address(base, href):
+            found.append(Entry(url, "document", _date(when, url)))
     return found
 
 
 def _robots(host: str, read: Callable[[str, Collection[str]], bytes | None]) -> bytes | None:
-    """a site's robots.txt, over https, else over http (an older site serves it only there)"""
-    return read(f"https://{host}/robots.txt", {host}) or read(f"http://{host}/robots.txt", {host})
+    """a site's robots.txt, over https, else over http (an older site serves it only there).
+    None when the site says it has none; raises when either address couldn't be read: the rules
+    may be there"""
+    failure = None
+    for scheme in ("https", "http"):
+        try:
+            content = read(f"{scheme}://{host}/robots.txt", {host})
+        except (requests.RequestException, OSError) as exc:
+            if not _says_no_such_file(exc):
+                failure = exc
+            continue
+        if content:
+            return content
+    if failure is None:
+        return None
+    # a connection error, so the worker (jobs/postgres.py) tries again later
+    raise requests.ConnectionError(f"{host}'s robots.txt couldn't be read, so nothing on the site "
+                                   f"was read ({type(failure).__name__})") from failure
+
+
+def _says_no_such_file(exc: Exception) -> bool:
+    """a 4xx answer means there is no robots.txt (RFC 9309), except 429, which asks us to wait"""
+    status = getattr(getattr(exc, "response", None), "status_code", 0)
+    return 400 <= status < 500 and status != 429
 
 
 class RobotsRules:
@@ -196,25 +229,28 @@ class RobotsRules:
         return self._rules.crawl_delay(agent)
 
 
-def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
+def robots_rules(host: str, read: Callable[[str, Collection[str]], bytes | None] = _download
                  ) -> RobotsRules:
-    """what a site's robots.txt allows; a site without one allows everything"""
+    """what a site's robots.txt allows. a site without one allows everything; one whose
+    robots.txt can't be read right now allows nothing, so this raises"""
     content = _robots(host, read)
     return RobotsRules(content.decode("utf-8", "replace") if content else "")
 
 
-def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read
+def sitemaps_of(host: str, read: Callable[[str, Collection[str]], bytes | None] = _download
                 ) -> list[str]:
-    """the sitemaps robots.txt names, else the usual places"""
+    """the sitemaps robots.txt names, else the usual places. raises when it can't be read"""
     robots = _robots(host, read)
     named = _SITEMAP_LINE.findall(robots.decode("utf-8", "replace")) if robots else []
     return named or [f"https://{host}/{name}" for name in _USUAL]
 
 
 def list_site(host: str, read: Callable[[str, Collection[str]], bytes | None] = _read,
+              read_robots: Callable[[str, Collection[str]], bytes | None] = _download,
               max_maps: int = 500) -> Iterator[Entry]:
-    """every url a site's sitemaps list, each once, with what kind it is and when it's from"""
-    queue, seen, listed = deque(sitemaps_of(host, read)), set(), set()
+    """every url a site's sitemaps list, each once, with what kind it is and when it's from.
+    raises when the site's robots.txt can't be read; a sitemap that can't be read is skipped"""
+    queue, seen, listed = deque(sitemaps_of(host, read_robots)), set(), set()
     while queue and len(seen) < max_maps:
         url = queue.popleft()
         if url in seen or not allowed(url, {host}):
@@ -238,14 +274,26 @@ class SitemapCrawler:
     def __init__(self, max_maps: int = 20, max_urls: int = 200):
         self.max_maps, self.max_urls = max_maps, max_urls
 
-    def discover(self, domains: Collection[str]) -> list[OfficialSource]:
-        documents: dict[str, OfficialSource] = {}
+    def discover(self, domains: Collection[str], warn: Callable[[str], None]
+                 ) -> list[OfficialSource]:
+        """a site whose robots.txt can't be read is skipped, and warn says so"""
+        # every robots.txt first: one site's sitemap may name another's, which may be skipped
+        starts: list[list[str]] = []
+        skipped: set[str] = set()
         for domain in sorted(domains):
-            queue = deque([*sitemaps_of(domain), f"https://{domain}/feed/"])
+            try:
+                starts.append([*sitemaps_of(domain), f"https://{domain}/feed/"])
+            except requests.ConnectionError:
+                skipped.add(domain)
+                warn(f"{domain}'s robots.txt couldn't be read, so its sitemap wasn't searched "
+                     "for documents.")
+        documents: dict[str, OfficialSource] = {}
+        for start in starts:
+            queue = deque(start)
             seen: set[str] = set()
             while queue and len(seen) < self.max_maps and len(documents) < self.max_urls:
                 url = queue.popleft()
-                if url in seen or not allowed(url, domains):
+                if url in seen or not allowed(url, domains) or host_of(url) in skipped:
                     continue
                 seen.add(url)
                 content = _read(url, domains)

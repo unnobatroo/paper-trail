@@ -10,7 +10,7 @@ from paper_trail.domain.models import DocumentPage, PolicyCandidate, SourceDocum
 from paper_trail.jobs.postgres import PostgresJobRunner, PostgresWorker
 from paper_trail.maintenance import reset
 from paper_trail.ml.extraction import NoExtractor
-from paper_trail.repositories.store import PolicyRepository
+from paper_trail.repositories.policy import PolicyRepository
 from paper_trail.services.ingestion_service import MAX_PAGE_MISSES, IngestionService
 
 PAGES = [DocumentPage(page_number=n, text=f"Intro. Plant {n}00 trees by 2030.")
@@ -243,7 +243,7 @@ def _llm(replies, name="m", window=1):
 def test_a_run_cut_short_counts_only_the_pages_answered_unusably(policy):
     import openai
 
-    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.asking import _Reply
     def replies(page):  # page 2's answer is unusable, the server is gone by page 3
         if page == 3:
             return openai.APIConnectionError(request=None)
@@ -258,7 +258,7 @@ def test_a_run_cut_short_counts_only_the_pages_answered_unusably(policy):
 
 
 def test_a_lost_lease_counts_no_page_it_never_heard_back_on(policy):
-    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.asking import _Reply
 
     def lost(msg):
         if msg.startswith("page 1/"):
@@ -273,7 +273,7 @@ def test_a_lost_lease_counts_no_page_it_never_heard_back_on(policy):
 def test_a_prefiltered_extractor_keeps_the_inner_one_s_miss_accounting(policy):
     import openai
 
-    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.asking import _Reply
     from paper_trail.ml.prefilter import PrefilteredExtractor
     def replies(page):
         if page == 4:
@@ -295,7 +295,7 @@ def test_a_prefiltered_extractor_keeps_the_inner_one_s_miss_accounting(policy):
 
 def test_each_read_keeps_its_own_report_on_a_shared_extractor():
     """in-process jobs share one extractor: one read's report never sees another's pages"""
-    from paper_trail.ml.extraction import ReadReport, _Reply
+    from paper_trail.ml.asking import ReadReport, _Reply
     extractor = _llm(lambda page: None if page == 2 else _Reply(items=[]))
     first, second = ReadReport(), ReadReport()
     list(extractor.extract_windows(PAGES[:2], report=first))
@@ -306,7 +306,7 @@ def test_each_read_keeps_its_own_report_on_a_shared_extractor():
 def test_a_page_answered_unusably_counts_even_when_the_next_page_s_request_fails(policy):
     import openai
 
-    from paper_trail.ml.extraction import ReadReport
+    from paper_trail.ml.asking import ReadReport
     def replies(page):  # the window's answer is unusable, so pages go one by one
         if page == 2:
             return openai.APIConnectionError(request=None)
@@ -317,3 +317,45 @@ def test_a_page_answered_unusably_counts_even_when_the_next_page_s_request_fails
         list(_llm(replies, window=4).extract_windows(PAGES, report=report))
     assert report.missed() == {1}
 
+
+def test_pages_without_text_are_named_so_a_lost_scan_is_noticed(policy):
+    pages = [PAGES[0], DocumentPage(page_number=2, text=" "), DocumentPage(page_number=3, text="")]
+    warnings: list[str] = []
+    IngestionService(policy, PageExtractor(), parser=SimpleNamespace(pages=lambda _: pages)).ingest(
+        b"pdf", "Strategy", "City", warnings=warnings)
+    [warning] = warnings
+    assert "pages: 2, 3" in warning
+
+
+def _reply(page, *items):
+    """the model's answer: (title, text) pairs, each quoting the page"""
+    from paper_trail.ml.asking import _Item, _Reply
+    return _Reply(items=[_Item(type="target", normalized_title=title, text=text, page=page,
+                               excerpt=f"Plant {page}00 trees by 2030.") for title, text in items])
+
+
+@pytest.mark.parametrize("empty", [
+    ("", "Plant trees"),
+    ("  ", "Plant trees"),
+    ("Trees", ""),
+    ("Trees", " \n"),
+    ("M9.99", ""),  # an invented code comes off the title, and there is no text to use instead
+    ("M9.99", " " * 120 + "Plant trees"),  # the title would be the text's first 120 characters
+])
+def test_an_item_without_a_title_or_text_is_left_out_and_said(policy, empty):
+    warnings: list[str] = []
+    replies = {2: _reply(2, empty, ("Trees", "Plant 200 trees"), empty), 3: _reply(3, empty)}
+    doc_id, n = _ingest(policy, _llm(lambda page: replies.get(page, _reply(page))),
+                        warnings=warnings)
+    assert n == 1
+    assert [(c.normalized_title, c.source_page) for c in policy.candidates()] == [("Trees", 2)]
+    assert policy.ingested_pages(doc_id, "llm:m") == {1, 2, 3, 4}  # the pages count as read
+    [warning] = warnings
+    assert "2 on page 2, 1 on page 3" in warning
+
+
+def test_nothing_is_said_when_no_item_is_left_out(policy):
+    warnings: list[str] = []
+    _, n = _ingest(policy, _llm(lambda page: _reply(page, ("Trees", f"Plant {page}00 trees"))),
+                   warnings=warnings)
+    assert n == 4 and warnings == []

@@ -12,12 +12,12 @@ dependencies = [
     "sqlalchemy>=2",
     "ddgs>=9.16.0",
     "fastapi>=0.115.0",
-    "fastembed>=0.8.0",
+    "fastembed>=0.10.0",
     "lxml>=6",
     "huggingface-hub>=1.32.0",
     "pydantic>=2.13.5",
     "pydantic-settings>=2.10.0",
-    "pypdf>=6.19.0",
+    "pypdf>=7.4.2",
     "requests>=2.34.2",
     "trafilatura>=2.2.0",
     "uvicorn>=0.30.0",
@@ -27,9 +27,12 @@ dependencies = [
     "typer>=0.16",
     "model2vec>=0.10",
     "pypdfium2>=5.14.0",
-    "pillow>=12.3.0",
+    "pillow>=13.0.0",
     "protego>=0.7.0",
     "snowballstemmer>=3.2.1",
+    "feedgen>=1.0.0",
+    "wayback>=0.5.1",
+    "savepagenow>=1.3.1",
 ]
 
 [project.optional-dependencies]
@@ -42,9 +45,11 @@ ner = ["gliner>=0.2", "torch"]
 dev = [
     "import-linter>=2.17",
     "ir-measures>=0.4.3",
+    "openpyxl>=3.1.5",
     "pytest>=9.1.1",
     "ruff>=0.14.0",
     "scikit-learn>=1.10",
+    "ty>=1.5.0",
 ]
 
 [build-system]
@@ -56,6 +61,8 @@ packages = ["src/paper_trail"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = ["models: loads large models, so only its own ci job runs it (scans.yml)"]
+addopts = "-m 'not models'"
 # the scripts import their neighbours by name, as when run by path
 pythonpath = ["scripts/ml", "scripts/ml/finetune", "scripts/ops"]
 
@@ -68,6 +75,14 @@ select = ["E", "F", "W", "I", "B", "UP", "C4", "PIE", "PTH", "RET", "RUF100", "S
 # B008: fastapi's Depends() in defaults is the idiom. E741: `l` for link reads fine here.
 # C408: dict(name=value) reads better than quoted keys for keyword arguments
 ignore = ["B008", "C408", "E741"]
+
+# the type checker, over the app's own code (`uv run ty check`)
+[tool.ty.src]
+include = ["src"]
+
+# the optional extras: installed in some checkouts and not in ci, so unchecked in all of them
+[tool.ty.analysis]
+replace-imports-with-any = ["docling.**", "docling_core.**", "gliner.**"]
 
 # cpu torch: the gpu belongs to the model server, and the cuda wheels add ~5 gb of nvidia
 # libs to the worker image

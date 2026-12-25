@@ -19,8 +19,10 @@ from pathlib import Path
 
 from paper_trail.bootstrap import load_profile
 from paper_trail.domain.enums import ReviewStatus
-from paper_trail.ml.extraction import KINDS, PAGE_CHARS, extraction_prompt, squash
-from paper_trail.repositories.store import PolicyRepository
+from paper_trail.ml.checking import KINDS
+from paper_trail.ml.extraction import PAGE_CHARS, extraction_prompt
+from paper_trail.ml.quotes import squash
+from paper_trail.repositories.policy import PolicyRepository
 from paper_trail.sources.pdf import read_pages
 
 

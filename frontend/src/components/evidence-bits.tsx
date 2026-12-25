@@ -1,22 +1,48 @@
 import type { Schemas } from "@/api/client"
-import { ToneBadge } from "@/components/tone-badge"
-import { BUDGET_LABEL, FLAG_HELP, FLAG_LABEL, POLARITY_LABEL, money } from "@/lib/labels"
+import { LandmarkIcon, TriangleAlertIcon } from "lucide-react"
 
-/** Chips for an evidence item's polarity, flags and procurement ids. */
+import { Chip } from "@/components/chip"
+import { Explained } from "@/components/tips"
+import { BUDGET_LABEL, FLAG_HELP, FLAG_LABEL, OWN_REPORT, POLARITY_LABEL, money } from "@/lib/labels"
+import { CONTRACT_CHANGED } from "@/lib/results"
+import { cn } from "@/lib/utils"
+
+/** What to be careful about in a source: that the council wrote it itself, a cancellation, a flag; and its procurement numbers. */
 export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
   const polarity = POLARITY_LABEL[ev.polarity]
+  if (!polarity && !ev.progress_report && !ev.flags.length && !ev.procurement_ids.length) return null
   return (
     <div className="flex flex-wrap gap-1.5">
-      {polarity && <ToneBadge tone="red">{polarity}</ToneBadge>}
+      {ev.progress_report && <OwnReport />}
+      {polarity && <Chip tone="red">{polarity}</Chip>}
       {ev.flags.map((flag) => (
-        <ToneBadge key={flag} tone={flag === "regression_warning" ? "red" : "amber"} title={FLAG_HELP[flag]}>
-          {FLAG_LABEL[flag]}
-        </ToneBadge>
+        <Explained key={flag} about={FLAG_LABEL[flag]} info={FLAG_HELP[flag]}>
+          <Chip tone={flag === "regression_warning" ? "red" : "amber"}>{FLAG_LABEL[flag]}</Chip>
+        </Explained>
       ))}
       {ev.procurement_ids.map((id) => (
-        <ToneBadge key={id}>{id}</ToneBadge>
+        <Chip key={id}>{id}</Chip>
       ))}
     </div>
+  )
+}
+
+/** On every source that is the council's word about itself. */
+export function OwnReport() {
+  return (
+    <Explained about={OWN_REPORT} info="The council wrote this about its own work.">
+      <Chip tone="blue"><LandmarkIcon aria-hidden="true" />{OWN_REPORT}</Chip>
+    </Explained>
+  )
+}
+
+/** Beside a result that a changed contract puts in doubt. */
+export function ContractNote({ className }: { className?: string }) {
+  return (
+    <p className={cn("flex w-fit gap-1.5 rounded-md bg-(--amber-4) px-2 py-1 text-[0.9375rem] leading-snug font-[570] text-(--amber-12)", className)}>
+      <TriangleAlertIcon className="mt-[0.15em] size-[1.1em] shrink-0" aria-hidden="true" />
+      {CONTRACT_CHANGED}
+    </p>
   )
 }
 
@@ -25,7 +51,7 @@ export function BudgetLine({ b }: { b: Schemas["BudgetRecord"] }) {
   // as written in the source when it couldn't be read exactly
   const amount = b.amount_native ? money(b.amount_native, b.currency) : b.amount_raw
   return (
-    <p className="type-body">
+    <p className="tabular-nums first-letter:uppercase">
       {[BUDGET_LABEL[b.kind], amount, b.fiscal_year ? String(b.fiscal_year) : ""].filter(Boolean).join(" · ")}
     </p>
   )

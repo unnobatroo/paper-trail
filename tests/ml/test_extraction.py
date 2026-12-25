@@ -42,7 +42,7 @@ def test_llm_turns_off_qwen3_thinking_and_keeps_only_verbatim_receipts(
 
 
 def test_lead_code_comes_off_the_title():
-    from paper_trail.ml.extraction import lead_code
+    from paper_trail.ml.section_codes import lead_code
     assert [lead_code(t) for t in ("M1.1.2 Távhő", "Ks1: szabályok", "Má-1 ÜHG", "Ms-3",
                                    "2030-ra csökken", "Távhő fejlesztése", "A1. cél",
                                    "1.01 Carbon roadmap", "2030 target",
@@ -59,7 +59,8 @@ def test_profile_roundtrips_and_no_llm_finds_nothing():
 
 def test_dense_page_that_blows_the_token_budget_gets_asked_in_halves():
     from paper_trail.domain.models import DocumentPage
-    from paper_trail.ml.extraction import LLMExtractor, _Item, _Reply
+    from paper_trail.ml.asking import _Item, _Reply
+    from paper_trail.ml.extraction import LLMExtractor
     page = DocumentPage(page_number=7, text="Fák ültetése a parkban.\nNapelemek az iskolákon.")
     asked = []
 
@@ -79,7 +80,7 @@ def test_dense_page_that_blows_the_token_budget_gets_asked_in_halves():
 
 
 def test_receipt_survives_pdf_spaces_inside_words():
-    from paper_trail.ml.extraction import source_excerpt
+    from paper_trail.ml.quotes import source_excerpt
     page = "a fejlesztések bizonyít ékalapú \ntervezése érdekében, létr e hozza"
     # the model quotes the clean words, the page keeps its broken ones
     assert source_excerpt(page, "bizonyítékalapú tervezése") == "bizonyít ékalapú \ntervezése"
@@ -88,7 +89,7 @@ def test_receipt_survives_pdf_spaces_inside_words():
 
 
 def test_title_code_must_be_on_the_page():
-    from paper_trail.ml.extraction import grounded_title
+    from paper_trail.ml.section_codes import grounded_title
     page = "1.01 Carbon neutral roadmap for the city. Develop pathways."
     # invented prefix: code goes, the name stays
     assert grounded_title("M1.01 Carbon neutral roadmap", "t", page) == (
@@ -99,6 +100,10 @@ def test_title_code_must_be_on_the_page():
     assert grounded_title("1.01 Carbon neutral roadmap", "t", page) == (
         "1.01 Carbon neutral roadmap", "1.01")
     assert grounded_title("Roadmap", "t", page) == ("Roadmap", None)
+    # a longer code on the page doesn't vouch for a shorter one; its spacing doesn't matter
+    longer = "M12 Trees. 11.2 Parks. 1.2.3 Roofs. M 3 Shade in 2030"
+    assert [grounded_title(t, "t", longer)[1] for t in ("M1 Trees", "1.2 Parks", "M12 Trees",
+                                                        "M3 Shade")] == [None, None, "M12", "M3"]
 
 
 def _cand(page, quote, title="t"):
@@ -110,7 +115,7 @@ def _cand(page, quote, title="t"):
 
 
 def test_dedupe_drops_the_same_passage_twice_on_a_page():
-    from paper_trail.ml.extraction import dedupe
+    from paper_trail.ml.quotes import dedupe
     a = _cand(1, "Install green roofs on four primary schools by 2027.")
     again = _cand(1, "green roofs on four primary schools by 2027", title="other")
     elsewhere = _cand(2, "Install green roofs on four primary schools by 2027.")
@@ -129,7 +134,7 @@ def test_dedupe_drops_the_same_passage_twice_on_a_page():
 
 
 def test_fact_sheet_rows_are_not_commitments():
-    from paper_trail.ml.extraction import form_row
+    from paper_trail.ml.quotes import form_row
     labels = HU.form_labels
     assert labels, "hu profile should carry its fact-sheet labels"
     for junk in ("Időtáv 2021-2030", "Felelős: Önkormányzat, helyi civil szervezetek",
@@ -162,7 +167,7 @@ def test_a_page_with_a_failed_half_is_left_unfinished_so_it_is_retried():
     import openai
 
     from paper_trail.domain.models import DocumentPage
-    from paper_trail.ml.extraction import _Item, _Reply
+    from paper_trail.ml.asking import _Item, _Reply
     lines = ["Fák ültetése.", "Napelemek az iskolákon."]
     page = DocumentPage(page_number=3, text=chr(10).join(lines))
 
@@ -179,7 +184,7 @@ def test_a_page_with_a_failed_half_is_left_unfinished_so_it_is_retried():
 
 def test_unusable_json_leaves_the_page_unfinished_but_an_empty_answer_finishes_it():
     from paper_trail.domain.models import DocumentPage
-    from paper_trail.ml.extraction import _Reply
+    from paper_trail.ml.asking import _Reply
     bad = DocumentPage(page_number=1, text="Egy sor.")
     empty = DocumentPage(page_number=2, text="Másik sor.")
     ex = _fake(lambda text: None if text == "Egy sor." else _Reply(items=[]))
@@ -189,7 +194,7 @@ def test_unusable_json_leaves_the_page_unfinished_but_an_empty_answer_finishes_i
 
 
 def test_a_code_may_use_the_letters_of_any_language():
-    from paper_trail.ml.extraction import lead_code
+    from paper_trail.ml.section_codes import lead_code
 
     assert lead_code("Ü-3 Grünflächen") == "Ü-3"
     assert lead_code("Ł1.2 Zieleń miejska") == "Ł1.2"
@@ -205,8 +210,8 @@ def test_a_code_may_use_the_letters_of_any_language():
 
 
 def test_a_code_in_any_script_with_its_digits_and_a_stem_that_stays_a_prefix():
-    from paper_trail.ml.extraction import lead_code
     from paper_trail.ml.queries import stemmer_for
+    from paper_trail.ml.section_codes import lead_code
     # non-ascii digits and a script without case
     assert lead_code("M١ title") == "M١"
     assert lead_code("Má١ title") == "Má١"

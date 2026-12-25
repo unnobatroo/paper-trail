@@ -2,26 +2,31 @@
 
 from __future__ import annotations
 
+from datetime import datetime
+
 from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
-from ..domain.models import Commitment, PolicyCandidate
+from ..domain.models import Commitment, PolicyCandidate, saved_id
 from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
-from ..repositories.store import EvidenceRepository, PolicyRepository
-from .workspace_service import display_title
+from ..repositories.evidence import EvidenceRepository
+from ..repositories.policy import PolicyRepository
+from .workspace_service import commitments_of_promises, promise_key
 
 # what a commitment inherits from its candidate as is
 _CARRIED = {"code", "responsible_org", "timeframe", "deadline_year", "unit", "target_value",
             "source_page"}
 
 
-def _same_commitment(title: str, kind: CandidateType) -> tuple[str, str]:
-    """what makes two commitments one: the title as shown (any case, any spacing) and the kind,
-    the same key the workspace groups mentions into rows by"""
-    return " ".join(display_title(title).lower().split()), kind.value
-
-
 class UnknownJurisdiction(ValueError):
     """a code the language profile doesn't have"""
+
+
+class UnknownPromise(ValueError):
+    """no promise has this id"""
+
+
+class NothingConfirmed(ValueError):
+    """a promise without a source confirmed as direct evidence can't be marked as done"""
 
 
 class ReviewService:
@@ -46,12 +51,12 @@ class ReviewService:
         cand = self._receipted(candidate_id)
         title = title or cand.normalized_title
         kind = kind or cand.suggested_type
-        same = _same_commitment(title, kind)
+        key = promise_key(title, kind)
         existing = next((c for c in self._policy.commitments(kind)
-                         if _same_commitment(c.title, c.kind) == same), None)
+                         if promise_key(c.title, c.kind) == key), None)
         if existing is not None:
             self._policy.set_candidate_status(candidate_id, ReviewStatus.ACCEPTED)
-            return existing.id
+            return saved_id(existing.id)
         cid = self._policy.add_commitment(Commitment(
             **cand.model_dump(include=_CARRIED), candidate_id=cand.id, parent_id=parent_id,
             kind=kind, title=title, summary=cand.text,
@@ -77,7 +82,7 @@ class ReviewService:
         return len(candidate_ids)
 
     def reject_all_pending(self) -> int:
-        return self.reject_candidates([c.id for c in self.queue()])
+        return self.reject_candidates([saved_id(c.id) for c in self.queue()])
 
     def queue(self) -> list[PolicyCandidate]:
         return self._policy.candidates(ReviewStatus.UNREVIEWED)
@@ -92,25 +97,49 @@ class ReviewService:
             raise ValueError(f"unknown commitment {commitment_id}")
         self._policy.set_commitment_jurisdiction(commitment_id, jurisdiction)
 
-    def accept_link(self, link_id: int, relationship: RelationshipType | None = None) -> None:
-        link = self._evidence.link(link_id)
-        if link is None:
-            raise ValueError(f"unknown link {link_id}")
-        self._evidence.decide_link(link_id, ReviewStatus.ACCEPTED,
-                                   relationship or link.suggested_relationship)
+    def set_done(self, promise_id: int, done: bool, reason: str | None = None) -> datetime | None:
+        """a person says the whole promise is done, or takes that back. gives the mark's date"""
+        promises = self._promises()
+        if promise_id not in promises:
+            raise UnknownPromise(f"unknown promise {promise_id}")
+        done_at = self._evidence.set_done(promises[promise_id], done, reason)
+        if done and done_at is None:
+            raise NothingConfirmed("confirm a source as direct evidence first")
+        return done_at
 
-    def reject_link(self, link_id: int) -> None:
-        self._evidence.decide_link(link_id, ReviewStatus.REJECTED)
+    def _promises(self) -> dict[int, list[int]]:
+        """promise id -> its commitments' ids"""
+        return commitments_of_promises(self._policy.candidates(), self._policy.commitments())
+
+    def _decide(self, link_ids: list[int], status: ReviewStatus,
+                relationships: dict[int, RelationshipType] | None = None,
+                reason: str | None = None) -> int:
+        """save the same decision on each, knowing which commitments share a promise's done mark"""
+        promises = self._promises().values() if link_ids else []
+        promise_of = {commitment: ids for ids in promises for commitment in ids}
+        for lid in link_ids:
+            link = self._evidence.link(lid)
+            if link is None:
+                if status == ReviewStatus.REJECTED:
+                    continue  # gone already
+                raise ValueError(f"unknown link {lid}")
+            self._evidence.decide_link(lid, status, (relationships or {}).get(lid), reason,
+                                       promise_of.get(link.commitment_id))
+        return len(link_ids)
+
+    def accept_link(self, link_id: int, relationship: RelationshipType | None = None,
+                    reason: str | None = None) -> None:
+        """accepted again without a relationship, it keeps the one a person chose before"""
+        self._decide([link_id], ReviewStatus.ACCEPTED,
+                     {link_id: relationship} if relationship else None, reason)
+
+    def reject_link(self, link_id: int, reason: str | None = None) -> None:
+        self._decide([link_id], ReviewStatus.REJECTED, reason=reason)
 
     def accept_links(self, link_ids: list[int],
                      relationships: dict[int, RelationshipType] | None = None) -> int:
         """batch accept, each keeps its suggested relationship unless overridden"""
-        relationships = relationships or {}
-        for lid in link_ids:
-            self.accept_link(lid, relationships.get(lid))
-        return len(link_ids)
+        return self._decide(link_ids, ReviewStatus.ACCEPTED, relationships)
 
     def reject_links(self, link_ids: list[int]) -> int:
-        for lid in link_ids:
-            self.reject_link(lid)
-        return len(link_ids)
+        return self._decide(link_ids, ReviewStatus.REJECTED)

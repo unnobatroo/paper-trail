@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog"
+import { Clip } from "@/components/site/clip"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
@@ -29,7 +30,7 @@ function DialogOverlay({
     <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-background/78 transition-opacity duration-350 data-ending-style:opacity-0 data-starting-style:opacity-0",
         className
       )}
       {...props}
@@ -47,24 +48,27 @@ function DialogContent({
 }) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      {/* also over a sheet it was opened from */}
+      <DialogOverlay forceRender />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 layer-overlay p-4 text-sm text-popover-foreground duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
+          // a sheet of paper held by a clip. what is on it scrolls, not the clip
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-5.5rem)] w-[min(30rem,100vw-1.75rem)] -translate-1/2 flex-col rounded-[4px] bg-popover text-base text-popover-foreground shadow-[var(--paper-drop),0_40px_80px_-24px_#0006] outline-none transition-[opacity,translate] duration-280 ease-settle [--pad:2.125rem] narrow:[--pad:1.25rem] data-ending-style:-translate-y-[calc(50%-3.75rem)] data-ending-style:opacity-0 data-starting-style:-translate-y-[calc(50%-3.75rem)] data-starting-style:opacity-0",
           className
         )}
         {...props}
       >
-        {children}
+        <Clip />
+        <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-(--pad)">{children}</div>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
             render={
               <Button
-                variant="ghost"
-                className="absolute top-2 right-2"
-                size="icon-sm"
+                variant="secondary"
+                className="absolute top-[calc(var(--pad)-0.375rem)] right-(--pad)"
+                size="icon-lg"
               />
             }
           >
@@ -100,7 +104,10 @@ function DialogFooter({
     <div
       data-slot="dialog-footer"
       className={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        // stays in sight while a tall dialog scrolls; also, a button that has focus on opening doesn't
+        // scroll the dialog to its end. not in a dialog with fields, which it would cover, nor where the
+        // window has room for little else
+        "-mx-(--pad) -mb-(--pad) flex flex-col-reverse gap-2.5 rounded-b-[4px] bg-popover px-(--pad) pt-2 pb-(--pad) sm:flex-row sm:justify-end [@media(height>=20rem)]:sticky [@media(height>=20rem)]:-bottom-(--pad) [[data-slot=dialog-content]:has(input)_&]:static",
         className
       )}
       {...props}
@@ -120,7 +127,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "font-heading text-base leading-none font-medium",
+        "pr-14 text-[1.875rem] leading-[1.1] font-[660] tracking-[-0.05em]",
         className
       )}
       {...props}
@@ -136,7 +143,7 @@ function DialogDescription({
     <DialogPrimitive.Description
       data-slot="dialog-description"
       className={cn(
-        "text-sm text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
+        "pr-14 text-muted-foreground *:[a]:underline *:[a]:underline-offset-3 *:[a]:hover:text-foreground",
         className
       )}
       {...props}

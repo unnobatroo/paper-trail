@@ -5,7 +5,7 @@ import pytest
 import requests
 
 from paper_trail.domain.ranking import reciprocal_rank_fusion
-from paper_trail.ml.extraction import source_excerpt
+from paper_trail.ml.quotes import source_excerpt
 from paper_trail.ml.rerank import Reranker
 from paper_trail.sources.chunking import structure_chunks
 from paper_trail.sources.parsers import FallbackDocumentParser, ParsedDocument
@@ -156,7 +156,7 @@ def test_sitemap_registers_only_allowlisted_pdf_links(monkeypatch):
            b'<url><loc>https://evil.test/x.pdf</loc></url></urlset>')
     response = SimpleNamespace(raise_for_status=lambda: None, iter_content=lambda _: [xml])
     monkeypatch.setattr("paper_trail.sources.sitemaps.safe_get", lambda *a: response)
-    rows = SitemapCrawler().discover(["rev8.hu"])
+    rows = SitemapCrawler().discover(["rev8.hu"], pytest.fail)
     assert [row.url for row in rows] == ["https://rev8.hu/strategy.pdf"]
 
 
@@ -178,9 +178,9 @@ def test_evidence_entities_see_only_matched_passage(policy, evidence, tmp_path):
             return Found()
     svc = EvidenceService(evidence, SimpleNamespace(search=lambda *a, **kw: []),
                           HashingProvider(), ner=SpyNer())
-    svc._collect_urls = lambda *a: [url]
-    svc._fetch_page = lambda *a: page
-    svc._rank = lambda *a: [Passage(page, "Matched trees 2024.", 0.8)]
+    svc.finder.find = lambda *a: [url]
+    svc.reader._read_saved = lambda *a: page
+    svc.ranker.rank = lambda *a: [Passage(page, "Matched trees 2024.", 0.8)]
     commitment = Commitment(kind=CandidateType.MEASURE, title="Trees")
     commitment.id = policy.add_commitment(commitment)
     svc.find_evidence(commitment)

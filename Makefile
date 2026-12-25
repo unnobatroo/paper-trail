@@ -1,5 +1,6 @@
 # same verbs in every repo of mine: setup, dev, test, check, fmt, clean
-.PHONY: setup dev frontend-dev frontend-build api-types test check fmt clean gold-pull gold-push
+.PHONY: setup dev frontend-dev frontend-build api-types api-types-check test check fmt clean \
+	gold-pull gold-push
 
 setup:
 	uv sync
@@ -22,16 +23,23 @@ api-types:
 	uv run python scripts/ops/dump_openapi.py frontend/openapi.json
 	npm --prefix frontend run gen:api
 
+# fails when the generated types aren't what the api really sends (stage or commit new ones first)
+api-types-check: api-types
+	git diff --exit-code frontend/openapi.json frontend/src/api/schema.d.ts
+
 test:
 	uv run pytest -q
 
 # what ci gates on
 check: test
+	uv run ty check
 	uvx pre-commit run --all-files
 	npm --prefix frontend ci
 	npm --prefix frontend run lint
+	npm --prefix frontend run knip
 	npm --prefix frontend test
 	npm --prefix frontend run build
+	$(MAKE) api-types-check
 
 # the eval answer keys and their strategy pdfs: a private Hugging Face dataset, so every
 # evaluation names the revision it scored on. needs `hf auth login` with access to it.

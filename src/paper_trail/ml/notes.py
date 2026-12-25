@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
+from typing import Literal
 
 import openai
 from pydantic import BaseModel, ConfigDict, Field
@@ -17,6 +18,10 @@ from .client import ask_json
 from .lang import LanguageProfile
 
 log = logging.getLogger(__name__)
+
+Kind = Literal["candidate", "link"]
+# (kind, id, the text the model reads)
+Item = tuple[Kind, int, str]
 
 _PROMPT = """You help a reviewer who reads no {language} and knows nothing about climate
 policy. They check whether items pulled from a municipal climate strategy, and evidence
@@ -67,7 +72,7 @@ class NoteWriter:
                                 item=item)
         return ask_json(self._client, self._model, prompt, _Reply, "note", 600)
 
-    def _note(self, kind: str, subject_id: int, task: str, item: str) -> Note | None:
+    def _note(self, kind: Kind, subject_id: int, task: str, item: str) -> Note | None:
         try:
             reply = self._ask(task, item)
         except openai.APIError as exc:
@@ -79,8 +84,8 @@ class NoteWriter:
         return Note(subject_kind=kind, subject_id=subject_id, author=self._model,
                     **reply.model_dump())
 
-    def write(self, items: list[tuple[str, int, str]]) -> list[Note]:
-        """items = (kind, id, item text). failed ones are skipped, rerun picks them up"""
+    def write(self, items: list[Item]) -> list[Note]:
+        """a note for each item. failed ones are skipped, rerun picks them up"""
         tasks = {"candidate": _CANDIDATE_TASK, "link": _LINK_TASK}
         with ThreadPoolExecutor(self._concurrency) as pool:
             out = pool.map(lambda it: self._note(it[0], it[1], tasks[it[0]], it[2]), items)

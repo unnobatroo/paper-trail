@@ -1,0 +1,116 @@
+import type { ReactNode } from "react"
+import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotionConfig } from "motion/react"
+import { ArrowUpRightIcon } from "lucide-react"
+
+import { Clip } from "@/components/site/clip"
+import { RubberStamp, STAMPING, Stamp } from "@/components/site/stamp"
+import { STAMP_STAYS, SLIDES_AWAY, type VerdictStamp } from "@/lib/verdict-stamp"
+import { cn } from "@/lib/utils"
+
+type DeskStackProps = {
+  id: string | undefined
+  /** On the pair that was just decided. Without one, what is left makes room at once. */
+  stamp: VerdictStamp | null
+  /** Changes when the reviewer doesn't wait for the stamp: what is leaving is dropped. */
+  turn: number
+  /** What was stamped is gone, and the next one is there. */
+  onGone: () => void
+  children: ReactNode
+}
+
+/** One after the other on the desk, never two at once: the pair that was decided shows its stamp, then the next takes its place. */
+export function DeskStack({ id, stamp, turn, onGone, children }: DeskStackProps) {
+  return (
+    <AnimatePresence key={turn} mode="wait" custom={stamp} onExitComplete={onGone}>
+      {id !== undefined && <OnTop key={id}>{children}</OnTop>}
+    </AnimatePresence>
+  )
+}
+
+/** What is leaving can no longer be read out, reached or pressed. */
+function OnTop({ children }: { children: ReactNode }) {
+  const present = useIsPresent()
+  return (
+    <div aria-hidden={!present} inert={!present} className="size-full">
+      {children}
+      {/* on a phone the halves are taller than the screen, so the stamp comes down on what is in view */}
+      <Verdict className="fixed inset-x-0 bottom-52 hidden compact:block" />
+    </div>
+  )
+}
+
+const LEAVES = { opacity: 0, y: -14, transition: { duration: SLIDES_AWAY, delay: STAMP_STAYS } }
+
+/** The stamp coming down on what was just decided. */
+function Verdict({ className }: { className?: string }) {
+  const still = useReducedMotionConfig()
+  const present = useIsPresent()
+  const stamp = usePresenceData() as VerdictStamp | null
+  if (present || !stamp) return null
+  return (
+    <motion.div className={cn("z-4", className)} exit={LEAVES}>
+      {!still && <RubberStamp />}
+      <motion.div className="absolute right-7.5 bottom-8.5 z-4 -rotate-8" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: still ? 0 : STAMPING.inked, duration: 0.01 }}>
+        <Stamp color={stamp.color}>{stamp.label}</Stamp>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+type HalfProps = {
+  /** The left one is held by a clip where they lie side by side: over the right one are the stages’ tabs. */
+  side: "left" | "right"
+  labelledBy: string
+  /** The line at its top: whose page it is, and the way there. */
+  bar?: { title: string; href?: string }
+  /** What is pictured above the words. */
+  picture?: ReactNode
+  /** The stamp comes down on this half. */
+  stamped?: boolean
+  className?: string
+  children?: ReactNode
+}
+
+/** Half of what is compared on the desk. */
+export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
+  const stamp = usePresenceData() as VerdictStamp | null
+  return (
+    <motion.section
+      aria-labelledby={labelledBy}
+      exit={stamp ? LEAVES : undefined}
+      className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
+    >
+      {side === "left" && <Clip className="left-3/4 @max-[44rem]:hidden compact:hidden" />}
+      {bar && <TitleBar {...bar} />}
+      {picture}
+      {children && <div className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
+      {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
+    </motion.section>
+  )
+}
+
+function TitleBar({ title, href }: { title: string; href?: string }) {
+  return (
+    <div className="flex h-10.5 shrink-0 items-center gap-1.75 rounded-t-[inherit] border-b pr-1.5 pl-3.5">
+      <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{title}</span>
+      {href && (
+        <a href={href} target="_blank" rel="noreferrer" aria-label="Open the source in a new tab" title="Open the source" className="grid size-8 place-items-center rounded-lg hover:bg-soft pointer-coarse:size-10.5">
+          <ArrowUpRightIcon className="size-4.5" aria-hidden="true" />
+        </a>
+      )}
+    </div>
+  )
+}
+
+/** The small line over what a half is about: "The promise, page 34". */
+export const HalfName = ({ id, children }: { id: string; children: ReactNode }) => <h2 id={id} className="text-base font-[600] text-muted-foreground">{children}</h2>
+
+/** What a half is about, in its own words. The promise's takes the focus after a decision. */
+export function HalfTitle({ takesFocus = false, children }: { takesFocus?: boolean; children: ReactNode }) {
+  const present = useIsPresent()
+  return (
+    <h3 data-detail-title={takesFocus && present ? "" : undefined} tabIndex={takesFocus ? -1 : undefined} className="text-[1.3125rem] leading-[1.2] font-[650] tracking-[-0.035em] outline-none">
+      {children}
+    </h3>
+  )
+}

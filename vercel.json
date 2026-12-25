@@ -2,6 +2,12 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "buildCommand": "npm --prefix frontend ci && npm --prefix frontend run build",
   "outputDirectory": "frontend/dist",
+  "rewrites": [
+    { "source": "/what-changed", "destination": "/index.html" },
+    { "source": "/how-it-works", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/review", "destination": "/index.html" }
+  ],
   "regions": ["lhr1"],
-  "functions": { "api/index.py": { "maxDuration": 30 } }
+  "functions": { "api/index.py": { "maxDuration": 30, "includeFiles": "frontend/dist/index.html" } }
 }

@@ -13,6 +13,7 @@ from .enums import (
     ArtifactStatus,
     BudgetKind,
     CandidateType,
+    ChangeKind,
     EvidenceFlag,
     EvidencePolarity,
     RelationshipType,
@@ -27,6 +28,13 @@ class DomainModel(BaseModel):
     # Responses always carry every field, so the schema should say so: clients then see
     # `flags: string[]` and not `flags?: string[]`.
     model_config = ConfigDict(json_schema_serialization_defaults_required=True)
+
+
+def saved_id(row_id: int | None) -> int:
+    """the id of something read from the database. only what was never saved has none"""
+    if row_id is None:
+        raise ValueError("not saved yet, so it has no id")
+    return row_id
 
 
 class SourceDocument(DomainModel):
@@ -60,6 +68,8 @@ class OfficialSource(DomainModel):
     sort_order: int = 0
     # whose asset this source covers, None = searched for everything
     jurisdiction: str | None = None  # a code from the language profile's jurisdictions
+    # the municipality's own account of how its promises are going: read in full for each of them
+    progress_report: bool = False
 
 
 class DocumentPage(DomainModel):
@@ -112,6 +122,8 @@ class Commitment(DomainModel):
     # Jev's probability that it names something the municipality would do (ml/judge.py);
     # None = not asked yet
     checkable: float | None = None
+    # when a person marked it as done as a whole; None = nobody has
+    done_at: datetime | None = None
 
 
 class EvidenceItem(DomainModel):
@@ -123,6 +135,8 @@ class EvidenceItem(DomainModel):
     title: str
     publisher: str = ""
     published_on: date | None = None
+    # from the municipality's own progress report: its word about itself
+    progress_report: bool = False
     snippet: str = ""  # passage used for ranking
     # rule-based, from the passage
     organisations: list[str] = Field(default_factory=list)
@@ -137,6 +151,15 @@ class EvidenceItem(DomainModel):
     parcels: list[str] = Field(default_factory=list)  # hrsz numbers as written
 
 
+class SourceCopy(DomainModel):
+    """a confirmed source's page as the Wayback Machine keeps it"""
+
+    url: str
+    captured_at: datetime
+    # the confirmed passage is in the copy, word for word. without it the copy proves nothing
+    has_quote: bool
+
+
 class ImplementationArtifact(DomainModel):
     """contract/lot/funded project, keyed by its official id
 
@@ -148,6 +171,7 @@ class ImplementationArtifact(DomainModel):
     procurement_id: str
     status: ArtifactStatus = ArtifactStatus.ACTIVE
     status_evidence_id: int | None = None  # the passage that amended/terminated it
+    updated_at: datetime | None = None  # when its status last changed here
 
 
 class MatchFeatures(DomainModel):
@@ -173,6 +197,25 @@ class EvidenceLink(DomainModel):
     review_status: ReviewStatus = ReviewStatus.UNREVIEWED
     # when a person decided it; None = undecided, or decided before the date was recorded
     decided_at: datetime | None = None
+
+
+class Change(DomainModel):
+    """one entry of the public record. titles and url as they were then: the promise or the source
+    may be gone by now"""
+
+    id: int
+    happened_at: datetime
+    commitment_id: int
+    commitment_title: str
+    # None in an entry about the promise as a whole (its done mark)
+    evidence_id: int | None = None
+    source_title: str | None = None
+    source_url: str | None = None
+    progress_report: bool = False  # the source is the municipality's own progress report
+    kind: ChangeKind
+    relationship_before: RelationshipType | None = None
+    relationship_after: RelationshipType | None = None  # None = withdrawn, or not recorded then
+    reason: str | None = None
 
 
 class BudgetRecord(DomainModel):

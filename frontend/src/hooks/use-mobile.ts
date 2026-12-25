@@ -1,21 +1,7 @@
-import * as React from "react"
+import { useMediaQuery } from "@uidotdev/usehooks"
 
-const MOBILE_BREAKPOINT = 768
+// the same as the `compact` variant in index.css. in rem, so it also holds for larger text
+const COMPACT = "(width < 52rem), (height < 31.25rem)"
 
-export function useIsMobile() {
-  // read the viewport now, not after the first effect: until then a phone would count as a
-  // desktop, and prefetching or opening a row would already have started
-  const [isMobile, setIsMobile] = React.useState(() => window.innerWidth < MOBILE_BREAKPOINT)
-
-  React.useEffect(() => {
-    const mql = window.matchMedia(`(max-width: ${MOBILE_BREAKPOINT - 1}px)`)
-    const onChange = () => {
-      setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    }
-    mql.addEventListener("change", onChange)
-    setIsMobile(window.innerWidth < MOBILE_BREAKPOINT)
-    return () => mql.removeEventListener("change", onChange)
-  }, [])
-
-  return isMobile
-}
+/** A phone, upright or on its side, a small tablet, or a page zoomed in as far: no room for a list and a detail side by side. */
+export const useIsMobile = () => useMediaQuery(COMPACT)

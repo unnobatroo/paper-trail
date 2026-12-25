@@ -17,19 +17,23 @@ export function useMentionDecision() {
   const queryClient = useQueryClient()
   const { accept, reject } = useReviewActions()
   const pending = useIsMutating({ mutationKey: MENTION_DECISION }) > 0
-  const acceptMention = accept.mutate
-  const rejectMention = reject.mutate
+  const acceptMention = accept.mutateAsync
+  const rejectMention = reject.mutateAsync
 
   const decide = useCallback(
     (id: number, decision: "accept" | "reject", { edit, onDone }: { edit?: Edit; onDone?: () => void } = {}) => {
       if (queryClient.isMutating({ mutationKey: MENTION_DECISION }) > 0) return
-      const done = (message: string) => () => {
-        toast.success(message)
-        onDone?.()
-      }
-      if (decision === "accept")
-        acceptMention({ id, ...edit }, { onSuccess: done(edit ? "Saved as a commitment." : "Confirmed as a commitment.") })
-      else rejectMention(id, { onSuccess: done("Rejected.") })
+      const [answer, message] = decision === "accept"
+        ? [acceptMention({ id, ...edit }), edit ? "Saved as a promise." : "Confirmed as a promise."]
+        : [rejectMention(id), "Rejected."]
+      void answer.then(
+        // not a callback of mutate: those are dropped when the reviewer moves on before the answer
+        () => {
+          toast.success(message)
+          onDone?.()
+        },
+        () => {}, // every failed change is reported in one place
+      )
     },
     [queryClient, acceptMention, rejectMention],
   )

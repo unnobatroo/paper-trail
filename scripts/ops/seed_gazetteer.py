@@ -14,7 +14,7 @@ import sys
 
 import requests
 
-from paper_trail.repositories.store import EvidenceRepository
+from paper_trail.repositories.places import PlaceRepository
 from paper_trail.settings import load
 
 # public instances are often overloaded (502/504), try the next one
@@ -73,7 +73,7 @@ def places(area_name: str, admin_level: int | None = None):
 
 
 def main(area_name: str, admin_level: int | None = None) -> None:
-    repo = EvidenceRepository(load().database_url)
+    repo = PlaceRepository(load().database_url)
     seen = set()
     for kind, name, osm_id, geojson in places(area_name, admin_level):
         # one row per name: a street drawn as 12 osm ways is still one street

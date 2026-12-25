@@ -68,6 +68,39 @@ def test_a_deadline_pattern_has_to_compile_and_capture_only_the_year():
     assert good.deadline_year("by 2030") == 2030
 
 
+def test_the_first_topic_a_title_names_wins_and_its_cues_begin_a_word():
+    import pytest
+    base = {"code": "x", "name": "X", "stemmer": "english", "ts_config": "simple"}
+    move = {"code": "move", "label": "Getting around", "cues": ["bike", "bus"]}
+    green = {"code": "green", "cues": ["tree"]}
+    profile = LanguageProfile.from_dict({**base, "topics": [move, green]})
+    assert profile.topic("Bike racks under street trees") == "move"
+    assert profile.topic("Trees") == "green"
+    assert profile.topic("Help for businesses, not the abbreviation") == "move"  # a stem cue
+    assert profile.topic("A rebus") is None
+    assert LanguageProfile.from_dict(base).topic("Trees") is None
+    assert profile.topics[1][1] == "green"  # a topic without a label shows its code
+    assert LanguageProfile.from_dict(profile.to_dict()) == profile
+    blank, taken = {"code": " ", "cues": ["x"]}, {"code": "other", "cues": ["x"]}
+    for bad in ([move, move], [blank], [taken], [{"code": "y", "cues": [""]}]):
+        with pytest.raises(ValueError, match="topic"):
+            LanguageProfile.from_dict({**base, "topics": bad})
+
+
+def test_a_council_letter_says_which_promise_it_asks_about():
+    import pytest
+
+    base = {"code": "xx", "name": "X", "stemmer": "english", "ts_config": "simple"}
+    body = "Page {page}: {quote} {link}"
+    good = LanguageProfile.from_dict({**base, "council_letter": {"subject": "S", "body": body}})
+    assert LanguageProfile.from_dict(good.to_dict()) == good
+    assert LanguageProfile.from_dict(base).council_letter == {}
+    for bad in ({"subject": "S"}, {"subject": " ", "body": body},
+                {"subject": "S", "body": "Page {page}: {quote}"}):
+        with pytest.raises(ValueError, match="council_letter"):
+            LanguageProfile.from_dict({**base, "council_letter": bad})
+
+
 def test_an_english_council_owns_its_commitments_and_never_a_budapest_district():
     assert EN.jurisdiction_codes == ("municipality",)
     assert PassageAuditor(EN).jurisdiction("The council will plant 500 trees") == "municipality"

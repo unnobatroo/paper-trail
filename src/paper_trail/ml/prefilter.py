@@ -12,11 +12,12 @@ import hashlib
 import json
 import math
 import re
-from collections.abc import Iterator
+from collections.abc import Generator
 from pathlib import Path
 
 from ..domain.models import DocumentPage
-from .extraction import Extractor, ReadReport, Window
+from .asking import ReadReport
+from .extraction import Extractor, Window
 
 
 class PagePrefilter:
@@ -81,7 +82,7 @@ class PrefilteredExtractor:
         self.miss_key = self.name + inner.miss_key.removeprefix(inner.name)
 
     def extract_windows(self, pages: list[DocumentPage], report: ReadReport | None = None
-                        ) -> Iterator[Window]:
+                        ) -> Generator[Window]:
         kept, skipped = [], []
         for page in pages:
             (kept if self._filter.keep(page.text) else skipped).append(page)

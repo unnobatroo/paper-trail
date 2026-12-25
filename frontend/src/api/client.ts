@@ -1,5 +1,7 @@
 import createClient from "openapi-fetch"
 
+import { readSaved } from "@/lib/storage"
+
 import type { components, paths } from "./schema"
 
 export type Schemas = components["schemas"]
@@ -23,7 +25,7 @@ export const api = createClient<paths>({
 // Writes need the shared review key when the deployment sets one.
 api.use({
   onRequest({ request }) {
-    const key = localStorage.getItem(REVIEW_KEY)
+    const key = readSaved(REVIEW_KEY)
     if (key) request.headers.set("x-review-key", key)
     return request
   },

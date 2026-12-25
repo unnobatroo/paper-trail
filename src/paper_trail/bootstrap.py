@@ -15,14 +15,18 @@ from .ml.ner import get_ner
 from .ml.prefilter import PagePrefilter, PrefilteredExtractor
 from .ml.rerank import get_reranker
 from .repositories.corpus import CorpusRepository
+from .repositories.evidence import EvidenceRepository
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
-from .repositories.store import EvidenceRepository, PolicyRepository
+from .repositories.policy import PolicyRepository
+from .services.changes_service import ChangesService
 from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
 from .services.metrics_service import MetricsService
 from .services.review_service import ReviewService
+from .services.source_copies import SourceCopier
 from .settings import Settings, load
+from .sources.archive import WaybackArchive
 from .sources.document_store import DocumentStore
 from .sources.parsers import DoclingDocumentParser, FallbackDocumentParser, PypdfDocumentParser
 from .sources.site_records import SiteRecords
@@ -41,7 +45,9 @@ class AppState:
     ingestion: IngestionService
     evidence_svc: EvidenceService
     corpus: CorpusService
+    copier: SourceCopier
     metrics: MetricsService
+    changes: ChangesService
     docs: DocumentStore
     profile: LanguageProfile
 
@@ -96,7 +102,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         extractor = PrefilteredExtractor(
             extractor, PagePrefilter.load(settings.page_prefilter, language=profile.code))
     search = get_search_provider(settings.search_provider, settings.fixture_dir,
-                                 settings.searxng_url, settings.allowed_domains)
+                                 settings.searxng_url or "", settings.allowed_domains)
     reranker = get_reranker(settings.reranker_model, settings.rerank_base_url,
                             settings.rerank_api_key, settings.rerank_model, settings.rerank_batch)
     evidence_svc = EvidenceService(
@@ -122,8 +128,10 @@ def build_state(settings: Settings | None = None) -> AppState:
         review=ReviewService(policy, evidence, profile),
         ingestion=IngestionService(policy, extractor, parser=parser),
         evidence_svc=evidence_svc,
-        corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc),
+        corpus=CorpusService(CorpusRepository(settings.database_url), evidence_svc.reader),
+        copier=SourceCopier(evidence, WaybackArchive(parser)),
         metrics=MetricsService(policy, evidence, profile),
+        changes=ChangesService(policy, evidence),
         docs=docs,
         profile=profile,
     )

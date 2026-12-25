@@ -1,37 +1,29 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { ThemeProvider } from "next-themes"
-import { BrowserRouter, Route, Routes } from "react-router"
-import { toast } from "sonner"
+import { RouterProvider, createBrowserRouter } from "react-router"
 
-import { JobsWatcher } from "@/components/jobs-watcher"
-import { Toaster } from "@/components/ui/sonner"
-import { TooltipProvider } from "@/components/ui/tooltip"
 import { PrefsProvider } from "@/lib/prefs"
-import { WorkspacePage } from "@/pages/workspace-page"
+import { ROUTES } from "@/routes"
+
+const router = createBrowserRouter(ROUTES)
 
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: { retry: 1, refetchOnWindowFocus: true, staleTime: 5_000 },
-    // Every failed review action surfaces the API's own message.
-    mutations: { onError: (error) => toast.error(error.message) },
+    // Every failed review action surfaces the API's own message. Visitors change nothing, so
+    // what shows it isn't loaded for them.
+    mutations: { onError: async (error) => (await import("sonner")).toast.error(error.message) },
   },
 })
 
-/** Providers around the single page: theme, data cache, router, preferences and notifications. */
+/** Providers around the site: theme, data cache, router and preferences. */
 export default function App() {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
         <PrefsProvider>
-          <TooltipProvider>
-            <BrowserRouter>
-              <Routes>
-                <Route path="*" element={<WorkspacePage />} />
-              </Routes>
-            </BrowserRouter>
-            <JobsWatcher />
-            <Toaster />
-          </TooltipProvider>
+          {/* a page changes at once: a transition would hold back what is typed and picked */}
+          <RouterProvider router={router} useTransitions={false} />
         </PrefsProvider>
       </QueryClientProvider>
     </ThemeProvider>

@@ -1,9 +1,7 @@
-"""edges that used to be soft: allowlist parsing, store paths, request bounds, reranker outages"""
+"""edges that used to be soft: allowlist parsing, store paths, reranker outages"""
 
 import pytest
-from pydantic import ValidationError
 
-from paper_trail.api.schemas import TranslateRequest
 from paper_trail.sources.document_store import DocumentStore
 from paper_trail.sources.web_search import allowed
 
@@ -31,9 +29,11 @@ def test_local_store_refuses_paths_outside_its_root(tmp_path):
         store.read("../secrets.env")
 
 
-def test_translate_request_is_bounded():
-    TranslateRequest(texts=["szia"] * 50)
-    with pytest.raises(ValidationError):
-        TranslateRequest(texts=["szia"] * 51)
-    with pytest.raises(ValidationError):
-        TranslateRequest(texts=["x" * 4001])
+def test_local_store_offers_only_documents(tmp_path):
+    (tmp_path / "plan.pdf").write_bytes(b"%PDF")
+    (tmp_path / ".DS_Store").write_bytes(b"")
+    (tmp_path / "parsed").mkdir()  # where the Docling parser keeps its output
+    store = DocumentStore(tmp_path)
+    assert store.list() == ["plan.pdf"]
+    assert store.read("parsed") is None
+    assert DocumentStore(tmp_path / "missing").list() == []

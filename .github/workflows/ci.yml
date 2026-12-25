@@ -10,7 +10,34 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # a pull request that changes only docs skips the jobs below. They skip with `if`, not with the
+  # workflow's `paths`: main requires them, and a skipped job passes where a skipped workflow
+  # never reports
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: read
+    outputs:
+      code: ${{ steps.filter.outputs.code }}
+    steps:
+      - uses: dorny/paths-filter@v4
+        id: filter
+        # one stacked on another branch runs everything: its answer would be wrong once it targets main
+        if: github.base_ref == 'main'
+        with:
+          predicate-quantifier: some-with-excludes
+          # markdown in other folders can be read by code, like scripts/ops/review_rules.md, and
+          # the package doesn't build without README.md, so removing or renaming docs runs everything
+          filters: |
+            code:
+              - '**'
+              - added|modified: '!*.md'
+              - added|modified: '!.github/**/*.md'
+
   hooks:
+    needs: changes
+    # always(): when `changes` fails or is cancelled this still runs, so only a clear "docs only" skips it
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -19,6 +46,8 @@ jobs:
       - run: uvx pre-commit run --all-files --show-diff-on-failure
 
   backend:
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     # throwaway pgvector, every test clones its own database from a migrated template
     services:
@@ -37,10 +66,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
       - run: uv sync
+      - run: uv run ty check
       # offline apart from that database, no secrets needed
       - run: uv run pytest -q
 
   frontend:
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -60,6 +92,8 @@ jobs:
       - run: npm run build
 
   api-types:
+    needs: changes
+    if: ${{ always() && needs.changes.outputs.code != 'false' }}
     # the generated types must match what the api really sends
     runs-on: ubuntu-latest
     steps:
@@ -72,6 +106,5 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: uv sync
       - run: npm ci --prefix frontend
-      - run: make api-types
-      - run: git diff --exit-code frontend/openapi.json frontend/src/api/schema.d.ts
+      - run: make api-types-check
 

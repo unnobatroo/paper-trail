@@ -32,9 +32,15 @@ describe("SourcePage", () => {
     )
     const image = await screen.findByRole("img", { name: "Page 6 of the strategy" })
     expect(image).toHaveAttribute("src", "/api/documents/1/pages/6/image")
+    // nothing is marked before the page is there to see
+    expect(container.querySelectorAll("[data-slot=highlight]")).toHaveLength(0)
+    fireEvent.load(image)
     const markers = container.querySelectorAll("[data-slot=highlight]")
     expect(markers).toHaveLength(2)
-    expect(markers[0]).toHaveStyle({ left: "10%", top: "20%", width: "80%" })
+    // each covers its line and a little more
+    const { left, width } = (markers[0] as HTMLElement).style
+    expect(parseFloat(left)).toBeCloseTo(9.4)
+    expect(parseFloat(width)).toBeCloseTo(81.2)
     expect(screen.queryByRole("note")).not.toBeInTheDocument()
   })
 

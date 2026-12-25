@@ -1,6 +1,8 @@
 """Vercel entry point: the REST API as a serverless function.
 
-The built review app is static files on Vercel's CDN, so only /api/* reaches this function.
+The built review app is static files on Vercel's CDN. Every other address reaches this function
+under its own path: /api/*, and /promises/*, whose pages get their preview tags here. Don't
+rewrite those in vercel.json: the function would see the rewritten path.
 """
 
 import sys

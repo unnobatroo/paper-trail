@@ -352,6 +352,21 @@
  "currency": "HUF",
  "min_amount": 10000,
  "deadline_re": "\\b(20\\d\\d)(?:\\s*[-–]\\s*(?:ig|ra|re)\\b|\\.?\\s+(?:(?:év\\s+)?végéig|december\\s+31\\W{0,3}ig)\\b)",
+ "topics": [
+  {"code": "move", "label": "Getting around", "cues": ["közlekedés", "kerékpár", "bicikli", "gyalog", "sétáló", "forgalom", "forgalmi", "autómentes", "gépjármű", "áruszállítás", "elektromos töltő", "parkol", "autós"]},
+  {"code": "green", "label": "Trees and parks", "cues": ["zöldfelület", "zöldterület", "zöldinfra", "zöld-infra", "zöldsáv", "zöldtet", "zöldfal", "zöldudvar", "zöldít", "zöldmonitor", "zöld monitor", "zöld növény", "zöld udvar", "zöld belső", "zöld balkon", "zöld társasház", "zöld középület", "zöld város alap", "közös zöld", "utca zöld", "fa ", "fá", "fasor", "kert", "közösségi kert", "növény", "tetőkert", "erdő", "kaszál", "gyep", "barnamező", "biodiverzitás", "park ", "parko", "parkl", "intézménykert", "közösségi zöldhull"]},
+  {"code": "water", "label": "Water", "cues": ["csapadék", "víz", "ivóvíz", "esővíz", "talajvíz", "szennyvíz", "záportározó"]},
+  {"code": "waste", "label": "Waste", "cues": ["hulladék", "komposzt", "csomagol", "szelektív", "szemét", "szemetes", "papír", "újrahaszn", "újrahasznosít", "zero waste"]},
+  {"code": "heat", "label": "Heat", "cues": ["hőség", "hőhullám", "hősziget", "albedó", "pára", "árnyék", "klimatizál", "hűsöl", "hűtés"]},
+  {"code": "energy", "label": "Energy", "cues": ["energi", "energet", "napelem", "naperőmű", "napenergia", "geoterm", "távhő", "fűtés", "villamos", "megújuló", "esco", "épületenerg", "üresben"]},
+  {"code": "homes", "label": "Homes and buildings", "cues": ["épület", "középület", "lakóépület", "társasház", "lakóház", "lakás", "bérlakás", "lakhatás", "háztartás", "házon belül", "felújítás", "renohub"]},
+  {"code": "people", "label": "People", "cues": ["iskol", "óvod", "oktatás", "nevelés", "környezeti nevelés", "képzés", "közösség", "lakosság", "szemléletform", "egészség", "tájékoztat", "partner", "család", "esély", "társadal", "kampány", "klímatudat", "környezettudat", "hajléktalan", "idős"]}
+ ],
+ "place": "Józsefváros",
+ "council_letter": {
+  "subject": "Kérdés a klímastratégia egyik vállalásáról",
+  "body": "Tisztelt Önkormányzat!\n\nA klímastratégia {page}. oldalán ez áll:\n\n„{quote}”\n\nHol tart ennek a megvalósítása, és melyik nyilvános dokumentum igazolja?\n\n{link}\n\nÜdvözlettel:"
+ },
  "procurement_id_re": "\\bEKR\\d{9,12}\\b|\\b(?:VEKOP|KEHOP|GINOP|EFOP|TOP|TOP_PLUSZ|KEHOP_PLUSZ|VP)(?:-[\\dA-Z.]+){3,6}\\b",
  "parcel_re": "(?:\\bhrsz\\.?\\s*:?\\s*(\\d{3,6}(?:/\\d{1,4}){0,2}))|(?:\\b(\\d{3,6}(?:/\\d{1,4}){0,2})\\s*(?:hrsz\\b|helyrajzi\\s+sz))",
  "record_types": ["dontesek", "szerzodesek", "palyazatok", "varosfejlesztes", "projekt"],

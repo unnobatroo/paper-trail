@@ -19,14 +19,15 @@ from pathlib import Path
 from common import read_jsonl
 
 from paper_trail.bootstrap import build_state
-from paper_trail.services.evidence_service import _Run
+from paper_trail.services.evidence.run import Run
 
 
-def kept(svc, com, run: _Run) -> tuple[list[dict], float]:
+def kept(svc, com, run: Run) -> tuple[list[dict], float]:
     """what the evidence search would record for the commitment, and how long it took"""
     started = time.monotonic()
     out = [{"url": p.page.url, "title": p.page.title, "relevance": p.relevance,
-            "snippet": p.text[:700]} for p in svc.find_passages(com, run)]
+            "snippet": p.text[:700]}
+           for p in svc.find_passages(com, svc.finder.sources_for(com), run)]
     return out, time.monotonic() - started
 
 
@@ -38,16 +39,16 @@ def main() -> None:
     a = p.parse_args()
     state = build_state()
     new = state.evidence_svc
-    records, new._records = new._records, None
+    records = new.finder.records
     done = {row["commitment_id"] for row in read_jsonl(a.out)} if a.out.exists() else set()
     ids = [row["commitment_id"] for row in read_jsonl(a.sample)]
     for i, cid in enumerate(c for c in ids if c not in done):
         com = state.policy.commitment(cid)
-        run = _Run()
-        new.crawl(com, run)  # as find_evidence does, outside the timing
+        run = Run()
+        new.finder.crawl(com, run)  # as find_evidence does, outside the timing
         arms = {}
         for arm in (("old", "new") if i % 2 == 0 else ("new", "old")):
-            new._records = records if arm == "new" else None
+            new.finder.records = records if arm == "new" else None
             arms[arm] = kept(new, com, run)
         (old_kept, old_s), (new_kept, new_s) = arms["old"], arms["new"]
         row = {"commitment_id": cid, "title": com.title, "old": old_kept, "new": new_kept,

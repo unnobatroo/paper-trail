@@ -12,8 +12,9 @@ from paper_trail.domain.enums import (
 )
 from paper_trail.domain.models import DocumentPage, PolicyCandidate, SourceDocument
 from paper_trail.ml.embeddings import HashingProvider
+from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.repositories.index import PostgresPageStore
-from paper_trail.repositories.store import EvidenceRepository, PolicyRepository
+from paper_trail.repositories.policy import PolicyRepository
 from paper_trail.services.evidence_service import EvidenceService
 from paper_trail.services.metrics_service import MetricsService
 from paper_trail.services.review_service import ReviewService
@@ -96,7 +97,6 @@ def test_full_pipeline(policy: PolicyRepository, evidence: EvidenceRepository,
     assert len(trail) == 1
     row = trail[0]
     assert row.evidence and row.budgets
-    assert row.status != Status.UNKNOWN
     assert "We haven't found evidence that this has happened yet." not in row.gaps
 
 
@@ -108,6 +108,5 @@ def test_gaps_when_nothing_found(policy: PolicyRepository,
     rows = MetricsService(policy, evidence).trail()
     assert rows[0].gaps == [
         "No implementation evidence found yet.",
-        "No measurable target was stated.",
         "No confirmed budget found.",
     ]

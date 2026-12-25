@@ -6,11 +6,12 @@ Pure functions with no web framework in them, so the API and the tests share one
 from __future__ import annotations
 
 import re
+from collections.abc import Sequence
 from dataclasses import dataclass, field
-from datetime import date
+from datetime import date, datetime
 
-from ..domain.enums import CandidateType, RelationshipType, ReviewStatus, Status
-from ..domain.models import Commitment, PolicyCandidate
+from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
+from ..domain.models import Commitment, PolicyCandidate, saved_id
 from ..ml.judge import worth_searching
 from ..ml.lang import LanguageProfile
 
@@ -23,6 +24,12 @@ def display_title(title: str | None) -> str:
     """Return a title without the Markdown characters and edge punctuation the model leaves in."""
     text = re.sub(r"\s+", " ", re.sub(r"[*_#`>]+", "", title or "")).strip()
     return re.sub(r"^[.:–—\-\s]+|[.:–—\-\s]+$", "", text)
+
+
+def promise_key(title: str | None, kind: str) -> tuple[str, str]:
+    """Return what makes two mentions, or two commitments, one promise: the title as shown, in
+    any case and spacing, and the kind."""
+    return display_title(title).lower(), kind
 
 
 # a plan code in front of a title: "M1.1.1", "A1.2.2.", "Sz1.3"
@@ -68,6 +75,11 @@ class Row:
     stage: str = "confirm"
     # only a heading, still waiting to be confirmed; a heading someone confirmed is a commitment
     heading: bool = False
+    # when a person marked it as done as a whole; None = nobody has
+    done_at: datetime | None = None
+    # a contract behind its direct evidence was later amended or cancelled: a done mark stays a
+    # person's word, but is never shown without this
+    contract_changed: bool = False
     # what the record says, for the overview (see _verdict); None when it isn't tracked
     verdict: str | None = None
     # every commitment of it searched (or with nothing to search): the search coverage
@@ -75,6 +87,8 @@ class Row:
     # the last year it was promised by, and where that stands (see _deadline)
     deadline_year: int | None = None
     deadline: str | None = None
+    # the profile's topic its title names; None when it names none
+    topic: str | None = None
 
 
 def _stage(r: Row) -> str:
@@ -99,22 +113,25 @@ def _covered(r: Row) -> bool:
                                        for c in r.commitments)
 
 
-# what accepted evidence must say for the work to count as moving: planned, prepared, under way,
-# or funded. background or indirect evidence alone shows no progress
-_MOVING = {Status.ANNOUNCED, Status.PLANNED, Status.IN_PREPARATION, Status.IN_IMPLEMENTATION,
-           Status.BUDGET}
+# what a person must have confirmed a source as for it to show the work moving. a supporting or
+# indirect one, a plan among them, shows no progress
+_SHOWS_WORK = {RelationshipType.DIRECT_IMPLEMENTATION, RelationshipType.BUDGET}
 
 
 def _verdict(r: Row) -> str | None:
     """what the record says about a tracked commitment. only evidence a person accepted counts:
-    a suggested match is open work, never progress. None when it isn't tracked: still to confirm,
-    rejected, or with nothing to look for (an indicator, a goal the judge read as one)"""
+    a suggested match is open work, never progress. "done" is a person's word about the whole
+    promise, never a word in a source, and "reported" is progress that only the municipality's own
+    progress reports show. None when it isn't tracked: still to confirm, rejected, or with nothing
+    to look for (an indicator, a goal the judge read as one)"""
     if r.stage in ("confirm", "rejected"):
         return None
-    if any(t.status == Status.COMPLETED for t in r.trail):
+    if r.done_at:
         return "done"
-    if any(t.status in _MOVING or RelationshipType.BUDGET in t.relationships for t in r.trail):
-        return "progress"
+    shown = [e for t in r.trail for e, relationship in zip(t.evidence, t.relationships, strict=True)
+             if relationship in _SHOWS_WORK]
+    if shown:
+        return "reported" if all(e.progress_report for e in shown) else "progress"
     if r.stage == "review":
         return "review"
     if r.stage == "search":
@@ -137,8 +154,8 @@ def _deadline_year(r: Row, profile: LanguageProfile) -> int | None:
 
 def _deadline(r: Row, this_year: int) -> str | None:
     """where a tracked commitment stands against its year. "passed" says only that the year is
-    over and no accepted source shows the work completed, not that it wasn't done. None without
-    a year, and once it is done"""
+    over and nobody marked the promise as done, not that it wasn't done. None without a year, and
+    once it is done"""
     if r.deadline_year is None or r.verdict in (None, "done"):
         return None
     if r.deadline_year < this_year:
@@ -146,7 +163,7 @@ def _deadline(r: Row, this_year: int) -> str | None:
     return "soon" if r.deadline_year <= this_year + _SOON_YEARS else "later"
 
 
-def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
+def build_rows(cands: Sequence[PolicyCandidate], commitments: list[Commitment],
                links: list, trail: list, profile: LanguageProfile | None = None,
                this_year: int | None = None) -> list[Row]:
     """Group candidates, commitments, links and trail rows into one Row per commitment.
@@ -167,10 +184,9 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         if lv.link.review_status == ReviewStatus.UNREVIEWED and lv.evidence:
             pending.setdefault(lv.link.commitment_id, []).append(lv)
     # Same title and kind make one display row, keeping every source mention in it.
-    groups: dict[str, list[PolicyCandidate]] = {}
+    groups: dict[tuple[str, str], list[PolicyCandidate]] = {}
     for c in cands:
-        key = display_title(c.normalized_title).lower() + c.suggested_type.value
-        groups.setdefault(key, []).append(c)
+        groups.setdefault(promise_key(c.normalized_title, c.suggested_type), []).append(c)
     rows = []
     for group in groups.values():
         # mentions with something to say come first, so a row shows real wording, not its heading;
@@ -178,10 +194,12 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         first, group = group[0], sorted(group, key=is_heading)
         coms = [m for c in group for m in com_by_cand.get(c.id, [])]
         trails = [trail_by_id[m.id] for m in coms if m.id in trail_by_id]
-        row = Row(id=first.id, title=first.normalized_title,
+        row = Row(id=saved_id(first.id), title=first.normalized_title,
                   kind=group[0].suggested_type.value, group=group, commitments=coms,
                   trail=trails, pending=[lv for m in coms for lv in pending.get(m.id, [])],
                   evidence=sum(len(t.evidence) for t in trails),
+                  done_at=max((m.done_at for m in coms if m.done_at), default=None),
+                  contract_changed=any(t.contract_changed for t in trails),
                   # a commitment Jev reads as a goal or a heading isn't searched
                   searchable=group[0].suggested_type in SEARCHABLE
                   and (not coms or any(worth_searching(c.checkable) for c in coms)))
@@ -190,6 +208,7 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
         row.searched = _covered(row)
         row.deadline_year = _deadline_year(row, profile)
         row.deadline = _deadline(row, this_year)
+        row.topic = profile.topic(display_title(row.title))
         # a row that already holds a commitment is never only a heading
         row.heading = (row.stage == "confirm" and not coms
                        and all(is_heading(c) for c in group))
@@ -197,6 +216,13 @@ def build_rows(cands: list[PolicyCandidate], commitments: list[Commitment],
     # by a row's earliest page, whatever order its mentions are shown in (the app does the same)
     return sorted(rows, key=lambda r: (KIND_ORDER.index(r.kind),
                                        min(c.source_page for c in r.group)))
+
+
+def commitments_of_promises(cands: list[PolicyCandidate],
+                            commitments: list[Commitment]) -> dict[int, list[int]]:
+    """Return each promise's id, the one of its row, with the ids of its commitments."""
+    return {row.id: [saved_id(c.id) for c in row.commitments]
+            for row in build_rows(cands, commitments, [], [])}
 
 
 def stage_counts(rows: list[Row]) -> dict[str, int]:
@@ -215,4 +241,5 @@ def matches_filter(row: Row, stage: str, kind: str, q: str, headings: bool = Fal
         return False
     q = q.strip().lower()
     return not q or q in row.title.lower() or any(
-        q in (c.text or "").lower() or q in (c.code or "").lower() for c in row.group)
+        q in " ".join((said or "").lower().split())
+        for c in row.group for said in (c.text, c.code, c.source_excerpt))

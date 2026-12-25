@@ -2,7 +2,8 @@
 
 from paper_trail.domain.enums import CandidateType, RelationshipType
 from paper_trail.domain.models import Commitment, EvidenceItem
-from paper_trail.ml.matching import compute_features, score, suggest_relationship
+from paper_trail.ml.labelling import label_match
+from paper_trail.ml.matching import compute_features, score
 from tests.ner import StubNer
 from tests.profiles import HU
 
@@ -35,12 +36,12 @@ def test_features_pick_up_shared_entities():
 def test_strong_match_with_shared_org_is_direct():
     ev = _ev(organisations=["RÉV8"], locations=[])
     f = compute_features(COM, ev, 0.85, HU, NER)
-    rel, reasons = suggest_relationship(f, has_budget=False)
+    rel, reasons = label_match(None, f, has_money=False)
     assert rel == RelationshipType.DIRECT_IMPLEMENTATION
     assert reasons
 
 
 def test_low_similarity_is_unrelated():
     f = compute_features(COM, _ev(), 0.1, HU)
-    rel, _ = suggest_relationship(f, has_budget=False)
+    rel, _ = label_match(None, f, has_money=False)
     assert rel == RelationshipType.UNRELATED

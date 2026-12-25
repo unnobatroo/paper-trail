@@ -19,6 +19,8 @@ class Settings(BaseSettings):
         env_file=PROJECT_ROOT / ".env",
         env_file_encoding="utf-8",
         extra="ignore",
+        # pydantic's errors quote what was read, keys and passwords included
+        hide_input_in_errors=True,
     )
 
     environment: Literal["development", "test", "production"] = Field(
@@ -48,6 +50,8 @@ class Settings(BaseSettings):
     max_fetch_workers: int = Field(default=2, ge=1, le=8,
                                    validation_alias="FETCH_WORKERS")
     enable_sitemaps: bool = Field(default=False, validation_alias="SITEMAPS")
+    # keep a copy of every confirmed source on the Wayback Machine
+    save_copies: bool = Field(default=True, validation_alias="SAVE_COPIES")
     document_dir: Path | None = Field(default=None, validation_alias="DOCUMENT_DIR")
 
     embed_model: str = Field(
@@ -63,8 +67,6 @@ class Settings(BaseSettings):
     # model id the rerank server knows the cross-encoder by
     rerank_model: str = Field(
         default="BAAI/bge-reranker-v2-m3", validation_alias="RERANK_MODEL")
-    # ui machine translation, dev only
-    hf_token: str | None = Field(default=None, validation_alias="HF_TOKEN")
     rerank_candidates: int = Field(
         default=20, ge=1, le=20, validation_alias="RERANK_K")
     max_doc_chars: int = Field(
@@ -93,6 +95,9 @@ class Settings(BaseSettings):
     # seconds a cdn may cache GET /api responses. only for read-only deployments (a public demo):
     # with reviewers working, 0 keeps every response fresh
     api_cache_seconds: int = Field(default=0, ge=0, validation_alias="API_CACHE_SECONDS")
+    # the address readers know the site by, for the links in the feed and in shared previews.
+    # unset = the address each request came in on
+    public_url: str | None = Field(default=None, validation_alias="PUBLIC_URL")
     # the built review app (`npm run build` in frontend/); served at / when it exists
     frontend_dir: Path = Field(
         default=PROJECT_ROOT / "frontend" / "dist", validation_alias="FRONTEND_DIR")
@@ -110,8 +115,6 @@ class Settings(BaseSettings):
         default="hu", validation_alias="SOURCE_LANGUAGE")
     allowed_domains_raw: str = Field(
         default="", validation_alias="ALLOWED_DOMAINS")
-    mt_model: str | None = Field(
-        default=None, validation_alias="MT_MODEL")
     deployment: str = Field(
         default="", validation_alias="DEPLOYMENT")
     review_key: str = Field(
@@ -119,11 +122,12 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_runtime(self):
-        for name in ("embed_base_url", "llm_base_url", "searxng_url", "rerank_base_url"):
+        for name in ("embed_base_url", "llm_base_url", "searxng_url", "rerank_base_url",
+                     "public_url"):
             value = getattr(self, name)
             if value and (urlsplit(value).scheme not in ("http", "https")
                           or not urlsplit(value).hostname):
-                raise ValueError(f"{name} must be an HTTP(S) endpoint")
+                raise ValueError(f"{name} must be an HTTP(S) address")
         if not self.database_url.startswith(("postgresql://", "postgres://")):
             raise ValueError("database_url must use PostgreSQL")
         if self.search_provider == "searxng" and not self.searxng_url:
@@ -143,11 +147,6 @@ class Settings(BaseSettings):
     def allowed_domains(self) -> tuple[str, ...]:
         return tuple(d.strip().lower() for d in
                      self.allowed_domains_raw.split(",") if d.strip())
-
-    @property
-    def translation(self) -> bool:
-        # ui reading aid only, never in production where a reviewer needs the source
-        return bool(self.hf_token) and self.environment != "production"
 
     @property
     def llm_configured(self) -> bool:

@@ -11,18 +11,19 @@ from asgi_correlation_id import CorrelationIdMiddleware, correlation_id
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
-from fastapi.staticfiles import StaticFiles
 
 from ..settings import load
 from .routers import (
     candidates,
+    changes,
     commitments,
     documents,
     jobs,
     links,
     meta,
+    pages,
+    promises,
     trail,
-    translate,
     workspace,
 )
 
@@ -39,7 +40,7 @@ async def _lifespan(_app: FastAPI):
 def _redirect_to(stage: str):
     # a factory, not a default argument: fastapi would expose that as a query parameter
     def redirect() -> RedirectResponse:
-        return RedirectResponse(f"/?stage={stage}")
+        return RedirectResponse(f"/review?stage={stage}")
     return redirect
 
 
@@ -66,11 +67,13 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def cache_reads(request, call_next):
-        """let a cdn cache successful GET /api responses, when the deployment is read-only"""
+        """let a cdn cache successful GET responses of the api and the promises' pages, when the
+        deployment is read-only"""
         response = await call_next(request)
         # a route that set its own caching (the page images) knows better than this default
         if (settings.api_cache_seconds and request.method == "GET"
-                and request.url.path.startswith("/api/") and response.status_code == 200
+                and request.url.path.startswith(("/api/", "/promises"))
+                and response.status_code == 200
                 and "cache-control" not in response.headers):
             ttl = settings.api_cache_seconds
             response.headers["cache-control"] = (
@@ -89,15 +92,17 @@ def create_app() -> FastAPI:
     )
     for r in (meta.router, documents.router, candidates.router,
               commitments.router, links.router, trail.router,
-              jobs.router, translate.router, workspace.router):
+              jobs.router, workspace.router, changes.router, promises.router):
         app.include_router(r)
     # The old app's bookmarks still land in the right stage.
     for old_path, stage in (("commitments", "confirm"), ("evidence", "review"), ("trail", "done")):
         app.add_api_route(f"/{old_path}", _redirect_to(stage), include_in_schema=False)
     # The review app is a single page, so a plain static mount covers it. Mounted last, so
     # the API routes win.
-    if (settings.frontend_dir / "index.html").is_file():
-        app.mount("/", StaticFiles(directory=settings.frontend_dir, html=True), name="frontend")
+    index = settings.frontend_dir / "index.html"
+    if index.is_file():
+        app.include_router(pages.router_for(index))
+        app.mount("/", pages.SiteFiles(directory=settings.frontend_dir, html=True), name="frontend")
     return app
 
 

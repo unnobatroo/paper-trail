@@ -6,6 +6,7 @@ import hashlib
 import os
 import threading
 from abc import ABC, abstractmethod
+from typing import Any
 
 import openai
 
@@ -56,7 +57,8 @@ class StaticEmbedder(EmbeddingProvider):
                 from model2vec import StaticModel
                 # snapshot first, from_pretrained has no cache_dir and re-downloads,
                 # cache before network so an offline worker doesn't wait on a timeout
-                args = dict(cache_dir=self._cache_dir, allow_patterns=["*.json", "*.safetensors"])
+                args: dict[str, Any] = dict(cache_dir=self._cache_dir,
+                                            allow_patterns=["*.json", "*.safetensors"])
                 try:
                     path = snapshot_download(self._repo, local_files_only=True, **args)
                 except LocalEntryNotFoundError:

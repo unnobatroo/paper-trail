@@ -1,4 +1,5 @@
 import type { Candidate, LinkView, WorkspaceRow } from "@/api/client"
+import { NO_TOPIC, type Topic } from "@/lib/filters"
 import { displayTitle, readableQuote } from "@/lib/labels"
 
 /** The source mention the panel shows: the one picked, else the first still open, else the first. */
@@ -28,12 +29,37 @@ export function firstPage(row: WorkspaceRow): number {
 
 /** Rows in the order of the strategy: by first page, then as listed. */
 export function inStrategyOrder(rows: WorkspaceRow[]): WorkspaceRow[] {
-  return [...rows].sort((a, b) => firstPage(a) - firstPage(b) || a.id - b.id)
+  return rows.toSorted((a, b) => firstPage(a) - firstPage(b) || a.id - b.id)
+}
+
+export type TopicGroup = { topic: Topic; rows: WorkspaceRow[] }
+
+/** Rows by topic, the topics as the API lists them, each in the order of the strategy: the order of every list by topic. */
+export function byTopic(rows: WorkspaceRow[], topics: Topic[]): TopicGroup[] {
+  const ordered = inStrategyOrder(rows)
+  const topicOf = (row: WorkspaceRow) => topics.find((t) => t.code === row.topic) ?? NO_TOPIC
+  return [...topics, NO_TOPIC]
+    .map((topic) => ({ topic, rows: ordered.filter((row) => topicOf(row).code === topic.code) }))
+    .filter((group) => group.rows.length > 0)
 }
 
 /** A row's matches still to judge, the best first. */
 export function bestFirst(row: WorkspaceRow): LinkView[] {
-  return [...row.pending].sort((a, b) => b.link.score - a.link.score)
+  return row.pending.toSorted((a, b) => b.link.score - a.link.score)
+}
+
+/** One match to judge, with the row it was found for. */
+export type ReviewItem = { row: WorkspaceRow; match: LinkView }
+
+/** Every match still to judge, row by row, the best match of each first. */
+export function reviewItems(rows: WorkspaceRow[]): ReviewItem[] {
+  return rows.flatMap((row) => bestFirst(row).map((match) => ({ row, match })))
+}
+
+/** The mention a match was found for. A row can hold several; the match belongs to the commitment made from one of them. */
+export function mentionOf({ row, match }: ReviewItem): Candidate {
+  const commitment = row.commitments.find((m) => m.id === match.link.commitment_id)
+  return row.group.find((c) => c.id === commitment?.candidate_id) ?? shown(row)
 }
 
 /** Whether a mention's quote was found on its page. The API confirms no other. */
@@ -94,7 +120,17 @@ export function pagesOf(row: WorkspaceRow): number[] {
   return [...new Set(row.group.map((m) => m.source_page))].sort((a, b) => a - b)
 }
 
-/** The title a row shows in the table: the English reading aid first when the reader wants English. */
+/**
+ * The pages of a row as they are cited: "Page 6", "Pages 6, 138" for a repeated passage, and for
+ * one repeated all over the strategy the first two and how many more.
+ */
+export function folio(row: WorkspaceRow): string {
+  const pages = pagesOf(row)
+  if (pages.length === 1) return `Page ${pages[0]}`
+  return pages.length <= 3 ? `Pages ${pages.join(", ")}` : `Pages ${pages.slice(0, 2).join(", ")} +${pages.length - 2}`
+}
+
+/** The title a row shows in a list: the English reading aid first when the reader wants English. */
 export function rowTitle(row: WorkspaceRow, english: boolean, mention: Candidate = shown(row)): string {
   const title = rowCleanTitle(row, mention)
   const en = mention.note?.title_en

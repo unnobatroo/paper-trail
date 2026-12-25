@@ -3,7 +3,15 @@
 import pytest
 
 from paper_trail.sources import pdf_page
-from paper_trail.sources.pdf_page import PageMissing, PdfUnavailable, locate, render
+from paper_trail.sources.pdf_page import (
+    PageMissing,
+    PdfUnavailable,
+    locate,
+    locate_all,
+    measure_sheet,
+    render,
+    render_sheet,
+)
 from tests.sources.pdfs import make_pdf
 
 PAGE = make_pdf([
@@ -69,6 +77,22 @@ def test_a_cropped_page_measures_from_its_crop_box():
                      "plant 500 new trees").boxes[0]
     whole = locate(PAGE, 1, "plant 500 new trees").boxes[0]
     assert cropped.y == pytest.approx(whole.y * 2, rel=0.05)
+
+
+def test_characters_the_text_leaves_out_do_not_shift_the_marks():
+    # pdfium stores the two NULs as characters but leaves them out of the page's text
+    marked = locate(make_pdf([r"\000\000Plant 200 trees"]), 1, "200 trees").boxes
+    plain = locate(make_pdf(["Plant 200 trees"]), 1, "200 trees").boxes
+    assert len(marked) == len(plain) == 1
+    assert marked[0].w == pytest.approx(plain[0].w)
+
+
+def test_a_page_of_an_absurd_size_is_drawn_small():
+    import io
+
+    from PIL import Image
+    image = Image.open(io.BytesIO(render(make_pdf(["x"], crop="0 0 612 792"), 1, scale=100)))
+    assert max(image.size) <= 6_001  # pdfium rounds up
 
 
 def test_something_that_is_not_a_pdf_is_refused():
@@ -145,3 +169,34 @@ def test_a_file_over_the_cap_is_refused(monkeypatch):
     pdf_page.download.cache_clear()
     with pytest.raises(PdfUnavailable, match="too large"):
         pdf_page.download("https://city.example/plan.pdf")
+
+
+def test_many_quotes_are_located_in_their_order_and_a_missing_page_holds_none():
+    found = locate_all(PAGE, [(1, "by 40 percent"), (9, "The city"), (1, "no such words here"),
+                              (1, "plant 500 new trees")])
+    assert found == [locate(PAGE, 1, "by 40 percent").boxes, (), (),
+                     locate(PAGE, 1, "plant 500 new trees").boxes]
+
+
+def test_a_sheet_gives_every_page_an_equal_cell():
+    import io
+
+    from PIL import Image
+    layout = measure_sheet(PAGE)
+    assert (layout.pages, layout.page_width, layout.page_height) == (1, 108, 140)
+    image = Image.open(io.BytesIO(render_sheet(PAGE)))
+    assert image.format == "WEBP" and image.size == (108 * layout.columns, 140)
+
+
+@pytest.mark.parametrize(("pages", "size"), [(1100, (595, 842)), (17, (100, 5000))])
+def test_a_pdf_too_long_for_one_picture_is_refused_before_it_is_drawn(pages, size, monkeypatch):
+    import io
+
+    import pypdfium2 as pdfium
+    pdf, out = pdfium.PdfDocument.new(), io.BytesIO()
+    for _ in range(pages):
+        pdf.new_page(*size)
+    pdf.save(out)
+    monkeypatch.setattr(pdfium.PdfPage, "render", lambda *a, **k: pytest.fail("drew a page"))
+    with pytest.raises(PdfUnavailable, match="too many pages"):
+        render_sheet(out.getvalue())

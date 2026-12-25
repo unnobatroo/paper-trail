@@ -7,7 +7,7 @@ from datetime import date
 
 from sqlalchemy import text
 
-from .store import Repo
+from .database import Repo
 
 
 @dataclass(frozen=True)

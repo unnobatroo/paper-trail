@@ -10,6 +10,7 @@ import json
 import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
+from typing import Any
 
 from ..domain.enums import BudgetKind, Status
 
@@ -40,7 +41,8 @@ class LanguageProfile:
     min_amount: int = 0  # local-currency amounts under this are noise
     multiplier_words: dict[str, int] = field(default_factory=dict)
     decimal_comma: bool = False  # "2,5" = 2.5
-    # first kind whose cue is in the sentence wins, so later budget states go first
+    # the words that name each budget state. when a sentence names several, entities.py's
+    # BUDGET_PRECEDENCE decides, not the order here
     budget_cues: dict[BudgetKind, tuple[str, ...]] = field(
         default_factory=dict)
     # signed handover record, proof of done that isn't money
@@ -79,6 +81,19 @@ class LanguageProfile:
     # how the language says "by this year", the year captured: "2030-ig", "bis 2030"
     deadline_re: str = ""
 
+    # what a promise is about, for readers to browse by: (code, label, cues). the first topic
+    # with a cue that begins a word of the title wins, so narrow topics come before wide ones
+    topics: tuple[tuple[str, str, tuple[str, ...]], ...] = ()
+
+    # the place whose promises these are, as readers call it: "Józsefváros". "" = not said, and the
+    # site says "the council"
+    place: str = ""
+
+    # the letter a reader can send the council about a promise, in the language it reads:
+    # {"subject": …, "body": …}. {page}, {quote} and {link} in the body are filled in. without
+    # one the site offers its english letter
+    council_letter: dict[str, str] = field(default_factory=dict)
+
     # a site's record collections worth searching for evidence, as its own search api names
     # them: council decisions, contracts, grants, notices (WordPress post types on hungarian
     # municipal sites: "dontesek", "szerzodesek", …). a site offering none is just skipped
@@ -107,14 +122,14 @@ class LanguageProfile:
     @classmethod
     def from_dict(cls, data: dict) -> LanguageProfile:
         # unknown keys get skipped, older db profiles still carry the regex ner fields
-        kwargs = {}
+        kwargs: dict[str, Any] = {}
         for f in fields(cls):
             if f.name not in data:
                 continue
             value = data[f.name]
             if f.name == "budget_cues":
                 value = {BudgetKind(k): tuple(v) for k, v in value.items()}
-            elif f.name == "jurisdictions":
+            elif f.name in ("jurisdictions", "topics"):
                 value = tuple((j["code"], j.get("label") or j["code"], tuple(j.get("cues", ())))
                               for j in value)
             elif f.name == "status_rules":
@@ -139,6 +154,8 @@ class LanguageProfile:
         profile = cls(**kwargs)
         profile._check_jurisdictions()
         profile._check_deadline_re()
+        profile._check_topics()
+        profile._check_council_letter()
         return profile
 
     def _check_jurisdictions(self) -> None:
@@ -160,6 +177,32 @@ class LanguageProfile:
             raise ValueError(f"deadline_re isn't a valid pattern: {exc}") from exc
         if groups != 1:
             raise ValueError("deadline_re needs exactly one group, the year")
+
+    def _check_topics(self) -> None:
+        """a blank cue matches every title; a code is one topic's, and not the interface's own"""
+        codes = [code.strip() for code, _, _ in self.topics]
+        if "" in codes or len(set(codes)) < len(codes):
+            raise ValueError("every topic needs a code of its own")
+        if "other" in codes:
+            raise ValueError('"other" is what the interface files a promise without a topic under')
+        if any(not cue.strip() for _, _, cues in self.topics for cue in cues):
+            raise ValueError("a topic's cue can't be blank")
+
+    def _check_council_letter(self) -> None:
+        """a letter that leaves out the quote or the link asks about nothing in particular"""
+        letter = self.council_letter
+        if not letter:
+            return
+        if set(letter) != {"subject", "body"} or not letter["subject"].strip():
+            raise ValueError("council_letter needs a subject and a body, and nothing else")
+        if missing := [p for p in ("{page}", "{quote}", "{link}") if p not in letter["body"]]:
+            raise ValueError(f"council_letter's body has no {', '.join(missing)}")
+
+    def topic(self, title: str) -> str | None:
+        """the code of the first topic the title names, None when it names none"""
+        low = title.lower()
+        return next((code for code, _, cues in self.topics
+                     if any(re.search(r"(?<!\w)" + re.escape(c.lower()), low) for c in cues)), None)
 
     def deadline_year(self, text: str) -> int | None:
         """the last year a quote says something is due by. the last, so a promise in stages is
@@ -183,7 +226,7 @@ class LanguageProfile:
             value = getattr(self, f.name)
             if f.name == "budget_cues":
                 value = {k.value: list(v) for k, v in value.items()}
-            elif f.name == "jurisdictions":
+            elif f.name in ("jurisdictions", "topics"):
                 value = [{"code": c, "label": label, "cues": list(cues)}
                          for c, label, cues in value]
             elif f.name == "status_rules":

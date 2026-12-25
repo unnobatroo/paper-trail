@@ -44,6 +44,13 @@ def _has(text: str, cues: Iterable[str]) -> bool:
     return any(c in low for c in cues)
 
 
+def _word_starts_with(text: str, cues: Iterable[str]) -> bool:
+    """a cue at the start of a word, any ending: "kormány" is in "kormányrendelet", but the
+    one inside "önkormányzat" (municipality) isn't the government"""
+    low = text.lower()
+    return any(re.search(rf"(?<!\w){re.escape(c)}", low) for c in cues)
+
+
 @dataclass(frozen=True)
 class PassageAudit:
     """what one passage says about the work it describes"""
@@ -89,7 +96,7 @@ class PassageAuditor:
         order: utilities before the city before the state, in Hungary); else the
         municipality"""
         for code, _, cues in self._profile.jurisdictions[1:]:
-            if _has(text, cues):
+            if _word_starts_with(text, cues):
                 return code
         return self._profile.default_jurisdiction
 
@@ -105,14 +112,20 @@ class PassageAuditor:
             next((g for g in m.groups() if g), m.group(0)) for m in rx.finditer(text)))
 
     @staticmethod
+    def changed_elsewhere(evidence: EvidenceItem, artifacts: Iterable[ImplementationArtifact]
+                          ) -> list[ImplementationArtifact]:
+        """the contracts this passage names that another one says were amended or cancelled"""
+        return [a for a in artifacts if a.status != ArtifactStatus.ACTIVE
+                and a.status_evidence_id != evidence.id]
+
+    @staticmethod
     def effective_flags(evidence: EvidenceItem,
                         artifacts: Iterable[ImplementationArtifact]) -> list[EvidenceFlag]:
         """stored flags + a regression warning if another passage killed or changed a contract
         this one names. computed on read so it hits evidence that's already accepted
         """
         flags = list(evidence.flags)
-        regressed = any(a.status != ArtifactStatus.ACTIVE
-                        and a.status_evidence_id != evidence.id for a in artifacts)
+        regressed = PassageAuditor.changed_elsewhere(evidence, artifacts)
         if regressed and EvidenceFlag.REGRESSION_WARNING not in flags:
             flags.append(EvidenceFlag.REGRESSION_WARNING)
         return flags
@@ -174,7 +187,7 @@ class FinancialAuditor:
             if value is None or b.fiscal_year is None:
                 continue
             slot = by_key.setdefault((b.fiscal_year, b.currency), {})
-            slot[b.kind] = max(slot.get(b.kind, 0), value)
+            slot[b.kind] = max(slot.get(b.kind, Decimal(0)), value)
         out = []
         for (year, currency), kinds in sorted(by_key.items()):
             planned = next((kinds[k] for k in _APPROPRIATIONS if k in kinds), None)

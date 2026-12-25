@@ -1,8 +1,8 @@
 """how a source passage relates to a commitment, judged by TypeSafe's Jev (a System One model)
 
-Jev answers a few small yes/no questions about the pair, each with a probability; the decision
-table below turns those answers into the relationship the reviewer confirms. the questions say
-what to look at, the table says what follows from it, so both can be read and changed apart.
+Jev answers a few small yes/no questions about the pair, each with a probability. the questions
+are here and say what to look at; labelling.py says what follows from the answers, so both can be
+read and changed apart.
 
 measured on 146 labelled Józsefváros pairs (AI-labelled, data/eval): of the matches it keeps, 94%
 are useful against 63% with the reranker alone; when it says a source is evidence it's right 73%
@@ -17,9 +17,8 @@ from dataclasses import dataclass
 
 import requests
 
-from ..domain.enums import RelationshipType
-
-# the questions, worded in one place: what reviewers audit and edit
+# the questions, worded in one place: what reviewers audit and edit. "noul" is the api's name for
+# a yes/no question: the answer is how likely a yes is, from 0 to 1
 QUESTIONS = {
     "same_subject": {
         "type": "noul",
@@ -82,17 +81,18 @@ class JudgeUnavailable(Exception):
 
 @dataclass(frozen=True)
 class Judgement:
+    """what Jev answered about one passage: how likely a yes is, for each question"""
     answers: dict[str, float]
-
-    def relationship(self, money: bool) -> RelationshipType:
-        """the relationship, given whether the passage names a sum (code finds money: an
-        amount is exact, so it isn't a question for the model)"""
-        return decide(self.answers, money)
 
     @property
     def unrelated(self) -> bool:
         """clearly about something else: not worth a reviewer's time"""
         return self.answers["same_subject"] < NO
+
+    @property
+    def same_project(self) -> bool:
+        """clearly about the commitment itself"""
+        return self.answers["same_subject"] >= YES
 
     @property
     def settled(self) -> bool:
@@ -110,22 +110,6 @@ def worth_searching(checkable: float | None) -> bool:
     """search unless Jev clearly reads it as not checkable: an extra search costs little, a
     commitment never searched is a gap nobody sees"""
     return checkable is None or checkable >= NO
-
-
-def decide(answers: dict[str, float], money: bool = False) -> RelationshipType:
-    """the table: about something else is unrelated; unsure is indirect; about this commitment,
-    the passage is evidence it happened when it reports the work done, budget information when
-    it records a decision, contract or procurement that names a sum, and supporting otherwise
-    (a decision without money, a plan or a proposal for this very thing)"""
-    if answers["same_subject"] < NO:
-        return RelationshipType.UNRELATED
-    if answers["same_subject"] < YES:
-        return RelationshipType.INDIRECT
-    if answers["reports_done"] >= YES:
-        return RelationshipType.DIRECT_IMPLEMENTATION
-    if answers["decided"] >= YES and money:
-        return RelationshipType.BUDGET
-    return RelationshipType.SUPPORTING
 
 
 @dataclass(frozen=True)

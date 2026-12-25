@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import hmac
-from collections.abc import Iterator
+import logging
+from collections.abc import Generator, Iterable
 from contextlib import contextmanager
 from datetime import date
 from functools import lru_cache
@@ -17,6 +18,8 @@ from ..jobs.local import JobRunner
 from ..jobs.postgres import PostgresJobRunner
 from ..services.corpus_service import CONTENT_KINDS
 from ..sources import pdf_page
+
+log = logging.getLogger(__name__)
 
 
 @lru_cache
@@ -39,6 +42,11 @@ def found[T](row: T | None, what: str) -> T:
     return row
 
 
+def site_url(request: Request, state: AppState = Depends(get_state)) -> str:
+    """where readers find the site, for links that leave it: no slash at the end"""
+    return (state.settings.public_url or str(request.base_url)).rstrip("/")
+
+
 def strategy_with_url(state: AppState, document_id: int) -> SourceDocument:
     """the strategy, when there is an address to read its pdf from"""
     doc = state.policy.document(document_id)
@@ -48,7 +56,7 @@ def strategy_with_url(state: AppState, document_id: int) -> SourceDocument:
 
 
 @contextmanager
-def source_page_errors() -> Iterator[None]:
+def source_page_errors() -> Generator[None]:
     """a strategy's page that can't be read, as the http answer for it"""
     try:
         yield
@@ -72,21 +80,20 @@ def job_handlers() -> dict[str, Handler]:
         pdf = state.docs.read(payload["name"])
         if pdf is None:
             raise LookupError(f"{payload['name']} is not in the document store")
+        warnings: list[str] = []
         doc_id, n = state.ingestion.ingest(
             pdf,
             payload["title"],
             payload["publisher"],
             payload.get("url", ""),
             on_progress=progress,
+            warnings=warnings,
         )
-        result: dict = {"document_id": doc_id, "candidates": n}
         if n == 0:
             # zero candidates looks like a bug, so say why
-            result["warnings"] = [
-                "no commitments were extracted. is an llm configured (LLM_*) and serving, "
-                "and did its quotes match the pdf text?",
-            ]
-        return result
+            warnings.append("no commitments were extracted. is an llm configured (LLM_*) and "
+                            "serving, and did its quotes match the pdf text?")
+        return {"document_id": doc_id, "candidates": n, "warnings": warnings}
 
     def find_evidence(payload: dict, progress) -> dict:
         state = get_state()
@@ -114,11 +121,19 @@ def job_handlers() -> dict[str, Handler]:
         return state.corpus.build(payload["host"], int(payload.get("limit", 50)),
                                   _strategy_start(state), kinds, progress)
 
+    def save_copy(payload: dict, progress) -> dict:
+        state = get_state()
+        if not state.settings.save_copies:
+            return {"copy": None}
+        copy = state.copier.save(payload["evidence_id"], progress)
+        return {"copy": copy and copy.model_dump(mode="json")}
+
     return {
         "ingest": ingest,
         "find_evidence": find_evidence,
         "list_corpus": list_corpus,
         "build_corpus": build_corpus,
+        "save_copy": save_copy,
     }
 
 
@@ -129,3 +144,16 @@ def get_jobs() -> JobQueue:
     if settings.job_mode == "external":
         return PostgresJobRunner(settings.database_url)
     return JobRunner(job_handlers())
+
+
+def queue_copies(state: AppState, link_ids: Iterable[int]) -> None:
+    """ask the worker to keep a copy of these confirmed sources. the decision is already saved,
+    so a failure here is only logged: `maintenance save-copies` picks up what was missed"""
+    if not state.settings.save_copies:
+        return
+    try:
+        for link_id in link_ids:
+            if link := state.evidence.link(link_id):
+                get_jobs().submit("save_copy", {"evidence_id": link.evidence_id})
+    except Exception:
+        log.exception("couldn't queue saving copies of confirmed sources")
