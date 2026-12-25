@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { CheckIcon, MailIcon } from "lucide-react"
+import { CheckIcon, MailIcon, RotateCwIcon } from "lucide-react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
@@ -18,9 +18,17 @@ const KIND = { source: "A source", problem: "Something’s wrong" }
 export function ReaderMessages() {
   const { reviewKey } = usePrefs()
   const on = useMeta().data?.reader_messages
-  const messages = useReaderMessages(reviewKey).data
+  const { data: messages, isError, isFetching, refetch } = useReaderMessages(reviewKey)
   const remove = useDeleteReaderMessage()
   const [open, setOpen] = useState(false)
+  if (on && isError && !messages) {
+    return (
+      <Button variant="secondary" size="pill" disabled={isFetching} focusableWhenDisabled onClick={() => void refetch()}>
+        <RotateCwIcon aria-hidden="true" />
+        From readers: try again
+      </Button>
+    )
+  }
   // when readers can't send any more, those still waiting are dealt with first
   if (!messages || (!on && !open && !messages.length)) return null
   return (

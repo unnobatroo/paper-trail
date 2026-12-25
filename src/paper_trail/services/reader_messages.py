@@ -10,7 +10,7 @@ import altcha
 
 from ..domain.models import ReaderMessage
 from ..repositories.policy import PolicyRepository
-from ..repositories.reader_messages import ReaderMessageRepository
+from ..repositories.reader_messages import ChallengeUsed, ReaderMessageRepository
 from .workspace_service import commitments_of_promises, display_title
 
 # about a second of work for a phone, and some minutes to do it in
@@ -41,10 +41,13 @@ class ReaderMessageService:
         """keep it for the reviewers. False = no such promise"""
         if not altcha.verify_solution(solved, self._secret).verified:
             raise ChallengeFailed
+        challenge = altcha.Payload.from_base64(solved).challenge
+        # sent again and again, one solved challenge costs a single lookup
+        if self._messages.is_used(str(challenge.signature)):
+            raise ChallengeUsed
         commitments = self._promises().get(promise_id)
         if not commitments:
             return False
-        challenge = altcha.Payload.from_base64(solved).challenge
         self._messages.add(message, commitments, str(challenge.signature),
                            datetime.fromtimestamp(int(challenge.parameters.expires_at or 0), UTC))
         return True

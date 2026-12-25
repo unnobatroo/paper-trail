@@ -47,7 +47,7 @@ describe("what readers can send from a promise's page", () => {
   })
 
   it("keeps what was typed when it is closed or can't be sent, and says what to do", async () => {
-    const answers = [() => Promise.reject(new TypeError("offline")), () => json({ detail: "full" }, 409), () => json({ detail: [] }, 422)]
+    const answers = [() => Promise.reject(new TypeError("offline")), () => json({ detail: "spam" }, 400), () => json({ detail: "full" }, 409), () => json({ detail: [] }, 422)]
     stub(() => answers.shift()!())
     const user = userEvent.setup()
     renderSite("/promises/5")
@@ -58,11 +58,13 @@ describe("what readers can send from a promise's page", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     await user.click(screen.getByRole("button", { name: "Something’s wrong" }))
     expect(await words()).toHaveValue("Másik utca")
-    for (const says of [/Check your connection/, /a lot of messages/, /Check the link/]) {
+    for (const says of [/Check your connection/, /against spam/, /a lot of messages/, /Check the link/]) {
       await user.click(screen.getByRole("button", { name: "Send" }))
       await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(says))
       expect(await words()).toHaveValue("Másik utca")
     }
+    await user.type(await words(), "!")
+    expect(screen.queryByRole("alert")).toBeNull()
   })
 
   it("isn't there while the server takes no messages", async () => {
@@ -104,6 +106,16 @@ describe("what a reviewer sees of it", () => {
     await user.clear(await screen.findByLabelText("Review key"))
     await user.click(screen.getByRole("button", { name: /^Save/ }))
     await waitFor(() => expect(screen.queryByText(/From readers/)).toBeNull())
+  })
+
+  it("says so when they can't be loaded, and tries again", async () => {
+    localStorage.setItem(REVIEW_KEY, "k")
+    const answers = [json({ detail: "no" }, 500), json([waiting])]
+    stub(() => answers.shift()!)
+    const user = userEvent.setup()
+    renderSite("/review")
+    await user.click(await screen.findByRole("button", { name: "From readers: try again" }))
+    expect(await screen.findByRole("button", { name: "From readers 1" })).toBeInTheDocument()
   })
 
   it("asks for nothing without a review key", async () => {

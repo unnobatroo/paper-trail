@@ -22,6 +22,7 @@ const FORMS: Record<Kind, { icon: LucideIcon; title: string; text: string; note:
 
 /** What to do when it wasn't taken. */
 const REFUSED: Record<number, string> = {
+  400: "Our check against spam didn’t work this time. Please send it again.",
   409: "We have a lot of messages to read right now. Please try again in a few days.",
   422: "We can’t use that. Check the link and what you wrote, then send it again.",
 }
@@ -42,17 +43,22 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
     },
   })
   const sent = sending.isSuccess
+  /** Once something is changed, the last error is no longer about it. */
+  const edit = (change: () => void) => {
+    if (sending.isError) sending.reset()
+    change()
+  }
 
   const link = (
     <Field>
       <FieldLabel htmlFor={`${id}-url`}>Link {kind === "problem" && <Optional />}</FieldLabel>
-      <Input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="A link that starts with https:// or http://" required={kind === "source"} maxLength={LONGEST_LINK} readOnly={sending.isPending} value={url} onChange={(e) => setUrl(e.target.value)} />
+      <Input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="A link that starts with https:// or http://" required={kind === "source"} maxLength={LONGEST_LINK} readOnly={sending.isPending} value={url} onChange={(e) => edit(() => setUrl(e.target.value))} />
     </Field>
   )
   const words = (
     <Field>
       <FieldLabel htmlFor={`${id}-note`}>{question} {kind === "source" && <Optional />}</FieldLabel>
-      <Textarea id={`${id}-note`} required={kind === "problem"} maxLength={LONGEST_NOTE} readOnly={sending.isPending} value={note} onChange={(e) => setNote(e.target.value.trimStart())} />
+      <Textarea id={`${id}-note`} required={kind === "problem"} maxLength={LONGEST_NOTE} readOnly={sending.isPending} value={note} onChange={(e) => edit(() => setNote(e.target.value.trimStart()))} />
     </Field>
   )
 

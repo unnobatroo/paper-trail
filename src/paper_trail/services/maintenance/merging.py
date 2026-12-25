@@ -173,6 +173,9 @@ class CommitmentMerger:
         # its history goes on under the kept one, so the promise's page still shows it
         self._conn.execute("UPDATE changes SET commitment_id = %s WHERE commitment_id = %s",
                            (keeper, copy))
+        # what readers sent about it still waits for a reviewer
+        self._conn.execute("UPDATE reader_messages SET commitment_id = %s WHERE commitment_id = %s",
+                           (keeper, copy))
         self._conn.execute("DELETE FROM commitments WHERE id = %s", (copy,))
         self.counts["commitments merged"] += 1
 

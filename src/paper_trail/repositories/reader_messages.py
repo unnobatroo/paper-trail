@@ -29,6 +29,11 @@ def _allow_writes(conn: Connection) -> None:
 
 
 class ReaderMessageRepository(Repo):
+    def is_used(self, challenge: str) -> bool:
+        """a quick look without waiting for anyone. add() is what makes sure"""
+        return self._one("SELECT 1 FROM used_challenges WHERE signature = :s",
+                         s=challenge) is not None
+
     def add(self, message: ReaderMessage, commitments: list[int], challenge: str,
             expires_at: datetime) -> None:
         """keep the message with the first of its promise's commitments and mark its challenge

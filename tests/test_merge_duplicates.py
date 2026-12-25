@@ -1,5 +1,7 @@
 """one commitment per row: confirming repeats of a passage, and merging the copies made before"""
 
+from datetime import UTC, datetime
+
 import psycopg
 import pytest
 
@@ -10,9 +12,11 @@ from paper_trail.domain.models import (
     EvidenceItem,
     EvidenceLink,
     PolicyCandidate,
+    ReaderMessage,
     SourceDocument,
 )
 from paper_trail.maintenance import merge_duplicates
+from paper_trail.repositories.reader_messages import ReaderMessageRepository
 from paper_trail.services.review_service import ReviewService
 
 TITLE = "M1.3. Klímabarát városvezetés"
@@ -93,6 +97,14 @@ def test_merging_keeps_every_decision_and_one_match_per_source(policy, evidence)
     # (see test_the_kept_commitment_takes_the_latest_search)
     # run again: nothing left to merge
     assert merge_duplicates(evidence.dsn, yes=True)["commitments merged"] == 0
+
+
+def test_what_readers_sent_about_a_copy_is_kept(policy, evidence):
+    keeper, copy = _commitment(policy), _commitment(policy)
+    inbox = ReaderMessageRepository(evidence.dsn)
+    inbox.add(ReaderMessage(kind="problem", note="Másik utca"), [copy], "x", datetime.now(UTC))
+    merge_duplicates(evidence.dsn, yes=True)
+    assert [(m.commitment_id, m.note) for m in inbox.all()] == [(keeper, "Másik utca")]
 
 
 @pytest.mark.parametrize("kept, copied, stands, conflicts", [
