@@ -113,13 +113,13 @@ class LLMExtractor:
         windows = [pages[i:i + self._window] for i in range(0, len(pages), self._window)]
         pool = ThreadPoolExecutor(self._concurrency)
         try:
-            sent = {pool.submit(self._asker.ask_window, w, report): w for w in windows}
+            sent = [pool.submit(self._asker.ask_window, w, report) for w in windows]
             for done in as_completed(sent):
                 answers = done.result()
                 finished = [p for answer in answers if answer.reply is not None
                             for p in answer.pages]
                 if finished:
-                    yield finished, self._checker.candidates(answers, sent[done], report)
+                    yield finished, self._checker.candidates(answers, report)
         finally:
             pool.shutdown(wait=False, cancel_futures=True)
 

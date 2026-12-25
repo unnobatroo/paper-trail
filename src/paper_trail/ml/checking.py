@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from ..domain.enums import CandidateType
-from ..domain.models import DocumentPage, PolicyCandidate
+from ..domain.models import PolicyCandidate
 from .asking import Answer, ReadReport, _Item
 from .lang import LanguageProfile
 from .quotes import dedupe, form_row, source_excerpt
@@ -21,18 +21,18 @@ class AnswerChecker:
     def __init__(self, profile: LanguageProfile):
         self._form_labels = profile.form_labels
 
-    def candidates(self, answers: list[Answer], window: list[DocumentPage],
-                   report: ReadReport) -> list[PolicyCandidate]:
+    def candidates(self, answers: list[Answer], report: ReadReport) -> list[PolicyCandidate]:
         """typed, receipted, deduped candidates from one window's answers"""
-        page_text = {p.page_number: p.text for p in window}
         found = []
         for pages, reply in answers:
             if reply is None:
                 log.warning("invalid llm json for pages %s, skipped",
                             [p.page_number for p in pages])
                 continue
+            # only the pages this answer was asked about: the model can name another one
+            page_texts = {p.page_number: p.text for p in pages}
             for item in reply.items:
-                candidate = self._candidate(item, page_text, report)
+                candidate = self._candidate(item, page_texts, report)
                 if candidate:
                     found.append(candidate)
         return dedupe(found)
@@ -49,11 +49,11 @@ class AnswerChecker:
         if not receipt:
             log.warning("quote not found on page %s (read: %s), item left out: %.200r",
                         item.page, list(page_texts), item.excerpt)
-            if item.page in page_texts:  # the model can name a page it wasn't given
+            if item.page in page_texts:
                 report.quote_was_missing(item.page)
             return None
-        # the page may split a label over two lines, the model quotes it whole
-        if any(form_row(quote, self._form_labels) for quote in (receipt, item.excerpt)):
+        # the model's own quote: its words are whole where the page splits them over two lines
+        if form_row(item.excerpt, self._form_labels):
             return None
         title, code = grounded_title(item.normalized_title, item.text, page_text)
         # after grounded_title: a title that was only an invented code can end up empty too
