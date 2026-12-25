@@ -33,7 +33,7 @@ from paper_trail.ml.extraction import LLMExtractor, extraction_prompt
 from paper_trail.ml.lang import LanguageProfile
 from paper_trail.sources.pdf import read_pages
 
-CONCURRENCY = 8  # the most the app allows
+CONCURRENCY = 8  # the same for every model, so that their answers compare
 TIMEOUT = 600  # a big model's longest answer takes over the app's 2 minutes when 8 run at once
 Statement = Literal["measurable target", "concrete action", "broad goal", "fact or forecast",
                     "wish or opinion", "another body's programme", "heading"]

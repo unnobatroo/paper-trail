@@ -29,7 +29,7 @@ compare() {  # model revision vllm-flags
 
 trap 'echo "the rental is still running, end it by hand" >&2; kill "${tunnel-}" 2> /dev/null' EXIT
 "${gpu[@]}" 'cat > serve.sh' < "$here/serve.sh"
-"${gpu[@]}" -N -o ExitOnForwardFailure=yes -L "$port:127.0.0.1:8001" &
+"${gpu[@]}" -N -o ExitOnForwardFailure=yes -L "$port:127.0.0.1:8004" &
 tunnel=$!
 compare jismailov/paper-trail-extract-4b d132e05257d7f5cec143b61aba364ac82d417ec3
 compare google/gemma-4-31B-it-qat-w4a16-ct 52f3f65bc7a02d555763bc923bd1d9094898219d \

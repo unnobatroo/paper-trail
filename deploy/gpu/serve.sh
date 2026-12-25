@@ -5,7 +5,7 @@
 #   LLM_ID=Qwen/Qwen3.8-27B-FP8 bash serve.sh         # another extraction model
 #   bash serve.sh stop
 # the servers only listen on the machine itself, reach them over ssh from where the app runs:
-#   ssh -N -L 8001:127.0.0.1:8001 -L 8002:127.0.0.1:8002 -L 8003:127.0.0.1:8003 \
+#   ssh -N -L 8002:127.0.0.1:8002 -L 8003:127.0.0.1:8003 -L 8004:127.0.0.1:8004 \
 #     -p <port> root@<ip>
 # not through a provider's http proxy: runpod's is public and cuts a request at 100 s
 set -euo pipefail
@@ -15,6 +15,7 @@ RERANK=${RERANK_ID:-BAAI/bge-reranker-v2-m3}
 WORK=${WORK_DIR:-/workspace/paper-trail-gpu}  # runpod keeps /workspace while a pod is stopped
 export HF_HOME=${HF_HOME:-$WORK/huggingface}
 export VLLM_API_KEY=${MODEL_API_KEY:-local}
+export VLLM_NO_USAGE_STATS=1  # vllm reports usage to its makers unless told not to
 
 # the live processes of one server: vllm's engine is a child that can outlive its parent, so
 # everything in the group setsid made counts. more pgrep flags narrow it down
@@ -81,8 +82,9 @@ case "${1:-start}" in
     start rerank 8003 "$RERANK" --runner pooling --max-model-len 2048 --gpu-memory-utilization 0.08
     # thinking off for any model: the answer budget is 2,048 tokens and it would eat them.
     # LLM_FLAGS is split on spaces on purpose, for one model's own flags
+    # not on 8001: nginx in runpod's own images listens there
     # shellcheck disable=SC2086
-    start llm 8001 "$LLM" --max-model-len 16384 --max-num-seqs 16 \
+    start llm 8004 "$LLM" --max-model-len 16384 --max-num-seqs 16 \
       --gpu-memory-utilization "${LLM_GPU_SHARE:-0.76}" \
       --default-chat-template-kwargs '{"enable_thinking": false}' ${LLM_FLAGS:-}
     trap - EXIT
