@@ -301,6 +301,19 @@ def test_api_responses_are_cacheable_only_when_the_deployment_asks(state, monkey
     assert "cache-control" not in cached.post("/api/meta").headers  # nor are non-GETs
 
 
+def test_a_reviewer_never_gets_or_leaves_a_kept_answer(state, monkeypatch):
+    from paper_trail.api.app import create_app
+
+    monkeypatch.setenv("API_CACHE_SECONDS", "120")
+    monkeypatch.setenv("REVIEW_KEY", "sekret")
+    cached = TestClient(create_app())
+    for key, kept in (("sekret", False), ("guess", True), ("", True)):
+        headers = cached.get("/api/meta", headers={"X-Review-Key": key}).headers
+        assert ("s-maxage" in headers["cache-control"]) == kept
+        assert ("no-store" in headers["cache-control"]) != kept
+        assert "x-review-key" in headers["vary"].lower()
+
+
 
 # --- the strategy's own page, drawn, with the quote marked -------------------------------------
 

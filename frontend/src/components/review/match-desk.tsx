@@ -91,7 +91,7 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
           }
         >
           {/* there from the start, so nothing moves when the quote arrives */}
-          <RelationshipChoice value={relationship} onChange={setPicked} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
+          <RelationshipChoice keys value={relationship} onChange={setPicked} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
         </ActionCard>
       }
     >

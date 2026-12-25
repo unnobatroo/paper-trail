@@ -2,6 +2,7 @@ import type { ReactNode } from "react"
 import { ScaleIcon, SearchIcon } from "lucide-react"
 
 import type { Candidate, WorkspaceRow } from "@/api/client"
+import { useMeta } from "@/api/hooks"
 import { ModelNote } from "@/components/bilingual"
 import { ContractNote } from "@/components/evidence-bits"
 import { GapsCard } from "@/components/promise/gaps-card"
@@ -36,7 +37,7 @@ type Props = {
 /** A promise that is past confirming, beside what is on record for it so far. */
 export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, onSearch, onReview }: Props) {
   const canReview = useCanReview()
-  const searchable = row.searchable && row.commitments.length > 0
+  const searchable = !useMeta().data?.sources_only && row.searchable && row.commitments.length > 0
   const waiting = row.pending.length
   // what the API asks for before a promise can be marked as done
   const direct = row.trail.some((t) => t.relationships.includes("direct_implementation"))

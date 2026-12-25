@@ -92,8 +92,8 @@ class Settings(BaseSettings):
         default=2, ge=1, le=20, validation_alias="RERANK_BATCH")
     fixture_dir: Path = PROJECT_ROOT / "data" / "fixtures"
     seed_dir: Path = PROJECT_ROOT / "data" / "source_documents"
-    # seconds a cdn may cache GET /api responses. only for read-only deployments (a public demo):
-    # with reviewers working, 0 keeps every response fresh
+    # seconds a cdn may cache GET /api responses. requests with the review key always get a fresh
+    # answer; readers may see a decision this much later. 0 = nothing is cached
     api_cache_seconds: int = Field(default=0, ge=0, validation_alias="API_CACHE_SECONDS")
     # the address readers know the site by, for the links in the feed and in shared previews.
     # unset = the address each request came in on

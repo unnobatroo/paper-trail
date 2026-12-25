@@ -19,7 +19,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
 import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
-import { useCanReview } from "@/lib/can-review"
+import { useCanChangePromises } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
 import { STAGE_INFO, counted, type Stage } from "@/lib/labels"
 
@@ -34,7 +34,7 @@ export function WorkspacePage() {
   const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
   const { rows, items, judging, current, bulk } = work
-  const canReview = useCanReview()
+  const canSearch = useCanChangePromises()
 
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
   const dialogProps = (name: OpenDialog) => ({ open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
@@ -65,7 +65,7 @@ export function WorkspacePage() {
     onSearchBox: () => searchRef.current?.focus(),
     onSelect: current && !judging ? () => bulk.selectMany([current.id], !bulk.selected.has(current.id)) : undefined,
     onFindEvidence:
-      current && !judging && canReview && current.stage === "search" && !work.searching
+      current && !judging && canSearch && current.stage === "search" && !work.searching
         ? () => void work.startSearch([current])
         : undefined,
   })

@@ -113,12 +113,10 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3">
         <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
         {/* a visitor without a key most likely needs one: the note has its room before the server has said so */}
-        {(known ? !canReview : asking && !reviewKey) && (
-          <p role="note" inert={!known} className={cn("light ml-auto flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink narrow:ml-0", !known && "invisible")}>
-            <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
-            Read-only: deciding needs a review key
-            <InfoTip about="Read-only">You can browse everything. If you have the key, add it in Settings.</InfoTip>
-          </p>
+        {(known ? !canReview : asking && !reviewKey) ? (
+          <Locked unseen={!known} label="Read-only: deciding needs a review key" about="Read-only">You can browse everything. If you have the key, add it in Settings.</Locked>
+        ) : known?.sources_only && address.stage !== "review" && address.stage !== "done" && (
+          <Locked label="Here you can only decide on sources" about="What this site can save">Promises are confirmed, and evidence is searched for, before the data is published. On this site you judge sources, correct them and mark promises as done.</Locked>
         )}
         {/* nothing is known of the stages until the rows are there: no zeros then */}
         {/* over the clip of the sheet below, which reaches up to here */}
@@ -164,6 +162,17 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
         </div>
       )}
     </main>
+  )
+}
+
+/** Says on a yellow label what can't be changed here, and why. Unseen, it only keeps its room. */
+function Locked({ label, about, unseen = false, children }: { label: string; about: string; unseen?: boolean; children: ReactNode }) {
+  return (
+    <p role="note" inert={unseen} className={cn("light ml-auto flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink narrow:ml-0", unseen && "invisible")}>
+      <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+      {label}
+      <InfoTip about={about}>{children}</InfoTip>
+    </p>
   )
 }
 

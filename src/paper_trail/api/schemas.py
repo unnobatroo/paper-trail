@@ -233,6 +233,9 @@ class MetaOut(DomainModel):
     llm_extraction: bool
     review_required: bool  # mutations need X-Review-Key
     reader_messages: bool  # readers can suggest a source, or say what is wrong
+    # the login may only decide on sources and mark promises as done: promises are confirmed, and
+    # evidence is searched for, where the data is made
+    sources_only: bool
     # false until `maintenance profile import`, the rules find nothing without one
     language_profile_loaded: bool
     language_name: str = ""  # "Hungarian", labels the original-language toggle

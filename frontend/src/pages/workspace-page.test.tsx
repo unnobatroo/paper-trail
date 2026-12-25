@@ -416,6 +416,21 @@ describe("WorkspacePage", () => {
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
   })
 
+  it("says what the public site can't save, and doesn't offer it", async () => {
+    const calls = stubApi({ ...META, sources_only: true }, [tracked(5, "Fasor telepítése", {})])
+    renderPage("/review?stage=confirm")
+    expect(await screen.findByText("Here you can only decide on sources")).toBeInTheDocument()
+    expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
+    expect(screen.queryByRole("button", { name: "Ingest" })).toBeNull()
+    await userEvent.click(stage("Search 1"))
+    expect(await screen.findByRole("button", { name: /^Find .*all 1$/ })).toBeDisabled()
+    await userEvent.click(stage("Checked 1"))
+    expect(await screen.findByRole("button", { name: /^Correct: / })).toBeEnabled()
+    expect(screen.queryByText("Here you can only decide on sources")).toBeNull()
+    // no jobs run there, so none are asked about
+    expect(calls.filter((c) => c.path === "/api/jobs" || c.method === "POST")).toEqual([])
+  })
+
   it("corrects a confirmed source, with a reason that is said to be public", async () => {
     const calls = stubApi(undefined, [tracked(5, "Fasor telepítése", {})])
     renderPage("/review?stage=done&row=5")

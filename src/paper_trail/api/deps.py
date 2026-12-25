@@ -27,11 +27,16 @@ def get_state() -> AppState:
     return build_state()
 
 
+def has_review_key(request: Request, key: str) -> bool:
+    """whether the request carries this deployment's key. never when none is set"""
+    given = request.headers.get("x-review-key", "")
+    return bool(key) and hmac.compare_digest(given.encode(), key.encode())
+
+
 def require_review_key(request: Request, state: AppState = Depends(get_state)) -> None:
     """write gate when REVIEW_KEY is set. shared secret, not real auth"""
     key = state.settings.review_key
-    given = request.headers.get("x-review-key", "")
-    if key and not hmac.compare_digest(given.encode(), key.encode()):
+    if key and not has_review_key(request, key):
         raise HTTPException(403, "this deployment requires a review key for changes")
 
 

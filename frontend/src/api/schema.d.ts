@@ -1091,6 +1091,8 @@ export interface components {
             review_required: boolean;
             /** Reader Messages */
             reader_messages: boolean;
+            /** Sources Only */
+            sources_only: boolean;
             /** Language Profile Loaded */
             language_profile_loaded: boolean;
             /**

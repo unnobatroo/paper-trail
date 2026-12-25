@@ -247,6 +247,7 @@ def test_with_the_live_sites_rights_a_reviewer_can_decide(
 
 def test_with_the_live_sites_rights_nothing_else_can_change(client, state, undecided, live_login):
     refused = (psycopg.errors.InsufficientPrivilege, psycopg.errors.ReadOnlySqlTransaction)
+    assert client.get("/api/meta").json()["sources_only"] is True
     [commitment] = state.policy.commitments()
     owner = commitment.asset_owner_jurisdiction
     for url, body in ((f"/api/candidates/{undecided}/accept", {}),

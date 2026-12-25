@@ -1,14 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { api, unwrap, type Schemas } from "./client"
+import { api, errorMessage, unwrap, type Schemas } from "./client"
+import { refreshRecord } from "./hooks"
 
 export type ReaderMessage = Omit<Schemas["ReaderMessageRequest"], "altcha">
 
-/** The API answered, but didn't take the message. */
+/** The API answered, but didn't take it. */
 export class NotSent extends Error {
   readonly status: number
-  constructor(status: number) {
-    super("the message wasn’t sent")
+  constructor(status: number, why = "the message wasn’t sent") {
+    super(why)
     this.status = status
   }
 }
@@ -38,5 +39,28 @@ export function useDeleteReaderMessage() {
   return useMutation({
     mutationFn: async (id: number) => unwrap(await api.DELETE("/api/reader-messages/{message_id}", { params: { path: { message_id: id } } })),
     onSettled: () => qc.invalidateQueries({ queryKey: WAITING }),
+  })
+}
+
+/** Fetch the page behind a message's link. Nothing is saved. */
+export const useReadLink = () =>
+  useMutation({
+    mutationFn: async (id: number) => unwrap(await api.POST("/api/reader-messages/{message_id}/read", { params: { path: { message_id: id } } })),
+    onError: () => {}, // said beside the link
+  })
+
+/** Put the page on the record as a source of the promise, which deals with the message. */
+export function useAddLink() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async ({ id, ...body }: Schemas["AddReaderLinkRequest"] & { id: number }) => {
+      const { error, response } = await api.POST("/api/reader-messages/{message_id}/add", { params: { path: { message_id: id } }, body })
+      if (error) throw new NotSent(response.status, errorMessage(error))
+    },
+    onError: () => {}, // said beside the button
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: WAITING })
+      refreshRecord(qc)
+    },
   })
 }

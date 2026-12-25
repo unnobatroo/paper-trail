@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hmac
 from collections.abc import Generator
 from contextlib import contextmanager
 
@@ -15,7 +14,7 @@ from ...repositories.reader_messages import ChallengeUsed, InboxFull
 from ...services.reader_links import NotOnPage
 from ...services.reader_messages import ChallengeFailed
 from ...sources.public_link import LinkUnreadable
-from ..deps import found, get_state, queue_copies
+from ..deps import found, get_state, has_review_key, queue_copies
 from ..schemas import (
     AddReaderLinkRequest,
     LinkedAlready,
@@ -42,9 +41,7 @@ def require_open(state: AppState = Depends(get_state)) -> None:
 
 def require_reviewer(request: Request, state: AppState = Depends(get_state)) -> None:
     """unlike the rest of the api this is never open, also when no review key is set"""
-    key = state.settings.review_key
-    given = request.headers.get("x-review-key", "")
-    if not key or not hmac.compare_digest(given.encode(), key.encode()):
+    if not has_review_key(request, state.settings.review_key):
         raise HTTPException(403, "readers' messages need the review key")
 
 

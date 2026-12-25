@@ -6,7 +6,7 @@ import { HelpMenu, type HelpActions } from "@/components/shell/help-menu"
 import { Logo } from "@/components/shell/logo"
 import { Button } from "@/components/ui/button"
 import { PROMISES, REVIEW } from "@/lib/address"
-import { useCanReview } from "@/lib/can-review"
+import { useCanChangePromises } from "@/lib/can-review"
 
 const LINK = "inline-flex min-h-11 items-center text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground"
 
@@ -22,7 +22,7 @@ type Props = HelpActions & {
 
 /** The top of the review: the name, the way to the public pages, the search, and the tools. On a small screen it takes two lines. */
 export function AppHeader({ search, progress, ingesting, onIngest, onSettings, ...help }: Props) {
-  const canReview = useCanReview()
+  const canIngest = useCanChangePromises()
   return (
     <header className="relative z-20 flex min-h-15 items-center gap-x-5 gap-y-2 px-3 max-sm:flex-wrap max-sm:gap-x-2 max-sm:px-0 max-sm:pt-2 print:hidden">
       <Logo />
@@ -38,7 +38,7 @@ export function AppHeader({ search, progress, ingesting, onIngest, onSettings, .
         </p>
       )}
       <div className="ml-auto flex shrink-0 items-center gap-0.5 max-sm:order-1 max-sm:ml-0">
-        {canReview && (
+        {canIngest && (
           <Button variant="ghost" title="Read a strategy" onClick={onIngest} disabled={ingesting}>
             <UploadIcon />
             {ingesting ? "Reading…" : "Ingest"}

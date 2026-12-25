@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { useCanReview } from "@/lib/can-review"
+import { useCanChangePromises } from "@/lib/can-review"
 import { counted } from "@/lib/labels"
 import { StrategyMapContext } from "@/lib/strategy-map"
 
@@ -25,7 +25,7 @@ export function ReviewList({ address, work }: Props) {
     if (work.leaving.stamp) work.leaving.skip()
     open(id)
   }
-  const canReview = useCanReview()
+  const canSearch = useCanChangePromises()
   const cards = stage === "search" || stage === "done"
   const map = useStrategyMap(cards ? rows[0]?.group[0].document_id : undefined).data
   const ticked = rows.filter((r) => bulk.selected.has(r.id) && r.stage === "search")
@@ -53,7 +53,7 @@ export function ReviewList({ address, work }: Props) {
             ) : (
               <>
                 {stage === "search" && rows.length > 0 && (
-                  <Button size="sm" disabled={!canReview || work.searching} onClick={() => void work.startSearch(rows)}>
+                  <Button size="sm" disabled={!canSearch || work.searching} onClick={() => void work.startSearch(rows)}>
                     <SearchIcon />
                     <span>Find <span className="sr-only">evidence for </span>all {rows.length}</span>
                   </Button>
@@ -93,7 +93,7 @@ export function ReviewList({ address, work }: Props) {
               onOpen={going(address.openRow)}
               onSelectMany={bulk.selectMany}
               onSearch={(r) => void work.startSearch([r])}
-              searchDisabled={!canReview || work.searching}
+              searchDisabled={!canSearch || work.searching}
               searching={work.searchingIds}
             />
           </StrategyMapContext>

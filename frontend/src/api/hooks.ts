@@ -1,4 +1,4 @@
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { queryOptions, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 
 import { api, unwrap, type Schemas, type WorkspaceOut } from "./client"
@@ -103,12 +103,16 @@ export const useAvailableDocuments = (enabled: boolean) =>
   })
 
 /** Jobs of one kind that are queued or running; polled so a reload finds work in flight. */
-export const useActiveJobs = (kind: "ingest" | "find_evidence") =>
-  useQuery({
+export const useActiveJobs = (kind: "ingest" | "find_evidence") => {
+  const meta = useMeta().data
+  return useQuery({
     queryKey: ["jobs", kind],
     queryFn: async () => unwrap(await api.GET("/api/jobs", { params: { query: { kind } } })),
     refetchInterval: 2000,
+    // nothing runs there, and a reviewer's requests all reach the server
+    enabled: !!meta && !meta.sources_only,
   })
+}
 
 /** As many changes as the page shows; the feed has them all. */
 export const LATEST_CHANGES = 200
@@ -127,14 +131,15 @@ export const usePromiseChanges = (promiseId: number) =>
     queryFn: async () => unwrap(await api.GET("/api/promises/{promise_id}/changes", { params: { path: { promise_id: promiseId } } })),
   })
 
+/** Fetch again what a decision changes. */
+export function refreshRecord(qc: QueryClient) {
+  for (const key of ["workspace", "link", "changes"]) void qc.invalidateQueries({ queryKey: [key] })
+}
+
 /** Every review action, each refreshing the workspace when it succeeds. */
 export function useReviewActions() {
   const qc = useQueryClient()
-  const refresh = () => {
-    void qc.invalidateQueries({ queryKey: ["workspace"] })
-    void qc.invalidateQueries({ queryKey: ["link"] })
-    void qc.invalidateQueries({ queryKey: ["changes"] })
-  }
+  const refresh = () => refreshRecord(qc)
   const useAction = <V, R>(fn: (v: V) => Promise<R>, mutationKey?: readonly unknown[]) =>
     useMutation({ mutationFn: fn, mutationKey, onSuccess: refresh })
 
