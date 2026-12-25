@@ -147,13 +147,16 @@ function Picking({ add, messageId, promiseId, page, onAdded, onLeave }: Omit<Pro
           {add.isPending ? "Adding…" : "Add as a source"}
         </Button>
         <p id={`${id}-next`} className="text-sm text-muted-foreground">{missing ? `First ${missing}.` : "It will be public right away."}</p>
-        {add.isError && <Caution role="alert">{said(add.error)}</Caution>}
+        {add.isError && <div ref={intoView} className="scroll-mb-5"><Caution role="alert">{said(add.error)}</Caution></div>}
         {/* someone decided on it in the meantime */}
         {add.error instanceof NotSent && add.error.status === 409 && <Link to={promisePath(promiseId)} onClick={onLeave} className={buttonVariants({ variant: "secondary", size: "pill" })}>Open the promise</Link>}
       </div>
     </>
   )
 }
+
+/** On a phone the answer would appear below the edge of the screen. */
+const intoView = (element: HTMLElement | null) => element?.scrollIntoView?.({ block: "nearest" })
 
 /** The API says what is wrong with a page; without its answer it was the way there. */
 const said = (error: Error) => (error instanceof TypeError ? "We couldn’t reach the server. Check your connection and try again." : error.message)
