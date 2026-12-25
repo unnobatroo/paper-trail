@@ -53,6 +53,9 @@ class FetchedPage:
     navigation: bool = False
     # read from an html page (not a document): only a page can be a near-empty shell
     html: bool = False
+    # an html page's text with what is around it: a passage saved before pages were cleaned may
+    # quote that
+    whole_text: str = ""
 
     def __post_init__(self):
         # postgres text can't hold a NUL, and a converted document sometimes carries one
@@ -147,7 +150,8 @@ def _cover_with_document(url: str, markup: str, base: str, page: FetchedPage | N
         return FetchedPage(url=url, title=title or document.title, text=document.text,
                            documents=others)
     return FetchedPage(url=url, title=page.title, text=f"{page.text}\n\n{document.text}",
-                       published_on=page.published_on, documents=others)
+                       published_on=page.published_on, documents=others,
+                       whole_text=f"{page.whole_text}\n\n{document.text}")
 
 
 def _download(url: str, allowed_domains: Collection[str],
@@ -210,6 +214,31 @@ def _read_pdf(url: str, content: bytes, parser=None) -> FetchedPage | None:
     return FetchedPage(url=url, title=name, text=text)
 
 
+# what a page shows around its content, by its markup, so it holds in every language: icon fonts
+# (their text is the icon's name), cookie notices, dialogs, menus, and the page's header and footer.
+_AROUND = [
+    "//*[contains(@class, 'material-icons') or contains(@class, 'material-symbols')]",
+    "//*[self::div or self::section or self::aside or self::dialog]"
+    "[contains(@id, 'cookie') or contains(@class, 'cookie')"
+    " or contains(@id, 'gdpr') or contains(@class, 'gdpr')][not(.//main or .//article or .//h1)]",
+    "//*[@role='dialog' or @aria-modal='true'"
+    " or contains(concat(' ', normalize-space(@class), ' '), ' modal ')]"
+    "[not(.//main or .//article or .//h1)]",
+    "//nav | //*[@role='navigation'] | //footer[not(ancestor::main or ancestor::article)]"
+    " | //*[@role='contentinfo'] | //header[not(ancestor::main or ancestor::article)]",
+]
+
+
+def _main_text(html: str) -> str:
+    """what the page says, without what is around it. an element that holds at least half of the
+    page's text is its content, however it is marked"""
+    tree = _tree(html)
+    length = int(tree.xpath("string-length(normalize-space())"))
+    # one expression: all of it is chosen before anything is dropped, so nothing shrinks meanwhile
+    around = f"({' | '.join(_AROUND)})[string-length(normalize-space()) * 2 < {length}]"
+    return trafilatura.extract(tree, prune_xpath=around) or ""
+
+
 def _read_html(url: str, html: str, base: str) -> FetchedPage | None:
     # htmldate chokes on junk dates (+25:00 lol), a bad date shouldn't cost the page
     try:
@@ -217,7 +246,9 @@ def _read_html(url: str, html: str, base: str) -> FetchedPage | None:
     except Exception:
         meta = None
     try:
-        text = trafilatura.extract(html) or ""
+        whole_text = trafilatura.extract(html) or ""
+        # all of it when nothing else is left: its linked documents still count
+        text = _main_text(html) or whole_text
     except Exception:
         return None
     if not text.strip():
@@ -236,6 +267,7 @@ def _read_html(url: str, html: str, base: str) -> FetchedPage | None:
         documents=linked_documents(html, base),
         navigation=link_share(html) > 0.5,
         html=True,
+        whole_text=whole_text,
     )
 
 
