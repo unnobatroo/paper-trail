@@ -7,7 +7,7 @@ import psycopg
 import pytest
 from sqlalchemy.exc import DBAPIError
 
-from paper_trail.domain.enums import CandidateType
+from paper_trail.domain.enums import CandidateType, RelationshipType
 from paper_trail.domain.models import OfficialSource, PolicyCandidate, SourceDocument
 from paper_trail.repositories.database import engine
 from paper_trail.sources.fetch import FetchedPage
@@ -137,9 +137,28 @@ def test_a_decided_page_is_never_overwritten(state, page, post, add, decide, sen
     state.review.reject_link(link)
     message = sent()
     assert post(message, "read").json()["already"] == {
-        "link_id": link, "review_status": "rejected"}
+        "link_id": link, "review_status": "rejected", "is_source": False}
     assert add(message, relationship="supporting").status_code == 409
     assert state.evidence.link(link).review_status == "rejected" and _waiting(state) == 1
+
+
+def test_a_page_confirmed_as_unrelated_is_no_source(state, page, match, post, sent):
+    page.url = "https://x.hu/a"
+    message = sent()
+    for relationship, is_source in (("supporting", True), ("probably_unrelated", False)):
+        state.review.accept_link(match[1], RelationshipType(relationship))
+        already = post(message, "read").json()["already"]
+        assert (already["review_status"], already["is_source"]) == ("accepted", is_source)
+
+
+def test_blank_pages_of_a_pdf_are_no_passages(state, page, post, add, sent):
+    page.text = f"<!-- page 1 -->\n\n<!-- page 2 -->\n{QUOTE}\n<!-- page 3 -->\n"
+    message = sent()
+    body = post(message, "read").json()
+    assert (len(body["passages"]), body["passage_count"]) == (1, 1)
+    assert add(message, passage="<!-- page 1 -->").status_code == 422
+    page.text = f"| {'x' * 2400} |"  # a table row too long to quote, and nothing else
+    assert "no passage" in post(message, "read").json()["detail"]
 
 
 def test_a_page_that_is_only_suggested_is_decided_where_it_is(state, page, match, post, add, sent):

@@ -1,5 +1,6 @@
 """reading a stranger's link, from a real server on this computer"""
 
+import gzip
 import socket
 import threading
 import time
@@ -27,6 +28,8 @@ PAGES = {
     "/scan.pdf": ("application/pdf", make_pdf([])),
     "/report.pdf": ("application/pdf", make_pdf(["120 trees were planted"])),
     "/broken.pdf": ("application/pdf", b"%PDF-1.7 nothing"),
+    "/cover": ("text/html", b"<p>" + b"The council planted trees. " * 20
+               + b'</p><iframe src="http://169.254.169.254/a.pdf"></iframe>'),
     "/photo": ("image/jpeg", b"\xff\xd8"),
     "/table.xlsx": ("application/octet-stream", b"PK"),
 }
@@ -40,6 +43,8 @@ class _Site(BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/slow":
             self._drip()
+        elif path == "/packed":
+            self._pack()
         elif path in REDIRECTS:
             self._answer(302, b"", Location=REDIRECTS[path])
         elif path in PAGES:
@@ -56,6 +61,19 @@ class _Site(BaseHTTPRequestHandler):
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
+
+    def _pack(self) -> None:
+        """compressed, and the first piece holds nothing to read yet"""
+        packed = gzip.compress(ARTICLE.encode())
+        self.send_response(200)
+        for name, value in {"Content-Type": "text/html; charset=utf-8", "Content-Encoding": "gzip",
+                            "Transfer-Encoding": "chunked"}.items():
+            self.send_header(name, value)
+        self.end_headers()
+        for piece in (packed[:10], packed[10:], b""):
+            self.wfile.write(b"%x\r\n%b\r\n" % (len(piece), piece))
+            self.wfile.flush()
+            time.sleep(0.05)
 
     def _drip(self) -> None:
         """always a little more, so no single wait is ever too long"""
@@ -104,6 +122,14 @@ def test_a_page_is_read_where_its_link_ends(site):
     page = read_link(f"{site}/moved")
     assert page.url == f"{site}/article?a=1"
     assert page.title == "Fák a Népszínház utcában" and "120 új fát" in page.text
+
+
+def test_a_compressed_page_is_read_to_its_end(site):
+    assert read_link(f"{site}/packed").text == read_link(f"{site}/article").text
+
+
+def test_a_page_counts_without_a_document_that_may_not_be_opened(site):
+    assert "planted trees" in read_link(f"{site}/cover").text
 
 
 def test_a_pdf_is_read(site):

@@ -2646,12 +2646,17 @@
           },
           "review_status": {
             "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "is_source": {
+            "type": "boolean",
+            "title": "Is Source"
           }
         },
         "type": "object",
         "required": [
           "link_id",
-          "review_status"
+          "review_status",
+          "is_source"
         ],
         "title": "LinkedAlready"
       },

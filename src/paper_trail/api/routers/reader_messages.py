@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from ...bootstrap import AppState
 from ...domain.models import ReaderMessage, saved_id
 from ...repositories.evidence import AlreadyThere, MessageGone
+from ...repositories.mapping import published
 from ...repositories.reader_messages import ChallengeUsed, InboxFull
 from ...services.reader_links import NotOnPage
 from ...services.reader_messages import ChallengeFailed
@@ -107,7 +108,8 @@ def read_link(message_id: int, state: AppState = Depends(get_state)) -> ReaderLi
         publisher=got.publisher, official=got.official, passages=got.passages,
         passage_count=got.passage_count,
         already=LinkedAlready(link_id=saved_id(link.id),
-                              review_status=link.review_status) if link else None)
+                              review_status=link.review_status,
+                              is_source=published(link.model_dump()) is not None) if link else None)
 
 
 @router.post("/{message_id}/add", status_code=201, dependencies=[Depends(require_reviewer)])

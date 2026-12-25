@@ -108,6 +108,7 @@ class ReaderMessageView(DomainModel):
 class LinkedAlready(DomainModel):
     link_id: int
     review_status: ReviewStatus  # unreviewed = only suggested, so it can be decided there
+    is_source: bool  # shown to readers. a page confirmed as unrelated is not
 
 
 class ReaderLinkView(DomainModel):
