@@ -27,11 +27,12 @@ jobs:
         with:
           predicate-quantifier: some-with-excludes
           # markdown in other folders can be read by code, like scripts/ops/review_rules.md, and
-          # the package doesn't build without README.md, so removing or renaming docs runs everything
+          # the package doesn't build without README.md, so removing or renaming docs runs everything.
+          # DESIGN.md isn't in the list: a hook checks it
           filters: |
             code:
               - '**'
-              - added|modified: '!*.md'
+              - added|modified: '!{AGENTS,CLAUDE,CODE_OF_CONDUCT,CONTRIBUTING,README,SECURITY}.md'
               - added|modified: '!.github/**/*.md'
 
   hooks:
