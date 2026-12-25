@@ -1,8 +1,8 @@
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 
 import { useMeta } from "@/api/hooks"
 import { SourceText } from "@/components/bilingual"
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { FoldingList } from "@/components/folding-list"
 import { Tooltip, TooltipContent, TooltipTrigger, createTooltipHandle } from "@/components/ui/tooltip"
 import { inApp } from "@/lib/in-app"
 import { useKeptInView } from "@/hooks/use-kept-in-view"
@@ -41,13 +41,7 @@ type Title = Pick<Entry, "title" | "status">
 export function TopicList({ label, groups, openId, onOpen, hrefOf, oneTopic = false }: Props) {
   const hasTopics = !!useMeta().data?.topics.length
   const openTopic = groups.find((g) => g.entries.some((e) => e.id === openId))?.topic.code
-  const [folded, setFolded] = useState<string[]>(() => (oneTopic ? groups.map((g) => g.topic.code).filter((code) => code !== (openTopic ?? groups[0].topic.code)) : []))
   const [titles] = useState(() => createTooltipHandle<Title>())
-
-  // what is opened with the keyboard is never left in a folded topic
-  useEffect(() => {
-    setFolded((codes) => (openTopic && codes.includes(openTopic) ? codes.filter((c) => c !== openTopic) : codes))
-  }, [openId, openTopic])
 
   const card = (entries: Entry[]) => (
     <ul className="rounded-xl bg-card p-1 shadow-card">
@@ -58,37 +52,18 @@ export function TopicList({ label, groups, openId, onOpen, hrefOf, oneTopic = fa
   return (
     <>
       {/* an older language profile knows no topics: then there is nothing to head */}
-      {!hasTopics ? <div role="group" aria-label={label}>{card(groups.flatMap((g) => g.entries))}</div> : <Accordion
-        multiple
-        aria-label={label}
-        className="gap-3.5"
-        value={groups.map((g) => g.topic.code).filter((code) => !folded.includes(code))}
-        onValueChange={(open) => setFolded(groups.map((g) => g.topic.code).filter((code) => !open.includes(code)))}
-      >
-        {groups.map(({ topic, count, entries }) => {
-          const { icon: Icon, color } = topicLook(topic.code)
-          return (
-            <AccordionItem key={topic.code} value={topic.code} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1">
-              <AccordionTrigger
-                heading="h2"
-                style={{ "--note": color } as CSSProperties}
-                className={cn(
-                  "h-10 items-center gap-2.25 rounded-xl px-3 py-0 text-[0.9375rem] font-[620] hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
-                  topic.code === NO_TOPIC.code ? "bg-soft" : "light note-paper",
-                )}
-              >
-                <Icon className="size-4.5 shrink-0" aria-hidden="true" />
-                <span className="min-w-0 flex-1 truncate">{topic.label}</span>
-                <span className="text-sm font-[560] tabular-nums">{count}</span>
-              </AccordionTrigger>
-              {/* folds at once: a list that grows and shrinks moves what is being read */}
-              <AccordionContent style={{ animation: "none", overflow: "visible" }} className="h-auto pt-1.5 pb-0 [&_a]:no-underline">
-                {card(entries)}
-              </AccordionContent>
-            </AccordionItem>
-          )
-        })}
-      </Accordion>}
+      {!hasTopics ? <div role="group" aria-label={label}>{card(groups.flatMap((g) => g.entries))}</div> : (
+        <FoldingList
+          label={label}
+          openId={openId}
+          openKey={openTopic}
+          folded={oneTopic ? groups.map((g) => g.topic.code).filter((code) => code !== (openTopic ?? groups[0].topic.code)) : []}
+          groups={groups.map(({ topic, count, entries }) => {
+            const { icon, color } = topicLook(topic.code)
+            return { key: topic.code, label: topic.label, icon, color: topic.code === NO_TOPIC.code ? undefined : color, count, children: card(entries) }
+          })}
+        />
+      )}
       {/* one tooltip for every row */}
       <Tooltip handle={titles}>{({ payload }) => <TooltipContent side="right"><SourceText>{payload?.title}</SourceText>{payload?.status && <span className="mt-1 text-sm opacity-75">{payload.status}</span>}</TooltipContent>}</Tooltip>
     </>

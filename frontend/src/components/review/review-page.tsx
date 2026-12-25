@@ -1,8 +1,9 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
 import { LockIcon, RotateCwIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
 import { DeskStack } from "@/components/review/half"
+import { ListSearch } from "@/components/review/list-search"
 import { MatchDesk } from "@/components/review/match-desk"
 import { MessageList } from "@/components/review/message-list"
 import { ReaderDesk } from "@/components/review/reader-desk"
@@ -29,6 +30,7 @@ type Props = {
   address: WorkspaceAddress
   work: ReviewWork
   inbox: Inbox
+  searchRef: Ref<HTMLInputElement>
   /** A decision was made and the next one is there: it takes the focus. */
   onMovedOn: () => void
 }
@@ -37,7 +39,7 @@ type Props = {
  * Where the record is built, one decision at a time: the stages and their list on the left, what
  * is open from it on the desk beside it. A small screen opens the desk over the list instead.
  */
-export function ReviewPage({ address, work, inbox, onMovedOn }: Props) {
+export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props) {
   const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
   const canReview = useCanReview()
@@ -129,9 +131,14 @@ export function ReviewPage({ address, work, inbox, onMovedOn }: Props) {
   }
   const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} onGone={gone}>{desk}</DeskStack>
 
-  const list = reading
-    ? <MessageList messages={inbox.messages} loading={!inbox.loaded || !promisesThere} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={leaving.past(address.openMessage)} />
-    : <ReviewList address={address} work={work} />
+  const list = (
+    <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
+      <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef} />
+      {reading
+        ? <MessageList messages={inbox.messages} loading={!inbox.loaded || !promisesThere} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={leaving.past(address.openMessage)} />
+        : <ReviewList address={address} work={work} />}
+    </div>
+  )
 
   const failed = (ws.isError && !ws.data) || (reading && inbox.failed)
   const retry = () => {
@@ -140,7 +147,7 @@ export function ReviewPage({ address, work, inbox, onMovedOn }: Props) {
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:gap-3.5 compact:px-0">
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-9.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3">
         <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{reading ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
         {/* a visitor without a key most likely needs one: the note has its room before the server has said so */}

@@ -1,5 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { BookOpenIcon, CheckIcon, ExternalLinkIcon, HighlighterIcon, PlusIcon, Trash2Icon } from "lucide-react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
+import { BookOpenIcon, CheckIcon, HighlighterIcon, PlusIcon, Trash2Icon } from "lucide-react"
+import { flushSync } from "react-dom"
 import { Radio } from "@base-ui/react/radio"
 import { Link, useNavigate } from "react-router"
 import { toast } from "sonner"
@@ -10,10 +11,12 @@ import { SourceText } from "@/components/bilingual"
 import { Chip } from "@/components/chip"
 import { Caution } from "@/components/evidence-bits"
 import { SourceClipping } from "@/components/promise/source-clipping"
+import { SourceTray } from "@/components/promise/source-tray"
 import { ActionCard } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
 import { Half, HalfName, HalfTitle } from "@/components/review/half"
 import { PromiseHalf } from "@/components/review/promise-half"
+import { ReaderLink } from "@/components/review/reader-link"
 import { RelationshipChoice, RelationshipHelp } from "@/components/review/relationship-choice"
 import { Notice } from "@/components/site/notice"
 import { Explained, InfoTip } from "@/components/tips"
@@ -64,7 +67,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
   const missing = [passage === null && "mark a passage", relationship === null && "say how it relates"].filter(Boolean).join(" and ")
   const mention = row && shown(row, row.trail[0]?.commitment.candidate_id ?? undefined)
   const onRecord = row?.trail.flatMap((t) => inDateOrder(t).counted) ?? []
-  const { icon: Kind, label } = MESSAGE_KINDS[kind]
+  const { icon: Kind, label, color } = MESSAGE_KINDS[kind]
 
   const article = useRef<HTMLDivElement>(null)
   const asked = useRef(false)
@@ -120,6 +123,27 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
   )
   const openPromise = promise_id !== null && <Link to={promisePath(promise_id)} className={buttonVariants({ size: "lg" })}>Open the promise</Link>
 
+  // while there is nothing to decide yet, what to do with the message: beside it, or within reach of the thumb
+  const steps = (
+    <>
+      {known?.review_status === "unreviewed"
+        ? <Link to={`${REVIEW}?${new URLSearchParams({ stage: "review", match: String(known.link_id) })}`} className={buttonVariants({ size: "lg" })}>Judge it</Link>
+        : url && promise_id !== null && !known
+          ? (
+            <Button size="lg" disabled={read.isFetching || busy} focusableWhenDisabled onClick={readPage}>
+              <BookOpenIcon aria-hidden="true" />
+              {read.isFetching ? "Reading…" : read.isError ? "Try again" : "Read this page"}
+            </Button>
+          )
+          : openPromise}
+      {done}
+    </>
+  )
+  const about = read.isFetching ? <span>This can take up to 20 seconds.</span> : read.isError && <Caution role="alert">{said(read.error)}</Caution>
+  const beside = !picking && !isMobile && (
+    <div role="group" aria-label="What to do with it" className="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 py-1 text-sm text-muted-foreground">{steps}{about}</div>
+  )
+
   return (
     <Desk
       action={picking ? (
@@ -147,27 +171,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
         >
           <RelationshipChoice value={relationship} onChange={setRelationship} answers={SHOWS_SOMETHING} labelledBy="desk-question" disabled={busy} />
         </ActionCard>
-      ) : (
-        <ActionCard
-          aria-label="Decision"
-          buttons={
-            <>
-              {known?.review_status === "unreviewed"
-                ? <Link to={`${REVIEW}?${new URLSearchParams({ stage: "review", match: String(known.link_id) })}`} className={buttonVariants({ size: "lg" })}>Judge it</Link>
-                : url && promise_id !== null && !known
-                  ? (
-                    <Button size="lg" disabled={read.isFetching || busy} focusableWhenDisabled onClick={readPage}>
-                      <BookOpenIcon aria-hidden="true" />
-                      {read.isFetching ? "Reading…" : read.isError ? "Try again" : "Read this page"}
-                    </Button>
-                  )
-                  : openPromise}
-              {done}
-            </>
-          }
-          question={read.isFetching && <span>This can take up to 20 seconds.</span>}
-        />
-      )}
+      ) : isMobile && <ActionCard aria-label="Decision" buttons={steps} question={about} />}
     >
       {row && mention
         ? <PromiseHalf row={row} mention={mention} pdfUrl={documents[String(mention.document_id)]} quote={rowQuote(row, mention)} pictured />
@@ -179,9 +183,9 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
           </Half>
         )}
 
-      <Half side="right" stamped labelledBy="desk-source" bar={url ? { title: siteOf(page?.url ?? url), href: page?.url ?? url } : undefined}>
+      <Half side="right" stamped labelledBy="desk-source" bar={page && { title: siteOf(page.url), href: page.url }}>
         {/* their own words, on their own paper: nobody has checked them */}
-        <figure className="light grid shrink-0 -rotate-[0.6deg] justify-items-start gap-1.5 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4 [--note:var(--amber-4)]">
+        <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 -rotate-[0.6deg] justify-items-start gap-1.5 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
           <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-[620]">
             <Kind className="size-4" strokeWidth={2.2} aria-hidden="true" />{label}
             <time dateTime={created_at} className="ml-auto font-normal">{longDay(created_at)}</time>
@@ -193,21 +197,18 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
           {read.isFetching ? "Reading the page. This can take up to 20 seconds." : known ? "This page is already known." : page && `The page is open. ${counted(page.passages.length, "passage")} to pick from.`}
         </p>
         {url && !page && (
-          <div className="grid shrink-0 gap-3 pt-1">
-            {read.isFetching ? <Reading /> : (
-              <>
-                {read.isError && <Caution role="alert">{said(read.error)}</Caution>}
-                <p className="flex gap-2 text-muted-foreground wrap-anywhere"><ExternalLinkIcon className="mt-0.75 size-4 shrink-0" aria-hidden="true" />{url}</p>
-              </>
-            )}
-          </div>
+          <>
+            <ReaderLink url={url} />
+            {beside}
+            {read.isFetching && <Reading />}
+          </>
         )}
+        {!url && beside}
         {row && !page && !read.isFetching && (
           onRecord.length > 0 ? (
-            <div className="grid gap-3 border-t pt-4">
-              <h3 className="text-sm font-[600] text-muted-foreground">What the site shows for this promise now</h3>
+            <SourceTray title="What the site shows for this promise now" className="mt-1.5">
               {onRecord.map((source) => <SourceClipping key={source.linkId} source={source} />)}
-            </div>
+            </SourceTray>
           ) : <Notice title="No sources yet." thing="glass" className="my-auto"><p>The site shows none for this promise.</p></Notice>
         )}
         {page && (
@@ -220,7 +221,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
               </div>
             </div>
             {known
-              ? <p>{known.review_status === "unreviewed" ? "The search found this page too. It’s waiting to be judged." : known.is_source ? "This page is already a source for this promise." : "Someone checked this page for this promise before and turned it down."}</p>
+              ? <><p>{known.review_status === "unreviewed" ? "The search found this page too. It’s waiting to be judged." : known.is_source ? "This page is already a source for this promise." : "Someone checked this page for this promise before and turned it down."}</p>{beside}</>
               : <Passages page={page} value={passage} onChange={setPassage} disabled={busy} />}
           </>
         )}
@@ -251,9 +252,9 @@ function Passages({ page, value, onChange, disabled }: { page: Page; value: numb
           variant="secondary"
           className="shrink-0 self-start pointer-coarse:h-11"
           onClick={() => {
-            setCount(count + A_FEW)
-            // the button goes away with the last ones: on to the first of the new ones
-            requestAnimationFrame(() => list.current?.querySelectorAll<HTMLElement>("[role=radio]")[count]?.focus())
+            // the button goes away with the last ones: on to the first of the new ones, before the sheet takes the focus
+            flushSync(() => setCount(count + A_FEW))
+            list.current?.querySelectorAll<HTMLElement>("[role=radio]")[count]?.focus()
           }}
         >
           Show more
@@ -282,7 +283,7 @@ function NotAdded({ error, promiseId, onReadAgain }: { error: Error; promiseId: 
 /** Lines of a page that isn't there yet, with the marker running along one of them. */
 function Reading() {
   return (
-    <div aria-hidden="true" className="grid gap-3.5 pt-1 *:h-3 *:rounded-full *:bg-soft">
+    <div aria-hidden="true" className="grid shrink-0 gap-3.5 pt-3 *:h-3 *:rounded-full *:bg-soft">
       <i className="w-4/5" /><i /><i className="origin-left animate-stroke bg-mark!" /><i /><i className="w-3/5" />
     </div>
   )

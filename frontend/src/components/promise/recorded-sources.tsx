@@ -4,6 +4,7 @@ import { Fold } from "@/components/fold"
 import { SourceLink } from "@/components/source-link"
 import { TONE_TEXT } from "@/components/chip"
 import { SourceText } from "@/components/bilingual"
+import { SourceTray } from "@/components/promise/source-tray"
 import { CorrectSource } from "@/components/review/correct-source"
 import { Quote } from "@/components/quote"
 import { useCanReview } from "@/lib/can-review"
@@ -17,7 +18,7 @@ function Source({ source: { ev, bucket, confirmedAt, linkId, relationship } }: {
   const quote = ev.snippet || ev.status_excerpt
   const about = [ev.publisher, confirmedAt && `confirmed ${day(confirmedAt)}`].filter(Boolean).join(" · ")
   return (
-    <article className="flex flex-col items-start gap-1.5 rounded-xl bg-soft p-3.5 print:border">
+    <article className="flex flex-col items-start gap-1.5 rounded-xl bg-card px-4.5 py-4 shadow-card print:border">
       <p className="flex w-full flex-wrap justify-between gap-x-3 text-sm text-muted-foreground">
         <span className={cn("font-[640]", TONE_TEXT[BUCKET_TONE[bucket]])}>{bucket}</span>
         {ev.published_on && <time dateTime={ev.published_on}>{day(ev.published_on)}</time>}
@@ -39,7 +40,7 @@ export function RecordedSources({ t }: { t: TrailRow }) {
   const { counted, unrelated } = inDateOrder(t)
   return (
     <>
-      {counted.map((s) => <Source key={s.ev.id} source={s} />)}
+      {counted.length > 0 && <SourceTray>{counted.map((s) => <Source key={s.ev.id} source={s} />)}</SourceTray>}
       {t.budgets.length > 0 && (
         <div className="flex flex-col gap-1 rounded-xl bg-soft p-3.5 print:border">
           <h3 className="text-sm font-[640] text-info">Money in the sources</h3>
@@ -49,7 +50,7 @@ export function RecordedSources({ t }: { t: TrailRow }) {
       )}
       {unrelated.length > 0 && (
         <Fold summary={`${unrelated.length} checked and found unrelated`}>
-          {unrelated.map((s) => <Source key={s.ev.id} source={s} />)}
+          <SourceTray>{unrelated.map((s) => <Source key={s.ev.id} source={s} />)}</SourceTray>
         </Fold>
       )}
     </>

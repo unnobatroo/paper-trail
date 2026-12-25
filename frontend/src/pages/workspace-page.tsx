@@ -11,7 +11,6 @@ import { Intro } from "@/components/intro"
 import { ReviewPage } from "@/components/review/review-page"
 import { AppHeader } from "@/components/shell/app-header"
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
-import { SearchBox } from "@/components/shell/search-box"
 import { SkipLink } from "@/components/skip-link"
 import { Tour } from "@/components/tour"
 import { Toaster } from "@/components/ui/sonner"
@@ -87,7 +86,6 @@ export function WorkspacePage() {
       <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
         <SkipLink href="#main" />
         <AppHeader
-          search={<SearchBox label={inbox.reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef} />}
           progress={progress}
           ingesting={ingestJobs.length > 0}
           onIngest={() => setDialog("ingest")}
@@ -98,7 +96,7 @@ export function WorkspacePage() {
           onSettings={() => setDialog("settings")}
         />
 
-        <ReviewPage address={address} work={work} inbox={inbox} onMovedOn={focusNextDetail} />
+        <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={focusNextDetail} />
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
         <SettingsDialog {...dialogProps("settings")} />

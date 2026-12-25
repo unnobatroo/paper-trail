@@ -91,7 +91,7 @@ describe("WorkspacePage", () => {
       renderPage("/review?stage=review")
       await screen.findByRole("heading", { name: "Fasor" })
       expect(listed()).toEqual(["Trees and parks1 to check", "Fasor2, 2 matches", "Everything else1 to check", "Kutak"])
-      expect(screen.getByText("Match 1 of 2 for this promise")).toBeInTheDocument()
+      expect(screen.getByRole("combobox", { name: "Which match to judge" })).toHaveTextContent("1 of 2")
       await userEvent.keyboard("r")
       await screen.findByRole("heading", { name: "Third source" })
       expect(listed()[1]).toBe("Fasor")

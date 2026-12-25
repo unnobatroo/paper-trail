@@ -27,20 +27,23 @@ export function SourceHalf({ row, view, waiting, onOpenMatch }: Props) {
   const { link, evidence: ev, budgets, note } = view
   const quote = ev?.status_excerpt || ev?.snippet
   const about = ev && [ev.publisher, evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")
+  const matches = bestFirst(row)
+  const nth = (i: number) => `${i + 1} of ${matches.length}`
+  const picker = matches.length > 1 && (
+    <SimpleSelect
+      label="Which match to judge"
+      short={nth(matches.findIndex((m) => m.link.id === link.id))}
+      value={String(link.id)}
+      onChange={(id) => onOpenMatch(Number(id))}
+      options={matches.map((m, i) => ({
+        value: String(m.link.id),
+        label: `${nth(i)} · ${percent(m.link.score)} · ${m.evidence?.title || m.evidence?.url || "Source"}`,
+      }))}
+    />
+  )
   return (
-    <Half side="right" stamped labelledBy="desk-source" bar={ev ? { title: siteOf(ev.url), href: ev.url } : { title: "Source" }}>
+    <Half side="right" stamped labelledBy="desk-source" bar={{ title: ev ? siteOf(ev.url) : "Source", href: ev?.url, picker }}>
       <HalfName id="desk-source">The source{ev?.published_on && <>, <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time></>}</HalfName>
-      {row.pending.length > 1 && (
-        <SimpleSelect
-          label="Which match to judge"
-          value={String(link.id)}
-          onChange={(id) => onOpenMatch(Number(id))}
-          options={bestFirst(row).map((m, i) => ({
-            value: String(m.link.id),
-            label: `${i + 1} of ${row.pending.length} · ${percent(m.link.score)} · ${m.evidence?.title || m.evidence?.url || "Source"}`,
-          }))}
-        />
-      )}
       {ev && <HalfTitle>{ev.title ? <SourceText>{ev.title}</SourceText> : ev.url}</HalfTitle>}
       {quote && <Quote>{quote}</Quote>}
       {waiting && <Skeleton role="status" aria-label="Loading the quote" className="h-32 shrink-0 rounded-xl" />}

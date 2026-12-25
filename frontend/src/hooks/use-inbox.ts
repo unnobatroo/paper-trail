@@ -4,6 +4,7 @@ import { useMeta } from "@/api/hooks"
 import { NotSent, useReaderMessages } from "@/api/reader-messages"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
+import { byKind } from "@/lib/message-kinds"
 import { usePrefs } from "@/lib/prefs"
 import { plain } from "@/lib/promises"
 
@@ -21,10 +22,12 @@ export function useInbox({ stage, q, messageId }: WorkspaceAddress) {
   const waiting = useMemo(() => data?.filter((m) => !dealt.includes(m.id)), [data, dealt])
   const messages = useMemo(() => {
     const words = plain(q).split(/\s+/)
-    return waiting?.filter((m) => {
+    const found = waiting?.filter((m) => {
       const text = plain([m.promise_title, m.note, m.url].join(" "))
       return words.every((word) => text.includes(word))
     }) ?? []
+    // as they are listed: the next one on the desk is the next in the list
+    return byKind(found).flatMap((group) => group.messages)
   }, [waiting, q])
   /** No key, or a wrong one. */
   const refused = !reviewKey || (error instanceof NotSent && error.status === 403)
