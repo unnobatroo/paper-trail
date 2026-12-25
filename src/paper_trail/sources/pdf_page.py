@@ -272,6 +272,12 @@ def _draw(page: pdfium.PdfPage, scale: float) -> Image.Image:
     return page.render(scale=min(scale, _MAX_SIDE / max(page.get_size()))).to_pil()
 
 
+def _webp(image: Image.Image, **how: int) -> bytes:
+    out = io.BytesIO()
+    image.save(out, "WEBP", **how)
+    return out.getvalue()
+
+
 def render_sheet(pdf: bytes) -> bytes:
     """every page, small, on one webp image. a page of another shape is stretched to its cell,
     so a place on the page is the same share of the cell"""
@@ -286,9 +292,7 @@ def render_sheet(pdf: bytes) -> bytes:
                 small = _draw(page, 2 * cell[0] / page.get_width())
         row, column = divmod(i, layout.columns)
         image.paste(small.convert("RGB").resize(cell), (column * cell[0], row * cell[1]))
-    out = io.BytesIO()
-    image.save(out, "WEBP", quality=60)
-    return out.getvalue()
+    return _webp(image, quality=60)
 
 
 def render(pdf: bytes, page_number: int, scale: float = 1.6) -> bytes:
@@ -297,6 +301,5 @@ def render(pdf: bytes, page_number: int, scale: float = 1.6) -> bytes:
         document, page = _open(pdf, page_number)
         with document:
             image = _draw(page, scale)
-    out = io.BytesIO()
-    image.save(out, "WEBP", quality=82)
-    return out.getvalue()
+    # a page of text is half the size without loss, a page of photos many times larger
+    return min(_webp(image, quality=82), _webp(image, lossless=True), key=len)
