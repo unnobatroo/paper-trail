@@ -333,6 +333,19 @@ def test_a_page_s_text_leaves_out_what_is_around_it():
         assert around not in page.text
 
 
+@pytest.mark.parametrize("page_tag", ["html", "html class='modal'"])
+def test_a_notice_inside_the_article_s_wrapper_does_not_cost_the_article(page_tag):
+    from paper_trail.sources.fetch import _read_html
+
+    # the wrapper holds most of the text, but not once its notice is gone
+    notice = f"<div id='cookie-notice'><p>{'Weboldalunk sütiket használ. ' * 7}</p></div>"
+    article = f"<div id='content'><p>{'Az önkormányzat száz fát ültetett. ' * 9}</p></div>"
+    beside = f"<div><p>{'Hívja az ügyfélszolgálatot bármikor. ' * 10}</p></div>"
+    page = _read_html("https://x.hu/a/", f"<{page_tag}><body><header>{notice}{article}</header>"
+                      f"{beside}</body></html>", "https://x.hu/a/")
+    assert page is not None and "száz fát" in page.text and "sütiket" not in page.text
+
+
 def test_a_page_keeps_its_text_when_everything_looks_like_its_surroundings():
     from paper_trail.sources.fetch import _read_html
 

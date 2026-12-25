@@ -234,7 +234,8 @@ def _main_text(html: str) -> str:
     page's text is its content, however it is marked"""
     tree = _tree(html)
     length = int(tree.xpath("string-length(normalize-space())"))
-    around = [f"({x})[string-length(normalize-space()) * 2 < {length}]" for x in _AROUND]
+    # one expression: all of it is chosen before anything is dropped, so nothing shrinks meanwhile
+    around = f"({' | '.join(_AROUND)})[string-length(normalize-space()) * 2 < {length}]"
     return trafilatura.extract(tree, prune_xpath=around) or ""
 
 
