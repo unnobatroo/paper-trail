@@ -1,3 +1,4 @@
+import { useState } from "react"
 import { CheckIcon, MailIcon } from "lucide-react"
 import { Link } from "react-router"
 import { toast } from "sonner"
@@ -17,12 +18,13 @@ const KIND = { source: "A source", problem: "Something’s wrong" }
 export function ReaderMessages() {
   const { reviewKey } = usePrefs()
   const on = useMeta().data?.reader_messages
-  const messages = useReaderMessages(reviewKey !== "").data
+  const messages = useReaderMessages(reviewKey).data
   const remove = useDeleteReaderMessage()
+  const [open, setOpen] = useState(false)
   // when readers can't send any more, those still waiting are dealt with first
-  if (!messages || (!on && !messages.length)) return null
+  if (!messages || (!on && !open && !messages.length)) return null
   return (
-    <Sheet>
+    <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger render={<Button variant="secondary" size="pill" />}>
         <MailIcon aria-hidden="true" />
         From readers <b className="text-sm font-[680] tabular-nums">{messages.length}</b>

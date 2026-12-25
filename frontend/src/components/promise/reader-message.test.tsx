@@ -94,6 +94,18 @@ describe("what a reviewer sees of it", () => {
     expect(sent).toContainEqual({ method: "DELETE", path: "/api/reader-messages/7", body: undefined })
   })
 
+  it("hides them again when the review key is taken away", async () => {
+    localStorage.setItem(REVIEW_KEY, "k")
+    stub(() => json([waiting]), { ...META, reader_messages: true, review_required: true })
+    const user = userEvent.setup()
+    renderSite("/review")
+    await screen.findByRole("button", { name: "From readers 1" })
+    await user.click(screen.getByRole("button", { name: "Settings" }))
+    await user.clear(await screen.findByLabelText("Review key"))
+    await user.click(screen.getByRole("button", { name: /^Save/ }))
+    await waitFor(() => expect(screen.queryByText(/From readers/)).toBeNull())
+  })
+
   it("asks for nothing without a review key", async () => {
     const sent = stub(() => json([waiting]))
     renderSite("/review")

@@ -45,8 +45,7 @@ class ReaderMessageService:
         if not commitments:
             return False
         challenge = altcha.Payload.from_base64(solved).challenge
-        self._messages.add(message.model_copy(update={"commitment_id": commitments[0]}),
-                           str(challenge.signature),
+        self._messages.add(message, commitments, str(challenge.signature),
                            datetime.fromtimestamp(int(challenge.parameters.expires_at or 0), UTC))
         return True
 

@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import altcha
 import psycopg
 import pytest
+from sqlalchemy.exc import IntegrityError
 
 from paper_trail.domain.models import ReaderMessage
 from paper_trail.repositories import reader_messages as inbox
@@ -95,6 +96,8 @@ def test_a_cached_site_never_caches_any_of_it(client, state, solved, monkeypatch
     {"url": "javascript:alert(1)"},
     {"url": "ftp://x.hu"},
     {"url": "x.hu"},
+    {"note": "a\0b"},
+    {"url": "https://x.hu/\0"},
 ])
 def test_what_does_not_fit_is_refused(send, state, body):
     assert send(**body, altcha="not looked at").status_code == 422
@@ -147,6 +150,15 @@ def test_a_full_inbox_takes_no_more_and_leaves_the_challenge_usable(
     assert send(altcha=solution).status_code == 201
 
 
+def test_a_promise_with_two_commitments_has_one_limit(match, state, send, monkeypatch):
+    monkeypatch.setattr(inbox, "MAX_WAITING_PER_PROMISE", 1)
+    assert send().status_code == 201
+    [(message, _, _)] = state.reader_messages.waiting()
+    with pytest.raises(inbox.InboxFull):
+        state.reader_messages._messages.add(
+            message, [9999, message.commitment_id], "x", datetime.now(UTC))
+
+
 def test_a_promise_that_is_not_there(send):
     assert send(promise_id=9999).status_code == 404
 
@@ -162,15 +174,12 @@ def test_switched_on_the_site_knows(client, switched_on):
     assert client.get("/api/meta").json()["reader_messages"] is True
 
 
-def test_nothing_that_was_sent_gets_into_the_logs(send, state, dsn, caplog):
+def test_nothing_that_was_sent_gets_into_the_logs(send, state, caplog):
     caplog.set_level(logging.DEBUG)
     send(note="my secret words", url="https://secret.example/")
-    with psycopg.connect(dsn, autocommit=True) as conn:
-        conn.execute("DROP TABLE reader_messages")
-    from sqlalchemy.exc import ProgrammingError
-    with pytest.raises(ProgrammingError) as error:
+    with pytest.raises(IntegrityError) as error:  # no such commitment
         state.reader_messages._messages.add(
-            ReaderMessage(kind="problem", note="my secret words", commitment_id=1), "x",
+            ReaderMessage(kind="problem", note="my secret words"), [9999], "x",
             datetime.now(UTC))
     assert "secret" not in caplog.text and "secret" not in str(error.value)
 

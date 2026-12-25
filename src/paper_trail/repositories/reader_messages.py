@@ -29,8 +29,10 @@ def _allow_writes(conn: Connection) -> None:
 
 
 class ReaderMessageRepository(Repo):
-    def add(self, message: ReaderMessage, challenge: str, expires_at: datetime) -> None:
-        """keep the message and mark its challenge as used, or neither"""
+    def add(self, message: ReaderMessage, commitments: list[int], challenge: str,
+            expires_at: datetime) -> None:
+        """keep the message with the first of its promise's commitments and mark its challenge
+        as used, or neither"""
         with self._engine.begin() as conn:
             _allow_writes(conn)
             # one at a time, so that the counts below hold
@@ -43,14 +45,16 @@ class ReaderMessageRepository(Repo):
                 ON CONFLICT DO NOTHING"""), {"s": challenge, "e": expires_at}).rowcount:
                 raise ChallengeUsed
             waiting = conn.execute(text("""
-                SELECT count(*) AS everywhere, count(*) FILTER (WHERE commitment_id = :c) AS here
-                FROM reader_messages"""), {"c": message.commitment_id}).one()
+                SELECT count(*) AS everywhere,
+                       count(*) FILTER (WHERE commitment_id = ANY(:ids)) AS here
+                FROM reader_messages"""), {"ids": commitments}).one()
             if waiting.everywhere >= MAX_WAITING or waiting.here >= MAX_WAITING_PER_PROMISE:
                 raise InboxFull
             conn.execute(text("""
                 INSERT INTO reader_messages(commitment_id, kind, url, note)
                 VALUES (:commitment_id, :kind, :url, :note)"""),
-                         message.model_dump(include={"commitment_id", "kind", "url", "note"}))
+                         {"commitment_id": commitments[0],
+                          **message.model_dump(include={"kind", "url", "note"})})
 
     def all(self) -> list[ReaderMessage]:
         """the newest first"""

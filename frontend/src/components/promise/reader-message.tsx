@@ -46,13 +46,13 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
   const link = (
     <Field>
       <FieldLabel htmlFor={`${id}-url`}>Link {kind === "problem" && <Optional />}</FieldLabel>
-      <Input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" placeholder="https://" pattern="https?://.+" title="A link that starts with https:// or http://" required={kind === "source"} maxLength={LONGEST_LINK} value={url} onChange={(e) => setUrl(e.target.value)} />
+      <Input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="A link that starts with https:// or http://" required={kind === "source"} maxLength={LONGEST_LINK} readOnly={sending.isPending} value={url} onChange={(e) => setUrl(e.target.value)} />
     </Field>
   )
   const words = (
     <Field>
       <FieldLabel htmlFor={`${id}-note`}>{question} {kind === "source" && <Optional />}</FieldLabel>
-      <Textarea id={`${id}-note`} required={kind === "problem"} maxLength={LONGEST_NOTE} value={note} onChange={(e) => setNote(e.target.value)} />
+      <Textarea id={`${id}-note`} required={kind === "problem"} maxLength={LONGEST_NOTE} readOnly={sending.isPending} value={note} onChange={(e) => setNote(e.target.value.trimStart())} />
     </Field>
   )
 

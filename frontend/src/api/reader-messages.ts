@@ -24,11 +24,12 @@ export async function sendReaderMessage(message: ReaderMessage): Promise<void> {
 const WAITING = ["reader-messages"]
 
 /** What readers sent, the newest first. Only the review key opens it. */
-export const useReaderMessages = (enabled: boolean) =>
+export const useReaderMessages = (reviewKey: string) =>
   useQuery({
-    queryKey: WAITING,
+    // another key asks again, and without one nothing stays on the screen
+    queryKey: [...WAITING, reviewKey],
     queryFn: async () => unwrap(await api.GET("/api/reader-messages")),
-    enabled,
+    enabled: reviewKey !== "",
     retry: false,
   })
 
