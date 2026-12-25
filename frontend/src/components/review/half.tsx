@@ -83,7 +83,8 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       {side === "left" && <Clip className="left-3/4 @max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
-      {children && <div className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
+      {/* it scrolls, so the keyboard has to reach it */}
+      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
       {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
     </motion.section>
   )

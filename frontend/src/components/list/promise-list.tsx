@@ -1,7 +1,8 @@
 import { useRef } from "react"
-import { DownloadIcon, XIcon } from "lucide-react"
+import { XIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
+import { DownloadCsv } from "@/components/list/download-csv"
 import { PromiseRows } from "@/components/list/promise-rows"
 import { FilterTabs } from "@/components/list/filter-tabs"
 import { Highlight } from "@/components/site/highlight"
@@ -12,7 +13,6 @@ import { narrowedTo, type ListFilter } from "@/lib/filters"
 import { counted } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
 import { RESULTS, type Result } from "@/lib/results"
-import { download, promisesCsv } from "@/lib/reuse"
 import { topicLook } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 
@@ -92,16 +92,7 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
           {others && ` · ${others}`}
         </p>
         {others && <Button variant="link" className="px-0 text-[0.9375rem]" onClick={onShowAll}>Show all</Button>}
-        {found.length > 0 && (
-          <Button
-            variant="ghost"
-            className="ml-auto text-[0.9375rem] font-medium pointer-coarse:h-11"
-            onClick={async () => download("paper-trail.csv", await promisesCsv(found.map((p) => p.row), meta?.topics ?? []), "text/csv")}
-          >
-            <DownloadIcon aria-hidden="true" />
-            Download CSV
-          </Button>
-        )}
+        {found.length > 0 && <DownloadCsv promises={found} topics={topics} />}
       </div>
 
       <PromiseRows found={found} words={words} settled={settled} search={search} />

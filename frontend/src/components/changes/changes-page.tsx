@@ -11,7 +11,7 @@ import { Notice } from "@/components/site/notice"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
 import { byDay, type Change } from "@/lib/changes"
-import { FOLLOW, LAND } from "@/lib/motion"
+import { FOLLOW, IN_SIGHT, LAND } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 /** Everything that happened to the sources on record, the newest first. */
@@ -43,11 +43,11 @@ function Stream({ changes }: { changes: Change[] }) {
   const undrawn = useTransform(drawn, (v) => `${(v - 1) * 100}%`)
   return (
     <div ref={list} className="relative pl-16 narrow:pl-11.5">
-      <span aria-hidden="true" className="absolute top-3 bottom-0 left-4.5 w-3 overflow-clip rounded-full narrow:left-3 narrow:w-2.25">
+      <span aria-hidden="true" className="absolute top-3 bottom-0 left-4.5 w-3 overflow-clip rounded-full narrow:left-3 narrow:w-2.25 print:hidden">
         <motion.i style={{ y: still ? 0 : undrawn }} className="block size-full rounded-full bg-mark" />
       </span>
       {/* as tall as the line and moved with it, so it rides at its end without a layout */}
-      <motion.span aria-hidden="true" style={{ y: still ? "-100%" : undrawn }} className="pointer-events-none absolute top-3 bottom-0 left-6 z-2 narrow:left-4">
+      <motion.span aria-hidden="true" style={{ y: still ? "-100%" : undrawn }} className="pointer-events-none absolute top-3 bottom-0 left-6 z-2 narrow:left-4 print:hidden">
         <Thing name="tram" className="absolute bottom-0 left-0 [--mm:0.7px] -translate-x-1/2 translate-y-[30%] rotate-135 drop-shadow-low narrow:[--mm:0.55px]" />
       </motion.span>
       {byDay(changes).map(([day, ofDay]) => (
@@ -58,8 +58,9 @@ function Stream({ changes }: { changes: Change[] }) {
               key={change.id}
               initial={still ? false : { opacity: 0, x: 24 }}
               whileInView={{ opacity: 1, x: 0 }}
-              viewport={{ once: true, amount: 0.3 }}
+              viewport={IN_SIGHT}
               transition={LAND}
+              className="print:break-inside-avoid print:transform-none! print:opacity-100!"
             >
               <ChangeEntry change={change} />
             </motion.div>

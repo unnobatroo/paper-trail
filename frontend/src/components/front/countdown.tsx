@@ -5,7 +5,7 @@ import { Arrive } from "@/components/site/arrive"
 import { SectionHeading } from "@/components/site/section-heading"
 import { SiteLink } from "@/components/site/site-link"
 import { promisePath } from "@/lib/address"
-import { DRAW } from "@/lib/motion"
+import { DRAW, IN_SIGHT } from "@/lib/motion"
 import { promiseOf, type CityPromise } from "@/lib/promises"
 
 const DUE = new Date(2031, 0, 1)
@@ -60,7 +60,7 @@ export function Countdown({ promises }: { promises: CityPromise[] }) {
 function Days() {
   const text = useRef<HTMLParagraphElement>(null)
   const still = useReducedMotionConfig()
-  const seen = useInView(text, { once: true, amount: 0.6 })
+  const seen = useInView(text, IN_SIGHT)
   useEffect(() => {
     const shown = text.current
     if (!shown || !seen || still) return

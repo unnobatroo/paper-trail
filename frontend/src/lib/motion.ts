@@ -18,6 +18,12 @@ export const LIFT = spring(0.45)
 /** Things that arrive together do so one after another: this much later each, in seconds. */
 export const NEXT = 0.09
 
+/**
+ * When something that waits to be seen starts: once, as it comes over the window's lower edge.
+ * Never a share of the thing itself, which one taller than the window can't show.
+ */
+export const IN_SIGHT = { once: true, margin: "0px 0px -8% 0px" } as const
+
 /** Starts at once and settles softly, as `ease-settle` does in the stylesheet. */
 export const SETTLE = [0.22, 0.7, 0.2, 1] as const
 /** Speeds up as gently as it slows down. */

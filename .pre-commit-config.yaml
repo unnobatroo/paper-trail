@@ -11,3 +11,14 @@ repos:
     rev: 0.13.4
     hooks:
       - id: uv-lock
+  # DESIGN.md keeps to its format, and the files it points to exist. A missing one is only a
+  # warning to the linter, so anything above "info" fails here
+  - repo: local
+    hooks:
+      - id: design-md
+        name: DESIGN.md
+        language: node
+        additional_dependencies: [ "@google/design.md@0.5.0" ]
+        entry: bash -c 'designmd lint DESIGN.md | jq -e ".findings | map(select(.severity != \"info\")) | ., length == 0"'
+        pass_filenames: false
+        always_run: true
