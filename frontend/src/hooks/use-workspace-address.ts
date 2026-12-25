@@ -19,6 +19,7 @@ export function useWorkspaceAddress() {
   // mentions that are only a heading wait out of sight unless asked for
   const headings = params.get("headings") === "1"
   const rowId = params.get("row") ? Number(params.get("row")) : null
+  const messageId = params.get("message") ? Number(params.get("message")) : null
   const matchId = params.get("match") ? Number(params.get("match")) : null
 
   const setParam = useCallback(
@@ -46,6 +47,7 @@ export function useWorkspaceAddress() {
       }, { replace: true }),
     [setParams, stage],
   )
+  const openMessage = useCallback((id: number | null) => setParam("message", id === null ? null : String(id)), [setParam])
   /** From a commitment to its first match in the review. */
   const reviewMatches = (row: WorkspaceRow) =>
     setParams((p) => {
@@ -56,7 +58,7 @@ export function useWorkspaceAddress() {
     })
 
   return {
-    stage, unplaced, kind, q, headings, rowId, matchId,
+    stage, unplaced, kind, q, headings, rowId, matchId, messageId, openMessage,
     text, setText, setStage, setKind, showHeadings, openRow, openMatch, reviewMatches,
   }
 }

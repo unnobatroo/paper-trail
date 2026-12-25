@@ -20,7 +20,7 @@ export function useReviewWork(address: WorkspaceAddress) {
 
   // The server filters by stage and search; the kind filter is applied here, so the kind
   // counts stay whole while one kind is selected.
-  const ws = useWorkspace({ stage, type: "all", q, headings })
+  const ws = useWorkspace({ stage: stage === "readers" ? "all" : stage, type: "all", q, headings })
   const stageRows: WorkspaceRow[] = useMemo(() => inStrategyOrder(ws.data?.rows ?? []), [ws.data])
   const kindCounts = useMemo(() => {
     const n: Record<string, number> = {}
@@ -88,11 +88,11 @@ export function useReviewWork(address: WorkspaceAddress) {
   // A wide screen always has something on the desk: the first row or match, until one is picked.
   useEffect(() => {
     // placeholder rows are the previous stage's: picking one would replace the row asked for
-    if (isMobile || !ws.data || ws.isPlaceholderData) return
+    if (isMobile || stage === "readers" || !ws.data || ws.isPlaceholderData) return
     if (judging) {
       if (!currentItem && toJudge.length) openMatch(toJudge[0].match.link.id!)
     } else if (!current && rows.length) openRow(rows[0].id)
-  }, [isMobile, ws.data, ws.isPlaceholderData, judging, currentItem, toJudge, openMatch, current, rows, openRow])
+  }, [isMobile, stage, ws.data, ws.isPlaceholderData, judging, currentItem, toJudge, openMatch, current, rows, openRow])
 
   const counts: Record<string, number> = stageCounts ?? {}
   return {

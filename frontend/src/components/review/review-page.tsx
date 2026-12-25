@@ -2,9 +2,11 @@ import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { LockIcon, RotateCwIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
+import { useReaderMessages } from "@/api/reader-messages"
 import { DeskStack } from "@/components/review/half"
 import { MatchDesk } from "@/components/review/match-desk"
-import { ReaderMessages } from "@/components/review/reader-messages"
+import { MessageList } from "@/components/review/message-list"
+import { ReaderDesk } from "@/components/review/reader-desk"
 import { ReviewList } from "@/components/review/review-list"
 import { RowDesk } from "@/components/review/row-desk"
 import { StageTabs } from "@/components/review/stage-tabs"
@@ -41,10 +43,14 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
   const { data: known, isLoading: asking } = useMeta()
   const { reviewKey } = usePrefs()
 
+  const { data: messages } = useReaderMessages(reviewKey)
+  const readers = address.stage === "readers"
+  const message = messages?.find((m) => m.id === address.messageId) ?? (isMobile ? undefined : messages?.[0])
+
   // what is on the desk by the time the server has answered
   const onDesk = useRef<string>(undefined)
   /** After a decision, the next one (or the one before, at the end) takes its place, unless the reviewer went on already. */
-  const moveOn = (kind: Kind, ids: number[], decided: number, show: (id: number | null) => void, verdict: VerdictStamp) => {
+  const moveOn = (kind: Kind, ids: number[], decided: number, show: (id: number | null) => void, verdict: VerdictStamp | null) => {
     if (onDesk.current !== keyOf(kind, decided)) return
     const i = ids.indexOf(decided)
     const next = ids[i + 1] ?? ids[i - 1] ?? null
@@ -57,7 +63,19 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
   const openRow = current ?? currentItem?.row
   let desk = null
   let open: string | undefined
-  if (judging && currentItem) {
+  if (readers) {
+    if (message && messages) {
+      open = keyOf("message", message.id)
+      desk = (
+        <ReaderDesk
+          message={message}
+          row={ws.data?.rows.find((r) => r.id === message.promise_id)}
+          documents={documents}
+          onDone={(verdict) => moveOn("message", messages.map((m) => m.id), message.id, address.openMessage, verdict)}
+        />
+      )
+    }
+  } else if (judging && currentItem) {
     const id = currentItem.match.link.id!
     open = keyOf("match", id)
     desk = (
@@ -97,10 +115,10 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
 
   // nothing in the whole stage, rather than nothing a search or a filter leaves
   const waiting = work.listing || ws.isPlaceholderData || address.unplaced
-  const empty = !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? items : rows).length
+  const empty = readers ? messages?.length === 0 : !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? items : rows).length
   // what this visit checked stays in the list, to be corrected
   const finished = judging && !waiting && !empty && !desk && !address.q && address.kind === "all" && !toJudge.length
-  const notice = EMPTY[address.stage as Stage] ?? EMPTY.rejected
+  const notice = readers ? { title: "Nothing is waiting.", text: "What readers send shows up here." } : EMPTY[address.stage as Stage] ?? EMPTY.rejected
   const gone = () => {
     if (!leaving.stamp) return
     leaving.setStamp(null)
@@ -108,21 +126,22 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
   }
   const pile = <DeskStack id={open} stamp={leaving.stamp} turn={leaving.skipped} onGone={gone}>{desk}</DeskStack>
 
+  const list = readers ? <MessageList messages={messages ?? []} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={address.openMessage} /> : <ReviewList address={address} work={work} />
+
   return (
     <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:gap-3.5 compact:px-0">
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3">
-        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
+        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{readers ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
         {/* a visitor without a key most likely needs one: the note has its room before the server has said so */}
         {(known ? !canReview : asking && !reviewKey) ? (
           <Locked unseen={!known} label="Read-only: deciding needs a review key" about="Read-only">You can browse everything. If you have the key, add it in Settings.</Locked>
-        ) : known?.sources_only && address.stage !== "review" && address.stage !== "done" && (
+        ) : known?.sources_only && !readers && address.stage !== "review" && address.stage !== "done" && (
           <Locked label="Here you can only decide on sources" about="What this site can save">Promises are confirmed, and evidence is searched for, before the data is published. On this site you judge sources, correct them and mark promises as done.</Locked>
         )}
         {/* nothing is known of the stages until the rows are there: no zeros then */}
         {/* over the clip of the sheet below, which reaches up to here */}
         <div className="relative z-5 flex max-w-full flex-wrap items-center gap-3">
-          <ReaderMessages />
-          {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />}
+          {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} readers={messages?.length} onStage={address.setStage} />}
         </div>
       </div>
       {ws.isError && !ws.data ? (
@@ -135,15 +154,15 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
       ) : empty ? (
         <Notice title={notice.title} thing="mug">
           <p>{notice.text}</p>
-          {work.hiddenHeadings > 0 && (
+          {!readers && work.hiddenHeadings > 0 && (
             <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {counted(work.hiddenHeadings, "heading")}</Button>
           )}
         </Notice>
       ) : isMobile ? (
         <>
           {finished && <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice>}
-          <ReviewList address={address} work={work} />
-          <Sheet open={!!desk} onOpenChange={(open) => !open && (judging ? address.openMatch(null) : address.openRow(null))}>
+          {list}
+          <Sheet open={!!desk} onOpenChange={(open) => !open && (readers ? address.openMessage(null) : judging ? address.openMatch(null) : address.openRow(null))}>
             <SheetContent className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
               <SheetHeader className="h-13 shrink-0">
                 <SheetTitle className="sr-only">{openRow ? rowCleanTitle(openRow) : "Details"}</SheetTitle>
@@ -154,8 +173,8 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
           </Sheet>
         </>
       ) : (
-        <div className={cn("grid min-h-0 flex-1 gap-7", judging ? "grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]" : address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
-          <ReviewList address={address} work={work} />
+        <div className={cn("grid min-h-0 flex-1 gap-7", judging || readers ? "grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)]" : address.stage === "confirm" ? "grid-cols-[minmax(16.5rem,19rem)_minmax(0,1fr)]" : "grid-cols-[minmax(18rem,26rem)_minmax(0,1fr)]")}>
+          {list}
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
             {finished ? <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice> : pile}
           </aside>
@@ -177,7 +196,7 @@ function Locked({ label, about, unseen = false, children }: { label: string; abo
 }
 
 /** A match and an entry can have the same number. */
-type Kind = "match" | "entry"
+type Kind = "match" | "entry" | "message"
 const keyOf = (kind: Kind, id: number) => `${kind} ${id}`
 
 /** What a person answers in each stage. */
