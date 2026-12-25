@@ -18,6 +18,7 @@ import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
 import { useCanReview } from "@/lib/can-review"
 import { counted, type Stage } from "@/lib/labels"
+import { usePrefs } from "@/lib/prefs"
 import { rowCleanTitle } from "@/lib/rows"
 import { cn } from "@/lib/utils"
 import type { VerdictStamp } from "@/lib/verdict-stamp"
@@ -38,6 +39,7 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
   const isMobile = useIsMobile()
   const canReview = useCanReview()
   const known = !!useMeta().data
+  const { reviewKey } = usePrefs()
 
   // what is on the desk by the time the server has answered
   const onDesk = useRef<string>(undefined)
@@ -110,8 +112,9 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
     <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:gap-3.5 compact:px-0">
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3">
         <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
-        {known && !canReview && (
-          <p role="note" className="light ml-auto flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink narrow:ml-0">
+        {/* a visitor without a key most likely needs one: the note has its room before the server has said so */}
+        {(known ? !canReview : !reviewKey) && (
+          <p role="note" className={cn("light ml-auto flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink narrow:ml-0", !known && "invisible")}>
             <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
             Read-only: deciding needs a review key
             <InfoTip about="Read-only">You can browse everything. If you have the key, add it in Settings.</InfoTip>

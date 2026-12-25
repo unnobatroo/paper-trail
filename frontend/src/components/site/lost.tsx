@@ -55,12 +55,11 @@ export function Lost() {
           </AnimatePresence>
           <Mascot size={106} mood={top ? "search" : "shrug"} className="pointer-events-none absolute! -bottom-9 -left-13 z-10 narrow:-bottom-6 narrow:-left-5 narrow:w-20.5" />
         </div>
-        {pile.length > 0 && (
-          <div className="grid justify-items-center gap-3 narrow:gap-2">
-            <p aria-live="polite" className="font-hand text-[1.3125rem] leading-tight">{top ? `This is page ${top}.` : "It’s not under there either."}</p>
-            <Button size="pill" variant="secondary" onClick={look}>{top ? <><SearchIcon aria-hidden="true" />Look under it</> : <><RotateCcwIcon aria-hidden="true" />Put them back</>}</Button>
-          </div>
-        )}
+        {/* it has its room before the pages are there */}
+        <div className={cn("grid justify-items-center gap-3 narrow:gap-2", !pile.length && "invisible")}>
+          <p aria-live="polite" className="font-hand text-[1.3125rem] leading-tight">{top ? `This is page ${top}.` : "It’s not under there either."}</p>
+          <Button size="pill" variant="secondary" onClick={look}>{top ? <><SearchIcon aria-hidden="true" />Look under it</> : <><RotateCcwIcon aria-hidden="true" />Put them back</>}</Button>
+        </div>
       </div>
     </div>
   )

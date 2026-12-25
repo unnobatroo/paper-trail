@@ -21,7 +21,7 @@ const KINDS = { source: { icon: LinkIcon, label: "A source" }, problem: { icon: 
 export function ReaderMessages() {
   const { reviewKey } = usePrefs()
   const on = useMeta().data?.reader_messages
-  const { data: messages, isError, isFetching, refetch } = useReaderMessages(reviewKey)
+  const { data: messages, isError, isLoading, isFetching, refetch } = useReaderMessages(reviewKey)
   const remove = useDeleteReaderMessage()
   const [open, setOpen] = useState(false)
   if (on && isError && !messages) {
@@ -32,6 +32,8 @@ export function ReaderMessages() {
       </Button>
     )
   }
+  // its room while they load, so that nothing beside it moves when it comes
+  if (isLoading && on !== false) return <Button variant="secondary" size="pill" className="invisible"><MailIcon />From readers <b className="text-sm font-[680]">0</b></Button>
   // when readers can't send any more, those still waiting are dealt with first
   if (!messages || (!on && !open && !messages.length)) return null
   return (
