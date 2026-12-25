@@ -119,9 +119,12 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
         <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
         {takesMessages && row.commitments.length > 0 && (
-          <div className="-mb-2 -ml-2 flex basis-full flex-wrap gap-x-1 narrow:basis-full">
-            <ReaderMessage promiseId={promise.id} kind="source" />
-            <ReaderMessage promiseId={promise.id} kind="problem" />
+          <div className="mt-2.5 grid basis-full gap-2.5 border-t pt-3.5 narrow:basis-full">
+            <p className="text-sm text-muted-foreground">Know more about this one?</p>
+            <div className="flex flex-wrap gap-2.5 *:flex-auto">
+              <ReaderMessage promiseId={promise.id} kind="source" />
+              <ReaderMessage promiseId={promise.id} kind="problem" />
+            </div>
           </div>
         )}
       </StoryCard>

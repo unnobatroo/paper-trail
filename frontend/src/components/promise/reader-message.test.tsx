@@ -43,7 +43,7 @@ describe("what readers can send from a promise's page", () => {
     await user.click(form.getByRole("button", { name: "Send" }))
     const thanks = within(await screen.findByRole("dialog", { name: "Thank you." }))
     expect(sent).toEqual([{ method: "POST", path: "/api/reader-messages", body: { promise_id: 5, kind: "source", url: "https://x.hu/a", note: null, altcha: "solved" } }])
-    expect(thanks.getAllByRole("button", { name: "Close" })[0]).toHaveFocus()
+    expect(thanks.getAllByRole("button", { name: "Back to the promise" })[0]).toHaveFocus()
   })
 
   it("keeps what was typed when it is closed or can't be sent, and says what to do", async () => {
@@ -88,11 +88,11 @@ describe("what a reviewer sees of it", () => {
     await user.click(await screen.findByRole("button", { name: "From readers 1" }))
     const sheet = within(await screen.findByRole("dialog", { name: "From readers" }))
     expect(sheet.getByText("<b>Kész</b>")).toBeInTheDocument()
-    const link = sheet.getByRole("link", { name: /^https:\/\/x\.hu\/a\?b=1/ })
+    const link = sheet.getByRole("link", { name: /https:\/\/x\.hu\/a\?b=1/ })
     expect(link).toHaveAttribute("rel", "noopener noreferrer nofollow")
     expect(sheet.getByRole("link", { name: "Fasor telepítése" })).toHaveAttribute("href", "/promises/5")
     await user.click(sheet.getByRole("button", { name: "Done, delete it" }))
-    expect(await sheet.findByText("Nothing is waiting for you.")).toBeInTheDocument()
+    expect(await sheet.findByText("Nothing is waiting.")).toBeInTheDocument()
     expect(sent).toContainEqual({ method: "DELETE", path: "/api/reader-messages/7", body: undefined })
   })
 

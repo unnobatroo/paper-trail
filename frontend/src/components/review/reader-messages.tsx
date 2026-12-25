@@ -1,18 +1,21 @@
 import { useState } from "react"
-import { CheckIcon, MailIcon, RotateCwIcon } from "lucide-react"
+import { CheckIcon, ExternalLinkIcon, FlagIcon, LinkIcon, MailIcon, RotateCwIcon, XIcon } from "lucide-react"
 import { Link } from "react-router"
 import { toast } from "sonner"
 
 import { useMeta } from "@/api/hooks"
 import { useDeleteReaderMessage, useReaderMessages } from "@/api/reader-messages"
 import { SourceText } from "@/components/bilingual"
+import { Chip } from "@/components/chip"
+import { Notice } from "@/components/site/notice"
 import { Button } from "@/components/ui/button"
-import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
+import { Sheet, SheetClose, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { promisePath } from "@/lib/address"
 import { longDay } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
+import { siteOf } from "@/lib/trail"
 
-const KIND = { source: "A source", problem: "Something’s wrong" }
+const KINDS = { source: { icon: LinkIcon, label: "A source" }, problem: { icon: FlagIcon, label: "Something’s wrong" } }
 
 /** What readers sent about the promises, for whoever has the review key. Shown as they wrote it; nothing here gets onto the record by itself. */
 export function ReaderMessages() {
@@ -37,27 +40,44 @@ export function ReaderMessages() {
         <MailIcon aria-hidden="true" />
         From readers <b className="text-sm font-[680] tabular-nums">{messages.length}</b>
       </SheetTrigger>
-      <SheetContent className="gap-0 text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
-        <SheetHeader className="p-5 pr-14">
-          <SheetTitle className="text-xl font-[640]">From readers</SheetTitle>
-          <SheetDescription>{messages.length ? "Only you can see these. Nobody has checked them, the links included." : "Nothing is waiting for you."}</SheetDescription>
+      <SheetContent showCloseButton={false} className="desk-ground gap-0 text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
+        <SheetHeader className="gap-2 p-6 pr-20 narrow:pl-4.5">
+          <SheetTitle><span className="section-title">From readers</span></SheetTitle>
+          <SheetDescription className="text-base">Only people with the review key see this.{messages.length > 0 && " Nobody has checked it, the links included."}</SheetDescription>
         </SheetHeader>
-        <ul className="grid min-h-0 content-start gap-3 overflow-y-auto px-5 pt-1 pb-5">
-          {messages.map(({ id, kind, promise_id, promise_title, note, url, created_at }) => (
-            <li key={id} className="layer-card grid gap-2.5 p-4.5 wrap-anywhere">
-              <p className="flex flex-wrap justify-between gap-x-4 text-sm text-muted-foreground"><b className="font-[640] text-foreground">{KIND[kind]}</b><time dateTime={created_at}>{longDay(created_at)}</time></p>
-              <h3 className="font-[600]">
-                {promise_id === null ? <SourceText>{promise_title}</SourceText> : <Link to={promisePath(promise_id)} className="underline underline-offset-3 hover:decoration-2"><SourceText>{promise_title}</SourceText></Link>}
-              </h3>
-              {note && <p className="whitespace-pre-wrap">{note}</p>}
-              {url && <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="text-sm underline underline-offset-3 hover:decoration-2">{url}<span className="sr-only"> (opens in a new tab)</span></a>}
-              <Button variant="outline" className="justify-self-start pointer-coarse:h-11" disabled={remove.isPending} focusableWhenDisabled onClick={() => remove.mutate(id, { onError: () => toast.error("We couldn’t delete it. Try again.") })}>
-                <CheckIcon aria-hidden="true" />
-                Done, delete it
-              </Button>
-            </li>
-          ))}
+        {messages.length === 0 && <Notice title="Nothing is waiting." thing="mug" className="my-auto"><p>What readers send shows up here.</p></Notice>}
+        <ul className="grid min-h-0 content-start gap-4 overflow-y-auto px-6 pt-1 pb-8 narrow:px-4.5">
+          {messages.map(({ id, kind, promise_id, promise_title, note, url, created_at }) => {
+            const { icon: Icon, label } = KINDS[kind]
+            return (
+              <li key={id} className="grid justify-items-start gap-3 rounded-[4px] bg-card p-5 shadow-paper wrap-anywhere">
+                <div className="flex w-full flex-wrap items-center justify-between gap-x-4 gap-y-1">
+                  <Chip><Icon aria-hidden="true" />{label}</Chip>
+                  <time dateTime={created_at} className="text-sm text-muted-foreground">{longDay(created_at)}</time>
+                </div>
+                <h3 className="type-title">
+                  {promise_id === null ? <SourceText>{promise_title}</SourceText> : <Link to={promisePath(promise_id)} className="hover:underline hover:decoration-2 hover:underline-offset-3"><SourceText>{promise_title}</SourceText></Link>}
+                </h3>
+                {note && <p className="text-[1.0625rem] whitespace-pre-wrap">{note}</p>}
+                {url && (
+                  <a href={url} target="_blank" rel="noopener noreferrer nofollow" className="group grid gap-0.5 text-sm">
+                    <span className="flex items-center gap-1.5 font-[580] underline underline-offset-3 group-hover:decoration-2"><ExternalLinkIcon className="size-4 shrink-0" aria-hidden="true" />{siteOf(url)}</span>
+                    <span className="text-muted-foreground">{url}</span>
+                    <span className="sr-only">(opens in a new tab)</span>
+                  </a>
+                )}
+                <Button variant="secondary" className="mt-1 pointer-coarse:h-11" disabled={remove.isPending} focusableWhenDisabled onClick={() => remove.mutate(id, { onError: () => toast.error("We couldn’t delete it. Try again.") })}>
+                  <CheckIcon aria-hidden="true" />
+                  Done, delete it
+                </Button>
+              </li>
+            )
+          })}
         </ul>
+        <SheetClose render={<Button variant="secondary" size="icon-lg" className="absolute top-5 right-6 narrow:right-4.5" />}>
+          <XIcon aria-hidden="true" />
+          <span className="sr-only">Close</span>
+        </SheetClose>
       </SheetContent>
     </Sheet>
   )

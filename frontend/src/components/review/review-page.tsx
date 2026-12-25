@@ -109,10 +109,7 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
   return (
     <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:gap-3.5 compact:px-0">
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
-          <ReaderMessages />
-        </div>
+        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
         {known && !canReview && (
           <p role="note" className="light ml-auto flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink narrow:ml-0">
             <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
@@ -121,7 +118,11 @@ export function ReviewPage({ address, work, onMovedOn }: Props) {
           </p>
         )}
         {/* nothing is known of the stages until the rows are there: no zeros then */}
-        {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />}
+        {/* over the clip of the sheet below, which reaches up to here */}
+        <div className="relative z-5 flex max-w-full flex-wrap items-center gap-3">
+          <ReaderMessages />
+          {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} onStage={address.setStage} />}
+        </div>
       </div>
       {ws.isError && !ws.data ? (
         <div role="alert">
