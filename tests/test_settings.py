@@ -41,3 +41,11 @@ def test_errors_do_not_show_secrets(bad, monkeypatch):
     with pytest.raises(ValidationError) as error:
         Settings(_env_file=None, **{k: v for k, v in values.items() if v is not None})
     assert "secret" not in str(error.value)
+
+
+def test_readers_messages_need_a_long_secret_and_a_review_key():
+    assert config(ALTCHA_SECRET="s" * 32).altcha_secret == "s" * 32
+    with pytest.raises(ValidationError, match="32 characters"):
+        config(ALTCHA_SECRET="short")
+    with pytest.raises(ValidationError, match="review key"):
+        config(APP_ENV="development", ALTCHA_SECRET="s" * 32, REVIEW_KEY="")

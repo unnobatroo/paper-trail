@@ -231,3 +231,17 @@ class BudgetRecord(DomainModel):
     fiscal_year: int | None = None
     description: str = ""
     source_url: str = ""
+
+
+ReaderMessageKind = Literal["source", "problem"]
+
+
+class ReaderMessage(DomainModel):
+    """what a reader sent about a promise. nothing about who sent it is known"""
+
+    id: int | None = None
+    created_at: datetime | None = None
+    commitment_id: int | None = None
+    kind: ReaderMessageKind
+    url: str | None = None
+    note: str | None = None

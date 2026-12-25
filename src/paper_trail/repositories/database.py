@@ -21,6 +21,8 @@ def engine(dsn: str) -> Engine:
     # a serverless deployment runs many small instances, so it sets the pool low (DB_POOL_SIZE=1)
     return create_engine("postgresql+psycopg://",
                          creator=lambda: psycopg.connect(dsn, prepare_threshold=prepare),
+                         # an error never quotes what was being saved into the logs
+                         hide_parameters=True,
                          pool_pre_ping=True, pool_size=int(os.environ.get("DB_POOL_SIZE", "5")),
                          max_overflow=int(os.environ.get("DB_MAX_OVERFLOW", "5")))
 

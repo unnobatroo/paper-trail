@@ -10,6 +10,7 @@ import { PageLink } from "@/components/page-link"
 import { CouncilLetter } from "@/components/promise/council-letter"
 import { History } from "@/components/promise/history"
 import { MoreAbout } from "@/components/promise/more-about"
+import { ReaderMessage } from "@/components/promise/reader-message"
 import { SourceClipping } from "@/components/promise/source-clipping"
 import { CopyButton } from "@/components/site/copy-button"
 import { Mascot } from "@/components/site/mascot"
@@ -45,6 +46,7 @@ type Props = {
 /** What the council promised and what happened next, told from top to bottom. */
 export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
   const still = useReducedMotionConfig()
+  const takesMessages = useMeta().data?.reader_messages
   const { row, result, page } = promise
   const sources = sourcesOf(row)
   // sources are only shown for a promise whose result rests on them, and only proof makes the mascot glad
@@ -116,6 +118,12 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         <CouncilLetter row={row} />
         <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
         <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
+        {takesMessages && row.commitments.length > 0 && (
+          <div className="-mb-2 -ml-2 flex basis-full flex-wrap gap-x-1">
+            <ReaderMessage promiseId={promise.id} kind="source" />
+            <ReaderMessage promiseId={promise.id} kind="problem" />
+          </div>
+        )}
       </StoryCard>
     </motion.article>
   )
