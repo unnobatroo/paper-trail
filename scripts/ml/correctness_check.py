@@ -40,9 +40,9 @@ from pypdf import PdfReader, PdfWriter
 from scipy.stats import binomtest
 
 from paper_trail.ml.quotes import norm, same_passage, squash
-from paper_trail.services.evidence.finding import address as page_address
 from paper_trail.services.workspace_service import display_title
 from paper_trail.sources.pdf import read_pages
+from paper_trail.sources.web_search import address as page_address
 
 YES_NO = ("Yes", "No")
 # the columns a person fills, with their choices; None = free text

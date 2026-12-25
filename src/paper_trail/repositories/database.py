@@ -31,6 +31,12 @@ def as_json(value) -> str:
     return json.dumps(value, ensure_ascii=False)
 
 
+def allow_writes(conn: Connection) -> None:
+    """the public site's login is read-only until a transaction's first statement says otherwise.
+    only what a reviewer may do there says so"""
+    conn.execute(text("SET TRANSACTION READ WRITE"))
+
+
 class Repo:
     """short ways to run sql. each call is its own transaction; a method that needs several
     statements to succeed or fail together opens one with self._engine.begin()"""

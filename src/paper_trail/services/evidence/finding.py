@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from urllib.parse import parse_qsl, urlencode, urlsplit
+from urllib.parse import urlsplit
 
 import requests
 
@@ -16,7 +16,7 @@ from ...ml.lang import LanguageProfile
 from ...ml.queries import frame_words, keyword_queries, stemmer_for
 from ...repositories.evidence import EvidenceRepository
 from ...sources.site_records import SiteRecords
-from ...sources.web_search import SearchProvider, SearchUnavailable, allowed, host_of
+from ...sources.web_search import SearchProvider, SearchUnavailable, address, allowed, host_of
 from .run import Run
 
 WEB_RESULTS_PER_SITE = 5
@@ -172,18 +172,6 @@ def can_be_evidence(url: str, strategies: set[str]) -> bool:
     parts = urlsplit(url)
     is_front_page = not parts.path.strip("/") and not parts.query
     return not is_front_page and address(url) not in strategies
-
-
-def address(url: str) -> str:
-    """host, path and query, so that we recognise the same file whatever its ?ver= says, while
-    ?p=10 and ?p=20 stay two pages. a malformed one is only itself"""
-    try:
-        parts = urlsplit(url)
-    except ValueError:
-        return url
-    query = urlencode(sorted((k, v) for k, v in parse_qsl(parts.query) if k != "ver"))
-    where = f"{host_of(url)}{parts.path.rstrip('/')}"
-    return f"{where}?{query}" if query else where
 
 
 def _safe_reason(exc: Exception) -> str:

@@ -5,10 +5,9 @@ from __future__ import annotations
 from datetime import datetime
 
 from sqlalchemy import text
-from sqlalchemy.engine import Connection
 
 from ..domain.models import ReaderMessage
-from .database import Repo
+from .database import Repo, allow_writes
 
 # waiting messages, so that nobody can fill the database
 MAX_WAITING = 500
@@ -23,11 +22,6 @@ class InboxFull(Exception):
     """too many messages are waiting to be read"""
 
 
-def _allow_writes(conn: Connection) -> None:
-    """the public site's login is read-only until a transaction's first statement says otherwise"""
-    conn.execute(text("SET TRANSACTION READ WRITE"))
-
-
 class ReaderMessageRepository(Repo):
     def is_used(self, challenge: str) -> bool:
         """a quick look without waiting for anyone. add() is what makes sure"""
@@ -39,7 +33,7 @@ class ReaderMessageRepository(Repo):
         """keep the message with the first of its promise's commitments and mark its challenge
         as used, or neither"""
         with self._engine.begin() as conn:
-            _allow_writes(conn)
+            allow_writes(conn)
             # one at a time, so that the counts below hold
             self._lock(conn, "reader_messages")
             # an hour late, in case this clock runs ahead of the one that checks them
@@ -66,8 +60,12 @@ class ReaderMessageRepository(Repo):
         rows = self._all("SELECT * FROM reader_messages ORDER BY created_at DESC, id DESC")
         return [ReaderMessage(**row) for row in rows]
 
+    def message(self, message_id: int) -> ReaderMessage | None:
+        row = self._one("SELECT * FROM reader_messages WHERE id = :id", id=message_id)
+        return ReaderMessage(**row) if row else None
+
     def delete(self, message_id: int) -> bool:
         with self._engine.begin() as conn:
-            _allow_writes(conn)
+            allow_writes(conn)
             return conn.execute(text("DELETE FROM reader_messages WHERE id = :id"),
                                 {"id": message_id}).rowcount > 0

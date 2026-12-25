@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -11,10 +11,11 @@ from pydantic import (
     BaseModel,
     Field,
     StringConstraints,
+    field_validator,
     model_validator,
 )
 
-from ..domain.enums import CandidateType, RelationshipType
+from ..domain.enums import CandidateType, RelationshipType, ReviewStatus
 from ..domain.models import (
     BudgetRecord,
     Commitment,
@@ -27,6 +28,7 @@ from ..domain.models import (
     SourceCopy,
 )
 from ..jobs import Job
+from ..services.evidence.reading import CHUNK_CHARS
 from ..services.metrics_service import TrailRow
 
 
@@ -101,6 +103,42 @@ class ReaderMessageView(DomainModel):
     note: str | None
     promise_id: int | None  # None = its promise is no longer on the site
     promise_title: str
+
+
+class LinkedAlready(DomainModel):
+    link_id: int
+    review_status: ReviewStatus  # unreviewed = only suggested, so it can be decided there
+    relationship: RelationshipType | None
+
+
+class ReaderLinkView(DomainModel):
+    """the page behind a reader's link, as it is now"""
+    url: str  # where it was found, after any redirects
+    title: str
+    published_on: date | None
+    publisher: str
+    official: bool  # on one of the official sites that are searched
+    passages: list[str]  # the ones that share most words with the promise first
+    passage_count: int  # on the whole page
+    already: LinkedAlready | None  # this page is a source of the promise, was one, or is suggested
+
+
+class AddReaderLinkRequest(BaseModel):
+    passage: Annotated[str, StringConstraints(
+        strip_whitespace=True, min_length=1, max_length=CHUNK_CHARS)] = Field(
+        description="word for word from the page")
+    relationship: RelationshipType
+
+    @field_validator("relationship")
+    @classmethod
+    def says_something(cls, value: RelationshipType) -> RelationshipType:
+        if not value.is_evidence:
+            raise ValueError("an unrelated page is no source: delete the message instead")
+        return value
+
+
+class ReaderLinkAdded(DomainModel):
+    link_id: int  # to take it back with
 
 
 class DoneOut(DomainModel):

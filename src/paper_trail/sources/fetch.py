@@ -26,12 +26,16 @@ from .office import office_format, read_office
 from .parsers import PypdfDocumentParser
 from .web_search import allowed, full_address
 
-_HEADERS = {"User-Agent": "paper-trail/0.1 (municipal evidence research)"}
+HEADERS = {"User-Agent": "paper-trail/0.1 (municipal evidence research)"}
 _TIMEOUT = 30
-_MAX_BYTES = 25 * 1024 * 1024  # biggest strategy pdfs are ~10mb
+MAX_BYTES = 25 * 1024 * 1024  # biggest strategy pdfs are ~10mb
 # a page this short that shows one document is that document's cover: a council decision's
 # page is its title, the decision itself is the pdf in the viewer
 _COVER_CHARS = 1500
+# an html page with less text than this is a cookie banner and a heading: a job ad taken down, an
+# award notice, a newsletter stub. on jozsefvaros.hu every page under 400 characters was one of
+# those, and real content starts above 1,000. a short pdf is still a document: it's kept
+MIN_PAGE_CHARS = 400
 # a document a page shows rather than merely links: a pdf viewer's file, an iframe, an embed
 _SHOWN_DOCUMENT = re.compile(
     r"""(?:viewer\.html\?file=|<(?:iframe|embed)\b[^>]*?\ssrc=["']|<object\b[^>]*?\sdata=["'])"""
@@ -75,7 +79,7 @@ _GENERIC = ("", "application/octet-stream", "binary/octet-stream", "application/
             "application/force-download")
 
 
-def _is_pdf(url: str, content_type: str, content: bytes, asked: str = "") -> bool:
+def is_pdf(url: str, content_type: str, content: bytes, asked: str = "") -> bool:
     """a pdf by its bytes (pypdf allows whitespace before the signature), its content type or
     its final address; the address asked for counts when what came back doesn't say"""
     kind = content_type.split(";", 1)[0].strip().lower()
@@ -104,7 +108,7 @@ def read(url: str, got: Download, parser,
     """the text of what came back for `url`, None if it has none. `shown` downloads the document
     a short page shows"""
     # what came back decides, not the address asked for: "/download?id=7" redirects to a pdf
-    if _is_pdf(got.url, got.content_type, got.content, asked=url):
+    if is_pdf(got.url, got.content_type, got.content, asked=url):
         return _read_pdf(url, got.content, parser)
     if fmt := office_format(got.url, got.content_type):
         name = urlsplit(got.url).path.rsplit("/", 1)[-1]
@@ -133,7 +137,7 @@ def _shown_document(markup: str, base: str, parser,
         return None
     url = urls.pop()
     got = shown(url)
-    if got is None or not _is_pdf(got.url, got.content_type, got.content, asked=url):
+    if got is None or not is_pdf(got.url, got.content_type, got.content, asked=url):
         return None
     return _read_pdf(url, got.content, parser)
 
@@ -173,6 +177,10 @@ def _download(url: str, allowed_domains: Collection[str],
     # redirects get followed, so recheck the allowlist on the final url
     if content is None or not allowed(resp.url, allowed_domains):
         return None
+    return received(resp, content)
+
+
+def received(resp: requests.Response, content: bytes) -> Download:
     content_type = resp.headers.get("content-type", "")
     # for text without a declared charset, requests answers latin-1 whatever the page is in
     charset = resp.encoding if "charset" in content_type.lower() else None
@@ -192,7 +200,7 @@ def _decode(content: bytes, declared: str | None) -> str:
     return str(best) if best is not None else content.decode("utf-8", errors="replace")
 
 
-def read_capped(resp: requests.Response, limit: int = _MAX_BYTES) -> bytes | None:
+def read_capped(resp: requests.Response, limit: int = MAX_BYTES) -> bytes | None:
     """body up to `limit` bytes, None past it, a runaway download shouldn't pin a worker"""
     buf = bytearray()
     for chunk in resp.iter_content(64 * 1024):
@@ -320,7 +328,7 @@ def safe_get(url: str, domains: Collection[str],
             raise requests.RequestException("source DNS failed") from exc
         if not addresses or any(not ipaddress.ip_address(a[4][0]).is_global for a in addresses):
             raise requests.RequestException("source resolves to a private address")
-        response = requests.get(url, headers=_HEADERS, timeout=_TIMEOUT,
+        response = requests.get(url, headers=HEADERS, timeout=_TIMEOUT,
                                 stream=True, allow_redirects=False)
         if response.is_redirect or response.is_permanent_redirect:
             following = full_address(url, response.headers.get("Location", ""))

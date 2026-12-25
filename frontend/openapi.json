@@ -1398,6 +1398,102 @@
           }
         }
       }
+    },
+    "/api/reader-messages/{message_id}/read": {
+      "post": {
+        "tags": [
+          "reader messages"
+        ],
+        "summary": "Read Link",
+        "description": "the page behind the link of a message, downloaded now. nothing is saved",
+        "operationId": "read_link_api_reader_messages__message_id__read_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderLinkView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/reader-messages/{message_id}/add": {
+      "post": {
+        "tags": [
+          "reader messages"
+        ],
+        "summary": "Add Link",
+        "description": "the page becomes a confirmed source of the promise, and the message is dealt with",
+        "operationId": "add_link_api_reader_messages__message_id__add_post",
+        "parameters": [
+          {
+            "name": "message_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Message Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddReaderLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReaderLinkAdded"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1439,6 +1535,26 @@
         },
         "type": "object",
         "title": "AcceptCandidateRequest"
+      },
+      "AddReaderLinkRequest": {
+        "properties": {
+          "passage": {
+            "type": "string",
+            "maxLength": 2400,
+            "minLength": 1,
+            "title": "Passage",
+            "description": "word for word from the page"
+          },
+          "relationship": {
+            "$ref": "#/components/schemas/RelationshipType"
+          }
+        },
+        "type": "object",
+        "required": [
+          "passage",
+          "relationship"
+        ],
+        "title": "AddReaderLinkRequest"
       },
       "BudgetKind": {
         "type": "string",
@@ -2522,6 +2638,34 @@
         "title": "LinkView",
         "description": "link + everything you need to review it"
       },
+      "LinkedAlready": {
+        "properties": {
+          "link_id": {
+            "type": "integer",
+            "title": "Link Id"
+          },
+          "review_status": {
+            "$ref": "#/components/schemas/ReviewStatus"
+          },
+          "relationship": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RelationshipType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "link_id",
+          "review_status",
+          "relationship"
+        ],
+        "title": "LinkedAlready"
+      },
       "MatchFeatures": {
         "properties": {
           "semantic_similarity": {
@@ -2922,6 +3066,85 @@
         ],
         "title": "QuoteMark",
         "description": "where one confirmed quote sits in its strategy"
+      },
+      "ReaderLinkAdded": {
+        "properties": {
+          "link_id": {
+            "type": "integer",
+            "title": "Link Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "link_id"
+        ],
+        "title": "ReaderLinkAdded"
+      },
+      "ReaderLinkView": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "published_on": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published On"
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher"
+          },
+          "official": {
+            "type": "boolean",
+            "title": "Official"
+          },
+          "passages": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Passages"
+          },
+          "passage_count": {
+            "type": "integer",
+            "title": "Passage Count"
+          },
+          "already": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LinkedAlready"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "title",
+          "published_on",
+          "publisher",
+          "official",
+          "passages",
+          "passage_count",
+          "already"
+        ],
+        "title": "ReaderLinkView",
+        "description": "the page behind a reader's link, as it is now"
       },
       "ReaderMessageRequest": {
         "properties": {

@@ -69,6 +69,13 @@ def _stems(title: str, stopwords: Collection[str] = (),
     return stems
 
 
+def shared_words(wanted: str, text: str, stopwords: Collection[str] = (),
+                 stem: Callable[[str], str] = stem_prefix) -> int:
+    """how many of the wanted words the text has, in whatever form"""
+    low = text.lower()
+    return sum(word in low for word in _stems(wanted, stopwords, stem))
+
+
 @lru_cache(maxsize=4)
 def frame_words(titles: tuple[str, ...], stopwords: frozenset[str] = frozenset(),
                 stem: Callable[[str], str] = stem_prefix) -> frozenset[str]:

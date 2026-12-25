@@ -26,9 +26,11 @@ from ..domain.models import (
     EvidenceLink,
     ImplementationArtifact,
     OfficialSource,
+    ReaderMessage,
     SourceCopy,
 )
-from .database import Repo, as_json
+from ..sources.web_search import address
+from .database import Repo, allow_writes, as_json
 from .mapping import ARTIFACT_RANK, POLARITY_STATUS, published, to_link, to_model
 
 # sql: which evidence `e` gets a saved copy. a person accepted it, and not as unrelated: that
@@ -58,6 +60,35 @@ CLEAR_UNBACKED_DONE = f"""
         RETURNING id, title)
     INSERT INTO changes(commitment_id, commitment_title, kind)
     SELECT id, title, 'done_withdrawn' FROM cleared ORDER BY id LIMIT 1"""
+
+
+_INSERT_EVIDENCE = """
+    INSERT INTO evidence(commitment_id, url, title, publisher, published_on, snippet,
+        organisations, locations, dates_mentioned, status_hint, status_excerpt,
+        polarity, flags, procurement_ids, parcels)
+    VALUES (:commitment_id, :url, :title, :publisher, :published_on, :snippet,
+        :orgs, :locs, :dates, :hint, :excerpt,
+        :polarity, :flags, :ids, :parcels)"""
+
+
+def _evidence_values(ev: EvidenceItem) -> dict:
+    return {
+        "commitment_id": ev.commitment_id, "url": ev.url, "title": ev.title,
+        "publisher": ev.publisher,
+        "published_on": ev.published_on.isoformat() if ev.published_on else None,
+        "snippet": ev.snippet, "orgs": as_json(ev.organisations),
+        "locs": as_json(ev.locations), "dates": as_json(ev.dates_mentioned),
+        "hint": ev.status_hint.value, "excerpt": ev.status_excerpt,
+        "polarity": ev.polarity.value, "flags": as_json(ev.flags),
+        "ids": as_json(ev.procurement_ids), "parcels": as_json(ev.parcels)}
+
+
+class AlreadyThere(Exception):
+    """this page is a source of the promise, or a suggestion for it, already"""
+
+
+class MessageGone(Exception):
+    """somebody else has dealt with the reader's message"""
 
 
 class EvidenceRepository(Repo):
@@ -113,23 +144,8 @@ class EvidenceRepository(Repo):
 
     def add_evidence(self, ev: EvidenceItem) -> int:
         """its id. a page found again for the same commitment gets the new passage"""
-        values = {
-            "commitment_id": ev.commitment_id, "url": ev.url, "title": ev.title,
-            "publisher": ev.publisher,
-            "published_on": ev.published_on.isoformat() if ev.published_on else None,
-            "snippet": ev.snippet, "orgs": as_json(ev.organisations),
-            "locs": as_json(ev.locations), "dates": as_json(ev.dates_mentioned),
-            "hint": ev.status_hint.value, "excerpt": ev.status_excerpt,
-            "polarity": ev.polarity.value, "flags": as_json(ev.flags),
-            "ids": as_json(ev.procurement_ids), "parcels": as_json(ev.parcels)}
         with self._engine.begin() as conn:
-            conn.execute(text("""
-                INSERT INTO evidence(commitment_id, url, title, publisher, published_on, snippet,
-                    organisations, locations, dates_mentioned, status_hint, status_excerpt,
-                    polarity, flags, procurement_ids, parcels)
-                VALUES (:commitment_id, :url, :title, :publisher, :published_on, :snippet,
-                    :orgs, :locs, :dates, :hint, :excerpt,
-                    :polarity, :flags, :ids, :parcels)
+            conn.execute(text(f"""{_INSERT_EVIDENCE}
                 ON CONFLICT(commitment_id, url) DO UPDATE SET snippet=excluded.snippet,
                     organisations=excluded.organisations, locations=excluded.locations,
                     dates_mentioned=excluded.dates_mentioned, status_hint=excluded.status_hint,
@@ -138,7 +154,7 @@ class EvidenceRepository(Repo):
                     parcels=excluded.parcels
                 WHERE NOT EXISTS (SELECT 1 FROM links l
                     WHERE l.evidence_id = evidence.id AND l.review_status != 'unreviewed')"""),
-                values)
+                _evidence_values(ev))
             return conn.execute(text("SELECT id FROM evidence WHERE commitment_id=:c AND url=:u"),
                                 {"c": ev.commitment_id, "u": ev.url}).scalar_one()
 
@@ -249,6 +265,53 @@ class EvidenceRepository(Repo):
         row = self._one("SELECT * FROM links WHERE id=:id", id=link_id)
         return to_link(row) if row else None
 
+    def links_to(self, urls: list[str], commitment_ids: list[int]) -> list[EvidenceLink]:
+        """how the page at these addresses is linked to the commitments already, the decided ones
+        first"""
+        with self._engine.begin() as conn:
+            return self._links_to(conn, urls, commitment_ids)
+
+    def _links_to(self, conn: Connection, urls: list[str],
+                  commitment_ids: list[int]) -> list[EvidenceLink]:
+        rows = conn.execute(text("""
+            SELECT l.*, e.url FROM links l JOIN evidence e ON e.id = l.evidence_id
+            WHERE l.commitment_id = ANY(:ids)
+            ORDER BY l.review_status = 'unreviewed', l.id"""), {"ids": commitment_ids}).mappings()
+        wanted = {address(url) for url in urls}
+        return [to_link(row) for row in rows if address(row["url"]) in wanted]
+
+    def add_from_reader(self, message: ReaderMessage, ev: EvidenceItem,
+                        relationship: RelationshipType, promise: list[int]) -> int:
+        """what a person confirmed on the page a reader sent: the source, already decided on, its
+        entry on the public record, and the message gone, or none of it. gives the link's id.
+        `promise`: all its commitments"""
+        with self._engine.begin() as conn:
+            allow_writes(conn)
+            # first, so that of two clicks at once the second waits here, and finds nothing
+            if not conn.execute(text("DELETE FROM reader_messages WHERE id = :id"),
+                                {"id": message.id}).rowcount:
+                raise MessageGone
+            # two messages with the same link take turns too
+            conn.execute(text("""
+                SELECT 1 FROM commitments WHERE id = ANY(:ids) ORDER BY id
+                FOR NO KEY UPDATE"""), {"ids": promise})
+            if self._links_to(conn, [ev.url, message.url or ""], promise):
+                raise AlreadyThere
+            evidence_id = conn.execute(
+                text(f"{_INSERT_EVIDENCE} ON CONFLICT DO NOTHING RETURNING id"),
+                _evidence_values(ev)).scalar()
+            if evidence_id is None:  # a search has just found it as well
+                raise AlreadyThere
+            # nothing suggested this one. the column can't be empty, so it says what the person did
+            link_id = conn.execute(text("""
+                INSERT INTO links(commitment_id, evidence_id, suggested_relationship, reasons,
+                    relationship, review_status, decided_at)
+                VALUES (:c, :e, :r, :reasons, :r, 'accepted', now()) RETURNING id"""),
+                {"c": ev.commitment_id, "e": evidence_id, "r": relationship.value,
+                 "reasons": as_json(["a reader sent this page"])}).scalar_one()
+            self._record_change(conn, evidence_id, None, relationship, None)
+            return link_id
+
     def decide_link(self, link_id: int, status: ReviewStatus,
                     relationship: RelationshipType | None = None,
                     reason: str | None = None, promise: list[int] | None = None) -> None:
@@ -257,6 +320,7 @@ class EvidenceRepository(Repo):
         reason is kept only with a correction. `promise`: the commitments that share a done mark
         with this link's, none unless given"""
         with self._engine.begin() as conn:
+            allow_writes(conn)
             # the commitments first, as in set_done: no mark is set on a source being withdrawn
             conn.execute(text("""
                 SELECT 1 FROM commitments WHERE id = ANY(:promise)
@@ -294,6 +358,7 @@ class EvidenceRepository(Repo):
         kind = ChangeKind.MARKED_DONE if done else ChangeKind.DONE_WITHDRAWN
         ids = {"ids": commitment_ids}
         with self._engine.begin() as conn:
+            allow_writes(conn)
             conn.execute(text("""
                 SELECT 1 FROM commitments WHERE id = ANY(:ids) ORDER BY id
                 FOR NO KEY UPDATE"""), ids)

@@ -17,7 +17,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 from ..domain.models import saved_id
 from ..repositories.corpus import CorpusItem, CorpusRepository
 from ..sources import oparl, sitemaps
-from ..sources.fetch import FetchedPage
+from ..sources.fetch import MIN_PAGE_CHARS, FetchedPage
 from ..sources.office import UnsupportedFormat
 from ..sources.sitemaps import Entry
 from ..sources.web_search import host_of
@@ -32,10 +32,6 @@ _INSERT_BATCH = 1000
 # 2,000-page annex would otherwise hold a batch on a single document; the reports that matter (a
 # climate plan's yearly implementation report) are well under this
 MAX_DOCUMENT_CHARS = 300_000
-# an html page with less text than this is a cookie banner and a heading: a job ad taken down, an
-# award notice, a newsletter stub. on jozsefvaros.hu every page under 400 characters was one of
-# those, and real content starts above 1,000. a short pdf is still a document: it's kept
-MIN_PAGE_CHARS = 400
 # what any site publishes as content, whatever its language: posts, pages, the documents pages
 # link and feeds carry, and sitemaps that don't say ("sitemap.xml" lists everything as "")
 CONTENT_KINDS = ("", "post", "posts", "page", "pages", "news", "document", "feed")
