@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
 import { BookOpenIcon, CheckIcon, ExternalLinkIcon, HighlighterIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { Radio } from "@base-ui/react/radio"
 import { Link, useNavigate } from "react-router"
@@ -64,7 +64,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
   const missing = [passage === null && "mark a passage", relationship === null && "say how it relates"].filter(Boolean).join(" and ")
   const mention = row && shown(row, row.trail[0]?.commitment.candidate_id ?? undefined)
   const onRecord = row?.trail.flatMap((t) => inDateOrder(t).counted) ?? []
-  const { icon: Kind, label } = MESSAGE_KINDS[kind]
+  const { icon: Kind, label, color } = MESSAGE_KINDS[kind]
 
   const article = useRef<HTMLDivElement>(null)
   const asked = useRef(false)
@@ -170,7 +170,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
       )}
     >
       {row && mention
-        ? <PromiseHalf row={row} mention={mention} pdfUrl={documents[String(mention.document_id)]} quote={rowQuote(row, mention)} pictured />
+        ? <PromiseHalf row={row} mention={mention} pdfUrl={documents[String(mention.document_id)]} quote={rowQuote(row, mention)} pictured clip="left-1/4" />
         : (
           <Half side="left" labelledBy="desk-promise">
             <HalfName id="desk-promise">The promise</HalfName>
@@ -181,7 +181,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
 
       <Half side="right" stamped labelledBy="desk-source" bar={url ? { title: siteOf(page?.url ?? url), href: page?.url ?? url } : undefined}>
         {/* their own words, on their own paper: nobody has checked them */}
-        <figure className="light grid shrink-0 -rotate-[0.6deg] justify-items-start gap-1.5 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4 [--note:var(--amber-4)]">
+        <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 -rotate-[0.6deg] justify-items-start gap-1.5 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
           <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-[620]">
             <Kind className="size-4" strokeWidth={2.2} aria-hidden="true" />{label}
             <time dateTime={created_at} className="ml-auto font-normal">{longDay(created_at)}</time>

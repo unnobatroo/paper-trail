@@ -26,17 +26,20 @@ type Props = {
   pictured?: boolean
   /** The stamp comes down here when it is decided. */
   stamped?: boolean
+  /** Where along its upper edge the clip sits. */
+  clip?: string
   children?: ReactNode
 }
 
 /** The promise on the desk: where it stands in the strategy, its name, and the strategy's own words for it. */
-export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, pictured = false, stamped, children }: Props) {
+export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, pictured = false, stamped, clip, children }: Props) {
   const still = useReducedMotionConfig()
   return (
     <Half
       side="left"
       labelledBy="desk-promise"
       stamped={stamped}
+      clip={clip}
       picture={pictured && (
         // it fills what the words leave, and shrinks before they have to scroll
         <div className="flex min-h-48 flex-1 flex-col overflow-clip rounded-t-[inherit] border-b @max-[44rem]:h-60 @max-[44rem]:flex-none narrow:h-37.5 narrow:min-h-0">

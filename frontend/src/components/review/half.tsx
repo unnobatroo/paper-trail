@@ -67,12 +67,14 @@ type HalfProps = {
   picture?: ReactNode
   /** The stamp comes down on this half. */
   stamped?: boolean
+  /** Where along the left one’s upper edge the clip sits. */
+  clip?: string
   className?: string
   children?: ReactNode
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
+export function Half({ side, labelledBy, bar, picture, stamped = false, clip = "left-3/4", className, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
@@ -80,7 +82,7 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
-      {side === "left" && <Clip className="left-3/4 @max-[44rem]:hidden compact:hidden" />}
+      {side === "left" && <Clip className={cn(clip, "@max-[44rem]:hidden compact:hidden")} />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
