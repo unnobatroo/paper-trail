@@ -15,7 +15,7 @@ import { useShortcut } from "@/hooks/use-shortcut"
 import { ANSWERS } from "@/lib/answers"
 import { useCanReview } from "@/lib/can-review"
 import { RELATIONSHIPS, type Relationship } from "@/lib/labels"
-import { bestFirst, mentionOf, rowQuote, type ReviewItem } from "@/lib/rows"
+import { mentionOf, rowQuote, type ReviewItem } from "@/lib/rows"
 import { REJECTED, answered, type VerdictStamp } from "@/lib/verdict-stamp"
 
 type Props = {
@@ -48,8 +48,6 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
   const ownerCode = item.row.commitments.find((c) => c.id === link.commitment_id)?.asset_owner_jurisdiction
   const owner = meta.data?.jurisdictions.find((j) => j.code === ownerCode)?.label ?? ownerCode
 
-  const matches = bestFirst(item.row)
-
   const blocked = !canReview || pending || waiting
   const judge = (decision: "accept" | "reject") => {
     if (blocked) return
@@ -64,7 +62,6 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
       action={
         <ActionCard
           aria-label="Decision"
-          aside={matches.length > 1 && `Match ${matches.findIndex((m) => m.link.id === link.id) + 1} of ${matches.length} for this promise`}
           question={
             <>
               <span className="flex items-center gap-1">
