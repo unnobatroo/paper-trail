@@ -42,7 +42,7 @@ class AnswerChecker:
         """the item as a candidate, or None: another kind of thing, a quote that isn't on the
         page it names, a row of a fact sheet, or no title or text"""
         kind = CandidateType(item.type) if item.type in CandidateType else None
-        if kind not in KINDS:
+        if kind not in KINDS or form_row(item.excerpt, self._form_labels):
             return None
         page_text = page_texts.get(item.page, "")
         receipt = source_excerpt(page_text, item.excerpt)
@@ -52,8 +52,8 @@ class AnswerChecker:
             if item.page in page_texts:
                 report.quote_was_missing(item.page)
             return None
-        # the model's own quote: its words are whole where the page splits them over two lines
-        if form_row(item.excerpt, self._form_labels):
+        # again as the page has it: the model may have run the label into the next word
+        if form_row(receipt, self._form_labels):
             return None
         title, code = grounded_title(item.normalized_title, item.text, page_text)
         # after grounded_title: a title that was only an invented code can end up empty too

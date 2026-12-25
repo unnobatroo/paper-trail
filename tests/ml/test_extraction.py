@@ -120,7 +120,9 @@ def test_split_words_and_page_numbers_in_an_answer():
     found = AnswerChecker(HU).candidates([
         # a split label is still a fact sheet's row, a split word that begins like one isn't
         answer(7, "Idő-\ntáv 2021-2030\nForrás-\nokat biztosít a fák ültetésére.",
-               (7, "Időtáv 2021-2030"), (7, "Forrásokat biztosít a fák ültetésére.")),
+               (7, "Időtáv 2021-2030"), (7, "Időtáv2021-2030"), (7, "Idő-táv 2021-2030"),
+               (7, "Időtáv: 2021-2030"),  # not word for word, but still only a row
+               (7, "Forrásokat biztosít a fák ültetésére.")),
         # page 7 wasn't in this question, so nobody is sent there
         answer(8, "Fák", (7, "Napelemek"), (8, "Napelemek"))], report)
     assert [c.source_excerpt for c in found] == ["Forrás-\nokat biztosít a fák ültetésére."]

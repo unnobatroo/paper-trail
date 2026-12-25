@@ -8,8 +8,8 @@ from difflib import SequenceMatcher
 from ..domain.models import PolicyCandidate
 
 SOFT_HYPHEN = "\u00ad"
-# a hyphen between two letters, the second on the next line
-_LINE_END_HYPHEN = re.compile(r"(?<=[^\W\d_])[-\u2010](?=[^\S\n]*\n\s*[^\W\d_])")
+# a hyphen between two letters, the second on the next line, and the line break
+_LINE_END_HYPHEN = re.compile(r"(?<=[^\W\d_])[-\u2010][^\S\n]*\n\s*(?=[^\W\d_])")
 
 
 def source_excerpt(page_text: str, excerpt: str) -> str | None:
@@ -32,7 +32,9 @@ def source_excerpt(page_text: str, excerpt: str) -> str | None:
 def form_row(quote: str, labels: tuple[str, ...]) -> bool:
     """fact-sheet row ("Időtáv 2021-2030", "Felelős: Jegyző", "célkitűzés kódja Ms-1.3"):
     starts with a label, or is labels + codes + numbers with barely any words left"""
-    low = " ".join(quote.casefold().split()).lstrip("•-–* :")
+    # a word split at the end of a line is one word: "Forrás-\nokat" isn't the label "forrás"
+    whole = _LINE_END_HYPHEN.sub("", quote.replace(SOFT_HYPHEN, ""))
+    low = " ".join(whole.casefold().split()).lstrip("•-–* :")
     # whole words: "forrás" is a label, "forrásokat biztosít" is a commitment
     words = {label: re.compile(rf"(?<!\w){re.escape(label)}(?!\w)") for label in labels}
     hits = [label for label, rx in words.items() if rx.search(low)]
