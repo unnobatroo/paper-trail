@@ -88,6 +88,47 @@ def test_receipt_survives_pdf_spaces_inside_words():
     assert source_excerpt(page, "napelemek") is None and source_excerpt(page, "  ") is None
 
 
+def test_receipt_survives_a_word_split_at_the_end_of_a_line():
+    from paper_trail.ml.quotes import source_excerpt
+    page = "Klima-\nschutzkon- \n  zept für die Stadt, Rad\u00adwege und E-\nBikes"
+    # a hyphen that only splits the word, one that is the word's own, a soft one
+    assert source_excerpt(page, "Klimaschutzkonzept für") == "Klima-\nschutzkon- \n  zept für"
+    assert source_excerpt(page, "Klima-schutzkonzept") == "Klima-\nschutzkon- \n  zept"
+    assert source_excerpt(page, "Radwege und E-Bikes") == "Rad\u00adwege und E-\nBikes"
+    assert source_excerpt("Radwege", "Rad\u00adwege") == "Radwege"
+    assert source_excerpt("Rad\u00ad\u00adwege", "Radwege") == "Rad\u00ad\u00adwege"
+    # inside a line, and between numbers, a hyphen still counts, and a soft one isn't one
+    assert source_excerpt("Rad\u00adwege", "Rad-wege") is None
+    assert source_excerpt("E-Bikes", "EBikes") is None
+    assert source_excerpt("EBikes", "E-Bikes") is None
+    assert source_excerpt("2021-\n2030", "20212030") is None
+    assert source_excerpt("2021-\n2030", "2021-2030") == "2021-\n2030"
+    # no text makes the search run away
+    assert source_excerpt("\u00ad" * 60 + "-" * 60 + "y", "-" * 40 + "x") is None
+
+
+def test_split_words_and_page_numbers_in_an_answer():
+    from paper_trail.domain.models import DocumentPage
+    from paper_trail.ml.asking import Answer, ReadReport, _Item, _Reply
+    from paper_trail.ml.checking import AnswerChecker
+
+    def answer(page, text, *quotes):
+        return Answer([DocumentPage(page_number=page, text=text)], _Reply(items=[
+            _Item(type="measure", normalized_title="t", text="t", page=named, excerpt=quote)
+            for named, quote in quotes]))
+    report = ReadReport()
+    found = AnswerChecker(HU).candidates([
+        # a split label is still a fact sheet's row, a split word that begins like one isn't
+        answer(7, "Idő-\ntáv 2021-2030\nForrás-\nokat biztosít a fák ültetésére.",
+               (7, "Időtáv 2021-2030"), (7, "Időtáv2021-2030"), (7, "Idő-táv 2021-2030"),
+               (7, "Időtáv: 2021-2030"),  # not word for word, but still only a row
+               (7, "Forrás-okat biztosít a fák ültetésére.")),
+        # page 7 wasn't in this question, so nobody is sent there
+        answer(8, "Fák", (7, "Napelemek"), (8, "Napelemek"))], report)
+    assert [c.source_excerpt for c in found] == ["Forrás-\nokat biztosít a fák ültetésére."]
+    assert report.missing_quotes == {8: 1}
+
+
 def test_title_code_must_be_on_the_page():
     from paper_trail.ml.section_codes import grounded_title
     page = "1.01 Carbon neutral roadmap for the city. Develop pathways."
