@@ -28,7 +28,7 @@ class SiteFiles(StaticFiles):
                 raise
             assert self.directory is not None  # always given, in api/app.py
             return FileResponse(Path(self.directory) / "index.html", status_code=404)
-        if scope["path"].startswith("/assets/"):
+        if path.startswith("assets/"):
             # their names change with what is in them. vercel.json says the same for the live site
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return response
