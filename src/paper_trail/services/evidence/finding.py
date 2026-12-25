@@ -43,8 +43,7 @@ class Sources:
         host = host_of(url)
         for source in self.registry:
             known = host_of(source.url)
-            if known and (host == known or host.endswith("." + known)
-                          or known.endswith("." + host)):
+            if known and f".{host}".endswith("." + known.removeprefix("www.")):
                 return source.publisher or host
         return host
 

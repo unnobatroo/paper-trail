@@ -18,6 +18,7 @@ ARTICLE = ("<html><head><title>Fák a Népszínház utcában</title></head><body
 
 
 REDIRECTS = {
+    "/old.pdf": "/report.pdf?ver=2",
     "/moved": "/article?a=1#here", "/loop": "/loop",
     "/inside": "http://169.254.169.254/latest/meta-data",
     "/other-port": "http://news.example:22/",
@@ -30,6 +31,8 @@ PAGES = {
     "/broken.pdf": ("application/pdf", b"%PDF-1.7 nothing"),
     "/cover": ("text/html", b"<p>" + b"The council planted trees. " * 20
                + b'</p><iframe src="http://169.254.169.254/a.pdf"></iframe>'),
+    "/viewer": ("text/html", b'<iframe src="/report.pdf"></iframe>'),
+    "/moved-viewer": ("text/html", b'<iframe src="/old.pdf"></iframe>'),
     "/photo": ("image/jpeg", b"\xff\xd8"),
     "/table.xlsx": ("application/octet-stream", b"PK"),
 }
@@ -130,6 +133,13 @@ def test_a_compressed_page_is_read_to_its_end(site):
 
 def test_a_page_counts_without_a_document_that_may_not_be_opened(site):
     assert "planted trees" in read_link(f"{site}/cover").text
+
+
+@pytest.mark.parametrize("path", ["/viewer", "/moved-viewer"])
+def test_a_document_that_is_never_shown_is_left_out(site, path):
+    assert "120 trees were planted" in read_link(f"{site}{path}").text
+    with pytest.raises(LinkUnreadable):
+        read_link(f"{site}{path}", {"news.example/report.pdf"})
 
 
 def test_a_pdf_is_read(site):

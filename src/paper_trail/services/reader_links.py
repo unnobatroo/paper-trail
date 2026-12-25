@@ -44,7 +44,8 @@ class LinkRead:
 class ReaderLinkService:
     def __init__(self, messages: ReaderMessageRepository, policy: PolicyRepository,
                  evidence: EvidenceRepository, finder: PageFinder, recorder: MatchRecorder,
-                 profile: LanguageProfile, fetch: Callable[[str], FetchedPage] = read_link):
+                 profile: LanguageProfile,
+                 fetch: Callable[[str, set[str]], FetchedPage] = read_link):
         self._messages = messages
         self._policy = policy
         self._evidence = evidence
@@ -98,8 +99,8 @@ class ReaderLinkService:
         return message, message.url, commitment, promise
 
     def _page(self, url: str) -> FetchedPage:
-        page = self._fetch(url)
         strategies = strategy_addresses(self._evidence)
+        page = self._fetch(url, strategies)
         if address(url) in strategies or not can_be_evidence(page.url, strategies):
             raise LinkUnreadable("The strategy itself, or a site's front page, can't be a source.")
         return page
