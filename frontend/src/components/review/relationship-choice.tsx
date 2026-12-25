@@ -29,7 +29,7 @@ export function RelationshipChoice({ value, onChange, suggested, answers = RELAT
       value={value}
       onValueChange={(v) => onChange(v as Relationship)}
       aria-labelledby={labelledBy}
-      className="grid-cols-5 gap-2.5 @max-[44rem]:-mx-3.5 @max-[44rem]:auto-cols-[minmax(8.25rem,1fr)] @max-[44rem]:grid-flow-col @max-[44rem]:grid-cols-none @max-[44rem]:scrollbar-none @max-[44rem]:overflow-x-auto @max-[44rem]:px-3.5 @max-[44rem]:pt-2 @max-[44rem]:pb-1.5"
+      className="grid-cols-5 gap-2.5 @max-[44rem]:-mx-3.5 @max-[44rem]:w-auto @max-[44rem]:auto-cols-[minmax(8.25rem,1fr)] @max-[44rem]:grid-flow-col @max-[44rem]:grid-cols-none @max-[44rem]:scrollbar-none @max-[44rem]:overflow-x-auto @max-[44rem]:px-3.5 @max-[44rem]:-mt-1 @max-[44rem]:-mb-3.5 @max-[44rem]:pt-3 @max-[44rem]:pb-5"
     >
       {answers.map((r, i) => {
         const { label, help, icon: Icon, color } = ANSWERS[r]
