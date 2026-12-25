@@ -42,7 +42,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
   return (
     <motion.div
       style={flight}
-      className="sticky top-22 z-2 h-[calc(100dvh-6.5rem)] narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
+      className="sticky top-24 z-2 h-[calc(100dvh-7rem)] narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
       <Clip small className="narrow:hidden" />
       <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card [--eye:46cqh] [--w:100cqw] [container-type:size] narrow:rounded-none narrow:[--eye:58cqh] narrow:[--w:118cqw]">
