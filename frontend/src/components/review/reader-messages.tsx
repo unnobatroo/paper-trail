@@ -63,8 +63,8 @@ export function ReaderMessages() {
           <AnimatePresence initial={false} mode="popLayout">
             {messages.map(({ id, kind, promise_id, promise_title, note, url, created_at }) => {
               const { icon: Icon, label } = KINDS[kind]
-              const done = (
-                <Button variant="secondary" className="pointer-coarse:h-11" disabled={remove.isPending} focusableWhenDisabled onClick={() => remove.mutate(id, { onSuccess: dealtWith, onError: () => toast.error("We couldn’t delete it. Try again.") })}>
+              const done = (adding = false) => (
+                <Button variant="secondary" className="pointer-coarse:h-11" disabled={remove.isPending || adding} focusableWhenDisabled onClick={() => remove.mutate(id, { onSuccess: dealtWith, onError: () => toast.error("We couldn’t delete it. Try again.") })}>
                   <CheckIcon aria-hidden="true" />
                   Done, delete it
                 </Button>
@@ -98,7 +98,7 @@ export function ReaderMessages() {
                     >
                       {done}
                     </ReaderLink>
-                  ) : done}
+                  ) : done()}
                 </motion.li>
               )
             })}

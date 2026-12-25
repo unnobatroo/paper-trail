@@ -29,22 +29,26 @@ type Props = {
   onAdded: () => void
   /** Goes to where the page is already on record. */
   onLeave: () => void
-  /** What else can be done with the message. */
-  children: ReactNode
+  /** What else can be done with the message, though not while it is being added. */
+  children: (adding: boolean) => ReactNode
 }
 
 /** Reads the page behind a reader's link, and puts it on the record once the reviewer has picked the passage and said what it shows. */
 export function ReaderLink({ messageId, promiseId, onAdded, onLeave, children }: Props) {
   const read = useReadLink()
+  const add = useAddLink()
   const page = read.data
   return (
     <>
       <div className="mt-1 flex w-full flex-wrap gap-2.5 narrow:grid">
-        <Button variant={page ? "secondary" : "default"} className="pointer-coarse:h-11" disabled={read.isPending} focusableWhenDisabled onClick={() => read.mutate(messageId)}>
+        <Button variant={page ? "secondary" : "default"} className="pointer-coarse:h-11" disabled={read.isPending || add.isPending} focusableWhenDisabled onClick={() => {
+          add.reset()
+          read.mutate(messageId)
+        }}>
           {read.isPending ? <Loader2Icon className="animate-spin" aria-hidden="true" /> : <BookOpenIcon aria-hidden="true" />}
           {read.isPending ? "Reading…" : page || read.isError ? "Read it again" : "Read this page"}
         </Button>
-        {children}
+        {children(add.isPending)}
       </div>
       <p role="status" className={cn("text-sm text-muted-foreground empty:hidden", page && "sr-only")}>
         {read.isPending && "This can take up to 20 seconds."}
@@ -62,7 +66,7 @@ export function ReaderLink({ messageId, promiseId, onAdded, onLeave, children }:
                 {!page.official && <Explained about="Not an official site" info="The search only looks at official sites. Check who wrote this before you add it."><Chip>Not an official site</Chip></Explained>}
               </div>
             </div>
-            {page.already ? <Already {...page.already} promiseId={promiseId} onLeave={onLeave} /> : <Picking messageId={messageId} promiseId={promiseId} page={page} onAdded={onAdded} onLeave={onLeave} />}
+            {page.already ? <Already {...page.already} promiseId={promiseId} onLeave={onLeave} /> : <Picking add={add} messageId={messageId} promiseId={promiseId} page={page} onAdded={onAdded} onLeave={onLeave} />}
           </div>
         </motion.div>
       )}
@@ -71,12 +75,12 @@ export function ReaderLink({ messageId, promiseId, onAdded, onLeave, children }:
 }
 
 /** The page is a source of this promise, was one, or is suggested: it is decided there, not twice. */
-function Already({ link_id, review_status, promiseId, onLeave }: Schemas["LinkedAlready"] & { promiseId: number; onLeave: () => void }) {
+function Already({ link_id, review_status, is_source, promiseId, onLeave }: Schemas["LinkedAlready"] & { promiseId: number; onLeave: () => void }) {
   const waiting = review_status === "unreviewed"
   return (
     <div className="grid justify-items-start gap-3.5">
       <p>
-        {waiting ? "The search found this page too. It’s waiting to be judged." : review_status === "accepted" ? "This page is already a source for this promise." : "Someone checked this page for this promise before and turned it down."}
+        {waiting ? "The search found this page too. It’s waiting to be judged." : is_source ? "This page is already a source for this promise." : "Someone checked this page for this promise before and turned it down."}
       </p>
       <Link to={waiting ? `${REVIEW}?${new URLSearchParams({ stage: "review", match: String(link_id) })}` : promisePath(promiseId)} onClick={onLeave} className={buttonVariants({ size: "pill" })}>
         {waiting ? "Judge it" : "Open the promise"}
@@ -85,9 +89,8 @@ function Already({ link_id, review_status, promiseId, onLeave }: Schemas["Linked
   )
 }
 
-function Picking({ messageId, promiseId, page, onAdded, onLeave }: Omit<Props, "children"> & { page: Schemas["ReaderLinkView"] }) {
+function Picking({ add, messageId, promiseId, page, onAdded, onLeave }: Omit<Props, "children"> & { add: ReturnType<typeof useAddLink>; page: Schemas["ReaderLinkView"] }) {
   const id = useId()
-  const add = useAddLink()
   const [passage, setPassage] = useState<number | null>(null)
   const [relationship, setRelationship] = useState<Relationship | null>(null)
   const [shown, setShown] = useState(A_FEW)

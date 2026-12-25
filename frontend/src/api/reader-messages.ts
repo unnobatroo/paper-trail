@@ -55,7 +55,7 @@ export function useAddLink() {
   return useMutation({
     mutationFn: async ({ id, ...body }: Schemas["AddReaderLinkRequest"] & { id: number }) => {
       const { error, response } = await api.POST("/api/reader-messages/{message_id}/add", { params: { path: { message_id: id } }, body })
-      if (error) throw new NotSent(response.status, errorMessage(error))
+      if (!response.ok) throw new NotSent(response.status, errorMessage(error))
     },
     onError: () => {}, // said beside the button
     onSuccess: () => {

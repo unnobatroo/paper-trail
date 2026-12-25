@@ -10,7 +10,7 @@ const PASSAGES = ["<!-- page 2 -->\n120 fát ültettek.", "Második.", "Harmadik
 const page = { url: "https://www.x.hu/a", title: "Új fák", published_on: "2026-05-04", publisher: "x.hu", official: false, passages: PASSAGES, passage_count: 5, already: null }
 
 /** The site with one message, whose link is read and added as told. */
-function stub({ read = () => json(page), add = () => json({ link_id: 9 }, 201) }: { read?: () => Response | Promise<Response>; add?: () => Response } = {}) {
+function stub({ read = () => json(page), add = () => json({ link_id: 9 }, 201) }: { read?: () => Response | Promise<Response>; add?: () => Response | Promise<Response> } = {}) {
   stubApi({ ...META, reader_messages: true }, [tracked(5, "Fasor telepítése", {})])
   const rest = globalThis.fetch as (request: Request) => Promise<Response>
   let list = [waiting]
@@ -22,7 +22,7 @@ function stub({ read = () => json(page), add = () => json({ link_id: 9 }, 201) }
     const adding = pathname.endsWith("/add")
     sent.push({ path: pathname, body: adding ? await request.clone().json() : undefined })
     if (!adding) return read()
-    const answer = add()
+    const answer = await add()
     if (answer.ok) list = []
     return answer
   })
@@ -99,15 +99,35 @@ describe("adding a reader's link as a source", () => {
   })
 
   it.each([
-    ["unreviewed", "Judge it", "/review?stage=review&match=3"],
-    ["accepted", "Open the promise", "/promises/5"],
-    ["rejected", "Open the promise", "/promises/5"],
-  ])("goes to a page that is known already (%s)", async (review_status, name, href) => {
-    stub({ read: () => json({ ...page, already: { link_id: 3, review_status } }) })
+    ["unreviewed", false, /waiting to be judged/, "Judge it", "/review?stage=review&match=3"],
+    ["accepted", true, /already a source/, "Open the promise", "/promises/5"],
+    // confirmed as unrelated
+    ["accepted", false, /turned it down/, "Open the promise", "/promises/5"],
+    ["rejected", false, /turned it down/, "Open the promise", "/promises/5"],
+  ])("goes to a page that is known already (%s, a source: %s)", async (review_status, is_source, said, name, href) => {
+    stub({ read: () => json({ ...page, already: { link_id: 3, review_status, is_source } }) })
     const { user, sheet } = await open()
     await user.click(sheet.getByRole("button", { name: "Read this page" }))
     expect(await sheet.findByRole("link", { name })).toHaveAttribute("href", href)
+    expect(sheet.getByText(said)).toBeInTheDocument()
     expect(sheet.queryByRole("button", { name: "Add as a source" })).toBeNull()
+  })
+
+  it("keeps the message while it is being added, and when that fails without a word", async () => {
+    let answer: (response: Response) => void = () => {}
+    const sent = stub({ add: () => new Promise((resolve) => { answer = resolve }) })
+    const { user, sheet } = await open()
+    await user.click(sheet.getByRole("button", { name: "Read this page" }))
+    await user.click(await sheet.findByRole("radio", { name: "Második." }))
+    await user.click(sheet.getByRole("radio", { name: "Budget" }))
+    await user.click(sheet.getByRole("button", { name: "Add as a source" }))
+    await sheet.findByRole("button", { name: "Adding…" })
+    await user.click(sheet.getByRole("button", { name: "Read it again" }))
+    await user.click(sheet.getByRole("button", { name: "Done, delete it" }))
+    expect(sent).toHaveLength(2) // read, and added once
+    answer(new Response(null, { status: 504, headers: { "Content-Length": "0" } }))
+    expect(await sheet.findByRole("alert")).toHaveTextContent("Something went wrong")
+    expect(sheet.getByRole("button", { name: "Done, delete it" })).toBeEnabled()
   })
 
   it("leads to the promise when someone else was faster", async () => {
