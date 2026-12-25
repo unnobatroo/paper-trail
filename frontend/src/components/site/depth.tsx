@@ -15,5 +15,10 @@ export function Depth({ by, className, children }: Props) {
   const place = useRef<HTMLDivElement>(null)
   const passed = useScrolled(place, "0 1", "1 0", 0.5)
   const y = useTransform(passed, [0, 1], [by, -by])
-  return <div ref={place} className={className}><motion.div style={{ y, willChange: "transform" }}>{children}</motion.div></div>
+  return (
+    <div ref={place} className={className}>
+      {/* room for a shadow: WebKit makes the moving layer only as large as what is in it and cuts the shadow off there */}
+      <motion.div style={{ y, willChange: "transform" }} className="-m-12 p-12">{children}</motion.div>
+    </div>
+  )
 }
