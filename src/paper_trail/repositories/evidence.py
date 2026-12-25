@@ -292,8 +292,10 @@ class EvidenceRepository(Repo):
             conn.execute(text("""
                 SELECT 1 FROM commitments WHERE id = ANY(:ids) ORDER BY id
                 FOR NO KEY UPDATE"""), {"ids": promise})
-            if not conn.execute(text("DELETE FROM reader_messages WHERE id = :id"),
-                                {"id": message.id}).rowcount:
+            # merging duplicates may have moved it to another commitment while the page was read
+            if not conn.execute(text("""
+                    DELETE FROM reader_messages WHERE id = :id AND commitment_id = :c"""),
+                    {"id": message.id, "c": ev.commitment_id}).rowcount:
                 raise MessageGone
             if self._links_to(conn, [ev.url, message.url or ""], promise):
                 raise AlreadyThere

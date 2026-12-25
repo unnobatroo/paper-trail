@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from concurrent.futures import Future
 from urllib.parse import urlsplit
 
@@ -21,7 +21,7 @@ from requests_hardened.ip_filter_adapter import IPFilterAdapter
 
 from .fetch import HEADERS, MAX_BYTES, MIN_PAGE_CHARS, Download, FetchedPage, is_pdf, read, received
 from .office import DoclingMissing, UnsupportedFormat, office_format
-from .web_search import full_address
+from .web_search import address, full_address
 
 # for all of it: every redirect, the download and reading the text. a reviewer is waiting, and the
 # public site's server stops after 30
@@ -38,10 +38,11 @@ class LinkUnreadable(Exception):
     """why, in words for the reviewer"""
 
 
-def read_link(url: str) -> FetchedPage:
-    """the page, under the address it was finally found at. LinkUnreadable when there is none"""
+def read_link(url: str, never_shown: Collection[str] = ()) -> FetchedPage:
+    """the page, under the address it was finally found at. LinkUnreadable when there is none.
+    a document it shows is read with it, unless its address is in `never_shown`"""
     try:
-        return _within(READ_SECONDS, lambda until: _read(url, until))
+        return _within(READ_SECONDS, lambda until: _read(url, until, never_shown))
     except InvalidIPAddress as exc:
         raise LinkUnreadable("This link doesn't lead to a public website.") from exc
     except (TimeoutError, requests.Timeout, urllib3.exceptions.TimeoutError) as exc:
@@ -71,13 +72,14 @@ def has_words(text: str) -> bool:
     return bool(_PAGE_MARKER.sub("", text).strip())
 
 
-def _read(url: str, until: float) -> FetchedPage:
-    def shown(address: str) -> Download | None:
+def _read(url: str, until: float, never_shown: Collection[str]) -> FetchedPage:
+    def shown(document: str) -> Download | None:
         """the document a short page shows. the page counts without it"""
         try:
-            return _download(address, until)
+            got = _download(document, until)
         except (LinkUnreadable, *_UNREACHABLE):
             return None
+        return None if {address(document), address(got.url)} & set(never_shown) else got
 
     got = _download(url, until)
     found_at = got.url.split("#", 1)[0]

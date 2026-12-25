@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from paper_trail.domain.enums import CandidateType, RelationshipType
 from paper_trail.domain.models import OfficialSource, PolicyCandidate, SourceDocument
 from paper_trail.repositories.database import engine
+from paper_trail.services.evidence.finding import Sources
 from paper_trail.sources.fetch import FetchedPage
 from paper_trail.sources.public_link import LinkUnreadable
 
@@ -26,7 +27,7 @@ def page(state, monkeypatch):
     monkeypatch.setattr(state.settings, "review_key", KEY)
     monkeypatch.setattr(state.settings, "save_copies", False)
     page = FetchedPage(url=FOUND_AT, title="Új fák", text=TEXT)
-    monkeypatch.setattr(state.reader_links, "_fetch", lambda url: page)
+    monkeypatch.setattr(state.reader_links, "_fetch", lambda url, strategies: page)
     return page
 
 
@@ -112,7 +113,7 @@ def test_nobody_reads_or_adds_without_the_key(state, post, sent, server_key):
 
 
 def test_a_page_that_cannot_be_read_says_why(state, post, add, sent, monkeypatch):
-    def fail(url):
+    def fail(url, strategies):
         raise LinkUnreadable("The site can't be reached.")
     monkeypatch.setattr(state.reader_links, "_fetch", fail)
     message = sent()
@@ -127,6 +128,20 @@ def test_the_strategy_is_no_source_of_itself(state, page, post, add, sent, url):
     state.policy.add_document(SourceDocument(title="S", publisher="P", url=url))
     message = sent()
     assert post(message, "read").status_code == add(message).status_code == 422
+
+
+@pytest.mark.parametrize(("url", "publisher"), [
+    ("https://council.blog.example/fak", "Council"),
+    ("https://archive.council.blog.example/fak", "Council"),
+    ("https://www.town.example/fak", "Town"),
+    ("https://town.example/fak", "Town"),
+    ("https://blog.example/fak", "blog.example"),
+    ("https://nottown.example/fak", "nottown.example"),
+])
+def test_only_a_site_and_what_is_under_it_are_the_publishers(url, publisher):
+    registry = [OfficialSource(title="", url="https://council.blog.example/", publisher="Council"),
+                OfficialSource(title="", url="https://www.town.example/", publisher="Town")]
+    assert Sources(registry, set(), set(), "").publisher(url) == publisher
 
 
 @pytest.mark.parametrize("found_at", [LINK, FOUND_AT, f"{FOUND_AT}/?ver=2"])
@@ -192,13 +207,30 @@ def test_if_anything_fails_the_message_stays(state, add, sent, monkeypatch):
     assert _waiting(state) == 1 and len(state.evidence.links()) == 1
 
 
+def test_a_message_that_was_moved_while_the_page_was_read_stays(state, dsn, page, add, sent,
+                                                               monkeypatch):
+    """merging duplicates gives it to another commitment, and deletes the one it was about"""
+    message = sent()
+    [commitment] = state.policy.commitments()
+    kept = state.policy.add_commitment(
+        commitment.model_copy(update={"id": None, "candidate_id": None}))
+
+    def fetch(url, strategies):
+        with psycopg.connect(dsn, autocommit=True) as conn:
+            conn.execute("UPDATE reader_messages SET commitment_id = %s", (kept,))
+        return page
+    monkeypatch.setattr(state.reader_links, "_fetch", fetch)
+    assert add(message).status_code == 404
+    assert _waiting(state) == 1 and len(state.evidence.links()) == 1
+
+
 @pytest.mark.parametrize("messages", [1, 2])
 def test_two_clicks_at_once_give_one_source(state, page, add, sent, monkeypatch, messages):
     """on the same message, or on two with the same link"""
     ids = [sent() for _ in range(messages)]
     both_read_it = threading.Barrier(2)
 
-    def fetch(url):
+    def fetch(url, strategies):
         both_read_it.wait(timeout=5)
         return page
     monkeypatch.setattr(state.reader_links, "_fetch", fetch)
