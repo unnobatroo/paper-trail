@@ -46,7 +46,7 @@ export function PromiseGame() {
         {/* the cards that are still to come */}
         {[2, 1].map((below) => at + below <= SENTENCES.length && <span key={below} aria-hidden="true" className="panel" style={{ transform: `translateY(${below * 9}px) scale(${1 - below * 0.025})` }} />)}
         <AnimatePresence initial={false}>
-          <TopCard key={at} tossed={sentence?.promise ? "right" : "left"} className="relative" initial={{ y: 9, scale: 0.975 }}>
+          <TopCard key={at} tossed={sentence?.promise ? "right" : "left"} initial={{ y: 9, scale: 0.975 }}>
             {sentence ? (
               <>
                 <p className="flex justify-between font-hand text-[1.0625rem] text-muted-foreground"><span>page {sentence.page}</span><span>{at + 1} of {SENTENCES.length}</span></p>
