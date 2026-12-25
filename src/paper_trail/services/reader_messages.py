@@ -11,7 +11,7 @@ import altcha
 from ..domain.models import ReaderMessage
 from ..repositories.policy import PolicyRepository
 from ..repositories.reader_messages import ChallengeUsed, ReaderMessageRepository
-from .workspace_service import commitments_of_promises, display_title
+from .workspace_service import display_title, saved_promises
 
 # about a second of work for a phone, and some minutes to do it in
 ALGORITHM, COST = "PBKDF2/SHA-256", 5_000
@@ -45,7 +45,7 @@ class ReaderMessageService:
         # sent again and again, one solved challenge costs a single lookup
         if self._messages.is_used(str(challenge.signature)):
             raise ChallengeUsed
-        commitments = self._promises().get(promise_id)
+        commitments = saved_promises(self._policy).get(promise_id)
         if not commitments:
             return False
         self._messages.add(message, commitments, str(challenge.signature),
@@ -54,13 +54,11 @@ class ReaderMessageService:
 
     def waiting(self) -> list[tuple[ReaderMessage, int | None, str]]:
         """the newest first, each with its promise's id and title"""
-        promise_of = {c: promise for promise, ids in self._promises().items() for c in ids}
+        promise_of = {commitment: promise for promise, ids in saved_promises(self._policy).items()
+                      for commitment in ids}
         titles = {c.id: display_title(c.title) for c in self._policy.commitments()}
         return [(m, promise_of.get(m.commitment_id), titles.get(m.commitment_id, ""))
                 for m in self._messages.all()]
 
     def delete(self, message_id: int) -> bool:
         return self._messages.delete(message_id)
-
-    def _promises(self) -> dict[int, list[int]]:
-        return commitments_of_promises(self._policy.candidates(), self._policy.commitments())

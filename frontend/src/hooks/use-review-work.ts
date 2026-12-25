@@ -57,7 +57,7 @@ export function useReviewWork(address: WorkspaceAddress) {
   usePrefetchDesk(isMobile ? [] : upcoming, coming.map((it) => it.match.link.id!))
 
   const { findEvidence } = useReviewActions()
-  const searchJobs = useActiveJobs("find_evidence").data ?? []
+  const searchJobs = useActiveJobs("find_evidence").data ?? NO_JOBS
   const searchingIds = useMemo(
     () => new Set(searchJobs.map((j) => Number((j.payload as { commitment_id?: number }).commitment_id))),
     [searchJobs],
@@ -113,6 +113,7 @@ export function useReviewWork(address: WorkspaceAddress) {
 }
 
 const NO_TOPICS: [] = []
+const NO_JOBS: [] = []
 
 /** A match decided in this visit, with its promise as it was before the first of its matches was. */
 type Judged = { id: number; row: WorkspaceRow; q: string }

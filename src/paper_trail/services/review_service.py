@@ -10,7 +10,7 @@ from ..ml.accountability import PassageAuditor
 from ..ml.lang import LanguageProfile
 from ..repositories.evidence import EvidenceRepository
 from ..repositories.policy import PolicyRepository
-from .workspace_service import commitments_of_promises, promise_key
+from .workspace_service import promise_key, saved_promises
 
 # what a commitment inherits from its candidate as is
 _CARRIED = {"code", "responsible_org", "timeframe", "deadline_year", "unit", "target_value",
@@ -99,7 +99,7 @@ class ReviewService:
 
     def set_done(self, promise_id: int, done: bool, reason: str | None = None) -> datetime | None:
         """a person says the whole promise is done, or takes that back. gives the mark's date"""
-        promises = self._promises()
+        promises = saved_promises(self._policy)
         if promise_id not in promises:
             raise UnknownPromise(f"unknown promise {promise_id}")
         done_at = self._evidence.set_done(promises[promise_id], done, reason)
@@ -107,15 +107,11 @@ class ReviewService:
             raise NothingConfirmed("confirm a source as direct evidence first")
         return done_at
 
-    def _promises(self) -> dict[int, list[int]]:
-        """promise id -> its commitments' ids"""
-        return commitments_of_promises(self._policy.candidates(), self._policy.commitments())
-
     def _decide(self, link_ids: list[int], status: ReviewStatus,
                 relationships: dict[int, RelationshipType] | None = None,
                 reason: str | None = None) -> int:
         """save the same decision on each, knowing which commitments share a promise's done mark"""
-        promises = self._promises().values() if link_ids else []
+        promises = saved_promises(self._policy).values() if link_ids else []
         promise_of = {commitment: ids for ids in promises for commitment in ids}
         for lid in link_ids:
             link = self._evidence.link(lid)

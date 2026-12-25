@@ -6,7 +6,7 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/
 const QUESTIONS = [
   { ask: "Does the council run this?", answer: "No. It’s independent and open source, and it only uses what official websites have published." },
   { ask: "Why is everything in Hungarian?", answer: "Because the plan is. We keep the original sentences so you can see exactly what was written, and your browser can translate the page." },
-  { ask: "You missed a source. Where do I send it?", answer: "Open an issue on GitHub or write to the address on the About page. A link to an official page helps the most." },
+  { ask: "You missed a source. Where do I send it?", answer: "Open the promise and press “Suggest a source”. A link to an official page helps the most." },
   { ask: "Can I use this in an article or a class?", answer: "Yes. Every promise has its own link that you can cite, and you can download the whole list as a spreadsheet." },
   { ask: "Can I use it where I live?", answer: "Not yet. Every council writes its plan differently, so each one takes work. Münster is next, as a small test." },
 ]

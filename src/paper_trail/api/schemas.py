@@ -174,12 +174,8 @@ class GlossaryTerm(DomainModel):
     meaning: str
 
 
-class JurisdictionOption(DomainModel):
-    code: str
-    label: str
-
-
-class TopicOption(DomainModel):
+class ProfileOption(DomainModel):
+    """a jurisdiction or a topic: its code, and what readers call it"""
     code: str
     label: str
 
@@ -207,9 +203,9 @@ class MetaOut(DomainModel):
     # source-language words and codes explained in plain english, from the profile
     glossary: list[GlossaryTerm] = Field(default_factory=list)
     # who can own a commitment's work here, from the profile; the first is the municipality
-    jurisdictions: list[JurisdictionOption] = Field(default_factory=list)
+    jurisdictions: list[ProfileOption] = Field(default_factory=list)
     # what promises are about here, from the profile, in the order they are matched
-    topics: list[TopicOption] = Field(default_factory=list)
+    topics: list[ProfileOption] = Field(default_factory=list)
     # whose promises these are, as readers call the place; "" when the profile doesn't say
     place: str = ""
     # the letter readers can send the council, in its own language; none without one

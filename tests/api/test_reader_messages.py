@@ -113,7 +113,7 @@ def test_a_challenge_works_once(send, solved, state, monkeypatch):
     once = solved()
     assert send(altcha=once).status_code == 201
     with monkeypatch.context() as patch:  # refused before any real work
-        patch.setattr(state.reader_messages, "_promises", None)
+        patch.setattr(service, "saved_promises", None)
         assert send(altcha=once).status_code == 400
     # two at the same moment: both pass the first look, only one is kept
     monkeypatch.setattr(state.reader_messages._messages, "is_used", lambda challenge: False)
