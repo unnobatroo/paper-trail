@@ -24,7 +24,7 @@ export function Arrive({ order = 0, tilt = 0, className, children }: Props) {
   return (
     <div ref={place} className={className}>
       {/* where nothing should move, it fades in */}
-      <motion.div initial={still ? { opacity: 0 } : false} whileInView={{ opacity: 1 }} viewport={IN_SIGHT} transition={FADE} style={{ y, rotate, scale, willChange: "transform" }} className="h-full">{children}</motion.div>
+      <motion.div initial={still ? { opacity: 0 } : false} whileInView={{ opacity: 1 }} viewport={IN_SIGHT} transition={FADE} style={{ y, rotate, scale }} className="h-full">{children}</motion.div>
     </div>
   )
 }
