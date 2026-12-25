@@ -1,0 +1,42 @@
+# the api and worker images, built and started once, never published. they are what someone who
+# hosts the site themselves runs, and nothing else here builds them. gigabytes of packages, so
+# only when something they are made from changes
+name: Images
+
+on:
+  push:
+    branches: [ main ]
+    paths: &made_from
+      - deploy/docker/**
+      - pyproject.toml
+      - uv.lock
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/images.yml
+  pull_request:
+    paths: *made_from
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            module: paper_trail.api.app
+          - image: worker
+            module: paper_trail.worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --file deploy/docker/api.Dockerfile --target ${{ matrix.image }} --tag ${{ matrix.image }} .
+      # its code loads with the packages inside. no database is there: nothing connects this early
+      - run: docker run --rm --env DATABASE_URL=postgresql://nobody@localhost/none ${{ matrix.image }} python -c "import ${{ matrix.module }}"
