@@ -1049,6 +1049,8 @@ export interface components {
             /** Link Id */
             link_id: number;
             review_status: components["schemas"]["ReviewStatus"];
+            /** Is Source */
+            is_source: boolean;
         };
         /**
          * MatchFeatures

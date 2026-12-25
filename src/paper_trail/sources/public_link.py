@@ -66,6 +66,11 @@ def _within[T](seconds: float, work: Callable[[float], T]) -> T:
     return answer.result(timeout=seconds)
 
 
+def has_words(text: str) -> bool:
+    """False for a pdf page that is blank or only a picture: it has its page marker and no more"""
+    return bool(_PAGE_MARKER.sub("", text).strip())
+
+
 def _read(url: str, until: float) -> FetchedPage:
     def shown(address: str) -> Download | None:
         """the document a short page shows. the page counts without it"""
@@ -91,7 +96,7 @@ def _read(url: str, until: float) -> FetchedPage:
     if page is None or (page.html and len(page.text.strip()) < MIN_PAGE_CHARS):
         raise LinkUnreadable("There is hardly any text on this page. It may need JavaScript, "
                              "which isn't run here.")
-    if not _PAGE_MARKER.sub("", page.text).strip():
+    if not has_words(page.text):
         raise LinkUnreadable("This PDF is a scan: pictures of pages, without text to quote.")
     return page
 

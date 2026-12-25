@@ -16,7 +16,7 @@ from ..repositories.policy import PolicyRepository
 from ..repositories.reader_messages import ReaderMessageRepository
 from ..sources.chunking import structure_chunks
 from ..sources.fetch import FetchedPage
-from ..sources.public_link import LinkUnreadable, read_link
+from ..sources.public_link import LinkUnreadable, has_words, read_link
 from ..sources.web_search import address, allowed
 from .evidence.finding import PageFinder, can_be_evidence, strategy_addresses
 from .evidence.recording import MatchRecorder
@@ -59,7 +59,9 @@ class ReaderLinkService:
         page = self._page(url)
         sources = self._finder.sources_for(commitment)
         about = f"{commitment.title} {commitment.summary}"
-        passages = structure_chunks(page.text)
+        passages = [text for text in structure_chunks(page.text) if has_words(text)]
+        if not passages:
+            raise LinkUnreadable("There is no passage on this page that can be quoted.")
         # sorted keeps the page's own order among equals
         likeliest = sorted(passages, reverse=True, key=lambda passage: shared_words(
             about, passage, self._stopwords, self._stem))
@@ -75,7 +77,7 @@ class ReaderLinkService:
         message, url, commitment, promise = self._sent(message_id)
         page = self._page(url)
         quote = source_excerpt(page.text, passage)
-        if quote is None:
+        if quote is None or not has_words(quote):
             raise NotOnPage
         sources = self._finder.sources_for(commitment)
         evidence = self._recorder.describe(saved_id(commitment.id), page, quote, sources)
