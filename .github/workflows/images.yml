@@ -32,7 +32,7 @@ jobs:
         include:
           - image: api
             # the built site is inside too: without it the api starts, but serves no pages
-            check: from paper_trail.api.app import app; assert any(r.name == 'frontend' for r in app.routes)
+            check: from paper_trail.api.app import app; app.url_path_for('frontend', path='/')
           - image: worker
             # the big packages load only when a job needs them, so they are named here
             check: import paper_trail.worker, docling.document_converter, gliner, torchvision
