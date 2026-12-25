@@ -1,0 +1,45 @@
+# the api and worker images, built and started once, never published. they are what someone who
+# hosts the site themselves runs, and nothing else here builds them. gigabytes of packages, so
+# only when something they are made from changes
+name: Images
+
+on:
+  push:
+    branches: [ main ]
+    paths: &made_from
+      - deploy/docker/**
+      - .dockerignore
+      - pyproject.toml
+      - uv.lock
+      - frontend/package.json
+      - frontend/package-lock.json
+      - .github/workflows/images.yml
+  pull_request:
+    paths: *made_from
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: api
+            # the built site is inside too: without it the api starts, but serves no pages
+            check: from paper_trail.api.app import app; app.url_path_for('frontend', path='/')
+          - image: worker
+            # the big packages load only when a job needs them, so they are named here
+            check: import paper_trail.worker, docling.document_converter, gliner, torchvision
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --file deploy/docker/api.Dockerfile --target ${{ matrix.image }} --tag ${{ matrix.image }} .
+      # its code loads with the packages inside. no database is there: nothing connects this early
+      - run: docker run --rm --env DATABASE_URL=postgresql://nobody@localhost/none ${{ matrix.image }} python -c "${{ matrix.check }}"
