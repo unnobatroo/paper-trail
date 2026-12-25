@@ -15,7 +15,7 @@ RERANK=${RERANK_ID:-BAAI/bge-reranker-v2-m3}
 WORK=${WORK_DIR:-/workspace/paper-trail-gpu}  # runpod keeps /workspace while a pod is stopped
 export HF_HOME=${HF_HOME:-$WORK/huggingface}
 export VLLM_API_KEY=${MODEL_API_KEY:-local}
-export VLLM_NO_USAGE_STATS=1  # vllm reports usage to its makers unless told not to
+export VLLM_NO_USAGE_STATS=1 HF_HUB_DISABLE_TELEMETRY=1  # no usage reports to vllm or hugging face
 
 # the live processes of one server: vllm's engine is a child that can outlive its parent, so
 # everything in the group setsid made counts. more pgrep flags narrow it down
