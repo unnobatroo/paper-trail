@@ -8,6 +8,7 @@ on:
     branches: [ main ]
     paths: &made_from
       - deploy/docker/**
+      - .dockerignore
       - pyproject.toml
       - uv.lock
       - frontend/package.json
@@ -30,13 +31,15 @@ jobs:
       matrix:
         include:
           - image: api
-            module: paper_trail.api.app
+            # the built site is inside too: without it the api starts, but serves no pages
+            check: from paper_trail.api.app import app; assert any(r.name == 'frontend' for r in app.routes)
           - image: worker
-            module: paper_trail.worker
+            # the big packages load only when a job needs them, so they are named here
+            check: import paper_trail.worker, docling.document_converter, gliner, torchvision
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - run: docker build --file deploy/docker/api.Dockerfile --target ${{ matrix.image }} --tag ${{ matrix.image }} .
       # its code loads with the packages inside. no database is there: nothing connects this early
-      - run: docker run --rm --env DATABASE_URL=postgresql://nobody@localhost/none ${{ matrix.image }} python -c "import ${{ matrix.module }}"
+      - run: docker run --rm --env DATABASE_URL=postgresql://nobody@localhost/none ${{ matrix.image }} python -c "${{ matrix.check }}"
