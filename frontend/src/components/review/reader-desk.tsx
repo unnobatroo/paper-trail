@@ -11,7 +11,6 @@ import { SourceText } from "@/components/bilingual"
 import { Chip } from "@/components/chip"
 import { Caution } from "@/components/evidence-bits"
 import { SourceClipping } from "@/components/promise/source-clipping"
-import { SourceTray } from "@/components/promise/source-tray"
 import { ActionCard } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
 import { Half, HalfName, HalfTitle } from "@/components/review/half"
@@ -206,9 +205,10 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
         {!url && beside}
         {row && !page && !read.isFetching && (
           onRecord.length > 0 ? (
-            <SourceTray title="What the site shows for this promise now" className="mt-1.5">
+            <section aria-labelledby="desk-on-site" className="grid shrink-0 gap-2.5 border-t pt-4">
+              <h3 id="desk-on-site" className="text-sm font-[620]">What the site shows for this promise now</h3>
               {onRecord.map((source) => <SourceClipping key={source.linkId} source={source} />)}
-            </SourceTray>
+            </section>
           ) : <Notice title="No sources yet." thing="glass" className="my-auto"><p>The site shows none for this promise.</p></Notice>
         )}
         {page && (

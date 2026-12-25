@@ -79,13 +79,6 @@ export const BUCKET: Record<string, string> = {
   budget: "Budget",
   probably_unrelated: "Probably unrelated",
 }
-export const BUCKET_TONE: Record<string, Tone> = {
-  "Direct evidence": "green",
-  Supporting: "blue",
-  Budget: "blue",
-  "Probably unrelated": "grey",
-}
-
 export const BUDGET_LABEL: Record<string, string> = {
   estimated_cost: "estimated cost",
   initial_appropriation: "budget appropriation",

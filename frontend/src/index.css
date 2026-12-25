@@ -303,6 +303,15 @@ html.dark {
   box-shadow: 0 1px 1px #0000001a, 0 10px 16px -8px #00000038;
   filter: brightness(var(--paper-light));
 }
+/* a card tinted with --note, light or dark like the page it lies on */
+@utility source-card {
+  border-radius: var(--radius-xl);
+  background-color: color-mix(in oklab, var(--note) 36%, var(--card));
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--note) 85%, var(--foreground) 12%), 0 6px 14px -10px #00000040;
+  @media print {
+    border: 1px solid var(--border);
+  }
+}
 /* a larger white sheet that holds something */
 @utility panel {
   @apply rounded-xl bg-card shadow-paper;
