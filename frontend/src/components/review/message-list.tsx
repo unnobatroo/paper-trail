@@ -43,7 +43,6 @@ export function MessageList({ messages, loading, rows, cursor, onOpen }: Props) 
                     return (
                       <ListItem
                         key={id}
-                        card
                         open={cursor === id}
                         onOpen={() => onOpen(id)}
                         title={<SourceText>{promise_title}</SourceText>}
