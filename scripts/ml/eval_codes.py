@@ -6,7 +6,7 @@ the gold score: it can't see precision, and a code only mentioned at a line star
 use it to pick what is worth a real run of eval_extraction.py
 
   uv run python scripts/ml/eval_codes.py strategy.pdf --lang de \\
-    --base-url http://127.0.0.1:8001/v1 --key local --model M --concurrency 8 --out M.json
+    --base-url http://127.0.0.1:8004/v1 --key local --model M --concurrency 8 --out M.json
 """
 
 import argparse
@@ -14,13 +14,14 @@ import json
 import time
 from pathlib import Path
 
+from common import PROFILES
+
 from paper_trail.domain.models import DocumentPage
 from paper_trail.ml.client import model_client
-from paper_trail.ml.extraction import LLMExtractor, lead_code
+from paper_trail.ml.extraction import LLMExtractor
 from paper_trail.ml.lang import LanguageProfile
+from paper_trail.ml.section_codes import lead_code
 from paper_trail.sources.pdf import read_pages
-
-PROFILES = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "profiles"
 
 
 def key(code: str) -> str:
@@ -67,8 +68,7 @@ def main() -> None:
     ap.add_argument("--concurrency", type=int, default=1)
     ap.add_argument("--out", type=Path)
     args = ap.parse_args()
-    profile = LanguageProfile.from_dict(
-        json.loads((PROFILES / f"{args.lang}.json").read_text(encoding="utf-8")))
+    profile = LanguageProfile.load(PROFILES / f"{args.lang}.json")
     extractor = LLMExtractor(model_client(args.base_url, args.key), args.model, profile,
                              window=1, concurrency=args.concurrency)
     pages = read_pages(args.pdf)

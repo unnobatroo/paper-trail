@@ -1,14 +1,9 @@
-import importlib.util
-from pathlib import Path
+import eval_codes
 
 from paper_trail.domain.models import DocumentPage
-from paper_trail.ml.extraction import LLMExtractor, _Item, _Reply
+from paper_trail.ml.asking import _Item, _Reply
+from paper_trail.ml.extraction import LLMExtractor
 from tests.profiles import HU
-
-_spec = importlib.util.spec_from_file_location(
-    "eval_codes", Path(__file__).resolve().parents[2] / "scripts" / "ml" / "eval_codes.py")
-eval_codes = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(eval_codes)
 
 PAGES = [
     DocumentPage(page_number=1, text="1.2 Einleitung\nEU 2030 ist das Ziel"),
