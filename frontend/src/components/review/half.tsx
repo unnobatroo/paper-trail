@@ -108,8 +108,15 @@ function TitleBar({ title, aside, href, picker }: NonNullable<HalfProps["bar"]>)
   )
 }
 
-/** The small line over what a half is about: "The promise, page 34". */
-export const HalfName = ({ id, children }: { id: string; children: ReactNode }) => <h2 id={id} className="text-base font-[600] text-muted-foreground">{children}</h2>
+/** The small line over what a half is about: "The promise, page 34", and what sort it is at its end. */
+export function HalfName({ id, aside, children }: { id: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 text-muted-foreground">
+      <h2 id={id} className="text-base font-[600]">{children}</h2>
+      {aside && <p className="text-sm">{aside}</p>}
+    </div>
+  )
+}
 
 /** What a half is about, in its own words. The promise's takes the focus after a decision. */
 export function HalfTitle({ takesFocus = false, children }: { takesFocus?: boolean; children: ReactNode }) {

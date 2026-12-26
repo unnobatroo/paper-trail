@@ -4,12 +4,12 @@ import { useMeta } from "@/api/hooks"
 import { NotSent, useReaderMessages } from "@/api/reader-messages"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { byKind } from "@/lib/message-kinds"
+import { byKind, KINDS, MESSAGE_KINDS } from "@/lib/message-kinds"
 import { usePrefs } from "@/lib/prefs"
 import { plain } from "@/lib/promises"
 
 /** What readers sent, for whoever has the review key: the messages the search leaves, and which one is open. It lives with the page, as the rest of the review's work does. */
-export function useInbox({ stage, q, messageId }: WorkspaceAddress) {
+export function useInbox({ stage, q, about, messageId }: WorkspaceAddress) {
   const isMobile = useIsMobile()
   const { reviewKey } = usePrefs()
   const on = useMeta().data?.reader_messages
@@ -23,12 +23,13 @@ export function useInbox({ stage, q, messageId }: WorkspaceAddress) {
   const messages = useMemo(() => {
     const words = plain(q).split(/\s+/)
     const found = waiting?.filter((m) => {
+      if (about && m.kind !== about) return false
       const text = plain([m.promise_title, m.note, m.url].join(" "))
       return words.every((word) => text.includes(word))
     }) ?? []
     // as they are listed: the next one on the desk is the next in the list
     return byKind(found).flatMap((group) => group.messages)
-  }, [waiting, q])
+  }, [waiting, about, q])
   /** No key, or a wrong one. */
   const refused = !reviewKey || (error instanceof NotSent && error.status === 403)
 
@@ -36,6 +37,8 @@ export function useInbox({ stage, q, messageId }: WorkspaceAddress) {
     reading, refused, messages, markDealt, refetch,
     /** The step is there for a reviewer. When readers can't send any more, those still waiting are dealt with first. */
     shown: !refused && (on !== false || reading || !!waiting?.length),
+    /** What the list can be narrowed to, whatever is searched for. */
+    kinds: KINDS.map((kind) => ({ value: kind, label: MESSAGE_KINDS[kind].label, short: MESSAGE_KINDS[kind].short, count: waiting?.filter((m) => m.kind === kind).length ?? 0 })),
     /** How many wait, whatever is searched for. Unknown when they couldn't be loaded. */
     count: waiting?.length ?? (isLoading ? 0 : undefined),
     loaded: !!waiting,

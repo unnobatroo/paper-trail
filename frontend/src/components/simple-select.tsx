@@ -39,11 +39,11 @@ export function SimpleSelect({
   return (
     <Select value={value} onValueChange={(v) => v !== null && onChange(String(v))} items={items} disabled={disabled}>
       <SelectTrigger id={id} aria-label={id ? undefined : label} className={cn("max-w-full", short && "shrink-0 border-transparent bg-transparent text-muted-foreground tabular-nums hover:bg-soft hover:text-foreground pointer-coarse:h-10.5 dark:bg-transparent", className)}>
-        {short ?? <SelectValue />}
+        {short ? <span className="truncate">{short}</span> : <SelectValue />}
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} {...(short && { align: "end", className: "max-w-[min(26rem,calc(100vw-2rem))]" })}>
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5 pl-4", o.value === value && "chosen focus:bg-soft-strong")}>
+          <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5 pl-4", o.value === value && "chosen focus:bg-(--chosen)")}>
             {o.about ? (
               <span className="flex min-w-0 flex-1 items-baseline gap-4 whitespace-normal">
                 <span className="grid min-w-0 flex-1 gap-0.5">
