@@ -153,7 +153,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-9.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-11.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3 narrow:gap-x-3">
         <h1 className="narrow:grow narrow:basis-36 text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{reading ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
         {/* a visitor without a key most likely needs one: the note has its room before the server has said so */}

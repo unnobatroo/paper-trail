@@ -8,6 +8,7 @@ import { PageLink } from "@/components/page-link"
 import { Quote } from "@/components/quote"
 import { Half, HalfName, HalfTitle } from "@/components/review/half"
 import { SourcePage } from "@/components/source-page"
+import { clipPlace } from "@/lib/clip-place"
 import { rowCleanTitle } from "@/lib/rows"
 
 type Props = {
@@ -34,6 +35,7 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, actions, pict
   return (
     <Half
       side="left"
+      clipAt={clipPlace(row.id)}
       labelledBy="desk-promise"
       stamped={stamped}
       picture={pictured && (

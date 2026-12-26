@@ -43,7 +43,7 @@ export function Blueprint() {
     <section aria-labelledby="blueprint" className="mb-27.5 narrow:mb-16">
       <SectionHeading id="blueprint" title="The steps">AI does the reading and the searching, but only a person decides what counts.</SectionHeading>
       <div ref={sheet} className="light blueprint relative mt-14 narrow:mt-11 rounded-[3px] p-4 shadow-paper narrow:p-3">
-        <Clip />
+        <Clip at={24} />
         <div className="border-2 border-white/70 px-9 pt-14 pb-7 narrow:px-4 narrow:pt-10 narrow:pb-4">
           <ol className="grid grid-cols-4 gap-x-15 gap-y-17 narrow:grid-cols-1 narrow:gap-y-9">
             {PARTS.map((part, i) => <PartOf key={part.name} part={i === 0 && pages ? { ...part, note: `a PDF of ${pages} pages` } : part} order={i} built={built} />)}

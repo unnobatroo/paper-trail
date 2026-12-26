@@ -43,7 +43,7 @@ export function DoneMark({ promiseId, title, marked }: Props) {
       <DialogTrigger render={<Button variant={marked ? "link" : "secondary"} size="sm" className={marked ? "px-0" : "-my-1"} />}>
         {marked ? TAKE_BACK : MARK}
       </DialogTrigger>
-      <DialogContent>
+      <DialogContent clipAt={62}>
         <DialogHeader>
           <DialogTitle>{done ? "Is the whole promise done?" : "Take back that it’s done?"}</DialogTitle>
           <DialogDescription className="line-clamp-2">{title}</DialogDescription>
