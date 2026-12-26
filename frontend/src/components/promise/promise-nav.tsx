@@ -1,8 +1,11 @@
+import { useLayoutEffect, useRef, type ReactNode } from "react"
 import { ArrowLeftIcon } from "lucide-react"
 
+import { ListSearch } from "@/components/list/list-search"
 import { ResultMark } from "@/components/list/result-mark"
 import { SiteLink } from "@/components/site/site-link"
 import { TopicList } from "@/components/topic-list"
+import { useShortcut } from "@/hooks/use-shortcut"
 import { counted } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
 import { resultInWords } from "@/lib/results"
@@ -18,23 +21,37 @@ type Props = {
   /** The address of the list itself, and of a promise in it. */
   list: string
   addressOf: (id: number) => string
+  text: string
+  onText: (text: string) => void
+  /** What else narrows the list, inside its search. */
+  filter: ReactNode
 }
 
 /** The other promises beside the open one. */
-export function PromiseNav({ found, groups, openId, list, addressOf }: Props) {
+export function PromiseNav({ found, groups, openId, list, addressOf, text, onText, filter }: Props) {
   const go = useGo()
+  const input = useRef<HTMLInputElement>(null)
+  useShortcut("/", () => input.current!.focus())
+  const pane = useRef<HTMLDivElement>(null)
+  // what is found is read from its start, wherever the open promise stands in it
+  useLayoutEffect(() => {
+    if (text) pane.current!.scrollTop = 0
+  }, [text])
   const byId = new Map(found.map((p) => [p.id, p]))
   return (
     <nav aria-label="Promises in this list" className="sticky top-24 hidden h-[calc(100dvh-7rem)] min-w-0 flex-col gap-1.5 xl:flex print:hidden">
       <div className="flex min-h-9.5 items-center justify-between px-1 text-[0.9375rem] text-muted-foreground">
         <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
-        <p className="text-sm tabular-nums">{counted(found.length, "promise")}</p>
+        <p role="status" className="text-sm tabular-nums">{counted(found.length, "promise")}</p>
       </div>
-      <div className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
+      <ListSearch label="Search promises" value={text} onChange={onText} inputRef={input}>{filter}</ListSearch>
+      {!groups.length && <p className="p-2.5 text-muted-foreground">No promise matches your search.</p>}
+      {/* keyed: what a search finds has every topic open */}
+      <div ref={pane} key={text ? "found" : "all"} className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
         {groups.length > 0 && (
           <TopicList
             label="Promises by topic"
-            oneTopic
+            oneTopic={!text}
             openId={openId}
             onOpen={(id) => go(addressOf(id))}
             hrefOf={addressOf}

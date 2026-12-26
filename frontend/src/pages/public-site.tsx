@@ -7,12 +7,14 @@ import { Countdown } from "@/components/front/countdown"
 import { LuckyDip } from "@/components/front/lucky-dip"
 import { Shelf } from "@/components/front/shelf"
 import { PromiseList } from "@/components/list/promise-list"
+import { ResultFilter } from "@/components/list/result-filter"
 import { PromisePage } from "@/components/promise/promise-page"
 import { ReturningPage } from "@/components/paper/returning-page"
 import { Lost } from "@/components/site/lost"
 import { Failed, Loading } from "@/components/site/moment"
 import { MovementNote } from "@/components/site/movement-choice"
 import { PaperPlane } from "@/components/site/paper-plane"
+import { BIG } from "@/components/site/search-bar"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
 import { SkipLink } from "@/components/skip-link"
@@ -29,6 +31,7 @@ import { WRITTEN_FOR, countResults, findPromises, promiseOf, searchIndex, wordsF
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
+import { cn } from "@/lib/utils"
 import { viewOf, type View } from "@/lib/view"
 import type { Arrangement } from "@/lib/wall/arrange"
 
@@ -37,6 +40,12 @@ const PAGE_TALL = 1.4167
 
 const TITLES = { front: "Did the council keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", lost: "Page not found" }
 
+/** The address of the list, looking for these words and these results. */
+const looksFor = (q: string, results: string[] = []) => {
+  const params = new URLSearchParams([...(q ? [["q", q]] : []), ...results.map((r) => ["record", r])])
+  return params.size ? `${PROMISES}?${params}` : PROMISES
+}
+
 /** The pages anyone can read: the front page, every promise, one promise, what changed, how it works, and who made it. One component, so things travel between them. */
 export function PublicSite() {
   const { pathname, search } = useLocation()
@@ -44,8 +53,8 @@ export function PublicSite() {
   const id = Number(useMatch(`${PROMISES}/:id`)?.params.id)
 
   const { promises, map, mapComing, documents, failed, retry } = useStrategy()
-  const { text, setText } = useSearchText(view === "list")
-  const { filter, setTopic, setResult, showAll } = useListFilters()
+  const { text, setText } = useSearchText(view === "list" || view === "promise")
+  const { filter, setTopics, setResults, showAll } = useListFilters()
   const promise = promises && promiseOf(promises, id)
   const picked = useMeta().data?.place === WRITTEN_FOR && promises ? promises : []
   // before the way back, which looks where things are on the page returned to
@@ -63,7 +72,7 @@ export function PublicSite() {
   // what is found follows the typing, and never holds it up
   const looked = useDeferredValue(text)
   const found = useMemo(() => findPromises(promises ?? [], index, filter, looked), [promises, index, filter, looked])
-  const counts = useMemo(() => countResults(findPromises(promises ?? [], index, { ...filter, result: null }, looked)), [promises, index, filter, looked])
+  const counts = useMemo(() => countResults(findPromises(promises ?? [], index, { ...filter, results: [] }, looked)), [promises, index, filter, looked])
   const words = useMemo(() => wordsFound(index, looked), [index, looked])
   // a promise keeps the list's search and filters in its address, for its neighbours and the way back
   const addressOf = (id: number) => `${promisePath(id)}${search}`
@@ -82,7 +91,7 @@ export function PublicSite() {
     // the question can be read, and typed in, while the promises are on their way
     front: () => failed ? waiting : (
       <>
-        <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(text.trim() ? `${PROMISES}?${new URLSearchParams({ q: text.trim() })}` : PROMISES, { typing: true })} />
+        <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(looksFor(text.trim()), { typing: true })} filter={<ResultFilter counts={counts} results={[]} onResults={(results) => go(looksFor(text.trim(), results))} className={cn(BIG, "narrow:hidden")} />} />
         {promises ? promises.length > 0 && (
           <>
             <Shelf promises={promises} picked={picked} />
@@ -104,8 +113,8 @@ export function PublicSite() {
           text={text}
           onText={setText}
           filter={filter}
-          onTopic={setTopic}
-          onResult={setResult}
+          onTopics={setTopics}
+          onResults={setResults}
           counts={counts}
           onShowAll={() => {
             showAll()
@@ -127,6 +136,9 @@ export function PublicSite() {
           groups={groups}
           list={`${PROMISES}${search}`}
           addressOf={addressOf}
+          text={text}
+          onText={setText}
+          filter={<ResultFilter counts={counts} results={filter.results.map((r) => r.key)} onResults={setResults} />}
           documents={documents ?? {}}
           lifted={lifted}
           mapComing={mapComing}
