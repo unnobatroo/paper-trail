@@ -7,9 +7,9 @@ import { IN_SIGHT, LIFT } from "@/lib/motion"
 import { resultWording, type Result } from "@/lib/results"
 
 const LABELS: { result: Result; color?: string; tilt: number; says: string }[] = [
-  { result: "done", tilt: -4, says: "A person read the sources: the whole promise is done." },
-  { result: "progress", tilt: 3, says: "Something was done, maybe only a part." },
-  { result: "reported", color: "var(--sky-5)", tilt: -2, says: "Only the council’s own report says so." },
+  { result: "done", tilt: -4, says: "A person read the sources and decided it’s all done." },
+  { result: "progress", tilt: 3, says: "A source shows work on it, maybe only a part." },
+  { result: "reported", color: "var(--sky-5)", tilt: -2, says: "The council’s own report says so. We found nothing else." },
   { result: "review", color: "var(--amber-4)", tilt: 4, says: "Something might fit. Nobody has read it yet." },
   { result: "gap", color: "var(--sand-5)", tilt: -3, says: "We found nothing. It may still have happened." },
 ]
