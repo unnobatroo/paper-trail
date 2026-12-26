@@ -37,14 +37,14 @@ export const STAGE_INFO: Record<Stage, { tab: string; label: string; hint: strin
 }
 
 export const STATUS_SENTENCE: Record<string, string> = {
-  announced: "This source announces the work.",
-  planned: "This source describes a planned project.",
-  in_preparation: "This source says the work is being prepared.",
-  in_implementation: "This source says the work is underway.",
-  completed: "This source says the work was completed.",
-  budget_evidence: "This source reports money figures.",
-  background_only: "This looks related, but it's background material.",
-  unknown: "This looks related, but it doesn't confirm implementation.",
+  announced: "Announces the work.",
+  planned: "Describes a plan.",
+  in_preparation: "Says the work is being prepared.",
+  in_implementation: "Says the work is underway.",
+  completed: "Says the work is finished.",
+  budget_evidence: "Reports money figures.",
+  background_only: "Looks like background.",
+  unknown: "Looks related, but shows no work done.",
 }
 
 export const REL_LABEL: Record<string, string> = {

@@ -80,6 +80,9 @@ nothing else.
 
 - Say the thing in concrete words, then stop. No selling, no slang, no jokes to be liked.
 - Say it once. What only some readers need goes behind an "i".
+- No sentence where a stamp, an icon or a colour already says it, and no explaining what one can see.
+  Keep what protects people (public right away, can't be undone, nobody checked this link), and never
+  make a text shorter by claiming more than we know. Labels for screen readers stay complete.
 - Sentence case. A button says what it does.
 - "Council" is who promised, "district" is the place. Józsefváros is a district, not a city.
 - Names of results come from `@frontend/src/lib/results.ts`, other labels from
