@@ -24,6 +24,8 @@ type Props = {
   addressOf: (id: number) => string
   text: string
   onText: (text: string) => void
+  /** Whether words or results leave some promises out. */
+  narrowed: boolean
   /** What else narrows the list, inside its search. */
   filter: ReactNode
 }
@@ -32,14 +34,17 @@ type Props = {
 const SHOWN = "(width >= 80rem)"
 
 /** The other promises beside the open one. */
-export function PromiseNav({ found, groups, openId, list, addressOf, text, onText, filter }: Props) {
+export function PromiseNav({ found, groups, openId, list, addressOf, text, onText, narrowed, filter }: Props) {
   const go = useGo()
   const input = useRef<HTMLInputElement>(null)
   useShortcut("/", () => input.current!.focus(), useMediaQuery(SHOWN))
   const pane = useRef<HTMLDivElement>(null)
-  // what is found is read from its start, wherever the open promise stands in it: after its row has come into view
+  // what is found is read from its start, wherever the open promise stands in it: after its row has come into view.
+  // whoever arrives with a search sees that row
+  const sought = useRef(text)
   useEffect(() => {
-    if (text) pane.current!.scrollTop = 0
+    if (text && text !== sought.current) pane.current!.scrollTop = 0
+    sought.current = text
   }, [text])
   const byId = new Map(found.map((p) => [p.id, p]))
   return (
@@ -49,13 +54,13 @@ export function PromiseNav({ found, groups, openId, list, addressOf, text, onTex
         <p role="status" className="text-sm tabular-nums">{counted(found.length, "promise")}</p>
       </div>
       <ListSearch label="Search promises" value={text} onChange={onText} inputRef={input}>{filter}</ListSearch>
-      {!groups.length && <p className="p-2.5 text-muted-foreground">No promise matches your search.</p>}
-      {/* keyed: what a search finds has every topic open */}
-      <div ref={pane} key={text ? "found" : "all"} className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
+      {!groups.length && <p className="p-2.5 text-muted-foreground">No promise matches.</p>}
+      {/* keyed: a narrowed list has every topic open */}
+      <div ref={pane} key={narrowed ? "found" : "all"} className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
         {groups.length > 0 && (
           <TopicList
             label="Promises by topic"
-            oneTopic={!text}
+            oneTopic={!narrowed}
             openId={openId}
             onOpen={(id) => go(addressOf(id))}
             hrefOf={addressOf}

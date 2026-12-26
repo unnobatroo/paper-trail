@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react"
 
+import { useMeta } from "@/api/hooks"
 import { Mascot } from "@/components/site/mascot"
 import { MovementChoice } from "@/components/site/movement-choice"
 import { SiteLink } from "@/components/site/site-link"
@@ -41,6 +42,21 @@ export function SiteFooter() {
         </div>
       </div>
     </footer>
+  )
+}
+
+/** The same in one line, for the review: it fits one screen and has no room below. Where it scrolls it has the whole footer. */
+export function SlimFooter() {
+  const deployment = useMeta().data?.deployment
+  return (
+    <>
+      <footer className="flex shrink-0 items-center gap-x-5 px-7 pb-1.5 text-sm text-muted-foreground compact:hidden print:hidden">
+        <p>Independent and open source.</p>
+        {deployment && <p>{deployment}</p>}
+        <a href={SOURCE_CODE} className="ml-auto flex min-h-6 items-center underline-offset-4 hover:text-foreground hover:underline">Source code</a>
+      </footer>
+      <div className="mt-8 hidden compact:block"><SiteFooter /></div>
+    </>
   )
 }
 

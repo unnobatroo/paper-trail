@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
+import { useNavigate } from "react-router"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
@@ -12,6 +13,7 @@ import { ReadOnly } from "@/components/review/read-only"
 import { ReviewPage } from "@/components/review/review-page"
 import { AppHeader } from "@/components/shell/app-header"
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
+import { SlimFooter } from "@/components/site/site-footer"
 import { SkipLink } from "@/components/skip-link"
 import { Tour } from "@/components/tour"
 import { Toaster } from "@/components/ui/sonner"
@@ -24,6 +26,7 @@ import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
 import { useCanChangePromises } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
 import { STAGE_INFO, counted, type Stage } from "@/lib/labels"
+import { SiteNavigation } from "@/lib/site-navigation"
 
 type OpenDialog = "settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null
 
@@ -32,6 +35,7 @@ const focusNextDetail = () => (document.querySelector<HTMLElement>("[data-detail
 
 /** The review, where the record is built: the list, what is open beside it, and the tools around them. */
 export function WorkspacePage() {
+  const navigate = useNavigate()
   const address = useWorkspaceAddress()
   const { stage, rowId, matchId } = address
   const work = useReviewWork(address)
@@ -95,8 +99,9 @@ export function WorkspacePage() {
     : searches > 0 ? `Finding evidence (${counted(searches, "job")})` : null
 
   return (
+    <SiteNavigation value={(to) => void navigate(to)}>
     <TooltipProvider>
-      <div className="mx-auto flex h-svh max-w-[97.5rem] flex-col gap-3 px-3 pb-1 compact:h-auto compact:min-h-svh compact:gap-2 compact:px-3.5 compact:pb-2 print:block print:h-auto print:p-0">
+      <div className="flex h-svh flex-col gap-3 compact:h-auto compact:min-h-svh compact:gap-2 print:block print:h-auto">
         <SkipLink href="#main" />
         <AppHeader
           progress={progress}
@@ -110,7 +115,10 @@ export function WorkspacePage() {
           onSettings={() => setDialog("settings")}
         />
 
-        <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={focusNextDetail} />
+        <div className="mx-auto flex min-h-0 w-full max-w-[97.5rem] flex-1 flex-col px-3 compact:px-3.5 print:block print:p-0">
+          <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={focusNextDetail} />
+        </div>
+        <SlimFooter />
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
         <SettingsDialog {...dialogProps("settings")} />
@@ -123,5 +131,6 @@ export function WorkspacePage() {
         <Toaster position="top-center" />
       </div>
     </TooltipProvider>
+    </SiteNavigation>
   )
 }

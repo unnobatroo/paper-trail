@@ -147,6 +147,7 @@ export function PublicSite() {
           addressOf={addressOf}
           text={text}
           onText={setText}
+          narrowed={!!looked.trim() || filter.results.length > 0}
           filter={<ResultFilter counts={counts} results={filter.results.map((r) => r.key)} onResults={setResults} />}
           documents={documents ?? {}}
           lifted={lifted}
@@ -166,7 +167,7 @@ export function PublicSite() {
           <div className="group/site flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
             {/* the address stays as it is, so the link moves the focus itself */}
             <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
-            <SiteHeader fixed={view !== "front"} view={view} />
+            <SiteHeader place={view === "front" ? "absolute" : "fixed"} view={view} />
             <AnimatePresence mode="popLayout">
               <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                 {pages[view]()}

@@ -226,7 +226,7 @@ describe("WorkspacePage", () => {
       renderPage("/review?stage=review")
       await screen.findByRole("heading", { name: "Fasor" })
       await userEvent.keyboard("r")
-      await userEvent.click(screen.getByRole("link", { name: "All promises" }))
+      await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "All promises" }))
       await screen.findByRole("heading", { name: "Every promise" })
       const before = fetched(calls)
       letThrough()
@@ -574,7 +574,7 @@ describe("WorkspacePage, the first time", () => {
     await userEvent.click(within(intro).getByRole("button", { name: "Show me around" }))
     // the step is a dialog named by its own heading, so it reads on its own. (hidden: jsdom never
     // finishes the intro's closing animation, so the page behind it stays marked hidden here)
-    const heading = await screen.findByRole("heading", { name: "Two pages, one record", hidden: true })
+    const heading = await screen.findByRole("heading", { name: "One record for everyone", hidden: true })
     expect(heading.closest("[role=dialog]")).toHaveAttribute("aria-labelledby", heading.id)
     expect(localStorage.getItem("paper-trail:intro-seen")).toBe("1")
   })
