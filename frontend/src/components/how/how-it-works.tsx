@@ -36,7 +36,7 @@ export function HowItWorks() {
           <Thing name="mug" />
         </div>
         <h1 tabIndex={-1} className="page-title">How it <Highlight>works</Highlight></h1>
-        <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Paper Trail goes through a council’s climate plan, writes down the promises in it and then looks for evidence that something was done about them.</p>
+        <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Paper Trail copies the promises out of a climate plan, then looks for evidence that something was done.</p>
       </div>
 
       {followed && <CaseFile promise={followed} />}

@@ -17,7 +17,7 @@ export function Postcard() {
       <motion.div style={{ y }} className="light mx-9 flex items-start gap-6 rounded-t-[3px] bg-white px-8.5 pt-8 pb-12 text-foreground shadow-paper brightness-(--paper-light) narrow:mx-4 narrow:gap-3 narrow:px-5 narrow:pt-6">
         <div>
           <h2 id="hi" className="mb-3 section-title">Contact</h2>
-          <p className="font-hand text-[1.3125rem] leading-[1.45]">If something here is wrong or a source is missing, write to me. Same if you want this for your own council.</p>
+          <p className="font-hand text-[1.3125rem] leading-[1.45]">Something wrong or missing? Want this for your council? Write to me.</p>
         </div>
         <Mascot size={96} mood="glad" className="shrink-0" />
       </motion.div>

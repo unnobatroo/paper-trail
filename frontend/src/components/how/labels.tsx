@@ -7,18 +7,18 @@ import { IN_SIGHT, LIFT } from "@/lib/motion"
 import { resultWording, type Result } from "@/lib/results"
 
 const LABELS: { result: Result; color?: string; tilt: number; says: string }[] = [
-  { result: "done", tilt: -4, says: "A person read the sources and decided that the whole promise is done." },
-  { result: "progress", tilt: 3, says: "A source shows that something was done, though it may only be a part of it." },
-  { result: "reported", color: "var(--sky-5)", tilt: -2, says: "The council’s own report says so, and we found nothing else to back it up." },
-  { result: "review", color: "var(--amber-4)", tilt: 4, says: "We found something that might fit, but nobody has checked it yet." },
-  { result: "gap", color: "var(--sand-5)", tilt: -3, says: "We looked and didn’t find anything, which doesn’t mean it never happened." },
+  { result: "done", tilt: -4, says: "A person read the sources: the whole promise is done." },
+  { result: "progress", tilt: 3, says: "Something was done, maybe only a part." },
+  { result: "reported", color: "var(--sky-5)", tilt: -2, says: "Only the council’s own report says so." },
+  { result: "review", color: "var(--amber-4)", tilt: 4, says: "Something might fit. Nobody has read it yet." },
+  { result: "gap", color: "var(--sand-5)", tilt: -3, says: "We found nothing. It may still have happened." },
 ]
 
 /** What each result means, stamped into a book. */
 export function Labels() {
   return (
     <section aria-labelledby="labels" className="mb-27.5 narrow:mb-16">
-      <SectionHeading id="labels" title="What the results mean">Every promise we’ve searched for has one of these on it.</SectionHeading>
+      <SectionHeading id="labels" title="What the results mean">Every promise we’ve searched for gets one.</SectionHeading>
       <dl className="panel mx-auto max-w-230 px-10 py-4 narrow:px-5.5">
         {LABELS.map(({ result, color, tilt, says }) => (
           <div key={result} className="grid grid-cols-[24rem_1fr] items-center gap-8 border-dashed py-6 not-last:border-b-2 narrow:grid-cols-1 narrow:gap-4 narrow:py-5">
