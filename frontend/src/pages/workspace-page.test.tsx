@@ -75,6 +75,8 @@ describe("WorkspacePage", () => {
     expect(posts()).toEqual([decision])
     expect(screen.queryByRole("heading", { name: "Fasor" })).toBeNull()
     for (const chosen of screen.queryAllByRole("radio", { name: "Direct evidence" })) expect(chosen).not.toBeChecked()
+    // a moment later, when it can have been seen, it takes them again
+    await new Promise((seen) => setTimeout(seen, 400))
     await userEvent.keyboard("r")
     await waitFor(() => expect(posts()).toHaveLength(2))
   })
@@ -131,6 +133,16 @@ describe("WorkspacePage", () => {
       expect(screen.getByRole("heading", { name: "Fasor" })).toHaveFocus()
       await userEvent.keyboard("j")
       expect(await screen.findByRole("heading", { name: "Second source" })).toBeInTheDocument()
+    })
+
+    it("goes on at once with a click while the last is being stamped", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.click(document.body)
+      expect(screen.getByRole("heading", { name: "Third source" })).toBeInTheDocument()
     })
 
     it("counts nothing until the matches are there", async () => {

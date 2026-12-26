@@ -1,7 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
-import { LockIcon, RotateCwIcon } from "lucide-react"
+import { RotateCwIcon } from "lucide-react"
 
-import { useMeta } from "@/api/hooks"
 import { DeskStack } from "@/components/review/half"
 import { FilterPill } from "@/components/filter-pill"
 import { KindFilter } from "@/components/review/kind-filter"
@@ -14,18 +13,15 @@ import { RowDesk } from "@/components/review/row-desk"
 import { StageTabs } from "@/components/review/stage-tabs"
 import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
-import { InfoTip } from "@/components/tips"
 import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { Inbox } from "@/hooks/use-inbox"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { useCanReview } from "@/lib/can-review"
 import { counted, type Stage } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { rowCleanTitle } from "@/lib/rows"
-import { cn } from "@/lib/utils"
 import type { VerdictStamp } from "@/lib/verdict-stamp"
 
 type Props = {
@@ -44,8 +40,6 @@ type Props = {
 export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props) {
   const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
-  const canReview = useCanReview()
-  const { data: known, isLoading: asking } = useMeta()
   const { reviewKey } = usePrefs()
   const { reading, message } = inbox
 
@@ -131,7 +125,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
     leaving.setStamp(undefined)
     onMovedOn()
   }
-  const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} onGone={gone}>{desk}</DeskStack>
+  const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone}>{desk}</DeskStack>
 
   const list = (
     <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
@@ -154,14 +148,9 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
 
   return (
     <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-11.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
-      <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3 narrow:gap-x-3">
-        <h1 className="narrow:grow narrow:basis-36 text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{reading ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
-        {/* a visitor without a key most likely needs one: the note has its room before the server has said so */}
-        {(known ? !canReview : asking && !reviewKey) ? (
-          <Locked unseen={!known} label="Read-only: deciding needs a review key" about="Read-only">You can browse everything. If you have the key, add it in Settings.</Locked>
-        ) : known?.sources_only && !reading && address.stage !== "review" && address.stage !== "done" && (
-          <Locked label="Here you can only decide on sources" about="What this site can save">Promises are confirmed, and evidence is searched for, before the data is published. On this site you judge sources, correct them and mark promises as done.</Locked>
-        )}
+      {/* the title has the room of the longest one, so the steps beside it stay where they are and only their marker moves */}
+      <div className="flex items-end justify-between gap-x-4.5 gap-y-3 *:first:shrink-0 *:first:basis-[11em] narrow:gap-x-3 compact:flex-wrap compact:*:first:shrink compact:*:first:grow compact:*:first:basis-36">
+        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{reading ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
         {/* nothing is known of the stages until the rows are there: no zeros then */}
         {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} inbox={inbox} onStage={address.setStage} />}
       </div>
@@ -206,17 +195,6 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
         </div>
       )}
     </main>
-  )
-}
-
-/** Says on a yellow label what can't be changed here, and why. Unseen, it only keeps its room. */
-function Locked({ label, about, unseen = false, children }: { label: string; about: string; unseen?: boolean; children: ReactNode }) {
-  return (
-    <p role="note" inert={unseen} className={cn("light ml-auto flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink narrow:order-last narrow:ml-0", unseen && "invisible")}>
-      <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
-      {label}
-      <InfoTip about={about}>{children}</InfoTip>
-    </p>
   )
 }
 

@@ -67,7 +67,7 @@ A field one types in shows it with a slightly darker, thin edge; the strong ring
 An entry that opens something is pressed anywhere on it, not on a small icon. Things have their real
 proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
 `@frontend/src/components/site/thing.tsx` draws them. A binder clip grips the top edge of a sheet and
-nothing else. It sits at another place from one sheet to the next, always the same for each.
+nothing else. Each kind of page and pop-up has its own place for it, and it stays there from one promise to the next.
 
 ## Motion
 
