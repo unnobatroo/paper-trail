@@ -125,6 +125,10 @@ export function readableQuote(text: string): string {
   return text.replace(/<!--.*?-->/gs, " ").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
 }
 
+/** A long quote in the paragraphs it had, where its line breaks tell them: the ones a PDF makes in a sentence don't. */
+export const paragraphsOf = (text: string): string[] =>
+  text.split(/\n\s*\n|(?<=[.!?…”"])[ \t]*\n(?=\s*[\p{Lu}•–-])/u).map(readableQuote).filter(Boolean)
+
 /** Whether a quote reads as a sentence: a bare item of a list only names a thing, and says nothing about it. */
 export function isSentence(text: string): boolean {
   return /[.!?…]["'“”„’»«]*$/.test(text.trim())

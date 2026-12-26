@@ -127,8 +127,6 @@
   --edge: var(--sand-12);
   --dots: #0000001f;
   /* the search bar while one types in it: an inked edge and a glow of the marker */
-  --focus-edge: var(--sand-12);
-  --focus-glow: 69%;
   /* the one shadow of everything white, and the lighter one of small things that lie close together */
   --paper-drop: 0 0 0 1px #0000000f, 0 1px 1px #0000000d, 0 4px 6px -2px #00000014, 0 14px 28px -8px #0000002b;
   --card-drop: 0 0 0 1px #0000000d, 0 8px 18px -12px #00000033;
@@ -147,8 +145,6 @@
   --popover: var(--sand-3);
   --edge: var(--sand-8);
   --dots: #ffffff1c;
-  --focus-edge: var(--mark);
-  --focus-glow: 24%;
   --paper-drop: 0 0 0 1px #0006, 0 14px 28px -8px #000c;
   --card-drop: 0 0 0 1px var(--sand-6), 0 8px 18px -12px #0009;
 }
@@ -288,15 +284,15 @@ html.dark {
 @utility desk-ground {
   background: radial-gradient(var(--dots) 0.9px, transparent 1.1px) 0 0 / 1.75rem 1.75rem var(--background);
 }
-/* a search: a white pill that glows like the marker while it is typed in */
+/* a search: a white pill, whose edge is darker while it is typed in */
 @utility search-field {
   --field-drop: 0 6px 16px -8px #0000003d;
   border-radius: calc(infinity * 1px);
   background-color: var(--card);
-  box-shadow: 0 0 0 1.5px var(--edge), var(--field-drop);
+  box-shadow: 0 0 0 1px var(--sand-7), var(--field-drop);
   transition: box-shadow 150ms;
   &:has(input:focus) {
-    box-shadow: 0 0 0 2.5px var(--focus-edge), 0 0 0 8px color-mix(in srgb, var(--mark) var(--focus-glow), transparent), var(--field-drop);
+    box-shadow: 0 0 0 1.5px var(--sand-10), var(--field-drop);
   }
 }
 
@@ -399,7 +395,7 @@ html.dark {
 }
 /* where one writes on a sheet of paper: the desk shows through */
 @utility writing {
-  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring;
+  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {
