@@ -1,7 +1,8 @@
 import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
-import { useMeta } from "@/api/hooks"
+import { refreshRecord, useMeta } from "@/api/hooks"
 import { InfoTip } from "@/components/tips"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
@@ -27,6 +28,7 @@ const REVIEW_KEY_HELP = "Confirming or rejecting anything needs this key. Readin
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
   const { lang, setLang, reviewKey, setReviewKey } = usePrefs()
   const meta = useMeta()
+  const qc = useQueryClient()
   const [key, setKey] = useState(reviewKey)
 
   return (
@@ -43,6 +45,7 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
               onSubmit={(e) => {
                 e.preventDefault()
                 setReviewKey(key.trim())
+                refreshRecord(qc) // what was loaded without the key can be some minutes old
                 toast.success(key.trim() ? "Review key saved" : "Review key cleared")
               }}
             >

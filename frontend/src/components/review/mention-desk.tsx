@@ -12,7 +12,7 @@ import { SourcePage } from "@/components/source-page"
 import { Button } from "@/components/ui/button"
 import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useShortcut } from "@/hooks/use-shortcut"
-import { useCanReview } from "@/lib/can-review"
+import { useCanChangePromises } from "@/lib/can-review"
 import { pageLink } from "@/lib/labels"
 import { verified } from "@/lib/rows"
 import { CONFIRMED, REJECTED, type VerdictStamp } from "@/lib/verdict-stamp"
@@ -32,10 +32,10 @@ type Props = {
 /** A passage that may be a promise, beside the page it was read from: confirm it, reject it, or correct it first. */
 export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, position, onDecided }: Props) {
   const { decide, pending } = useMentionDecision()
-  const canReview = useCanReview()
+  const canChange = useCanChangePromises()
   const [editing, setEditing] = useState(false)
   const open = c.review_status === "unreviewed"
-  const confirmable = canReview && !pending && verified(c)
+  const confirmable = canChange && !pending && verified(c)
 
   // Quick confirm takes the suggestion as it is; the edit form confirms with its own values.
   const confirm = (edit?: Edit) => decide(c.id!, "accept", { edit, onDone: () => onDecided(CONFIRMED) })
@@ -44,14 +44,13 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
   // c and r decide the mention on screen, but never past an open edit form: its values would be lost
   const byKey = open && !editing
   useShortcut("c", () => confirm(), byKey && confirmable)
-  useShortcut("r", reject, byKey && canReview)
+  useShortcut("r", reject, byKey && canChange)
 
   return (
     <Desk
       action={open ? (
         <ActionCard
           aria-label="Decision"
-          aside={position}
           question={!verified(c) && <p role="note" className="text-destructive">This quote wasn't found on its page, so it can't be confirmed.</p>}
           buttons={
             <>
@@ -61,12 +60,12 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
                 Confirm
                 <Key>C</Key>
               </Button>
-              <Button size="lg" variant="secondary" title="Reject (r)" aria-keyshortcuts="r" disabled={!canReview || pending} onClick={reject}>
+              <Button size="lg" variant="secondary" title="Reject (r)" aria-keyshortcuts="r" disabled={!canChange || pending} onClick={reject}>
                 <XIcon strokeWidth={2.4} />
                 Reject
                 <Key>R</Key>
               </Button>
-              <Button size="lg" variant="ghost" disabled={!canReview} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
+              <Button size="lg" variant="ghost" disabled={!canChange} aria-expanded={editing} onClick={() => setEditing((v) => !v)}>
                 <PencilIcon />
                 Edit
               </Button>
@@ -83,7 +82,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
       <Half
         side="right"
         labelledBy="desk-page"
-        bar={{ title: `Climate strategy, page ${c.source_page}`, href: pageLink(pdfUrl, c.source_page) }}
+        bar={{ title: `Climate strategy, page ${c.source_page}`, aside: position, href: pageLink(pdfUrl, c.source_page) }}
         picture={
           <div className="flex min-h-0 flex-1 flex-col overflow-clip rounded-b-[inherit] compact:min-h-[70svh]">
             <h2 id="desk-page" className="sr-only">In the strategy</h2>

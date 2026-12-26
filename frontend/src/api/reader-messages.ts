@@ -1,14 +1,15 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
-import { api, unwrap, type Schemas } from "./client"
+import { api, errorMessage, unwrap, type Schemas } from "./client"
+import { refreshRecord } from "./hooks"
 
 export type ReaderMessage = Omit<Schemas["ReaderMessageRequest"], "altcha">
 
-/** The API answered, but didn't take the message. */
+/** The API answered, but didn't take it. */
 export class NotSent extends Error {
   readonly status: number
-  constructor(status: number) {
-    super("the message wasn’t sent")
+  constructor(status: number, why = "the message wasn’t sent") {
+    super(why)
     this.status = status
   }
 }
@@ -28,15 +29,59 @@ export const useReaderMessages = (reviewKey: string) =>
   useQuery({
     // another key asks again, and without one nothing stays on the screen
     queryKey: [...WAITING, reviewKey],
-    queryFn: async () => unwrap(await api.GET("/api/reader-messages")),
+    queryFn: async () => {
+      const { data, error, response } = await api.GET("/api/reader-messages")
+      if (!data) throw new NotSent(response.status, errorMessage(error))
+      return data
+    },
     enabled: reviewKey !== "",
     retry: false,
   })
 
-export function useDeleteReaderMessage() {
+const dealing = (id: number) => ["reader-message", id]
+const adding = (id: number) => [...dealing(id), "add"]
+
+/** What is being done with a message, also while the reviewer looked at another one in between. */
+export const useDealing = (id: number) => ({
+  busy: useIsMutating({ mutationKey: dealing(id) }) > 0,
+  adding: useIsMutating({ mutationKey: adding(id) }) > 0,
+})
+
+export function useDeleteReaderMessage(id: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => unwrap(await api.DELETE("/api/reader-messages/{message_id}", { params: { path: { message_id: id } } })),
+    mutationKey: dealing(id),
+    mutationFn: async () => unwrap(await api.DELETE("/api/reader-messages/{message_id}", { params: { path: { message_id: id } } })),
     onSettled: () => qc.invalidateQueries({ queryKey: WAITING }),
+  })
+}
+
+/** The page behind a message's link, read when `refetch` asks for it and kept while the reviewer looks at other messages. Nothing is saved. */
+export const useReadLink = (id: number) =>
+  useQuery({
+    queryKey: ["reader-link", id],
+    queryFn: async () => {
+      const { data, error, response } = await api.POST("/api/reader-messages/{message_id}/read", { params: { path: { message_id: id } } })
+      if (!data) throw new NotSent(response.status, errorMessage(error))
+      return data
+    },
+    enabled: false,
+    retry: false,
+  })
+
+/** Put the page on the record as a source of the promise, which deals with the message. */
+export function useAddLink(id: number) {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationKey: adding(id),
+    mutationFn: async (body: Schemas["AddReaderLinkRequest"]) => {
+      const { error, response } = await api.POST("/api/reader-messages/{message_id}/add", { params: { path: { message_id: id } }, body })
+      if (!response.ok) throw new NotSent(response.status, errorMessage(error))
+    },
+    onError: () => {}, // said beside the button
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: WAITING })
+      refreshRecord(qc)
+    },
   })
 }

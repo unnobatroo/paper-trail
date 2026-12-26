@@ -2,7 +2,6 @@ import { useState } from "react"
 import { Building2Icon, CheckIcon, XIcon } from "lucide-react"
 
 import { useLinkDetail, useMeta } from "@/api/hooks"
-import { Chip } from "@/components/chip"
 import { ActionCard, Key } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
 import { PromiseHalf } from "@/components/review/promise-half"
@@ -15,7 +14,7 @@ import { useShortcut } from "@/hooks/use-shortcut"
 import { ANSWERS } from "@/lib/answers"
 import { useCanReview } from "@/lib/can-review"
 import { RELATIONSHIPS, type Relationship } from "@/lib/labels"
-import { bestFirst, mentionOf, rowQuote, type ReviewItem } from "@/lib/rows"
+import { mentionOf, rowQuote, type ReviewItem } from "@/lib/rows"
 import { REJECTED, answered, type VerdictStamp } from "@/lib/verdict-stamp"
 
 type Props = {
@@ -48,8 +47,6 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
   const ownerCode = item.row.commitments.find((c) => c.id === link.commitment_id)?.asset_owner_jurisdiction
   const owner = meta.data?.jurisdictions.find((j) => j.code === ownerCode)?.label ?? ownerCode
 
-  const matches = bestFirst(item.row)
-
   const blocked = !canReview || pending || waiting
   const judge = (decision: "accept" | "reject") => {
     if (blocked) return
@@ -64,7 +61,6 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
       action={
         <ActionCard
           aria-label="Decision"
-          aside={matches.length > 1 && `Match ${matches.findIndex((m) => m.link.id === link.id) + 1} of ${matches.length} for this promise`}
           question={
             <>
               <span className="flex items-center gap-1">
@@ -91,7 +87,7 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
           }
         >
           {/* there from the start, so nothing moves when the quote arrives */}
-          <RelationshipChoice value={relationship} onChange={setPicked} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
+          <RelationshipChoice keys value={relationship} onChange={setPicked} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
         </ActionCard>
       }
     >
@@ -100,9 +96,10 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
         mention={mention}
         pdfUrl={pdfUrl}
         quote={rowQuote(item.row, mention)}
-        chips={owner && <Chip><Building2Icon aria-hidden="true" />{owner}</Chip>}
         pictured
-      />
+      >
+        {owner && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Building2Icon className="size-4 shrink-0" aria-hidden="true" />{owner}</p>}
+      </PromiseHalf>
       <SourceHalf row={item.row} view={view} waiting={waiting} onOpenMatch={onOpenMatch} />
     </Desk>
   )

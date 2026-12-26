@@ -39,6 +39,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
       toastOptions={{
         classNames: {
           toast: "cn-toast",
+          // the reset takes its ground away, which leaves the words white on white
+          actionButton: "h-8! rounded-full! bg-foreground! px-3! text-background! pointer-coarse:h-11!",
         },
       }}
       {...props}

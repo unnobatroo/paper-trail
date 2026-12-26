@@ -63,3 +63,16 @@ export function siteOf(url: string): string {
     return url
   }
 }
+
+/** Where on its site a page is, with its letters readable: "/hirek/felújítás". Nothing for the front page. */
+export function pathOf(url: string): string {
+  if (!URL.canParse(url)) return ""
+  const { pathname, search } = new URL(url)
+  const path = search ? pathname + search : pathname.replace(/\/$/, "")
+  try {
+    // signs that can't be seen, such as those that turn the direction of what follows, stay written out
+    return decodeURI(path).replace(/\p{C}/gu, encodeURIComponent)
+  } catch {
+    return path // a "%" that stands for nothing
+  }
+}

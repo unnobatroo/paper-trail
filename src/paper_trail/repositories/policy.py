@@ -141,6 +141,11 @@ class PolicyRepository(Repo):
         row = self._one("SELECT * FROM candidates WHERE id=:id", id=candidate_id)
         return to_model(PolicyCandidate, row) if row else None
 
+    def may_change_candidates(self) -> bool:
+        """whether this login may confirm promises. the public site's may only decide on sources"""
+        row = self._one("SELECT has_table_privilege('candidates', 'UPDATE') AS may")
+        return bool(row and row["may"])
+
     def set_candidate_status(self, candidate_id: int, status: ReviewStatus) -> None:
         self._exec("UPDATE candidates SET review_status=:s WHERE id=:id",
                    s=status.value, id=candidate_id)

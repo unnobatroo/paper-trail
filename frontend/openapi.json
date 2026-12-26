@@ -2734,6 +2734,10 @@
             "type": "boolean",
             "title": "Reader Messages"
           },
+          "sources_only": {
+            "type": "boolean",
+            "title": "Sources Only"
+          },
           "language_profile_loaded": {
             "type": "boolean",
             "title": "Language Profile Loaded"
@@ -2800,6 +2804,7 @@
           "llm_extraction",
           "review_required",
           "reader_messages",
+          "sources_only",
           "language_profile_loaded",
           "language_name",
           "language_code",

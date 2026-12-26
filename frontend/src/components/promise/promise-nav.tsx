@@ -1,21 +1,13 @@
 import { ArrowLeftIcon } from "lucide-react"
 
+import { ResultMark } from "@/components/list/result-mark"
 import { SiteLink } from "@/components/site/site-link"
 import { TopicList } from "@/components/topic-list"
 import { counted } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
-import { CONTRACT_CHANGED, resultWording, type Result } from "@/lib/results"
+import { resultInWords } from "@/lib/results"
 import type { TopicGroup } from "@/lib/rows"
 import { useGo } from "@/lib/site-navigation"
-
-const COLOR: Record<Result, string> = {
-  done: "text-(--jade-11)",
-  progress: "text-(--jade-11)",
-  reported: "text-(--sky-11)",
-  review: "text-(--amber-11)",
-  gap: "opacity-45",
-  unsearched: "opacity-45",
-}
 
 type Props = {
   /** The list the visitor came from. */
@@ -33,7 +25,7 @@ export function PromiseNav({ found, groups, openId, list, addressOf }: Props) {
   const go = useGo()
   const byId = new Map(found.map((p) => [p.id, p]))
   return (
-    <nav aria-label="Promises in this list" className="sticky top-18 hidden h-[calc(100dvh-5.5rem)] min-w-0 flex-col gap-1.5 xl:flex print:hidden">
+    <nav aria-label="Promises in this list" className="sticky top-24 hidden h-[calc(100dvh-7rem)] min-w-0 flex-col gap-1.5 xl:flex print:hidden">
       <div className="flex min-h-9.5 items-center justify-between px-1 text-[0.9375rem] text-muted-foreground">
         <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
         <p className="text-sm tabular-nums">{counted(found.length, "promise")}</p>
@@ -51,8 +43,7 @@ export function PromiseNav({ found, groups, openId, list, addressOf }: Props) {
               count: <>{rows.length}<span className="sr-only"> {rows.length === 1 ? "promise" : "promises"}</span></>,
               entries: rows.map((row) => {
                 const { title, result } = byId.get(row.id)!
-                const { icon: Icon, label } = resultWording(result)
-                return { id: row.id, title, mark: <Icon className={COLOR[result]} aria-hidden="true" />, status: `${label}${row.contract_changed ? `. ${CONTRACT_CHANGED}` : ""}` }
+                return { id: row.id, title, mark: <ResultMark result={result} />, status: resultInWords(result, row.contract_changed) }
               }),
             }))}
           />

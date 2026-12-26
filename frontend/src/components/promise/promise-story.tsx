@@ -151,13 +151,13 @@ const StoryCard = ({ order, className, ...props }: { order: number } & HTMLMotio
 
 const Heading = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cn("mb-3 text-[0.9375rem] font-[600] text-muted-foreground", className)}>{children}</h2>
 
-/** The topic it belongs to, on the paper of its colour. Nothing where the API knows no topics. */
+/** The topic it belongs to, in a breath of its colour. Nothing where the API knows no topics. */
 function TopicTag({ code, className }: { code: string; className?: string }) {
   const topic = topicOf(code, useMeta().data?.topics ?? [])
   if (!topic) return null
   const { icon: Icon, color } = topicLook(code)
   return (
-    <span style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-lg px-2.5 text-sm font-[620]", code === NO_TOPIC.code ? "bg-soft" : "light note-paper", className)}>
+    <span style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-full px-3 text-sm font-[580]", code === NO_TOPIC.code ? "bg-soft" : "note-tint", className)}>
       <Icon className="size-4" aria-hidden="true" />
       {topic.label}
     </span>

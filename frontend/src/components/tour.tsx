@@ -26,7 +26,7 @@ const STEPS: Step[] = [
   },
   {
     target: "list",
-    title: "The promises, in the strategy's order",
+    title: "The promises, by topic",
     body: "Pick one to see it beside the list: the page it was read from with the sentence marked, and the evidence found for it.",
   },
   {

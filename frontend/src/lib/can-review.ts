@@ -7,3 +7,9 @@ export function useCanReview(): boolean {
   const { reviewKey } = usePrefs()
   return !!meta.data && (!meta.data.review_required || reviewKey !== "")
 }
+
+/** Whether it may also confirm promises and search for evidence. The public site only takes decisions about sources. */
+export function useCanChangePromises(): boolean {
+  const canReview = useCanReview()
+  return !useMeta().data?.sources_only && canReview
+}

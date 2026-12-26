@@ -6,7 +6,7 @@ import { describe, expect, it, vi } from "vitest"
 
 import { MatchDesk } from "@/components/review/match-desk"
 import { MatchList } from "@/components/review/match-list"
-import { readableQuote } from "@/lib/labels"
+import { paragraphsOf, readableQuote } from "@/lib/labels"
 import { byTopic, cleanTitle, reviewItems, type ReviewItem } from "@/lib/rows"
 import { PrefsProvider } from "@/lib/prefs"
 import { candidate, match, row } from "@/test/fixtures"
@@ -49,7 +49,7 @@ describe("matches to judge", () => {
     const onOpenMatch = vi.fn()
     desk(reviewItems([trees])[0], onOpenMatch)
     await userEvent.click(screen.getByRole("combobox", { name: "Which match to judge" }))
-    await userEvent.click(await screen.findByRole("option", { name: "2 of 2 · 40% · Weaker source" }))
+    await userEvent.click(await screen.findByRole("option", { name: /^Weaker source.*40% ?match$/ }))
     expect(onOpenMatch).toHaveBeenCalledWith(11)
   })
 })
@@ -112,6 +112,14 @@ describe("quotes", () => {
     expect(readableQuote("<!-- page 6 -->## 2. Bevezető háttér\n\n### Célok\nA #klíma és a 2 # jel")).toBe(
       "2. Bevezető háttér Célok A #klíma és a 2 # jel",
     )
+  })
+
+  it("keep their paragraphs, not the line breaks of a printed page", () => {
+    expect(paragraphsOf("## Faültetés\n\nA 2022-es őszi szezonban\n120 fa került\na Teleki térre.\nA program folytatódik.")).toEqual([
+      "Faültetés",
+      "A 2022-es őszi szezonban 120 fa került a Teleki térre.",
+      "A program folytatódik.",
+    ])
   })
 })
 

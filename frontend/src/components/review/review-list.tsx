@@ -1,8 +1,6 @@
 import { SearchIcon } from "lucide-react"
 
-import { useStrategyMap } from "@/api/hooks"
 import { BulkActions } from "@/components/review/bulk-actions"
-import { KindFilter } from "@/components/review/kind-filter"
 import { MatchList } from "@/components/review/match-list"
 import { RowList } from "@/components/review/row-list"
 import { SelectAll } from "@/components/review/select-all"
@@ -10,24 +8,17 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { useCanReview } from "@/lib/can-review"
+import { useCanChangePromises } from "@/lib/can-review"
 import { counted } from "@/lib/labels"
-import { StrategyMapContext } from "@/lib/strategy-map"
 
 type Props = { address: WorkspaceAddress; work: ReviewWork }
 
 /** The left of the review: what can be done with the whole list, and the list. */
 export function ReviewList({ address, work }: Props) {
-  const { stage, unplaced, kind, q, headings } = address
+  const { stage, unplaced, kinds, q, headings } = address
   const { ws, rows, judging, checkedIds, left, bulk } = work
-  /** A click in the list goes there at once, whatever is still leaving the desk. */
-  const going = (open: (id: number) => void) => (id: number) => {
-    if (work.leaving.stamp) work.leaving.skip()
-    open(id)
-  }
-  const canReview = useCanReview()
-  const cards = stage === "search" || stage === "done"
-  const map = useStrategyMap(cards ? rows[0]?.group[0].document_id : undefined).data
+  const canSearch = useCanChangePromises()
+  const tickable = work.selectable && rows.length > 0
   const ticked = rows.filter((r) => bulk.selected.has(r.id) && r.stage === "search")
 
   return (
@@ -36,37 +27,34 @@ export function ReviewList({ address, work }: Props) {
       <p role="status" className="sr-only">{!work.listing && !ws.isPlaceholderData && (judging ? `${left} left to judge` : `${counted(rows.length, "promise")} listed`)}</p>
       {judging ? (
         <div className="grid gap-2 px-1 pb-1.5">
-          <div className="flex min-h-9.5 items-center gap-2.5 text-sm text-muted-foreground tabular-nums pointer-coarse:min-h-11">
-            {!work.listing && <p>{checkedIds.size} checked</p>}
-            {!work.listing && <p className="ml-auto">{counted(left, "promise")} left</p>}
-            <KindFilter counts={work.kindCounts} kind={kind} onKind={address.setKind} small />
+          <div className="flex min-h-5.5 justify-between text-sm text-muted-foreground tabular-nums">
+            {!work.listing && <><p>{checkedIds.size} checked</p><p>{counted(left, "promise")} left</p></>}
           </div>
           {/* room for it, so nothing moves when it comes */}
           <div className="h-1.5">{!work.listing && <Progress aria-label="Promises checked" value={checkedIds.size} max={Math.max(1, checkedIds.size + left)} getAriaValueText={() => `${checkedIds.size} of ${checkedIds.size + left}`} />}</div>
         </div>
-      ) : (
-        <div className="flex items-center gap-2.5 min-h-9.5 px-3.5 pointer-coarse:min-h-11">
-          {rows.length > 0 && <SelectAll rows={rows} selected={bulk.selected} onSelectMany={bulk.selectMany} />}
-          <KindFilter counts={work.kindCounts} kind={kind} onKind={address.setKind}>
-            {bulk.selected.size > 0 ? (
-              <BulkActions bulk={bulk} onFindEvidence={async () => { if (await work.startSearch(ticked)) bulk.clear() }} />
-            ) : (
-              <>
-                {stage === "search" && rows.length > 0 && (
-                  <Button size="sm" disabled={!canReview || work.searching} onClick={() => void work.startSearch(rows)}>
-                    <SearchIcon />
-                    <span>Find <span className="sr-only">evidence for </span>all {rows.length}</span>
-                  </Button>
-                )}
-                {work.hiddenHeadings > 0 && (
-                  <Button size="sm" variant="ghost" onClick={() => address.showHeadings(true)}>
-                    Show {counted(work.hiddenHeadings, "heading")}
-                  </Button>
-                )}
-                {headings && <Button size="sm" variant="ghost" onClick={() => address.showHeadings(false)}>Hide headings</Button>}
-              </>
-            )}
-          </KindFilter>
+      ) : (tickable || work.hiddenHeadings > 0 || headings) && (
+        <div className="flex min-h-9.5 flex-wrap items-center gap-x-2.5 px-3 pointer-coarse:min-h-11">
+          {tickable && <SelectAll rows={rows} selected={bulk.selected} onSelectMany={bulk.selectMany} />}
+          {tickable && bulk.selected.size > 0 ? (
+            <BulkActions bulk={bulk} onFindEvidence={async () => { if (await work.startSearch(ticked)) bulk.clear() }} />
+          ) : (
+            <>
+              {tickable && <span aria-hidden="true" className="mr-auto text-sm text-muted-foreground">Select all</span>}
+              {stage === "search" && rows.length > 0 && (
+                <Button size="sm" disabled={!canSearch || work.searching} onClick={() => void work.startSearch(rows)}>
+                  <SearchIcon />
+                  <span>Find <span className="sr-only">evidence for </span>all {rows.length}</span>
+                </Button>
+              )}
+              {work.hiddenHeadings > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => address.showHeadings(true)}>
+                  Show {counted(work.hiddenHeadings, "heading")}
+                </Button>
+              )}
+              {headings && <Button size="sm" variant="ghost" onClick={() => address.showHeadings(false)}>Hide headings</Button>}
+            </>
+          )}
         </div>
       )}
 
@@ -80,23 +68,17 @@ export function ReviewList({ address, work }: Props) {
             <p className="text-muted-foreground">Use Ingest at the top to read a strategy PDF.</p>
           </div>
         ) : judging ? (
-          <MatchList groups={work.groups} checked={checkedIds} cursor={address.matchId} onOpen={going(address.openMatch)} />
+          <MatchList groups={work.groups} checked={checkedIds} cursor={address.matchId} onOpen={work.leaving.past(address.openMatch)} />
         ) : (
-          <StrategyMapContext value={map}>
-            <RowList
-              rows={rows}
-              cards={cards}
-              filtered={q !== "" || kind !== "all"}
-              showStage={stage === "all" || stage === "rejected"}
-              cursor={address.rowId}
-              selected={bulk.selected}
-              onOpen={going(address.openRow)}
-              onSelectMany={bulk.selectMany}
-              onSearch={(r) => void work.startSearch([r])}
-              searchDisabled={!canReview || work.searching}
-              searching={work.searchingIds}
-            />
-          </StrategyMapContext>
+          <RowList
+            groups={work.groups}
+            filtered={q !== "" || kinds.length > 0}
+            cursor={address.rowId}
+            onOpen={work.leaving.past(address.openRow)}
+            selected={bulk.selected}
+            onSelectMany={work.selectable ? bulk.selectMany : undefined}
+            searching={work.searchingIds}
+          />
         )}
       </div>
     </div>

@@ -66,7 +66,8 @@ def _waiting(state) -> int:
     return len(state.reader_messages.waiting())
 
 
-def test_a_link_is_read_with_the_likeliest_passage_first(state, post, sent):
+@pytest.mark.parametrize("site", ["https://news.example/", "https://www.news.example/"])
+def test_a_link_is_read_with_the_likeliest_passage_first(state, post, sent, site):
     message = sent()
     got = post(message, "read")
     assert got.status_code == 200 and got.headers["cache-control"] == "no-store"
@@ -76,7 +77,7 @@ def test_a_link_is_read_with_the_likeliest_passage_first(state, post, sent):
                     "publisher": "news.example", "official": False, "passage_count": 3,
                     "already": None}
     state.evidence.upsert_official_source(OfficialSource(
-        url="https://news.example/", title="", publisher="Council"))
+        url=site, title="", publisher="Council"))
     body = post(message, "read").json()
     assert (body["publisher"], body["official"]) == ("Council", True)
     assert _waiting(state) == 1
@@ -184,7 +185,8 @@ def test_a_page_that_is_only_suggested_is_decided_where_it_is(state, page, match
     assert state.evidence.link(match[1]).review_status == "unreviewed"
 
 
-def test_another_commitment_of_the_promise_has_it_already(state, match, add, sent):
+def test_another_commitment_of_the_promise_has_it_already(state, match, post, add, sent):
+    [first] = [c.id for c in state.policy.commitments()]
     assert add(sent()).status_code == 201
     # the strategy repeats it, and a person named this one differently
     repeated = state.policy.candidate(match[0]).model_copy(update={"id": None, "source_page": 9})
@@ -194,6 +196,16 @@ def test_another_commitment_of_the_promise_has_it_already(state, match, add, sen
         conn.execute("UPDATE reader_messages SET commitment_id = %s WHERE id = %s",
                      (second, message))
     assert add(message).status_code == 409
+    # turned down for the first one, published for the second: it is on the site
+    with psycopg.connect(state.settings.database_url, autocommit=True) as conn:
+        conn.execute("UPDATE links SET commitment_id = %s", (second,))
+        conn.execute("""
+            INSERT INTO links(id, evidence_id, commitment_id, review_status, relationship,
+                              suggested_relationship)
+            OVERRIDING SYSTEM VALUE
+            SELECT 0, evidence_id, %s, 'accepted', 'probably_unrelated', suggested_relationship
+            FROM links WHERE review_status = 'accepted'""", (first,))
+    assert post(message, "read").json()["already"]["is_source"] is True
 
 
 def test_if_anything_fails_the_message_stays(state, add, sent, monkeypatch):
@@ -298,6 +310,7 @@ def test_with_the_live_sites_rights_a_reviewer_can_decide(
 
 def test_with_the_live_sites_rights_nothing_else_can_change(client, state, undecided, live_login):
     refused = (psycopg.errors.InsufficientPrivilege, psycopg.errors.ReadOnlySqlTransaction)
+    assert client.get("/api/meta").json()["sources_only"] is True
     [commitment] = state.policy.commitments()
     owner = commitment.asset_owner_jurisdiction
     for url, body in ((f"/api/candidates/{undecided}/accept", {}),

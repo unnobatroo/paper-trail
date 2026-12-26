@@ -1,21 +1,28 @@
-import { useId, useState } from "react"
-import { PenLineIcon, Undo2Icon } from "lucide-react"
+import { useId, useState, type RefObject } from "react"
+import { Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useReviewActions } from "@/api/hooks"
 import { PublicReason } from "@/components/review/public-reason"
 import { RelationshipChoice } from "@/components/review/relationship-choice"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import type { Relationship } from "@/lib/labels"
 
-type Props = { linkId: number; title: string; relationship: Relationship }
+type Props = {
+  linkId: number
+  title: string
+  relationship: Relationship
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** What opens it, and has the focus again after it. */
+  button: RefObject<HTMLButtonElement | null>
+}
 
 /** Changes how a confirmed source relates to its promise, or takes it back, and says why in public. */
-export function CorrectSource({ linkId, title, relationship }: Props) {
+export function CorrectSource({ linkId, title, relationship, open, onOpenChange, button }: Props) {
   const id = useId()
   const { decideLink } = useReviewActions()
-  const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState(relationship)
   const [reason, setReason] = useState("")
   // an unrelated source was never shown as one, so there is nothing published to explain or take back
@@ -27,15 +34,14 @@ export function CorrectSource({ linkId, title, relationship }: Props) {
       {
         onSuccess: () => {
           toast.success(decision === "accept" ? "Source corrected." : "Source taken back.")
-          setOpen(false)
+          onOpenChange(false)
         },
       },
     )
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="secondary" size="sm" aria-label={`Correct: ${title}`} />}><PenLineIcon aria-hidden="true" />Correct</DialogTrigger>
-      <DialogContent className="w-[min(52rem,100vw-1.75rem)]">
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent finalFocus={button} className="w-[min(52rem,100vw-1.75rem)]">
         <DialogHeader>
           <DialogTitle>Correct this source</DialogTitle>
           <DialogDescription className="line-clamp-2">{title}</DialogDescription>

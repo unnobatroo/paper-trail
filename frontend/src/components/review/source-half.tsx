@@ -2,7 +2,7 @@ import { LightbulbIcon } from "lucide-react"
 
 import type { LinkView, WorkspaceRow } from "@/api/client"
 import { ModelNote, SourceText } from "@/components/bilingual"
-import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
+import { BudgetLine, EvidenceWarnings, OwnReport } from "@/components/evidence-bits"
 import { Quote } from "@/components/quote"
 import { Half, HalfName, HalfTitle } from "@/components/review/half"
 import { SimpleSelect } from "@/components/simple-select"
@@ -10,8 +10,6 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { STATUS_SENTENCE, evidenceKind, longDay } from "@/lib/labels"
 import { bestFirst } from "@/lib/rows"
 import { siteOf } from "@/lib/trail"
-
-const percent = (score: number) => `${Math.round(score * 100)}%`
 
 type Props = {
   row: WorkspaceRow
@@ -27,26 +25,31 @@ export function SourceHalf({ row, view, waiting, onOpenMatch }: Props) {
   const { link, evidence: ev, budgets, note } = view
   const quote = ev?.status_excerpt || ev?.snippet
   const about = ev && [ev.publisher, evidenceKind(ev.url, ev.title)].filter(Boolean).join(" · ")
+  const matches = bestFirst(row)
+  const picker = matches.length > 1 && (
+    <SimpleSelect
+      label="Which match to judge"
+      short={`${matches.findIndex((m) => m.link.id === link.id) + 1} of ${matches.length}`}
+      value={String(link.id)}
+      onChange={(id) => onOpenMatch(Number(id))}
+      options={matches.map(({ link, evidence: found }) => ({
+        value: String(link.id),
+        label: found?.title || found?.url || "Source",
+        about: [found && siteOf(found.url), found?.published_on && longDay(found.published_on)].filter(Boolean).join(" · ") || "Official source",
+        aside: <>{Math.round(link.score * 100)}%<span className="sr-only"> match</span></>,
+      }))}
+    />
+  )
   return (
-    <Half side="right" stamped labelledBy="desk-source" bar={ev ? { title: siteOf(ev.url), href: ev.url } : { title: "Source" }}>
+    <Half side="right" stamped labelledBy="desk-source" bar={{ title: ev ? siteOf(ev.url) : "Source", href: ev?.url, picker }}>
       <HalfName id="desk-source">The source{ev?.published_on && <>, <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time></>}</HalfName>
-      {row.pending.length > 1 && (
-        <SimpleSelect
-          label="Which match to judge"
-          value={String(link.id)}
-          onChange={(id) => onOpenMatch(Number(id))}
-          options={bestFirst(row).map((m, i) => ({
-            value: String(m.link.id),
-            label: `${i + 1} of ${row.pending.length} · ${percent(m.link.score)} · ${m.evidence?.title || m.evidence?.url || "Source"}`,
-          }))}
-        />
-      )}
       {ev && <HalfTitle>{ev.title ? <SourceText>{ev.title}</SourceText> : ev.url}</HalfTitle>}
       {quote && <Quote>{quote}</Quote>}
       {waiting && <Skeleton role="status" aria-label="Loading the quote" className="h-32 shrink-0 rounded-xl" />}
       {ev && (
         <>
           <EvidenceWarnings ev={ev} />
+          {ev.progress_report && <OwnReport />}
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">
             <p>{STATUS_SENTENCE[ev.status_hint]}</p>
             <p>{about}</p>

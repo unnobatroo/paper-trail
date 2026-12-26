@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { TrailRow, WorkspaceRow } from "@/api/client"
-import { inDateOrder, lastSearched, pagesConfirmed, siteOf, sourcesOf } from "@/lib/trail"
+import { inDateOrder, lastSearched, pagesConfirmed, pathOf, siteOf, sourcesOf } from "@/lib/trail"
 
 const source = (id: number, published_on: string | null, status_hint = "unknown") => ({ id, published_on, status_hint })
 
@@ -55,4 +55,17 @@ describe("pagesConfirmed", () => {
     const read = pagesConfirmed([row("https://jozsefvaros.hu/a", "https://rev8.hu/"), row("https://jozsefvaros.hu/a", "https://jozsefvaros.hu/b")])
     expect([...read]).toEqual([["jozsefvaros.hu", 2], ["rev8.hu", 1]])
   })
+})
+
+describe("where on its site a page is", () => {
+  it.each([
+    ["https://x.hu/hirek/fel%C3%BAj%C3%ADt%C3%A1s/", "/hirek/felújítás"],
+    ["https://x.hu/?id=7", "/?id=7"],
+    ["https://x.hu/a?next=/", "/a?next=/"],
+    ["https://x.hu/", ""],
+    ["https://x.hu/100%-os", "/100%-os"],
+    // turns what follows around
+    ["https://x.hu/%E2%80%AEfdp.exe", "/%E2%80%AEfdp.exe"],
+    ["no address", ""],
+  ])("%s", (url, path) => expect(pathOf(url)).toBe(path))
 })

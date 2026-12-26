@@ -33,7 +33,8 @@ there, in light and dark, on a phone, and while loading, empty or broken.
 Radix Colors, by the names in `@frontend/src/index.css`; its comment says what each one means. Use the
 names (`bg-mark`, `text-success`), not a new colour.
 
-- Yellow is the marker: the promise itself, what is chosen, and the one button to press.
+- Yellow is the marker: the promise itself, and the one button to press. What is chosen is a very
+  light grey with a fine edge, and its words are bolder (`chosen`).
 - A colour means one thing everywhere and never stands alone: a word goes with it.
 - Paper stays white in dark mode. A sheet carries the class `light`.
 
@@ -58,7 +59,12 @@ Leave room for them: a box that moves or clips can cut them off.
 
 ## Shapes
 
-Paper has nearly square corners, cards round ones, buttons are pills. Things have their real
+Paper has nearly square corners, cards round ones, buttons, tabs, menu options and labels
+are pills of one shape (`rounded-pill`, `rounded-full`). Every menu is built from `menu-line`.
+Several can be picked where a menu narrows a list, and only there it has ticks. A menu opens below
+its button, shorter where there is less room, and above it only where there is hardly any.
+A field one types in shows it with a slightly darker, thin edge; the strong ring is for buttons and links.
+An entry that opens something is pressed anywhere on it, not on a small icon. Things have their real
 proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
 `@frontend/src/components/site/thing.tsx` draws them. A binder clip grips the top edge of a sheet and
 nothing else.

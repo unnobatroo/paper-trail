@@ -7,16 +7,21 @@ import { ANSWERS } from "@/lib/answers"
 import { RELATIONSHIPS, REL_HELP, REL_LABEL, type Relationship } from "@/lib/labels"
 
 type Props = {
-  value: Relationship
+  /** None until one is picked. */
+  value: Relationship | null
   onChange: (value: Relationship) => void
   /** The one the search suggests, marked as such. */
   suggested?: Relationship
+  /** The answers to pick from; all of them unless said otherwise. */
+  answers?: Relationship[]
+  /** The keys 1 to 5 pick one here, so each note shows its own. */
+  keys?: boolean
   labelledBy: string
   disabled?: boolean
 }
 
 /** How a source relates to the promise: five answers to pick one of, each a note in its own colour. */
-export function RelationshipChoice({ value, onChange, suggested, labelledBy, disabled }: Props) {
+export function RelationshipChoice({ value, onChange, suggested, answers = RELATIONSHIPS, keys = false, labelledBy, disabled }: Props) {
   const id = useId()
   return (
     <RadioGroup
@@ -24,9 +29,9 @@ export function RelationshipChoice({ value, onChange, suggested, labelledBy, dis
       value={value}
       onValueChange={(v) => onChange(v as Relationship)}
       aria-labelledby={labelledBy}
-      className="grid-cols-5 gap-2.5 @max-[44rem]:-mx-3.5 @max-[44rem]:auto-cols-[8.25rem] @max-[44rem]:grid-flow-col @max-[44rem]:grid-cols-none @max-[44rem]:scrollbar-none @max-[44rem]:overflow-x-auto @max-[44rem]:px-3.5 @max-[44rem]:pt-2 @max-[44rem]:pb-1.5"
+      className="auto-cols-fr grid-flow-col gap-2.5 @max-[44rem]:-mx-3.5 @max-[44rem]:w-auto @max-[44rem]:auto-cols-[minmax(8.25rem,1fr)] @max-[44rem]:grid-flow-col @max-[44rem]:grid-cols-none @max-[44rem]:scrollbar-none @max-[44rem]:overflow-x-auto @max-[44rem]:px-3.5 @max-[44rem]:-mt-1 @max-[44rem]:-mb-3.5 @max-[44rem]:pt-3 @max-[44rem]:pb-5"
     >
-      {RELATIONSHIPS.map((r, i) => {
+      {answers.map((r, i) => {
         const { label, help, icon: Icon, color } = ANSWERS[r]
         return (
           <Radio.Root
@@ -40,7 +45,7 @@ export function RelationshipChoice({ value, onChange, suggested, labelledBy, dis
             <Icon className="size-5" strokeWidth={2.2} aria-hidden="true" />
             <b id={`${id}-${r}`} className="mt-2 leading-[1.1] font-[660] tracking-[-0.03em]">{label}</b>
             <small id={`${id}-${r}-help`} className="text-xs leading-tight @max-[44rem]:hidden">{r === suggested ? "Suggested. " : ""}{help}</small>
-            <span className="absolute top-3 right-2.5"><Key>{String(i + 1)}</Key></span>
+            {keys && <span className="absolute top-3 right-2.5"><Key>{String(i + 1)}</Key></span>}
           </Radio.Root>
         )
       })}

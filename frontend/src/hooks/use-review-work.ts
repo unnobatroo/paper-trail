@@ -7,7 +7,7 @@ import { useBulkActions } from "@/hooks/use-bulk-actions"
 import { useLeaving } from "@/hooks/use-leaving"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { byTopic, inStrategyOrder, mentionOf, reviewItems, shown } from "@/lib/rows"
+import { byTopic, mentionOf, reviewItems, shown } from "@/lib/rows"
 
 /**
  * What the review works on: the rows the address asks for, the matches in them, which one is open,
@@ -15,33 +15,37 @@ import { byTopic, inStrategyOrder, mentionOf, reviewItems, shown } from "@/lib/r
  * decision or a search still on its way is not lost when another stage is opened.
  */
 export function useReviewWork(address: WorkspaceAddress) {
-  const { stage, unplaced, kind, q, headings, rowId, matchId, setStage, openRow, openMatch } = address
+  const { stage, unplaced, kinds, q, headings, rowId, matchId, setStage, openRow, openMatch } = address
   const isMobile = useIsMobile()
 
   // The server filters by stage and search; the kind filter is applied here, so the kind
-  // counts stay whole while one kind is selected.
-  const ws = useWorkspace({ stage, type: "all", q, headings })
-  const stageRows: WorkspaceRow[] = useMemo(() => inStrategyOrder(ws.data?.rows ?? []), [ws.data])
+  // counts stay whole while some are picked.
+  // what readers sent can be about any promise, and a search there looks through the messages
+  const readers = stage === "readers"
+  const ws = useWorkspace(readers ? { stage: "all", type: "all", q: "", headings: false } : { stage, type: "all", q, headings })
+  const stageRows = ws.data?.rows ?? NO_ROWS
   const kindCounts = useMemo(() => {
     const n: Record<string, number> = {}
     for (const r of stageRows) n[r.kind] = (n[r.kind] ?? 0) + 1
     return n
   }, [stageRows])
-  const rows = useMemo(() => (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [stageRows, kind])
+  const ofKind = useMemo(() => readers ? NO_ROWS : stageRows.filter(isOf(kinds)), [readers, stageRows, kinds])
   const stageCounts = ws.data?.stage_counts
   const hiddenByKind = ws.data?.hidden_headings ?? {}
-  const hiddenHeadings = kind === "all" ? Object.values(hiddenByKind).reduce((n, c) => n + c, 0) : (hiddenByKind[kind] ?? 0)
+  const hiddenHeadings = Object.entries(hiddenByKind).reduce((n, [kind, c]) => (isOf(kinds)({ kind }) ? n + c : n), 0)
 
   // judging works match by match, not row by row
   const judging = stage === "review"
   const { judged, markJudged } = useJudged(q)
-  const { waiting, checked } = useMemo(() => judging ? stillWaiting(rows, judged, kind) : { waiting: [], checked: [] }, [judging, rows, judged, kind])
+  const { waiting, checked } = useMemo(() => judging ? stillWaiting(ofKind, judged, kinds) : { waiting: ofKind, checked: NO_ROWS }, [judging, ofKind, judged, kinds])
   const meta = useMeta()
   // the topics give the list its order: until they are known there is none
   const topics = meta.data?.topics ?? (meta.isError ? NO_TOPICS : undefined)
   const groups = useMemo(() => (topics ? byTopic([...waiting, ...checked], topics) : []), [waiting, checked, topics])
   const checkedIds = useMemo(() => new Set(checked.map((r) => r.id)), [checked])
-  const items = useMemo(() => reviewItems(groups.flatMap((g) => g.rows)), [groups])
+  // everything that goes through the list goes in its order
+  const rows = useMemo(() => groups.flatMap((g) => g.rows), [groups])
+  const items = useMemo(() => judging ? reviewItems(rows) : [], [judging, rows])
   const toJudge = useMemo(() => items.filter((it) => !checkedIds.has(it.row.id)), [items, checkedIds])
   const current = rows.find((r) => r.id === rowId) ?? null
   const currentItem = items.find((it) => it.match.link.id === matchId) ?? null
@@ -102,17 +106,23 @@ export function useReviewWork(address: WorkspaceAddress) {
     judging, items, current, currentItem,
     /** The matches in the list that nobody has decided yet. */
     toJudge,
-    /** The promises to judge by topic, with those whose last match was decided in this visit. */
+    /** The promises by topic; to judge, with those whose last match was decided in this visit. */
     groups, checkedIds, left: waiting.length, markJudged,
     /** The list of what was asked for isn't there yet. */
-    listing: !ws.data || (ws.isPlaceholderData && !(judging ? toJudge : ws.data.rows).length) || (judging && !topics),
+    listing: !ws.data || (ws.isPlaceholderData && !(judging ? toJudge : ws.data.rows).length) || !topics,
+    /** Several can be ticked and dealt with at once: what is decided has nothing left to do. */
+    selectable: !judging && stage !== "done" && stage !== "rejected",
     leaving: useLeaving(),
     searchJobs, searchingIds, searching: searchJobs.length > 0, startSearch,
     bulk: useBulkActions(rows),
   }
 }
 
+/** Whether something is one of the kinds picked: none picked means any. */
+const isOf = (kinds: string[]) => (r: { kind: string }) => !kinds.length || kinds.includes(r.kind)
+
 const NO_TOPICS: [] = []
+const NO_ROWS: WorkspaceRow[] = []
 const NO_JOBS: [] = []
 
 /** A match decided in this visit, with its promise as it was before the first of its matches was. */
@@ -135,11 +145,11 @@ function useJudged(q: string) {
 }
 
 /** The rows with matches left to judge, and the ones this visit finished. The server's list may be a decision behind. */
-function stillWaiting(rows: WorkspaceRow[], judged: Judged[], kind: string) {
+function stillWaiting(rows: WorkspaceRow[], judged: Judged[], kinds: string[]) {
   const decided = new Set(judged.map((j) => j.id))
   const waiting = rows.map((r) => ({ ...r, pending: r.pending.filter((m) => !decided.has(m.link.id!)) })).filter((r) => r.pending.length > 0)
   const open = new Set(waiting.map((r) => r.id))
-  const checked = [...new Map(judged.map((j) => [j.row.id, j.row])).values()].filter((r) => !open.has(r.id) && (kind === "all" || r.kind === kind))
+  const checked = [...new Map(judged.map((j) => [j.row.id, j.row])).values()].filter((r) => !open.has(r.id) && isOf(kinds)(r))
   return { waiting, checked }
 }
 

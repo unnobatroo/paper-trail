@@ -58,11 +58,11 @@ function Verdict({ className }: { className?: string }) {
 }
 
 type HalfProps = {
-  /** The left one is held by a clip where they lie side by side: over the right one are the stages’ tabs. */
+  /** The left one is held by a clip where they lie side by side. */
   side: "left" | "right"
   labelledBy: string
-  /** The line at its top: whose page it is, and the way there. */
-  bar?: { title: string; href?: string }
+  /** The line at its top: whose page it is, which one of several, and the way there. */
+  bar?: { title: string; aside?: string; href?: string; picker?: ReactNode }
   /** What is pictured above the words. */
   picture?: ReactNode
   /** The stamp comes down on this half. */
@@ -80,7 +80,7 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
-      {side === "left" && <Clip className="left-3/4 @max-[44rem]:hidden compact:hidden" />}
+      {side === "left" && <Clip small className="@max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
@@ -90,12 +90,14 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
   )
 }
 
-function TitleBar({ title, href }: { title: string; href?: string }) {
+function TitleBar({ title, aside, href, picker }: NonNullable<HalfProps["bar"]>) {
   return (
     <div className="flex h-10.5 shrink-0 items-center gap-1.75 rounded-t-[inherit] border-b pr-1.5 pl-3.5">
       <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{title}</span>
+      {aside && <span className="pr-2 text-sm text-muted-foreground tabular-nums">{aside}</span>}
+      {picker}
       {href && (
-        <a href={href} target="_blank" rel="noreferrer" aria-label="Open the source in a new tab" title="Open the source" className="grid size-8 place-items-center rounded-lg hover:bg-soft pointer-coarse:size-10.5">
+        <a href={href} target="_blank" rel="noreferrer" aria-label="Open the source in a new tab" title="Open the source" className="grid size-8 place-items-center rounded-full hover:bg-soft pointer-coarse:size-10.5">
           <ArrowUpRightIcon className="size-4.5" aria-hidden="true" />
         </a>
       )}
@@ -103,8 +105,15 @@ function TitleBar({ title, href }: { title: string; href?: string }) {
   )
 }
 
-/** The small line over what a half is about: "The promise, page 34". */
-export const HalfName = ({ id, children }: { id: string; children: ReactNode }) => <h2 id={id} className="text-base font-[600] text-muted-foreground">{children}</h2>
+/** The small line over what a half is about: "The promise, page 34", and at its end what sort it is and what to do about it. */
+export function HalfName({ id, aside, children }: { id: string; aside?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-muted-foreground">
+      <h2 id={id} className="text-base font-[600]">{children}</h2>
+      {aside && <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-3.5 text-sm">{aside}</div>}
+    </div>
+  )
+}
 
 /** What a half is about, in its own words. The promise's takes the focus after a decision. */
 export function HalfTitle({ takesFocus = false, children }: { takesFocus?: boolean; children: ReactNode }) {
