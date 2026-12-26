@@ -65,8 +65,6 @@ type HalfProps = {
   bar?: { title: string; aside?: string; href?: string; picker?: ReactNode }
   /** What is pictured above the words. */
   picture?: ReactNode
-  /** Stays at its bottom while the words scroll. */
-  foot?: ReactNode
   /** The stamp comes down on this half. */
   stamped?: boolean
   className?: string
@@ -74,7 +72,7 @@ type HalfProps = {
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, foot, stamped = false, className, children }: HalfProps) {
+export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
@@ -86,8 +84,7 @@ export function Half({ side, labelledBy, bar, picture, foot, stamped = false, cl
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
-      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1", foot && "pb-3 compact:pb-3")}>{children}</div>}
-      {foot && <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2 px-6.5 pt-1 pb-4.5 compact:px-4.5">{foot}</div>}
+      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
       {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
     </motion.section>
   )
@@ -108,12 +105,12 @@ function TitleBar({ title, aside, href, picker }: NonNullable<HalfProps["bar"]>)
   )
 }
 
-/** The small line over what a half is about: "The promise, page 34", and what sort it is at its end. */
+/** The small line over what a half is about: "The promise, page 34", and at its end what sort it is and what to do about it. */
 export function HalfName({ id, aside, children }: { id: string; aside?: ReactNode; children: ReactNode }) {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-4 text-muted-foreground">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-muted-foreground">
       <h2 id={id} className="text-base font-[600]">{children}</h2>
-      {aside && <p className="text-sm">{aside}</p>}
+      {aside && <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1.5 text-sm">{aside}</div>}
     </div>
   )
 }

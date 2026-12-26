@@ -40,7 +40,7 @@ export function DoneMark({ promiseId, title, marked }: Props) {
         setOpen(to)
       }}
     >
-      <DialogTrigger render={<Button variant="secondary" size="lg" />}>
+      <DialogTrigger render={<Button variant={marked ? "link" : "secondary"} size="sm" className={marked ? "px-0" : "-my-1"} />}>
         {marked ? TAKE_BACK : MARK}
       </DialogTrigger>
       <DialogContent>
