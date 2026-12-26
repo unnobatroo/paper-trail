@@ -1,15 +1,20 @@
-import { useId, useLayoutEffect, useRef } from "react"
+import { useId } from "react"
 import { Radio } from "@base-ui/react/radio"
 import { motion } from "motion/react"
 import type { LucideIcon } from "lucide-react"
 
+import { SimpleSelect } from "@/components/simple-select"
 import { RadioGroup } from "@/components/ui/radio-group"
+import { useShorter } from "@/hooks/use-shorter"
 import { GLIDE } from "@/lib/motion"
+import { cn } from "@/lib/utils"
 
 type Choice<T extends string> = {
   key: T
   label: string
   icon?: LucideIcon
+  /** Only in the menu, where each has one. */
+  menuIcon?: LucideIcon
   count?: number
   /** Says more about it to someone who points at it. */
   hint?: string
@@ -17,35 +22,49 @@ type Choice<T extends string> = {
 
 type Props<T extends string> = { label: string; choices: Choice<T>[]; value: T; onChange: (value: T) => void }
 
-/** One of a few, with the marker sliding to the one that is on. */
+const BAR = "rounded-full bg-card shadow-[0_0_0_1px_var(--border),0_12px_26px_-18px_#0000004d]"
+
+/** In full, only the names, or a menu. */
+const MENU = 2
+
+/** One of a few, with the marker sliding to the one that is on. Where they don't all fit, the others lose their numbers, and where even that is too long it is a menu. */
 export function Switch<T extends string>({ label, choices, value, onChange }: Props<T>) {
   const marker = useId()
-  const group = useRef<HTMLDivElement>(null)
-  // where they don't all fit, the one that is on is in sight: put there here, and kept there by its
-  // snap point when the strip or a count changes. not scrollIntoView: it would move the page too
-  useLayoutEffect(() => {
-    const on = group.current?.querySelector<HTMLElement>("[data-checked]")
-    if (on) group.current!.scrollLeft = on.offsetLeft + on.offsetWidth / 2 - group.current!.clientWidth / 2
-  }, [value])
+  const { row, shorter } = useShorter(MENU, choices.length)
+  const on = choices.find((c) => c.key === value)
+  if (shorter === MENU && on) {
+    return (
+      <SimpleSelect
+        label={`${label}: ${on.label}${on.count === undefined ? "" : ` ${on.count}`}`}
+        value={value}
+        onChange={(v) => onChange(v as T)}
+        options={choices.map(({ key, label, icon, menuIcon: Icon = icon, count }) => ({
+          value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
+        }))}
+        short={<>{on.label}{on.count !== undefined && <b className="ml-2 text-sm font-[680]">{on.count}</b>}</>}
+        className={cn(BAR, "h-13.5 border-0 pr-4 pl-5 text-base font-[600] text-foreground pointer-coarse:h-13.5")}
+      />
+    )
+  }
   return (
     <RadioGroup
-      ref={group}
+      ref={row}
       aria-label={label}
       value={value}
       onValueChange={(v) => onChange(v as T)}
-      className="relative flex w-auto max-w-full shrink-0 gap-0 snap-x snap-proximity overflow-x-auto rounded-full bg-card p-1.25 shadow-[0_0_0_1px_var(--border),0_12px_26px_-18px_#0000004d] scrollbar-none"
+      className={cn(BAR, "relative flex w-auto max-w-full shrink-0 gap-0 p-1.25")}
     >
       {choices.map(({ key, label, icon: Icon, count, hint }) => (
         <Radio.Root
           key={key}
           value={key}
           title={hint}
-          className="relative isolate flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4.5 text-base font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:snap-center data-checked:text-foreground narrow:px-3"
+          className="relative isolate flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4.5 text-base font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3"
         >
           {value === key && <motion.i layoutId={marker} transition={GLIDE} className="absolute inset-0 -z-1 rounded-pill chosen" />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}
           {label}
-          {count !== undefined && <> <b className="text-sm font-[680] tabular-nums">{count}</b></>}
+          {count !== undefined && <> <b className={cn("text-sm font-[680] tabular-nums", shorter > 0 && key !== value && "sr-only")}>{count}</b></>}
         </Radio.Root>
       ))}
     </RadioGroup>
