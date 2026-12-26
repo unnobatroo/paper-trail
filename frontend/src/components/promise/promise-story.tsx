@@ -22,7 +22,6 @@ import { NO_TOPIC, topicOf } from "@/lib/filters"
 import { counted, longDay } from "@/lib/labels"
 import { LIFT, NEXT, SLIDE } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
-import { READING } from "@/lib/reading"
 import { isChecked, isProven, resultWording } from "@/lib/results"
 import { citation, promiseUrl } from "@/lib/reuse"
 import { topicLook } from "@/lib/topics"
@@ -90,7 +89,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
                 className="justify-self-start"
                 initial={still ? false : { opacity: 0, scale: 1.6, rotate: -14 }}
                 animate={{ opacity: 1, scale: 1, rotate: -2 }}
-                transition={{ ...LIFT, delay: READING.delay + READING.duration + 0.3 }}
+                transition={{ ...LIFT, delay: 0.3 }}
               >
                 <Stamp done={result === "done"} className="px-3.5 py-2 text-lg">
                   <CheckIcon className="size-5" strokeWidth={3} aria-hidden="true" />
