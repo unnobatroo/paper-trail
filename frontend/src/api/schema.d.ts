@@ -616,6 +616,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reader-messages/{message_id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Link
+         * @description the page behind the link of a message, downloaded now. nothing is saved
+         */
+        post: operations["read_link_api_reader_messages__message_id__read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reader-messages/{message_id}/add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Link
+         * @description the page becomes a confirmed source of the promise, and the message is dealt with
+         */
+        post: operations["add_link_api_reader_messages__message_id__add_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -627,6 +667,15 @@ export interface components {
             title?: string | null;
             /** Parent Id */
             parent_id?: number | null;
+        };
+        /** AddReaderLinkRequest */
+        AddReaderLinkRequest: {
+            /**
+             * Passage
+             * @description word for word from the page
+             */
+            passage: string;
+            relationship: components["schemas"]["RelationshipType"];
         };
         /**
          * BudgetKind
@@ -995,6 +1044,14 @@ export interface components {
             saved_copy: components["schemas"]["SourceCopy"] | null;
             note: components["schemas"]["Note"] | null;
         };
+        /** LinkedAlready */
+        LinkedAlready: {
+            /** Link Id */
+            link_id: number;
+            review_status: components["schemas"]["ReviewStatus"];
+            /** Is Source */
+            is_source: boolean;
+        };
         /**
          * MatchFeatures
          * @description what went into a suggested link
@@ -1168,6 +1225,32 @@ export interface components {
             page: number;
             /** Boxes */
             boxes: components["schemas"]["HighlightBox"][];
+        };
+        /** ReaderLinkAdded */
+        ReaderLinkAdded: {
+            /** Link Id */
+            link_id: number;
+        };
+        /**
+         * ReaderLinkView
+         * @description the page behind a reader's link, as it is now
+         */
+        ReaderLinkView: {
+            /** Url */
+            url: string;
+            /** Title */
+            title: string;
+            /** Published On */
+            published_on: string | null;
+            /** Publisher */
+            publisher: string;
+            /** Official */
+            official: boolean;
+            /** Passages */
+            passages: string[];
+            /** Passage Count */
+            passage_count: number;
+            already: components["schemas"]["LinkedAlready"] | null;
         };
         /** ReaderMessageRequest */
         ReaderMessageRequest: {
@@ -2384,6 +2467,72 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_link_api_reader_messages__message_id__read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReaderLinkView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_link_api_reader_messages__message_id__add_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                message_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddReaderLinkRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReaderLinkAdded"];
                 };
             };
             /** @description Validation Error */

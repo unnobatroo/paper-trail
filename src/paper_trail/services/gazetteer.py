@@ -24,19 +24,19 @@ class PlaceResolver:
         """reload names once per run so a fresh seed shows up"""
         self._known = [n for n in self._store.place_names() if len(n) >= self._min]
 
-    def resolve(self, passage: str, source_url: str, streets: list[str]) -> list[str]:
-        """street names for the passage. unknown parcels get recorded unconfirmed with
-        the first street in the same passage, a person confirms later
-        """
+    def resolve(self, passage: str) -> list[str]:
+        """street names for the passage"""
         # anchor the start only: "Nagytompa utca" isn't "Tompa utca", but endings stay
         # allowed, hungarian says "Kálvária téren" for "on Kálvária tér"
         out = [name for name in self._known
                if re.search(rf"(?<!\w){re.escape(name)}", passage, re.I)]
-        for parcel in self._auditor.parcels(passage):
-            street = self._store.resolve_parcel(parcel)
-            if street is None and streets:
-                street = streets[0]
-                self._store.record_parcel(parcel, street, source_url)
-            if street:
-                out.append(street)
+        out += [street for parcel in self._auditor.parcels(passage)
+                if (street := self._store.resolve_parcel(parcel))]
         return list(dict.fromkeys(out))
+
+    def learn(self, passage: str, source_url: str, streets: list[str]) -> None:
+        """record unknown parcels, unconfirmed, with the first street in the same passage. a
+        person confirms later"""
+        for parcel in self._auditor.parcels(passage) if streets else []:
+            if self._store.resolve_parcel(parcel) is None:
+                self._store.record_parcel(parcel, streets[0], source_url)

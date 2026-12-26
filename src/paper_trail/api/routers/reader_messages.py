@@ -3,15 +3,28 @@
 from __future__ import annotations
 
 import hmac
+from collections.abc import Generator
+from contextlib import contextmanager
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
 from ...bootstrap import AppState
-from ...domain.models import ReaderMessage
+from ...domain.models import ReaderMessage, saved_id
+from ...repositories.evidence import AlreadyThere, MessageGone
+from ...repositories.mapping import published
 from ...repositories.reader_messages import ChallengeUsed, InboxFull
+from ...services.reader_links import NotOnPage
 from ...services.reader_messages import ChallengeFailed
-from ..deps import found, get_state
-from ..schemas import ReaderMessageRequest, ReaderMessageView
+from ...sources.public_link import LinkUnreadable
+from ..deps import found, get_state, queue_copies
+from ..schemas import (
+    AddReaderLinkRequest,
+    LinkedAlready,
+    ReaderLinkAdded,
+    ReaderLinkView,
+    ReaderMessageRequest,
+    ReaderMessageView,
+)
 
 
 def no_store(response: Response) -> None:
@@ -68,3 +81,45 @@ def delete(message_id: int, state: AppState = Depends(get_state)) -> dict:
     """one that is dealt with"""
     found(state.reader_messages.delete(message_id) or None, f"message {message_id}")
     return {"ok": True}
+
+
+@contextmanager
+def _link_errors(message_id: int) -> Generator[None]:
+    """why a reader's link can't be read or added, as the http answer for it"""
+    try:
+        yield
+    except MessageGone as exc:
+        raise HTTPException(404, f"unknown message {message_id}") from exc
+    except LinkUnreadable as exc:
+        raise HTTPException(422, str(exc)) from exc
+    except NotOnPage as exc:
+        raise HTTPException(422, "The page doesn't say this word for word. Read the link again "
+                                 "and pick a passage.") from exc
+    except AlreadyThere as exc:
+        raise HTTPException(409, "This page is already a source or a suggestion for this "
+                                 "promise. Decide on it there.") from exc
+
+
+@router.post("/{message_id}/read", dependencies=[Depends(require_reviewer)])
+def read_link(message_id: int, state: AppState = Depends(get_state)) -> ReaderLinkView:
+    """the page behind the link of a message, downloaded now. nothing is saved"""
+    with _link_errors(message_id):
+        got = state.reader_links.read(message_id)
+    link = got.already
+    return ReaderLinkView(
+        url=got.page.url, title=got.title, published_on=got.page.published_on,
+        publisher=got.publisher, official=got.official, passages=got.passages,
+        passage_count=got.passage_count,
+        already=LinkedAlready(link_id=saved_id(link.id),
+                              review_status=link.review_status,
+                              is_source=published(link.model_dump()) is not None) if link else None)
+
+
+@router.post("/{message_id}/add", status_code=201, dependencies=[Depends(require_reviewer)])
+def add_link(message_id: int, req: AddReaderLinkRequest,
+             state: AppState = Depends(get_state)) -> ReaderLinkAdded:
+    """the page becomes a confirmed source of the promise, and the message is dealt with"""
+    with _link_errors(message_id):
+        link_id = state.reader_links.add(message_id, req.passage, req.relationship)
+    queue_copies(state, [link_id])
+    return ReaderLinkAdded(link_id=link_id)

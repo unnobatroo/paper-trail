@@ -24,6 +24,7 @@ from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
 from .services.ingestion_service import IngestionService
 from .services.metrics_service import MetricsService
+from .services.reader_links import ReaderLinkService
 from .services.reader_messages import ReaderMessageService
 from .services.review_service import ReviewService
 from .services.source_copies import SourceCopier
@@ -51,6 +52,7 @@ class AppState:
     metrics: MetricsService
     changes: ChangesService
     reader_messages: ReaderMessageService
+    reader_links: ReaderLinkService
     docs: DocumentStore
     profile: LanguageProfile
 
@@ -124,6 +126,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         records=SiteRecords(profile.record_types),
         judge=get_judge(settings.typesafe_api_key, settings.judge_model),
     )
+    messages = ReaderMessageRepository(settings.database_url)
     return AppState(
         settings=settings,
         policy=policy,
@@ -135,8 +138,9 @@ def build_state(settings: Settings | None = None) -> AppState:
         copier=SourceCopier(evidence, WaybackArchive(parser)),
         metrics=MetricsService(policy, evidence, profile),
         changes=ChangesService(policy, evidence),
-        reader_messages=ReaderMessageService(ReaderMessageRepository(settings.database_url),
-                                             policy, settings.altcha_secret),
+        reader_messages=ReaderMessageService(messages, policy, settings.altcha_secret),
+        reader_links=ReaderLinkService(messages, policy, evidence, evidence_svc.finder,
+                                       evidence_svc.recorder, profile),
         docs=docs,
         profile=profile,
     )

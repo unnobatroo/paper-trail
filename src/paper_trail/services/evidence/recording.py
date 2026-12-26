@@ -15,7 +15,7 @@ from ...ml.accountability import PassageAuditor
 from ...ml.judge import Judgement
 from ...ml.labelling import label_match
 from ...ml.lang import LanguageProfile
-from ...ml.ner import NoNer
+from ...ml.ner import Found, NoNer
 from ...repositories.evidence import EvidenceRepository
 from ...repositories.index import Passage
 from ...repositories.places import PlaceRepository
@@ -45,8 +45,9 @@ class MatchRecorder:
                 sources: Sources) -> EvidenceLink:
         page = passage.page
         money = self._money(passage.text)
-        evidence = self._describe(commitment, passage, sources)
-        evidence.status_hint, evidence.status_excerpt = self._status(evidence, page, bool(money))
+        names = self._ner.find(passage.text)
+        evidence = self._describe(saved_id(commitment.id), page, passage.text, names, sources)
+        self._places.learn(passage.text, page.url, names.places)
         evidence.id = self._repo.add_evidence(evidence)
         contracts = [self._repo.link_artifact(number, evidence.id, evidence.polarity)
                      for number in evidence.procurement_ids]
@@ -85,15 +86,21 @@ class MatchRecorder:
         link.id = self._repo.add_link(link)
         return link
 
-    def _describe(self, commitment: Commitment, passage: Passage,
+    def describe(self, commitment_id: int, page: FetchedPage, passage: str,
+                 sources: Sources) -> EvidenceItem:
+        """what a search would save about the passage, without the names only a model finds: this
+        runs in the api, which loads none. saves nothing"""
+        self._places.refresh()
+        return self._describe(commitment_id, page, passage, NoNer().find(passage), sources)
+
+    def _describe(self, commitment_id: int, page: FetchedPage, text: str, names: Found,
                   sources: Sources) -> EvidenceItem:
-        """who, where and when the passage talks about, and whether it reports a setback"""
-        page, text = passage.page, passage.text
-        names = self._ner.find(text)
+        """who, where and when the passage talks about, how far along the work is, and whether it
+        reports a setback"""
         audit = self._auditor.audit(text)
-        places = names.places + self._places.resolve(text, page.url, names.places)
-        return EvidenceItem(
-            commitment_id=saved_id(commitment.id),
+        places = names.places + self._places.resolve(text)
+        evidence = EvidenceItem(
+            commitment_id=commitment_id,
             url=page.url,
             title=sources.title(page.url, page.title),
             publisher=sources.publisher(page.url),
@@ -107,6 +114,9 @@ class MatchRecorder:
             procurement_ids=audit.procurement_ids,
             parcels=audit.parcels,
         )
+        evidence.status_hint, evidence.status_excerpt = self._status(
+            evidence, page, bool(self._money(text)))
+        return evidence
 
     def _money(self, text: str) -> list:
         """the sums the passage names, each once, without the ones too small to matter"""

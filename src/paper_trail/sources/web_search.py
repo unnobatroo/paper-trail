@@ -12,7 +12,7 @@ from collections.abc import Callable, Collection
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
-from urllib.parse import urljoin, urlsplit
+from urllib.parse import parse_qsl, urlencode, urljoin, urlsplit
 
 import requests
 from tenacity import (
@@ -60,6 +60,18 @@ def allowed(url: str, domains: Collection[str]) -> bool:
         return False
     host = host_of(url)
     return any(host == d or host.endswith("." + d) for d in domains)
+
+
+def address(url: str) -> str:
+    """host, path and query, so that we recognise the same file whatever its ?ver= says, while
+    ?p=10 and ?p=20 stay two pages. a malformed one is only itself"""
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return url
+    query = urlencode(sorted((k, v) for k, v in parse_qsl(parts.query) if k != "ver"))
+    where = f"{host_of(url)}{parts.path.rstrip('/')}"
+    return f"{where}?{query}" if query else where
 
 
 class SearchUnavailable(Exception):

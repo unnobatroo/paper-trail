@@ -18,5 +18,5 @@ def test_place_names_match_whole_words_only():
     r = PlaceResolver(_Store(), PassageAuditor(HU))
     r.refresh()
     # endings are fine, a longer name that merely contains it isn't
-    assert r.resolve("felújítás a Kálvária téren", "u", []) == ["Kálvária tér"]
-    assert r.resolve("a Nagytompa utca fásítása", "u", []) == []
+    assert r.resolve("felújítás a Kálvária téren") == ["Kálvária tér"]
+    assert r.resolve("a Nagytompa utca fásítása") == []

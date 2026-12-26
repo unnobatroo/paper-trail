@@ -110,9 +110,9 @@ def test_a_pdf_link_redirected_to_a_generic_download_is_still_a_pdf(monkeypatch)
     monkeypatch.setattr(fetching, "_read_pdf", lambda url, content, parser=None:
                         fetching.FetchedPage(url, "7", "the report"))
     assert fetching.fetch("https://x.hu/report.pdf", ["x.hu"]).text == "the report"
-    assert fetching._is_pdf("https://x.hu/d/7", "application/octet-stream", b"PK",
+    assert fetching.is_pdf("https://x.hu/d/7", "application/octet-stream", b"PK",
                             asked="https://x.hu/report.pdf")
-    assert not fetching._is_pdf("https://x.hu/d/7", "text/html", b"<html>",
+    assert not fetching.is_pdf("https://x.hu/d/7", "text/html", b"<html>",
                                 asked="https://x.hu/report.pdf")
 
 

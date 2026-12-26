@@ -14,12 +14,11 @@ from paper_trail.domain.models import Commitment, OfficialSource, SourceDocument
 from paper_trail.ml.embeddings import HashingProvider
 from paper_trail.repositories.evidence import EvidenceRepository
 from paper_trail.repositories.index import PostgresPageStore
-from paper_trail.services.evidence.finding import address
 from paper_trail.services.evidence.reading import _CHUNK_OVERLAP, CHUNK_CHARS
 from paper_trail.services.evidence.run import Run
 from paper_trail.services.evidence_service import EvidenceService
 from paper_trail.sources.fetch import FetchedPage
-from paper_trail.sources.web_search import SearchHit
+from paper_trail.sources.web_search import SearchHit, address
 from tests.profiles import HU
 
 URL = "https://rev8.hu/utcafasitas/"
