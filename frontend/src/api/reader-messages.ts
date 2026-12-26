@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useIsMutating, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 import { api, errorMessage, unwrap, type Schemas } from "./client"
 import { refreshRecord } from "./hooks"
@@ -38,10 +38,20 @@ export const useReaderMessages = (reviewKey: string) =>
     retry: false,
   })
 
-export function useDeleteReaderMessage() {
+const dealing = (id: number) => ["reader-message", id]
+const adding = (id: number) => [...dealing(id), "add"]
+
+/** What is being done with a message, also while the reviewer looked at another one in between. */
+export const useDealing = (id: number) => ({
+  busy: useIsMutating({ mutationKey: dealing(id) }) > 0,
+  adding: useIsMutating({ mutationKey: adding(id) }) > 0,
+})
+
+export function useDeleteReaderMessage(id: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async (id: number) => unwrap(await api.DELETE("/api/reader-messages/{message_id}", { params: { path: { message_id: id } } })),
+    mutationKey: dealing(id),
+    mutationFn: async () => unwrap(await api.DELETE("/api/reader-messages/{message_id}", { params: { path: { message_id: id } } })),
     onSettled: () => qc.invalidateQueries({ queryKey: WAITING }),
   })
 }
@@ -50,16 +60,21 @@ export function useDeleteReaderMessage() {
 export const useReadLink = (id: number) =>
   useQuery({
     queryKey: ["reader-link", id],
-    queryFn: async () => unwrap(await api.POST("/api/reader-messages/{message_id}/read", { params: { path: { message_id: id } } })),
+    queryFn: async () => {
+      const { data, error, response } = await api.POST("/api/reader-messages/{message_id}/read", { params: { path: { message_id: id } } })
+      if (!data) throw new NotSent(response.status, errorMessage(error))
+      return data
+    },
     enabled: false,
     retry: false,
   })
 
 /** Put the page on the record as a source of the promise, which deals with the message. */
-export function useAddLink() {
+export function useAddLink(id: number) {
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: async ({ id, ...body }: Schemas["AddReaderLinkRequest"] & { id: number }) => {
+    mutationKey: adding(id),
+    mutationFn: async (body: Schemas["AddReaderLinkRequest"]) => {
       const { error, response } = await api.POST("/api/reader-messages/{message_id}/add", { params: { path: { message_id: id } }, body })
       if (!response.ok) throw new NotSent(response.status, errorMessage(error))
     },

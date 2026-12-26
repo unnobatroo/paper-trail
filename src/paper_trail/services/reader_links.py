@@ -59,6 +59,7 @@ class ReaderLinkService:
         message, url, commitment, promise = self._sent(message_id)
         page = self._page(url)
         sources = self._finder.sources_for(commitment)
+        official = {domain.removeprefix("www.") for domain in sources.domains}
         about = f"{commitment.title} {commitment.summary}"
         passages = [text for text in structure_chunks(page.text) if has_words(text)]
         if not passages:
@@ -69,7 +70,7 @@ class ReaderLinkService:
         already = self._evidence.links_to([page.url, url], promise)
         return LinkRead(page=page, title=sources.title(page.url, page.title),
                         publisher=sources.publisher(page.url),
-                        official=allowed(page.url, sources.domains),
+                        official=allowed(page.url, official),
                         passages=likeliest[:MAX_PASSAGES], passage_count=len(passages),
                         already=already[0] if already else None)
 

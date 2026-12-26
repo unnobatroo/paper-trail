@@ -266,8 +266,8 @@ class EvidenceRepository(Repo):
         return to_link(row) if row else None
 
     def links_to(self, urls: list[str], commitment_ids: list[int]) -> list[EvidenceLink]:
-        """how the page at these addresses is linked to the commitments already, the decided ones
-        first"""
+        """how the page at these addresses is linked to the commitments already: what is
+        published first, what waits for a decision last"""
         with self._engine.begin() as conn:
             return self._links_to(conn, urls, commitment_ids)
 
@@ -276,7 +276,9 @@ class EvidenceRepository(Repo):
         rows = conn.execute(text("""
             SELECT l.*, e.url FROM links l JOIN evidence e ON e.id = l.evidence_id
             WHERE l.commitment_id = ANY(:ids)
-            ORDER BY l.review_status = 'unreviewed', l.id"""), {"ids": commitment_ids}).mappings()
+            ORDER BY l.review_status = 'unreviewed', l.review_status <> 'accepted',
+                     l.relationship IS NOT DISTINCT FROM 'probably_unrelated', l.id"""),
+            {"ids": commitment_ids}).mappings()
         wanted = {address(url) for url in urls}
         return [to_link(row) for row in rows if address(row["url"]) in wanted]
 

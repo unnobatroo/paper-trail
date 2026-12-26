@@ -6,7 +6,7 @@ import { Link, useNavigate } from "react-router"
 import { toast } from "sonner"
 
 import type { Schemas, WorkspaceRow } from "@/api/client"
-import { NotSent, useAddLink, useDeleteReaderMessage, useReadLink } from "@/api/reader-messages"
+import { NotSent, useAddLink, useDealing, useDeleteReaderMessage, useReadLink } from "@/api/reader-messages"
 import { SourceText } from "@/components/bilingual"
 import { Chip } from "@/components/chip"
 import { Caution } from "@/components/evidence-bits"
@@ -55,14 +55,15 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
   const navigate = useNavigate()
   const isMobile = useIsMobile()
   const read = useReadLink(id)
-  const add = useAddLink()
-  const remove = useDeleteReaderMessage()
+  const add = useAddLink(id)
+  const remove = useDeleteReaderMessage(id)
+  const { busy, adding } = useDealing(id)
   const [passage, setPassage] = useState<number | null>(null)
   const [relationship, setRelationship] = useState<Relationship | null>(null)
-  const page = read.isFetching ? undefined : read.data
+  // after a failed read the page before it is still in read.data
+  const page = read.isFetching || read.isError ? undefined : read.data
   const known = page?.already
   const picking = !!page && !known
-  const busy = add.isPending || remove.isPending
   const missing = [passage === null && "mark a passage", relationship === null && "say how it relates"].filter(Boolean).join(" and ")
   const mention = row && shown(row, row.trail[0]?.commitment.candidate_id ?? undefined)
   const onRecord = row?.trail.flatMap((t) => inDateOrder(t).counted) ?? []
@@ -100,7 +101,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
   // not callbacks of mutate: those are dropped when the reviewer moves on before the answer
   const addSource = () => {
     if (!page || passage === null || !relationship) return
-    add.mutateAsync({ id, passage: page.passages[passage], relationship }).then(
+    add.mutateAsync({ passage: page.passages[passage], relationship }).then(
       () => {
         toast.success("Added as a source.", { action: { label: "Open the promise", onClick: () => void navigate(promisePath(promise_id!)) } })
         onDone(answered(relationship))
@@ -111,7 +112,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
     )
   }
   const deleteIt = () => {
-    remove.mutateAsync(id).then(() => onDone(null), () => {}) // a failure is reported in one place
+    remove.mutateAsync().then(() => onDone(null), () => {}) // a failure is reported in one place
   }
 
   const done = (
@@ -162,7 +163,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
             <>
               <Button size="lg" disabled={!!missing || busy} focusableWhenDisabled aria-describedby="desk-next" onClick={addSource}>
                 <PlusIcon strokeWidth={2.6} aria-hidden="true" />
-                {add.isPending ? "Adding…" : "Add source"}
+                {adding ? "Adding…" : "Add source"}
               </Button>
               {done}
             </>

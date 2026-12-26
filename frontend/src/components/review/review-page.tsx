@@ -190,7 +190,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
           <Sheet open={!!desk} onOpenChange={(open) => !open && (reading ? address.openMessage(null) : judging ? address.openMatch(null) : address.openRow(null))}>
             <SheetContent className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
               <SheetHeader className="h-13 shrink-0">
-                <SheetTitle className="sr-only">{message?.promise_title ?? (openRow ? rowCleanTitle(openRow) : "Details")}</SheetTitle>
+                <SheetTitle className="sr-only">{(reading ? message?.promise_title : openRow && rowCleanTitle(openRow)) ?? "Details"}</SheetTitle>
                 <SheetDescription className="sr-only">Details of the selected promise</SheetDescription>
               </SheetHeader>
               <div className="relative min-h-0 flex-1 overflow-x-clip px-2">{pile}</div>

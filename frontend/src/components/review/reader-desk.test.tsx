@@ -288,6 +288,35 @@ describe("a reader's link", () => {
     await onDesk("Napelemek a tetőkön")
   })
 
+  it("stays busy with a source while the reviewer looks at another message", async () => {
+    const adding = later()
+    const { user } = await open([TREES, YEAR], { add: () => adding.promise })
+    await pick(user)
+    await user.click(button("Add source"))
+    await user.keyboard("j")
+    await onDesk("Napelemek a tetőkön")
+    await user.keyboard("k")
+    await onDesk("Fasor telepítése")
+    expect(button("Adding…")).toHaveAttribute("aria-disabled", "true")
+    expect(button("Delete it")).toHaveAttribute("aria-disabled", "true")
+    adding.answer(json({ link_id: 9 }, 201))
+    await onDesk("Napelemek a tetőkön")
+  })
+
+  it("shows why a second read failed, not the page from before", async () => {
+    let reads = 0
+    const { user } = await open([TREES], {
+      read: () => (++reads === 1 ? json(PAGE) : json({ detail: "unknown message 7" }, 404)),
+      add: () => json({ detail: "Read the link again." }, 422),
+    })
+    await pick(user)
+    await user.click(button("Add source"))
+    await user.click(await screen.findByRole("button", { name: "Read it again" }))
+    expect(await screen.findByText("Someone dealt with this message in the meantime.")).toBeInTheDocument()
+    expect(screen.queryByRole("radio", { name: "Második." })).not.toBeInTheDocument()
+    expect(button("Try again")).toBeInTheDocument()
+  })
+
   it.each([
     [409, "Someone added this page in the meantime."],
     [404, "Someone dealt with this message in the meantime."],

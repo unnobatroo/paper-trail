@@ -110,7 +110,7 @@ export function HalfName({ id, aside, children }: { id: string; aside?: ReactNod
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-muted-foreground">
       <h2 id={id} className="text-base font-[600]">{children}</h2>
-      {aside && <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-1.5 text-sm">{aside}</div>}
+      {aside && <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-3.5 text-sm">{aside}</div>}
     </div>
   )
 }
