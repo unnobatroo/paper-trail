@@ -221,7 +221,7 @@ describe("the list", () => {
     localStorage.setItem("paper-trail:intro-seen", "1")
     const back = renderSite("/review?stage=all&q=fa")
     expect(await screen.findByRole("searchbox")).toHaveValue("fa")
-    await userEvent.click(screen.getByRole("link", { name: "All promises" }))
+    await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "All promises" }))
     expect(await link(/Fasor/)).toBeInTheDocument()
     expect(box()).toHaveValue("")
     act(() => back())
