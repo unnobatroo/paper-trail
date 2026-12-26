@@ -34,6 +34,17 @@ describe("the front page", () => {
     await waitFor(() => expect(list.getByLabelText("Look up a promise")).toHaveFocus())
     expect(document.title).toBe("All promises · Paper Trail")
   })
+
+  it("takes several results along to the list", async () => {
+    stubApi(undefined, [{ ...fasor, verdict: "review" }, road])
+    renderSite("/")
+    await userEvent.click(await screen.findByRole("combobox", { name: "Filter by result: All results" }))
+    await userEvent.click(await screen.findByRole("option", { name: /^Being checked/ }))
+    await userEvent.click(await screen.findByRole("option", { name: /^No evidence found yet/ }))
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(screen.getByRole("button", { name: "Look it up" }))
+    expect(await link(/Fasor telepítése/)).toHaveAttribute("href", expect.stringMatching(/record=review&record=gap|record=gap&record=review/))
+  })
 })
 
 describe("a page on the front page's desk", () => {
@@ -165,26 +176,45 @@ describe("the list", () => {
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
   })
 
+  it("takes several topics", async () => {
+    stubApi({ ...META, topics: [...META.topics, { code: "water", label: "Water" }] }, [fasor, { ...road, topic: "water" }])
+    renderSite("/promises?topic=green")
+    expect(await screen.findByText("1 promise")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Water" }))
+    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Trees and parks" })).toHaveAttribute("aria-pressed", "true")
+  })
+
   it("narrows to a result, counting what the topic leaves of each", async () => {
     stubApi(undefined, [{ ...fasor, verdict: "review" }, { ...road, verdict: "gap" }])
     renderSite("/promises?record=review")
-    const checked = await screen.findByRole("button", { name: "Being checked 1" })
-    expect(checked).toHaveAttribute("aria-pressed", "true")
-    expect(screen.getByRole("button", { name: "No evidence found yet 1" })).toBeEnabled()
+    const filter = () => screen.getByRole("combobox")
+    expect(await screen.findByRole("combobox", { name: "Filter by result: Being checked" })).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: /Kerékpárút/ })).toBeNull()
-    await userEvent.click(checked)
+    await userEvent.click(filter())
+    expect(await screen.findByRole("option", { name: /^No evidence found yet ?1$/ })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("option", { name: /^All results ?2$/ }))
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Trees and parks" }))
-    expect(screen.getByRole("button", { name: "No evidence found yet 0" })).toBeDisabled()
+    await userEvent.click(filter())
+    expect(await screen.findByRole("option", { name: /^Being checked ?1$/ })).toBeInTheDocument()
+    expect(screen.queryByRole("option", { name: /^No evidence found yet/ })).toBeNull()
   })
 
   it("names a result nobody has, and lets it go", async () => {
     renderSite("/promises?record=done")
-    const done = await screen.findByRole("button", { name: "Evidence it’s done 0" })
-    expect(done).toHaveAttribute("aria-pressed", "true")
-    await userEvent.click(done)
+    await userEvent.click(await screen.findByRole("combobox", { name: "Filter by result: Evidence it’s done" }))
+    await userEvent.click(await screen.findByRole("option", { name: /^All results/ }))
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: /^Evidence it’s done/ })).toBeNull()
+  })
+
+  it("searches from beside an open promise, and keeps the search for the list", async () => {
+    renderSite("/promises/5")
+    await userEvent.type(await screen.findByRole("searchbox", { name: "Search promises" }), "fas")
+    const nav = within(screen.getByRole("navigation", { name: "Promises in this list" }))
+    await waitFor(() => expect(nav.getByText("1 promise", { selector: "[role=status]" })).toBeInTheDocument())
+    // at once, before the address has it
+    expect(nav.getByRole("link", { name: "All promises" })).toHaveAttribute("href", "/promises?q=fas")
   })
 
   it("keeps the review's search to the review, and brings it back with Back", async () => {
