@@ -46,6 +46,18 @@
         }
       }
     },
+    "/api/review-key/check": {
+      "post": {
+        "summary": "Check Review Key",
+        "description": "whether the key that came with it is the right one, so a wrong one is noticed when it is saved",
+        "operationId": "check_review_key_api_review_key_check_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
+    },
     "/api/meta": {
       "get": {
         "summary": "Meta",
