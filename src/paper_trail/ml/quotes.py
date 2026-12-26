@@ -7,25 +7,34 @@ from difflib import SequenceMatcher
 
 from ..domain.models import PolicyCandidate
 
+SOFT_HYPHEN = "\u00ad"
+# a hyphen between two letters, the second on the next line, and the line break
+_LINE_END_HYPHEN = re.compile(r"(?<=[^\W\d_])[-\u2010][^\S\n]*\n\s*(?=[^\W\d_])")
+
 
 def source_excerpt(page_text: str, excerpt: str) -> str | None:
     """the excerpt as it really sits on the page, or None. whitespace doesn't count: pdf text
-    has spaces mid-word ("bizonyít ékalapú", "létr e") and models quote the clean word"""
-    want = "".join(excerpt.split())
+    has spaces mid-word ("bizonyít ékalapú", "létr e") and models quote the clean word. a hyphen
+    at the end of a line may be the word's own or only split it, so the quote can have it or not"""
+    want = "".join(excerpt.replace(SOFT_HYPHEN, "").split())
     if not want:
         return None
-    # page chars minus whitespace, plus where each one sits in the real text
-    at = [i for i, ch in enumerate(page_text) if not ch.isspace()]
-    start = "".join(page_text[i] for i in at).find(want)
-    if start < 0:
-        return None
-    return page_text[at[start]:at[start + len(want) - 1] + 1]
+    line_ends = {m.start() for m in _LINE_END_HYPHEN.finditer(page_text)}
+    # the page chars that count, plus where each one sits in the real text. a hyphen at the end
+    # of a line is a "\n" among them, which no other char can be
+    at = [i for i, ch in enumerate(page_text) if not ch.isspace() and ch != SOFT_HYPHEN]
+    page = "".join("\n" if i in line_ends else page_text[i] for i in at)
+    pattern = "\n?".join(f"[{ch}\n]" if ch in "-\u2010" else re.escape(ch) for ch in want)
+    found = re.search(pattern, page)
+    return page_text[at[found.start()]:at[found.end() - 1] + 1] if found else None
 
 
 def form_row(quote: str, labels: tuple[str, ...]) -> bool:
     """fact-sheet row ("Időtáv 2021-2030", "Felelős: Jegyző", "célkitűzés kódja Ms-1.3"):
     starts with a label, or is labels + codes + numbers with barely any words left"""
-    low = " ".join(quote.casefold().split()).lstrip("•-–* :")
+    # a word split at the end of a line is one word: "Forrás-\nokat" isn't the label "forrás"
+    whole = _LINE_END_HYPHEN.sub("", quote.replace(SOFT_HYPHEN, ""))
+    low = " ".join(whole.casefold().split()).lstrip("•-–* :")
     # whole words: "forrás" is a label, "forrásokat biztosít" is a commitment
     words = {label: re.compile(rf"(?<!\w){re.escape(label)}(?!\w)") for label in labels}
     hits = [label for label, rx in words.items() if rx.search(low)]
