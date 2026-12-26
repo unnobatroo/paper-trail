@@ -48,7 +48,7 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, action
       }
       picture={pictured && (
         // it fills what the words leave, and shrinks before they have to scroll
-        <div className="flex min-h-48 flex-1 flex-col overflow-clip rounded-t-[inherit] border-b @max-[44rem]:h-60 @max-[44rem]:flex-none narrow:h-37.5 narrow:min-h-0">
+        <div className="flex min-h-[min(12rem,20svh)] flex-1 flex-col overflow-clip rounded-t-[inherit] border-b @max-[44rem]:h-60 @max-[44rem]:flex-none narrow:h-37.5 narrow:min-h-0">
           <SourcePage key={mention.id} candidateId={mention.id!} pdfUrl={pdfUrl} page={mention.source_page} peep fresh={!still} />
         </div>
       )}

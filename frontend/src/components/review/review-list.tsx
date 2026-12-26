@@ -34,7 +34,7 @@ export function ReviewList({ address, work }: Props) {
           <div className="h-1.5">{!work.listing && <Progress aria-label="Promises checked" value={checkedIds.size} max={Math.max(1, checkedIds.size + left)} getAriaValueText={() => `${checkedIds.size} of ${checkedIds.size + left}`} />}</div>
         </div>
       ) : (tickable || work.hiddenHeadings > 0 || headings) && (
-        <div className="flex min-h-9.5 items-center gap-2.5 px-3 pointer-coarse:min-h-11">
+        <div className="flex min-h-9.5 flex-wrap items-center gap-x-2.5 px-3 pointer-coarse:min-h-11">
           {tickable && <SelectAll rows={rows} selected={bulk.selected} onSelectMany={bulk.selectMany} />}
           {tickable && bulk.selected.size > 0 ? (
             <BulkActions bulk={bulk} onFindEvidence={async () => { if (await work.startSearch(ticked)) bulk.clear() }} />
