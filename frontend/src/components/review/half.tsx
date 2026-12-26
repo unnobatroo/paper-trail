@@ -62,9 +62,11 @@ type HalfProps = {
   side: "left" | "right"
   labelledBy: string
   /** The line at its top: whose page it is, which one of several, and the way there. */
-  bar?: { title: string; href?: string; picker?: ReactNode }
+  bar?: { title: string; aside?: string; href?: string; picker?: ReactNode }
   /** What is pictured above the words. */
   picture?: ReactNode
+  /** Stays at its bottom while the words scroll. */
+  foot?: ReactNode
   /** The stamp comes down on this half. */
   stamped?: boolean
   className?: string
@@ -72,7 +74,7 @@ type HalfProps = {
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
+export function Half({ side, labelledBy, bar, picture, foot, stamped = false, className, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
@@ -84,19 +86,21 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
-      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
+      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1", foot && "pb-3 compact:pb-3")}>{children}</div>}
+      {foot && <div className="mt-auto flex shrink-0 flex-wrap items-center gap-2 px-6.5 pt-1 pb-4.5 compact:px-4.5">{foot}</div>}
       {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
     </motion.section>
   )
 }
 
-function TitleBar({ title, href, picker }: NonNullable<HalfProps["bar"]>) {
+function TitleBar({ title, aside, href, picker }: NonNullable<HalfProps["bar"]>) {
   return (
     <div className="flex h-10.5 shrink-0 items-center gap-1.75 rounded-t-[inherit] border-b pr-1.5 pl-3.5">
       <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground">{title}</span>
+      {aside && <span className="pr-2 text-sm text-muted-foreground tabular-nums">{aside}</span>}
       {picker}
       {href && (
-        <a href={href} target="_blank" rel="noreferrer" aria-label="Open the source in a new tab" title="Open the source" className="grid size-8 place-items-center rounded-lg hover:bg-soft pointer-coarse:size-10.5">
+        <a href={href} target="_blank" rel="noreferrer" aria-label="Open the source in a new tab" title="Open the source" className="grid size-8 place-items-center rounded-full hover:bg-soft pointer-coarse:size-10.5">
           <ArrowUpRightIcon className="size-4.5" aria-hidden="true" />
         </a>
       )}

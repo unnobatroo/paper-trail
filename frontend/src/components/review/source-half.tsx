@@ -2,7 +2,7 @@ import { LightbulbIcon } from "lucide-react"
 
 import type { LinkView, WorkspaceRow } from "@/api/client"
 import { ModelNote, SourceText } from "@/components/bilingual"
-import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
+import { BudgetLine, EvidenceWarnings, OwnReport } from "@/components/evidence-bits"
 import { Quote } from "@/components/quote"
 import { Half, HalfName, HalfTitle } from "@/components/review/half"
 import { SimpleSelect } from "@/components/simple-select"
@@ -49,6 +49,7 @@ export function SourceHalf({ row, view, waiting, onOpenMatch }: Props) {
       {ev && (
         <>
           <EvidenceWarnings ev={ev} />
+          {ev.progress_report && <OwnReport />}
           <div className="flex flex-col gap-1 text-sm text-muted-foreground">
             <p>{STATUS_SENTENCE[ev.status_hint]}</p>
             <p>{about}</p>

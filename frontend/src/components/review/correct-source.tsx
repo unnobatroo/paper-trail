@@ -34,7 +34,7 @@ export function CorrectSource({ linkId, title, relationship }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="secondary" size="sm" aria-label={`Correct: ${title}`} />}><PenLineIcon aria-hidden="true" />Correct</DialogTrigger>
+      <DialogTrigger render={<Button variant="ghost" size="icon-sm" title="Correct" aria-label={`Correct: ${title}`} className="relative -my-1 -mr-1.5 text-current pointer-coarse:after:absolute pointer-coarse:after:-inset-2" />}><PenLineIcon aria-hidden="true" /></DialogTrigger>
       <DialogContent className="w-[min(52rem,100vw-1.75rem)]">
         <DialogHeader>
           <DialogTitle>Correct this source</DialogTitle>

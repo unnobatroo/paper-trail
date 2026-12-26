@@ -51,7 +51,6 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
       action={open ? (
         <ActionCard
           aria-label="Decision"
-          aside={position}
           question={!verified(c) && <p role="note" className="text-destructive">This quote wasn't found on its page, so it can't be confirmed.</p>}
           buttons={
             <>
@@ -83,7 +82,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
       <Half
         side="right"
         labelledBy="desk-page"
-        bar={{ title: `Climate strategy, page ${c.source_page}`, href: pageLink(pdfUrl, c.source_page) }}
+        bar={{ title: `Climate strategy, page ${c.source_page}`, aside: position, href: pageLink(pdfUrl, c.source_page) }}
         picture={
           <div className="flex min-h-0 flex-1 flex-col overflow-clip rounded-b-[inherit] compact:min-h-[70svh]">
             <h2 id="desk-page" className="sr-only">In the strategy</h2>

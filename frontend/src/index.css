@@ -80,7 +80,7 @@
 
 /*
  * A desk with paper on it: ink on a warm ground, white sheets, and one marker.
- *   mark (yellow)      the marker: the promise itself, what is chosen, and the button to press
+ *   mark (yellow)      the marker: the promise itself, and the button to press. what is chosen is grey
  *   primary (ink)      where you are, and the outline of what you point at
  * Colour as signal. Each colour means one thing everywhere, and never stands alone: every
  * coloured mark also has a word.
@@ -203,6 +203,8 @@ html.dark {
   --radius-lg: var(--radius);
   --radius-xl: 0.875rem;
   --radius-2xl: 1.125rem;
+  /* half of the tallest control: one line is a full pill, and what is taller keeps its corners */
+  --radius-pill: 1.375rem;
   --shadow-card: var(--card-drop);
   --shadow-paper: var(--paper-drop);
   /* under a cut-out thing, by how high it stands: stuck to paper, thin on the desk, or tall. the light always comes from above */
@@ -307,13 +309,13 @@ html.dark {
 @utility note-tint {
   background-color: color-mix(in oklab, var(--note) 36%, var(--card));
 }
-/* a card in that tint. it is flat: only what can be pressed casts a shadow */
-@utility source-card {
-  @apply note-tint;
-  border-radius: var(--radius-xl);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--note) 85%, var(--foreground) 12%);
-  @media print {
-    border: 1px solid var(--border);
+/* the one that is on, in a list, a menu or a strip of tabs. its words are bolder too */
+@utility chosen {
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--foreground) 12%, var(--card));
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
   }
 }
 /* a larger white sheet that holds something */

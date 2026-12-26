@@ -50,7 +50,7 @@ export function TopicList({ label, groups, openId, onOpen, hrefOf, oneTopic = fa
   const [titles] = useState(() => createTooltipHandle<Title>())
 
   const card = (entries: Entry[]) => (
-    <ul className="rounded-xl bg-card p-1 shadow-card">
+    <ul className="rounded-[calc(var(--radius-pill)+0.25rem)] bg-card p-1 shadow-card">
       {entries.map((entry) => <Row key={entry.id} entry={entry} open={entry.id === openId} titles={titles} onOpen={onOpen} href={hrefOf?.(entry.id)} />)}
     </ul>
   )
@@ -94,9 +94,9 @@ function Row({ entry: { id, title, english, quote, box, mark, status, muted, asi
         data-cursor={open ? "" : undefined}
         // relative: hidden words would otherwise lie outside the pane and make the page longer
         className={cn(
-          "relative flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-lg px-2.5 text-left tracking-[-0.01em] hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-11 [&_svg]:size-4.5 [&_svg]:shrink-0",
+          "relative flex min-h-10 min-w-0 flex-1 items-center gap-2.5 rounded-pill px-3 text-left tracking-[-0.01em] hover:bg-soft focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary pointer-coarse:min-h-11 [&_svg]:size-4.5 [&_svg]:shrink-0",
           muted && "text-muted-foreground",
-          open && "light bg-mark font-[600] text-ink hover:bg-mark",
+          open && "chosen font-[640]",
         )}
       >
         {mark}

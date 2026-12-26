@@ -47,7 +47,7 @@ export function FoldingList({ label, groups, openKey, folded: foldedAtFirst = []
             heading="h2"
             style={{ "--note": color } as CSSProperties}
             className={cn(
-              "h-10 items-center gap-2.25 rounded-xl px-3 py-0 text-[0.9375rem] font-[620] hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
+              "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-[0.9375rem] font-[620] hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
               color ? "light note-paper" : "bg-soft",
             )}
           >

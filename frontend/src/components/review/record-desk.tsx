@@ -8,7 +8,6 @@ import { ContractNote } from "@/components/evidence-bits"
 import { GapsCard } from "@/components/promise/gaps-card"
 import { Glance } from "@/components/promise/glance"
 import { RecordedSources } from "@/components/promise/recorded-sources"
-import { ActionCard } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
 import { DoneMark } from "@/components/review/done-mark"
 import { Half, HalfName } from "@/components/review/half"
@@ -48,41 +47,37 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
   const sources = trail ? inDateOrder(trail).counted.length : 0
 
   return (
-    <Desk
-      action={(searchable || waiting > 0 || direct) && (
-        <ActionCard
-          aria-label="What next"
-          aside={position}
-          question={
-            <>
-              {row.done_at && <p className="font-[600] text-foreground">Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></p>}
-              {row.contract_changed && <ContractNote />}
-            </>
-          }
-          buttons={
-            <>
-              {waiting > 0 && (
-                <Button size="lg" onClick={() => onReview(row)}>
-                  <ScaleIcon />
-                  Judge {counted(waiting, "match", "matches")}
-                </Button>
-              )}
-              {searchable && (
-                <Button size="lg" variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
-                  <SearchIcon />
-                  {waiting > 0 || row.evidence > 0 ? "Search again" : "Find evidence"}
-                </Button>
-              )}
-              {canReview && direct && <DoneMark promiseId={row.id} title={rowCleanTitle(row, mention)} marked={!!row.done_at} />}
-            </>
-          }
-        />
-      )}
-    >
-      <PromiseHalf row={row} mention={mention} pdfUrl={pdfUrl} quote={mention.source_excerpt} picker={picker} pictured>
+    <Desk>
+      <PromiseHalf
+        row={row}
+        mention={mention}
+        pdfUrl={pdfUrl}
+        quote={mention.source_excerpt}
+        picker={picker}
+        pictured
+        actions={(searchable || waiting > 0 || (canReview && direct)) && (
+          <>
+            {waiting > 0 && (
+              <Button onClick={() => onReview(row)}>
+                <ScaleIcon />
+                Judge {counted(waiting, "match", "matches")}
+              </Button>
+            )}
+            {searchable && (
+              <Button variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
+                <SearchIcon />
+                {waiting > 0 || row.evidence > 0 ? "Search again" : "Find evidence"}
+              </Button>
+            )}
+            {canReview && direct && <DoneMark promiseId={row.id} title={rowCleanTitle(row, mention)} marked={!!row.done_at} />}
+          </>
+        )}
+      >
+        {row.done_at && <p className="text-sm font-[600]">Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></p>}
+        {row.contract_changed && <ContractNote />}
         <ModelNote note={mention.note} />
       </PromiseHalf>
-      <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources" }}>
+      <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
         <HalfName id="desk-record">On record</HalfName>
         {trail && <RecordedSources t={trail} />}
         {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this promise."}</p>}
