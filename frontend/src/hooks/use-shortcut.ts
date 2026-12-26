@@ -1,3 +1,4 @@
+import { createContext, useContext } from "react"
 import { useIsPresent } from "motion/react"
 import { useHotkeys } from "react-hotkeys-hook"
 
@@ -8,6 +9,9 @@ function meantForSomethingElse(e: KeyboardEvent): boolean {
   return !!document.querySelector("[role=dialog],[data-slot=popover-content]")
 }
 
+/** What came a moment ago, before it can have been seen, takes no keys yet. */
+export const KeysWait = createContext(false)
+
 /**
  * What a key does on this page, off while someone types. Keys are named by what they type, so they
  * hold on every keyboard layout; several are separated by a comma. What is on its way out takes no
@@ -15,8 +19,9 @@ function meantForSomethingElse(e: KeyboardEvent): boolean {
  */
 export function useShortcut(keys: string, act: (key: string) => void, enabled = true) {
   const present = useIsPresent()
+  const wait = useContext(KeysWait)
   useHotkeys(keys, (e) => act(e.key.toLowerCase()), {
-    enabled: enabled && present,
+    enabled: enabled && present && !wait,
     useKey: true,
     // a "?" or a "/" needs Shift on one keyboard and not on another
     ignoreModifiers: true,

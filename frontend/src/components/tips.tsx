@@ -46,8 +46,8 @@ export function InfoTip({ about, children }: { about: string; children: ReactNod
       about={about}
       info={children}
       aria-label={`About: ${about}`}
-      className="pointer-coarse:after:-inset-x-2"
-      render={<Button variant="ghost" size="icon" className="-my-2 size-8 shrink-0 hover:bg-transparent print:hidden pointer-coarse:min-h-8 pointer-coarse:min-w-8" />}
+      className="rounded-full pointer-coarse:after:-inset-x-2"
+      render={<Button variant="ghost" size="icon" className="-my-2 size-8 shrink-0 hover:bg-current/10 aria-expanded:bg-current/10 dark:hover:bg-current/10 print:hidden pointer-coarse:min-h-8 pointer-coarse:min-w-8" />}
     >
       <InfoIcon className="size-4.25" strokeWidth={2.2} />
     </Explained>

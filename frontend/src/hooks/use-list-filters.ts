@@ -23,7 +23,7 @@ export function useListFilters() {
 
   const filter = useMemo((): ListFilter => ({
     results: RESULTS.filter((r) => params.getAll("record").includes(r.key)),
-    topics: params.getAll("topic").map((code) => topicOf(code, topics ?? [])).filter((t) => t !== null),
+    topics: [...new Set(params.getAll("topic"))].map((code) => topicOf(code, topics ?? [])).filter((t) => t !== null),
     by: yearOf(params.get("by")),
     due: DEADLINES.find((d) => d.key === params.get("due")) ?? null,
     since: asDay(params.get("since")),

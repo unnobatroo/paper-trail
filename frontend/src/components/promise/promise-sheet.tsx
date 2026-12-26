@@ -44,7 +44,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
       style={flight}
       className="sticky top-24 z-2 h-[calc(100dvh-7rem)] narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
-      <Clip small className="narrow:hidden" />
+      <Clip small at={72} className="narrow:hidden" />
       <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card [--eye:46cqh] [--w:100cqw] [container-type:size] narrow:rounded-none narrow:[--eye:58cqh] narrow:[--w:118cqw]">
         {/* the paper goes on under a page that is shorter than its card */}
         <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />
