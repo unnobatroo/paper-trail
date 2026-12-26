@@ -122,9 +122,9 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
 
   // nothing in the whole stage, rather than nothing a search or a filter leaves
   const waiting = work.listing || ws.isPlaceholderData || address.unplaced
-  const empty = reading ? inbox.loaded && !inbox.count : !waiting && !work.nothingRead && !address.q && address.kind === "all" && !(judging ? items : rows).length
+  const empty = reading ? inbox.loaded && !inbox.count : !waiting && !work.nothingRead && !address.q && !address.kinds.length && !(judging ? items : rows).length
   // what this visit checked stays in the list, to be corrected
-  const finished = judging && !waiting && !empty && !desk && !address.q && address.kind === "all" && !toJudge.length
+  const finished = judging && !waiting && !empty && !desk && !address.q && !address.kinds.length && !toJudge.length
   const notice = reading ? { title: "Nothing is waiting.", text: "What readers send shows up here." } : EMPTY[address.stage as Stage] ?? EMPTY.rejected
   const gone = () => {
     if (leaving.stamp === undefined) return
@@ -137,8 +137,8 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
     <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
       <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
         {reading
-          ? <FilterPill label="Filter by message" all="All kinds" choices={inbox.kinds.map((k) => ({ ...k, icon: <k.icon aria-hidden="true" /> }))} value={address.about} onChange={address.setAbout} />
-          : <KindFilter counts={work.kindCounts} kind={address.kind} onKind={address.setKind} />}
+          ? <FilterPill label="Filter by message" noun="kinds" choices={inbox.kinds.map((k) => ({ ...k, icon: <k.icon aria-hidden="true" /> }))} picked={address.about} onPick={address.setAbout} />
+          : <KindFilter counts={work.kindCounts} kinds={address.kinds} onKinds={address.setKinds} />}
       </ListSearch>
       {reading
         ? <MessageList messages={inbox.messages} loading={!inbox.loaded || !promisesThere} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={leaving.past(address.openMessage)} />

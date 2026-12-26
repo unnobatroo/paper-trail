@@ -23,7 +23,7 @@ export function useInbox({ stage, q, about, messageId }: WorkspaceAddress) {
   const messages = useMemo(() => {
     const words = plain(q).split(/\s+/)
     const found = waiting?.filter((m) => {
-      if (about && m.kind !== about) return false
+      if (about.length && !about.includes(m.kind)) return false
       const text = plain([m.promise_title, m.note, m.url].join(" "))
       return words.every((word) => text.includes(word))
     }) ?? []

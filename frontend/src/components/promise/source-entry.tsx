@@ -6,8 +6,8 @@ import { ANSWERS } from "@/lib/answers"
 import { longDay, type Relationship } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
-/** The light grey of what is chosen comes up under it, wider than its words, between the lines. */
-const PRESSABLE = "isolate cursor-pointer before:absolute before:-inset-x-3.5 before:inset-y-1 before:-z-1 before:rounded-2xl before:transition-colors before:duration-150 hover:before:bg-(--chosen) has-[h3_button:focus-visible]:before:bg-(--chosen) has-[h3_button:focus-visible]:before:outline-3 has-[h3_button:focus-visible]:before:outline-ring"
+/** The light grey of what is chosen comes up under it, wider than its words. */
+const PRESSABLE = "isolate cursor-pointer before:absolute before:-inset-x-3.5 before:inset-y-0 before:-z-1 before:rounded-2xl before:transition-colors before:duration-150 hover:before:bg-(--chosen) has-[h3_button:focus-visible]:before:bg-(--chosen) has-[h3_button:focus-visible]:before:outline-3 has-[h3_button:focus-visible]:before:outline-ring"
 
 type Props = {
   ev: Schemas["EvidenceItem"]
@@ -20,7 +20,7 @@ type Props = {
   children: ReactNode
 }
 
-/** A source on record, wherever it is shown: an entry under a thin line, on the sheet it is listed on. Its answer has the colour it has in the review, and says itself in words. */
+/** A source on record, wherever it is shown: an entry on the sheet it is listed on, with nothing but room around it. Its answer has the colour it has in the review, and says itself in words. */
 export function SourceEntry({ ev, relationship = "supporting", onPress, from, children }: Props) {
   const { label, icon: Icon, ink } = ANSWERS[relationship]
   return (
@@ -31,19 +31,19 @@ export function SourceEntry({ ev, relationship = "supporting", onPress, from, ch
         if (!e.currentTarget.contains(at) || at.closest("a, button") || getSelection()?.toString()) return
         onPress()
       })}
-      className={cn("relative grid shrink-0 justify-items-start gap-1.5 border-t pt-3.5 pb-2.5", onPress && PRESSABLE)}
+      className={cn("relative grid shrink-0 justify-items-start gap-2 py-3", onPress && PRESSABLE)}
     >
-      <p className="mb-0.5 flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-foreground/75">
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-foreground/75">
         <span className="flex items-center gap-1.5">
           <Icon className="size-4.25" strokeWidth={2.2} style={{ color: ink }} aria-hidden="true" />
           {label}
         </span>
-        {ev.published_on && <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time>}
-      </p>
-      {children}
-      <div className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-foreground/75">
-        {from}
         {ev.progress_report && <OwnReport />}
+      </div>
+      {children}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground/75">
+        {from}
+        {ev.published_on && <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time>}
       </div>
     </article>
   )

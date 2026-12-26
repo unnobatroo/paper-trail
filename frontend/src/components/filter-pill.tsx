@@ -1,37 +1,63 @@
 import type { ReactNode } from "react"
-import { LayoutGridIcon } from "lucide-react"
+import { CheckIcon, LayoutGridIcon } from "lucide-react"
 
-import { SimpleSelect } from "@/components/simple-select"
+import { OptionLine, PillMenu, PillTrigger } from "@/components/simple-select"
+import { Select, SelectItem } from "@/components/ui/select"
 import { cn } from "@/lib/utils"
+
+type Choice = {
+  value: string
+  label: string
+  /** For the pill, where the label is long. */
+  short?: string
+  icon?: ReactNode
+  /** How many it has. */
+  count: number
+}
 
 type Props = {
   /** What it narrows by: "Filter by type". */
   label: string
-  /** What it says while nothing is picked: "All types". */
-  all: string
-  /** Everything that can be picked, with how many each has. `short` is for the pill, where the label is long. */
-  choices: { value: string; label: string; short?: string; icon?: ReactNode; count: number }[]
-  value: string | null
-  onChange: (value: string | null) => void
+  /** What there is to pick, as in "All types" and "2 types". */
+  noun: string
+  choices: Choice[]
+  /** None picked means all of them. */
+  picked: string[]
+  onPick: (picked: string[]) => void
 }
 
 const ALL = "all"
 
-/** Narrows a list, from inside its search. It names what is picked, so nobody thinks the rest is missing. */
-export function FilterPill({ label, all, choices, value, onChange }: Props) {
+/** Narrows a list to one or more sorts, from inside its search. It names what is picked, so nobody thinks the rest is missing. */
+export function FilterPill({ label, noun, choices, picked, onPick }: Props) {
+  const all = `All ${noun}`
   const total = choices.reduce((n, c) => n + c.count, 0)
-  const picked = choices.find((c) => c.value === value)
-  if (!total && !picked) return null
+  const on = choices.filter((c) => picked.includes(c.value))
+  if (!total && !on.length) return null
 
-  const name = picked?.label ?? all
+  const listed = choices.filter((c) => c.count || on.includes(c))
+  const value = on.length ? on.map((c) => c.value) : [ALL]
+  const change = (next: string[]) => {
+    const now = next.filter((v) => v !== ALL)
+    const backToAll = next.includes(ALL) && on.length > 0
+    // every one of several is the same as all
+    onPick(backToAll || (now.length > 1 && now.length === listed.length) ? [] : now)
+  }
   return (
-    <SimpleSelect
-      label={`${label}: ${name}`}
-      value={picked?.value ?? ALL}
-      onChange={(to) => onChange(to === ALL ? null : to)}
-      short={picked?.short ?? name}
-      className={cn("max-w-38", picked ? "border-(--chosen-edge) bg-(--chosen) font-[600] text-foreground shadow-(--chosen-drop) hover:bg-(--chosen) dark:bg-(--chosen)" : "border-border")}
-      options={[{ value: ALL, label: all, icon: <LayoutGridIcon aria-hidden="true" />, count: total }, ...choices.filter((c) => c.count || c === picked)].map(({ value, label, icon, count }) => ({ value, label, icon, aside: count }))}
-    />
+    <Select multiple value={value} onValueChange={change}>
+      <PillTrigger
+        aria-label={`${label}: ${on.map((c) => c.label).join(", ") || all}`}
+        className={cn("max-w-38", on.length > 0 && "border-(--chosen-edge) bg-(--chosen) font-[600] text-foreground shadow-(--chosen-drop) hover:bg-(--chosen) dark:bg-(--chosen)")}
+      >
+        {on.length > 1 ? `${on.length} ${noun}` : on[0]?.short ?? on[0]?.label ?? all}
+      </PillTrigger>
+      <PillMenu>
+        {[{ value: ALL, label: all, icon: <LayoutGridIcon aria-hidden="true" />, count: total }, ...listed].map((c) => (
+          <SelectItem key={c.value} value={c.value} className={cn(value.includes(c.value) && "bg-(--chosen) font-[620] text-foreground")}>
+            <OptionLine label={c.label} icon={c.icon} aside={<>{c.count}<CheckIcon className={cn("ml-2.5 inline-block align-[-0.15em]", !value.includes(c.value) && "invisible")} aria-hidden="true" /></>} />
+          </SelectItem>
+        ))}
+      </PillMenu>
+    </Select>
   )
 }

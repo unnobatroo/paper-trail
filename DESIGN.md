@@ -61,6 +61,7 @@ Leave room for them: a box that moves or clips can cut them off.
 
 Paper has nearly square corners, cards round ones, buttons, tabs, menu options and labels
 are pills of one shape (`rounded-pill`, `rounded-full`). Every menu is built from `menu-line`.
+Several can be picked where a menu narrows a list, and only there it has ticks.
 An entry that opens something is pressed anywhere on it, not on a small icon. Things have their real
 proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
 `@frontend/src/components/site/thing.tsx` draws them. A binder clip grips the top edge of a sheet and
