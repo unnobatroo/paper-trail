@@ -46,6 +46,10 @@
 @import "@radix-ui/colors/amber-dark.css";
 @import "@radix-ui/colors/violet-dark.css";
 @import "@radix-ui/colors/ruby-dark.css";
+@import "@radix-ui/colors/grass-dark.css";
+@import "@radix-ui/colors/orange-dark.css";
+@import "@radix-ui/colors/teal-dark.css";
+@import "@radix-ui/colors/pink-dark.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -311,10 +315,7 @@ html.dark {
 @utility source-card {
   @apply note-tint;
   border-radius: var(--radius-xl);
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--note) 85%, var(--foreground) 12%);
-  @media print {
-    border: 1px solid var(--border);
-  }
+  border: 1px solid color-mix(in oklab, var(--note) 85%, var(--foreground) 12%);
 }
 /* a larger white sheet that holds something */
 @utility panel {

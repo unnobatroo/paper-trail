@@ -43,7 +43,7 @@ export function KindFilter({ counts, kind, onKind, small, children }: Props) {
   if (small) return picker
 
   return (
-    <div className="group flex min-h-9.5 min-w-0 flex-1 items-center justify-between gap-2 pointer-coarse:min-h-11">
+    <div className="group flex min-h-9.5 min-w-0 flex-1 flex-wrap items-center justify-between gap-2 pointer-coarse:min-h-11">
       {choosable && picker}
       {children}
     </div>
