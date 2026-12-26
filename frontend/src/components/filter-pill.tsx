@@ -24,13 +24,12 @@ type Props = {
   /** None picked means all of them. */
   picked: string[]
   onPick: (picked: string[]) => void
-  className?: string
 }
 
 const ALL = "all"
 
 /** Narrows a list to one or more sorts, from inside its search. It names what is picked, so nobody thinks the rest is missing. */
-export function FilterPill({ label, noun, choices, picked, onPick, className }: Props) {
+export function FilterPill({ label, noun, choices, picked, onPick }: Props) {
   const all = `All ${noun}`
   const total = choices.reduce((n, c) => n + c.count, 0)
   const on = choices.filter((c) => picked.includes(c.value))
@@ -48,7 +47,7 @@ export function FilterPill({ label, noun, choices, picked, onPick, className }: 
     <Select multiple value={value} onValueChange={change}>
       <PillTrigger
         aria-label={`${label}: ${on.map((c) => c.label).join(", ") || all}`}
-        className={cn("max-w-38", on.length > 0 && "border-(--chosen-edge) bg-(--chosen) font-[600] text-foreground shadow-(--chosen-drop) hover:bg-(--chosen) dark:bg-(--chosen)", className)}
+        className={cn("max-w-38", on.length > 0 && "border-(--chosen-edge) bg-(--chosen) font-[600] text-foreground shadow-(--chosen-drop) hover:bg-(--chosen) dark:bg-(--chosen)")}
       >
         {on.length > 1 ? `${on.length} ${noun}` : on[0]?.short ?? on[0]?.label ?? all}
       </PillTrigger>

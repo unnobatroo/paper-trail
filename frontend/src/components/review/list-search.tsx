@@ -2,7 +2,6 @@ import { useRef, type ReactNode, type Ref } from "react"
 import { SearchIcon, XIcon } from "lucide-react"
 
 import { Key } from "@/components/review/action-card"
-import { Glass } from "@/components/glass"
 import { Button } from "@/components/ui/button"
 
 type Props = {
@@ -18,8 +17,7 @@ type Props = {
 export function ListSearch({ label, value, onChange, inputRef, children }: Props) {
   const field = useRef<HTMLElement>(null)
   return (
-    <search ref={field} className="relative isolate flex h-11 shrink-0 items-center gap-2 search-field pr-1.5 pl-4">
-      <Glass radius={22} />
+    <search ref={field} className="flex h-11 shrink-0 items-center gap-2 search-field pr-1.5 pl-4">
       <SearchIcon className="size-4.5 shrink-0" strokeWidth={2.3} aria-hidden="true" />
       <input
         ref={inputRef}

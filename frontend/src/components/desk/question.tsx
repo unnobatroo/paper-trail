@@ -15,14 +15,12 @@ type Props = {
   text: string
   onText: (text: string) => void
   onSearch: () => void
-  /** What else narrows the search, inside it. */
-  filter: ReactNode
   /** How many promises there are; undefined while that isn't known. */
   total: number | undefined
 }
 
 /** What the site is about, and the way in: the question in the middle of the desk. */
-export function Question({ text, onText, onSearch, filter, total }: Props) {
+export function Question({ text, onText, onSearch, total }: Props) {
   const still = useReducedMotionConfig()
   const place = useMeta().data?.place || "the council"
   return (
@@ -41,7 +39,6 @@ export function Question({ text, onText, onSearch, filter, total }: Props) {
         Look up what {place} promised to do about the climate, read it in the council’s own words and see what came of it.
       </p>
       <SearchBar value={text} onChange={onText} onSubmit={onSearch}>
-        {filter}
         <Button type="submit" size="pill" className="narrow:size-11 narrow:px-0">
           <span className="narrow:sr-only">Look it up</span>
           <ArrowRightIcon strokeWidth={2.4} aria-hidden="true" />

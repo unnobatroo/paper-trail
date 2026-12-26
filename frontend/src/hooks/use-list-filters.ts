@@ -14,24 +14,24 @@ const FILTERS = ["record", "topic", "by", "due", "since"]
 export function useListFilters() {
   const [params, setParams] = useSearchParams()
   const topics = useMeta().data?.topics
-  const setter = (key: "topic" | "record") => (values: string[]) =>
+  const setter = (key: "topic" | "record") => (value: string | null) =>
     setParams((p) => {
-      p.delete(key)
-      for (const value of values) p.append(key, value)
+      if (value) p.set(key, value)
+      else p.delete(key)
       return p
     }, { replace: true })
 
   const filter = useMemo((): ListFilter => ({
-    results: RESULTS.filter((r) => params.getAll("record").includes(r.key)),
-    topics: params.getAll("topic").map((code) => topicOf(code, topics ?? [])).filter((t) => t !== null),
+    result: RESULTS.find((r) => r.key === params.get("record")) ?? null,
+    topic: topicOf(params.get("topic"), topics ?? []),
     by: yearOf(params.get("by")),
     due: DEADLINES.find((d) => d.key === params.get("due")) ?? null,
     since: asDay(params.get("since")),
   }), [params, topics])
   return {
     filter,
-    setTopics: setter("topic"),
-    setResults: setter("record"),
+    setTopic: setter("topic"),
+    setResult: setter("record"),
     showAll: () =>
       setParams((p) => {
         for (const key of FILTERS) p.delete(key)

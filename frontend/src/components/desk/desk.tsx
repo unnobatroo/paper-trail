@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react"
+import { useMemo, useRef, useState, type CSSProperties } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
 import { motion } from "motion/react"
 
@@ -23,12 +23,10 @@ type Props = {
   text: string
   onText: (text: string) => void
   onSearch: () => void
-  /** What else narrows the search, inside it. */
-  filter: ReactNode
 }
 
 /** The front page's desk: the question in the middle, and around it pages and notes that lead further, and what lies on a desk. */
-export function Desk({ promises, found, settled, text, onText, onSearch, filter }: Props) {
+export function Desk({ promises, found, settled, text, onText, onSearch }: Props) {
   const desk = useRef<HTMLDivElement>(null)
   const away = useScrolled(desk, "0 0", "1 0.1", 0)
   // a phone's long desk only scrolls by: nothing on it has to be worked out anew for each step
@@ -62,7 +60,7 @@ export function Desk({ promises, found, settled, text, onText, onSearch, filter 
       {OBJECT_SPOTS.map((spot, i) => (
         <DeskObject key={spot.name} spot={spot} {...thing(spot.name, SHEET_SPOTS.length + NOTE_SPOTS.length + i)} />
       ))}
-      <Question text={text} onText={onText} onSearch={onSearch} filter={filter} total={promises?.length} />
+      <Question text={text} onText={onText} onSearch={onSearch} total={promises?.length} />
       <Pen desk={desk} />
     </motion.div>
   )

@@ -1,6 +1,5 @@
 import * as React from "react"
 import { Menu as MenuPrimitive } from "@base-ui/react/menu"
-import { Glass } from "@/components/glass"
 import { cn } from "@/lib/utils"
 import { ChevronRightIcon, CheckIcon } from "lucide-react"
 
@@ -22,7 +21,6 @@ function DropdownMenuContent({
   side = "bottom",
   sideOffset = 8,
   className,
-  children,
   ...props
 }: MenuPrimitive.Popup.Props &
   Pick<
@@ -42,13 +40,9 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
-          className={cn("relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) flex flex-col layer-overlay text-popover-foreground duration-150 outline-none data-open:animate-in data-open:zoom-in-90 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:fade-out-0", className )}
+          className={cn("z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) overflow-x-hidden overflow-y-auto layer-overlay p-1.5 text-popover-foreground duration-150 outline-none data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:overflow-hidden data-closed:fade-out-0", className )}
           {...props}
-        >
-          <Glass radius={28} frosted />
-          {/* scrolls on its own, or the glass would scroll away with it */}
-          <div className="min-h-0 overflow-x-hidden overflow-y-auto p-1.5">{children}</div>
-        </MenuPrimitive.Popup>
+        />
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
   )

@@ -34,11 +34,10 @@ export const topicOf = (code: string | null, topics: Topic[]): Topic | null =>
 export const yearOf = (value: string | null): number | "none" | null =>
   value === "none" ? "none" : value && /^\d{4}$/.test(value) ? Number(value) : null
 
-/** What the list of promises can be narrowed to; none, or an empty day, narrows nothing. */
+/** What the list of promises can be narrowed to; null, or an empty day, narrows nothing. */
 export type ListFilter = {
-  /** With one of these results, about one of these topics. */
-  results: (typeof RESULTS)[number][]
-  topics: Topic[]
+  result: (typeof RESULTS)[number] | null
+  topic: Topic | null
   by: number | "none" | null
   due: (typeof DEADLINES)[number] | null
   /** A day ("2026-12-01"): only promises with a source confirmed since. */
@@ -47,8 +46,8 @@ export type ListFilter = {
 
 /** Whether a promise is in the list as narrowed. */
 export const passes = (row: WorkspaceRow, f: ListFilter): boolean =>
-  (!f.results.length || f.results.some((r) => r.key === row.verdict)) &&
-  (!f.topics.length || f.topics.some((t) => t.code === (row.topic ?? NO_TOPIC.code))) &&
+  (!f.result || row.verdict === f.result.key) &&
+  (!f.topic || (row.topic ?? NO_TOPIC.code) === f.topic.code) &&
   (!f.by || (row.deadline_year ?? "none") === f.by) &&
   (!f.due || row.deadline === f.due.key) &&
   (!f.since || newSources(row, f.since) > 0)
@@ -56,8 +55,8 @@ export const passes = (row: WorkspaceRow, f: ListFilter): boolean =>
 /** What the list is narrowed to, in words; empty when it shows everything. */
 export const narrowedTo = (f: ListFilter, q: string): string =>
   [
-    ...f.topics.map((t) => t.label),
-    ...f.results.map((r) => r.label),
+    f.topic?.label,
+    f.result?.label,
     f.by && (f.by === "none" ? "No deadline" : `By ${f.by}`),
     f.due?.label,
     f.since && `New evidence since ${day(f.since)}`,

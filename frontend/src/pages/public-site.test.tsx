@@ -165,44 +165,26 @@ describe("the list", () => {
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
   })
 
-  it("takes several topics", async () => {
-    stubApi({ ...META, topics: [...META.topics, { code: "water", label: "Water" }] }, [fasor, { ...road, topic: "water" }])
-    renderSite("/promises?topic=green")
-    expect(await screen.findByText("1 promise")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Water" }))
-    expect(screen.getByText("All 2 promises")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Trees and parks" })).toHaveAttribute("aria-pressed", "true")
-  })
-
   it("narrows to a result, counting what the topic leaves of each", async () => {
     stubApi(undefined, [{ ...fasor, verdict: "review" }, { ...road, verdict: "gap" }])
     renderSite("/promises?record=review")
-    const filter = () => screen.getByRole("combobox")
-    expect(await screen.findByRole("combobox", { name: "Filter by result: Being checked" })).toBeInTheDocument()
+    const checked = await screen.findByRole("button", { name: "Being checked 1" })
+    expect(checked).toHaveAttribute("aria-pressed", "true")
+    expect(screen.getByRole("button", { name: "No evidence found yet 1" })).toBeEnabled()
     expect(screen.queryByRole("link", { name: /Kerékpárút/ })).toBeNull()
-    await userEvent.click(filter())
-    expect(await screen.findByRole("option", { name: /^No evidence found yet ?1$/ })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("option", { name: /^All results ?2$/ }))
+    await userEvent.click(checked)
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
     await userEvent.click(screen.getByRole("button", { name: "Trees and parks" }))
-    await userEvent.click(filter())
-    expect(await screen.findByRole("option", { name: /^Being checked ?1$/ })).toBeInTheDocument()
-    expect(screen.queryByRole("option", { name: /^No evidence found yet/ })).toBeNull()
+    expect(screen.getByRole("button", { name: "No evidence found yet 0" })).toBeDisabled()
   })
 
   it("names a result nobody has, and lets it go", async () => {
     renderSite("/promises?record=done")
-    await userEvent.click(await screen.findByRole("combobox", { name: "Filter by result: Evidence it’s done" }))
-    await userEvent.click(await screen.findByRole("option", { name: /^All results/ }))
+    const done = await screen.findByRole("button", { name: "Evidence it’s done 0" })
+    expect(done).toHaveAttribute("aria-pressed", "true")
+    await userEvent.click(done)
     expect(screen.getByText("All 2 promises")).toBeInTheDocument()
-  })
-
-  it("searches from beside an open promise, and keeps the search for the list", async () => {
-    renderSite("/promises/5")
-    await userEvent.type(await screen.findByRole("searchbox", { name: "Search promises" }), "fas")
-    const nav = within(screen.getByRole("navigation", { name: "Promises in this list" }))
-    await waitFor(() => expect(nav.getByText("1 promise", { selector: "[role=status]" })).toBeInTheDocument())
-    await waitFor(() => expect(nav.getByRole("link", { name: "All promises" })).toHaveAttribute("href", "/promises?q=fas"))
+    expect(screen.queryByRole("button", { name: /^Evidence it’s done/ })).toBeNull()
   })
 
   it("keeps the review's search to the review, and brings it back with Back", async () => {

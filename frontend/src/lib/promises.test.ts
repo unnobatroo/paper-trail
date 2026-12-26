@@ -4,7 +4,7 @@ import { asDay, type ListFilter } from "@/lib/filters"
 import { calmTitle, findPromises, promiseOf, searchIndex, sentenceBox, toPromises } from "@/lib/promises"
 import { candidate, promise, row } from "@/test/fixtures"
 
-const ANY: ListFilter = { results: [], topics: [], by: null, due: null, since: asDay(null) }
+const ANY: ListFilter = { result: null, topic: null, by: null, due: null, since: asDay(null) }
 const TOPICS = [{ code: "green", label: "Trees and parks" }]
 
 const confirmed = (id: number, over = {}, mention = {}) => row({ group: [candidate({ id, review_status: "accepted", ...mention })], verdict: "gap", ...over })
@@ -34,7 +34,7 @@ describe("a search", () => {
     ["only spaces", "  ", [1, 2]],
   ])("finds by %s", (_, text, ids) => expect(find(text)).toEqual(ids))
 
-  it("keeps to the filter", () => expect(find("", { ...ANY, topics: [TOPICS[0]] })).toEqual([1]))
+  it("keeps to the filter", () => expect(find("", { ...ANY, topic: TOPICS[0] })).toEqual([1]))
 })
 
 describe("promiseOf", () => {

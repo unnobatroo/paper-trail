@@ -2,7 +2,6 @@
 
 import { createContext, use, useState, type ComponentProps } from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
-import { Glass } from "@/components/glass"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
@@ -101,12 +100,11 @@ function SelectContent({
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
-          className={cn("relative isolate z-50 max-h-(--available-height) max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) flex flex-col layer-overlay text-popover-foreground duration-150 data-open:animate-in data-open:zoom-in-90 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:fade-out-0", className )}
+          className={cn("relative isolate z-50 max-h-(--available-height) max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto layer-overlay text-popover-foreground duration-150 data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:fade-out-0", className )}
           {...props}
         >
-          <Glass radius={28} frosted />
           <SelectScrollUpButton />
-          <SelectPrimitive.List className="grid min-h-0 gap-0.5 overflow-y-auto overscroll-contain p-1.5">{children}</SelectPrimitive.List>
+          <SelectPrimitive.List className="grid gap-0.5 p-1.5">{children}</SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>
