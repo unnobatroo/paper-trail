@@ -22,7 +22,7 @@ function Choice({ value, id, children }: { value: string; id: string; children: 
   )
 }
 
-const REVIEW_KEY_HELP = "Only needed to decide, not to read."
+const REVIEW_KEY_HELP = "Confirming or rejecting anything needs this key. Reading needs nothing."
 
 /** Review key and reading language, both kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
@@ -33,7 +33,7 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent clipAt={68}>
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>These stay in this browser only.</DialogDescription>

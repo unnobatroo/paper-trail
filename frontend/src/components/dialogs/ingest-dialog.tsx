@@ -22,11 +22,11 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent clipAt={26}>
         <DialogHeader>
           <DialogTitle>Read a strategy</DialogTitle>
           <DialogDescription>
-            It proposes promises, you confirm them.
+            Paper Trail reads the PDF page by page and proposes promises for you to confirm.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -37,7 +37,7 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
               { name, title: title.trim(), publisher: publisher.trim(), url: url.trim() },
               {
                 onSuccess: () => {
-                  toast.success("Reading started. This can take a while.")
+                  toast.success("Reading started. It can take a while; progress shows in the header.")
                   onOpenChange(false)
                 },
               },

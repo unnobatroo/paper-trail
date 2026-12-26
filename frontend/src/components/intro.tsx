@@ -8,17 +8,17 @@ const STEPS = [
   {
     icon: ScrollTextIcon,
     title: "The promises, word for word",
-    body: "Each with its page and sentence.",
+    body: "Every promise in the strategy, with the page and the sentence it comes from.",
   },
   {
     icon: FileSearchIcon,
     title: "The public record",
-    body: "Decisions, tenders and news from official sites.",
+    body: "Council decisions, tenders, project pages and news from the official sites, matched to each promise.",
   },
   {
     icon: UserCheckIcon,
     title: "A person decides",
-    body: "Nothing counts as evidence until someone has read it.",
+    body: "Nothing counts as evidence until a reviewer has read it. Where the record is silent, that is reported too.",
   },
 ]
 
@@ -30,11 +30,11 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
   }
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent>
+      <DialogContent clipAt={38}>
         <DialogHeader>
           <DialogTitle className="narrow:pt-3">Is the strategy being delivered?</DialogTitle>
           <DialogDescription className="text-pretty">
-            Paper Trail checks a climate strategy against the public record.
+            Paper Trail checks a climate strategy against what the municipality and its partners publish.
           </DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-4 py-2">

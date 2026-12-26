@@ -41,7 +41,7 @@ export function PromiseGame() {
 
   return (
     <section aria-labelledby="game" className="mb-27.5 narrow:mb-16">
-      <SectionHeading id="game" title="Is this a promise?">Six sentences from the plan. Some only sound like a promise.</SectionHeading>
+      <SectionHeading id="game" title="Is this a promise?">Here are six sentences from the plan. Some of them are promises and some only sound like one.</SectionHeading>
       <div className="mx-auto grid min-h-104 max-w-150 *:[grid-area:1/1] narrow:min-h-118 max-[23.4rem]:min-h-133">
         {/* the cards that are still to come */}
         {[2, 1].map((below) => at + below <= SENTENCES.length && <span key={below} aria-hidden="true" className="panel" style={{ transform: `translateY(${below * 9}px) scale(${1 - below * 0.025})` }} />)}

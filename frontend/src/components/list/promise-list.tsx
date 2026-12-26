@@ -98,13 +98,13 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
       <PromiseRows found={found} words={words} settled={settled} search={search} />
       {!found.length && (promises.length ? (
         // in a wide window it starts beside the count, unless more is said there
-        <Notice title="Nothing found." thing="glass" lost beside className={cn(!others && "lg:-mt-7")}>
+        <Notice title="I can’t find that one." thing="glass" lost beside className={cn(!others && "lg:-mt-7")}>
           <p>The strategy is in {meta?.language_name || "the council’s own language"}, so try a topic above or a {meta?.language_name ? `${meta.language_name} ` : ""}word.</p>
           <Button variant="secondary" size="pill" onClick={onShowAll}>Show all promises</Button>
         </Notice>
       ) : (
         <Notice title="No promises here yet." thing="mug">
-          <p>A person has to confirm them first.</p>
+          <p>They appear once a person has confirmed what was read from the strategy.</p>
         </Notice>
       ))}
     </div>

@@ -25,7 +25,7 @@ export function MovementNote() {
   if (!movesUnasked) return null
   return (
     <aside aria-label="Animations" className="panel fixed bottom-4 left-4 z-40 max-w-[min(23rem,calc(100vw-2rem))] p-4.5 print:hidden">
-      <p className="leading-[1.4]">Animations are off, as your device asks. You can change that at the bottom of the page.</p>
+      <p className="leading-[1.4]">Your device asks for less motion, so the animations are off. You can change this at the bottom of the page.</p>
       <div className="mt-3.5 flex flex-wrap gap-2.5">
         <Button size="sm" onClick={() => setMoves(true)}>Play animations</Button>
         <Button size="sm" variant="secondary" onClick={() => setMoves(false)}>Keep them off</Button>

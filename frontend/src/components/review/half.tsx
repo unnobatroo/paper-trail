@@ -58,8 +58,9 @@ function Verdict({ className }: { className?: string }) {
 }
 
 type HalfProps = {
-  /** The left one is held by a clip where they lie side by side. */
   side: "left" | "right"
+  /** Where the clip sits that holds the left one, where they lie side by side: in percent from the left. */
+  clipAt?: number
   labelledBy: string
   /** The line at its top: whose page it is, which one of several, and the way there. */
   bar?: { title: string; aside?: string; href?: string; picker?: ReactNode }
@@ -72,7 +73,7 @@ type HalfProps = {
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
+export function Half({ side, clipAt, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
@@ -80,11 +81,11 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
-      {side === "left" && <Clip small className="@max-[44rem]:hidden compact:hidden" />}
+      {side === "left" && <Clip small at={clipAt} className="@max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
-      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
+      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("relative flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
       {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
     </motion.section>
   )

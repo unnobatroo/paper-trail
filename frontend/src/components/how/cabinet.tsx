@@ -16,7 +16,7 @@ type Drawer = { site: string; name: string; inside: string; example: string; mea
 const REST = "and a few smaller ones"
 
 const DRAWERS: Drawer[] = [
-  { site: "jozsefvaros.hu", name: "The district’s own site", inside: "News, tenders and reports. Most sources come from here.", example: "Hat kerületi intézmény épületére terveztet napelemes rendszert a Józsefvárosi Önkormányzat", means: "Solar panels planned for six district buildings" },
+  { site: "jozsefvaros.hu", name: "The district’s own site", inside: "News, tenders and reports. Most of what we find comes from here.", example: "Hat kerületi intézmény épületére terveztet napelemes rendszert a Józsefvárosi Önkormányzat", means: "Solar panels planned for six district buildings" },
   { site: "reszvetel.jozsefvaros.hu", name: "Public consultations", inside: "Where the district asks residents before it decides.", example: "Az önkormányzati bérlakásokban élők lakbérének átalakítását tervezzük, mondja el véleményét Ön is!", means: "We’re changing the rent in council flats, tell us what you think" },
   { site: "rev8.hu", name: "The development company", inside: "Rév8 is the company behind the district’s urban renewal, so streets, squares and houses.", example: "2022. évi közszolgáltatási szerződés, 1. sz. módosítás", means: "Public service contract, first amendment" },
   { site: REST, name: "Everything else", inside: "The budget site, council flats, public order.", example: "Józsefváros közérthető költségvetése", means: "The district’s budget in plain words" },
@@ -35,7 +35,7 @@ export function Cabinet({ promises }: { promises: CityPromise[] }) {
   }, [promises])
   return (
     <section aria-labelledby="cabinet" className="mb-27.5 narrow:mb-16">
-      <SectionHeading id="cabinet" title="Where it looks">Official websites only. Open a drawer.</SectionHeading>
+      <SectionHeading id="cabinet" title="Where it looks">We only search official websites. Open a drawer to see what each one has.</SectionHeading>
       <Tabs.Root value={open} onValueChange={setOpen} orientation="vertical" className="mx-auto grid max-w-230 grid-cols-[1fr_1.15fr] items-center narrow:grid-cols-1 narrow:gap-6">
         <Tabs.List className="light relative z-1 grid gap-2.5 rounded-xl bg-(--sand-8) p-3.5 shadow-paper brightness-(--paper-light)">
           {DRAWERS.map(({ site, name }) => (

@@ -125,7 +125,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   const empty = reading ? inbox.loaded && !inbox.count : !waiting && !work.nothingRead && !address.q && !address.kinds.length && !(judging ? items : rows).length
   // what this visit checked stays in the list, to be corrected
   const finished = judging && !waiting && !empty && !desk && !address.q && !address.kinds.length && !toJudge.length
-  const notice = reading ? { title: "Nothing is waiting.", text: "Messages from readers land here." } : EMPTY[address.stage as Stage] ?? EMPTY.rejected
+  const notice = reading ? { title: "Nothing is waiting.", text: "What readers send shows up here." } : EMPTY[address.stage as Stage] ?? EMPTY.rejected
   const gone = () => {
     if (leaving.stamp === undefined) return
     leaving.setStamp(undefined)
@@ -153,26 +153,26 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-9.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-11.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
       <div className="flex flex-wrap items-end justify-between gap-x-4.5 gap-y-3 narrow:gap-x-3">
         <h1 className="narrow:grow narrow:basis-36 text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{reading ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
         {/* a visitor without a key most likely needs one: the note has its room before the server has said so */}
         {(known ? !canReview : asking && !reviewKey) ? (
-          <Locked unseen={!known} label="Read-only without a review key" about="Read-only">Have a key? Add it in Settings.</Locked>
+          <Locked unseen={!known} label="Read-only: deciding needs a review key" about="Read-only">You can browse everything. If you have the key, add it in Settings.</Locked>
         ) : known?.sources_only && !reading && address.stage !== "review" && address.stage !== "done" && (
-          <Locked label="Only sources can be changed here" about="What this site can save">You can judge and correct sources, and mark promises as done. Confirming and searching happen before the data is published.</Locked>
+          <Locked label="Here you can only decide on sources" about="What this site can save">Promises are confirmed, and evidence is searched for, before the data is published. On this site you judge sources, correct them and mark promises as done.</Locked>
         )}
         {/* nothing is known of the stages until the rows are there: no zeros then */}
         {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} inbox={inbox} onStage={address.setStage} />}
       </div>
       {reading && inbox.refused ? (
         <Notice title="This needs the review key." thing="mug" lost>
-          <p>{reviewKey ? "This key doesn’t work. Check it in Settings." : "Have a key? Add it in Settings."}</p>
+          <p>{reviewKey ? "The key in this browser doesn’t open what readers sent. Check it in Settings." : "Only reviewers see what readers sent. If you have the key, add it in Settings."}</p>
         </Notice>
       ) : failed ? (
         <div role="alert">
           <Notice title="We couldn’t load this." thing="mug" lost>
-            <p>The server didn’t answer.</p>
+            <p>The server didn’t answer. Try again in a moment.</p>
             <Button size="pill" onClick={retry}><RotateCwIcon aria-hidden="true" />Try again</Button>
           </Notice>
         </div>
@@ -234,9 +234,9 @@ const QUESTIONS: Record<Stage, ReactNode> = {
 }
 
 const EMPTY: Record<Stage, { title: string; text: string }> = {
-  confirm: { title: "Nothing to confirm.", text: "New promises from a strategy land here." },
-  search: { title: "Nothing to look up.", text: "Confirmed promises land here." },
+  confirm: { title: "Nothing to confirm.", text: "New promises show up here when a strategy has been read." },
+  search: { title: "Nothing to look up.", text: "Promises show up here once they are confirmed." },
   review: { title: "That’s all of them.", text: "Nothing is waiting for you." },
-  done: { title: "Nothing decided yet.", text: "Promises with judged sources land here." },
-  rejected: { title: "Nothing here.", text: "Sentences that weren’t promises land here." },
+  done: { title: "Nothing decided yet.", text: "Promises end up here once their sources have been judged." },
+  rejected: { title: "Nothing here.", text: "Sentences that turned out not to be promises end up here." },
 }

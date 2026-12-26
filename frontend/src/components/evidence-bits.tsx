@@ -31,7 +31,7 @@ export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
 /** On every source that is the council's word about itself, above a link that covers the whole. */
 export function OwnReport() {
   return (
-    <Explained about={OWN_REPORT} info="The council about its own work." className="relative z-1 inline-flex w-fit items-center gap-1.5 text-start text-sm">
+    <Explained about={OWN_REPORT} info="The council wrote this about its own work." className="relative z-1 inline-flex w-fit items-center gap-1.5 text-start text-sm">
       <LandmarkIcon className="size-4 shrink-0 text-info" aria-hidden="true" />{OWN_REPORT}
     </Explained>
   )

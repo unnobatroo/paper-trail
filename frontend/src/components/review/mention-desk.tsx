@@ -51,7 +51,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
       action={open ? (
         <ActionCard
           aria-label="Decision"
-          question={!verified(c) && <p role="note" className="text-destructive">Not found on its page, so it can’t be confirmed.</p>}
+          question={!verified(c) && <p role="note" className="text-destructive">This quote wasn't found on its page, so it can't be confirmed.</p>}
           buttons={
             <>
               {/* while the form is open its own button confirms, with what it holds */}

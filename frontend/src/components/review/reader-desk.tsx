@@ -179,7 +179,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
           <Half side="left" labelledBy="desk-promise">
             <HalfName id="desk-promise">The promise</HalfName>
             <HalfTitle takesFocus><SourceText>{promise_title}</SourceText></HalfTitle>
-            {promise_id === null && <p>This promise is no longer on the site.</p>}
+            {promise_id === null && <p>This promise is no longer on the site, so nothing can be added to it.</p>}
           </Half>
         )}
 
@@ -207,10 +207,10 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
         {row && !page && !read.isFetching && (
           onRecord.length > 0 ? (
             <section aria-labelledby="desk-on-site" className="grid shrink-0 gap-2.5 pt-3">
-              <h3 id="desk-on-site" className="text-sm font-[620]">On the site now</h3>
+              <h3 id="desk-on-site" className="text-sm font-[620]">What the site shows for this promise now</h3>
               {onRecord.map((source) => <SourceClipping key={source.linkId} source={source} />)}
             </section>
-          ) : <Notice title="No sources yet." thing="glass" className="my-auto" />
+          ) : <Notice title="No sources yet." thing="glass" className="my-auto"><p>The site shows none for this promise.</p></Notice>
         )}
         {page && (
           <>
@@ -218,11 +218,11 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
               <HalfTitle><SourceText className="wrap-anywhere">{page.title}</SourceText></HalfTitle>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-sm text-muted-foreground">
                 {page.published_on && <time dateTime={page.published_on}>{longDay(page.published_on)}</time>}
-                {!page.official && <Explained about="Not an official site" info="Check who wrote this before you add it."><Chip>Not an official site</Chip></Explained>}
+                {!page.official && <Explained about="Not an official site" info="The search only looks at official sites. Check who wrote this before you add it."><Chip>Not an official site</Chip></Explained>}
               </div>
             </div>
             {known
-              ? <><p>{known.review_status === "unreviewed" ? "Already found, waiting to be judged." : known.is_source ? "Already a source for this promise." : "Already checked for this promise and turned down."}</p>{beside}</>
+              ? <><p>{known.review_status === "unreviewed" ? "The search found this page too. It’s waiting to be judged." : known.is_source ? "This page is already a source for this promise." : "Someone checked this page for this promise before and turned it down."}</p>{beside}</>
               : <Passages page={page} value={passage} onChange={setPassage} disabled={busy} />}
           </>
         )}
@@ -237,7 +237,7 @@ function Passages({ page, value, onChange, disabled }: { page: Page; value: numb
   const list = useRef<HTMLDivElement>(null)
   return (
     <>
-      <p id="desk-passages" className="sticky top-0 z-1 -mx-6.5 flex shrink-0 items-center gap-1.75 bg-card px-6.5 py-1.5 text-sm font-[600] text-muted-foreground compact:-mx-4.5 compact:px-4.5"><HighlighterIcon className="size-4 shrink-0" aria-hidden="true" />Mark what shows it</p>
+      <p id="desk-passages" className="sticky top-0 z-1 -mx-6.5 flex shrink-0 items-center gap-1.75 bg-card px-6.5 py-1.5 text-sm font-[600] text-muted-foreground compact:-mx-4.5 compact:px-4.5"><HighlighterIcon className="size-4 shrink-0" aria-hidden="true" />Mark the passage that shows something</p>
       <RadioGroup ref={list} aria-labelledby="desk-passages" value={value} onValueChange={(v) => onChange(v as number)} disabled={disabled} className="-mx-3 w-auto shrink-0 gap-0.5">
         {page.passages.slice(0, count).map((text, i) => (
           <Radio.Root key={i} value={i} className="group/passage cursor-pointer scroll-mt-10 rounded-lg px-3 py-2 text-left hover:bg-soft focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring data-checked:bg-transparent data-disabled:cursor-default forced-colors:data-checked:outline-2">
@@ -261,7 +261,7 @@ function Passages({ page, value, onChange, disabled }: { page: Page; value: numb
           Show more
         </Button>
       ) : page.passage_count > page.passages.length && (
-        <p className="text-sm text-muted-foreground">The {page.passages.length} likeliest of {page.passage_count} passages. The rest is behind the link.</p>
+        <p className="text-sm text-muted-foreground">These are the {page.passages.length} likeliest of {page.passage_count} passages. Open the link to read the rest.</p>
       )}
     </>
   )
@@ -273,7 +273,7 @@ function NotAdded({ error, promiseId, onReadAgain }: { error: Error; promiseId: 
   return (
     <Caution role="alert">
       <span>
-        {status === 409 ? "Someone already added this page." : said(error)}{" "}
+        {status === 409 ? "Someone added this page in the meantime." : said(error)}{" "}
         {status === 409 && <Link to={promisePath(promiseId)} className="underline underline-offset-3">Open the promise</Link>}
         {status === 422 && <button type="button" className="underline underline-offset-3" onClick={onReadAgain}>Read it again</button>}
       </span>
@@ -292,6 +292,6 @@ function Reading() {
 
 /** The API says what is wrong with a page; without its answer it was the way there. */
 const said = (error: Error) =>
-  error instanceof TypeError ? "Can’t reach the server. Check your connection."
-    : error instanceof NotSent && error.status === 404 ? "Someone already dealt with this message."
+  error instanceof TypeError ? "We couldn’t reach the server. Check your connection and try again."
+    : error instanceof NotSent && error.status === 404 ? "Someone dealt with this message in the meantime."
       : error.message

@@ -87,7 +87,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
       <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
         <h2 id="desk-record" className="sr-only">On record</h2>
         {trail && <RecordedSources t={trail} />}
-        {!trail && <p className="text-muted-foreground">No sources.</p>}
+        {!trail && <p className="text-muted-foreground">Nothing recorded for this promise.</p>}
         {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
         {trail && <Glance t={trail} checked={!!row.verdict && isChecked(row.verdict)} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
         {trail && <GapsCard gaps={trail.gaps} />}

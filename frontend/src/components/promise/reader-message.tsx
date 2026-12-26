@@ -20,8 +20,8 @@ const LONGEST_NOTE = 500
 const LONGEST_LINK = 2000
 
 const FORMS: Record<Kind, { icon: LucideIcon; title: string; text: string; note: string }> = {
-  source: { icon: LinkIcon, title: "Suggest a source", text: "Send us a page that shows what happened.", note: "What does it show?" },
-  problem: { icon: FlagIcon, title: "Something’s wrong", text: "Tell us, and we’ll check.", note: "What’s wrong?" },
+  source: { icon: LinkIcon, title: "Suggest a source", text: "Do you know a page that shows what happened? Send us the link.", note: "What does it show?" },
+  problem: { icon: FlagIcon, title: "Something’s wrong", text: "Tell us what doesn’t fit, and we’ll check it.", note: "What’s wrong?" },
 }
 
 const LABEL = "text-base font-[600]"
@@ -30,9 +30,9 @@ const WRITING = "writing border border-input"
 
 /** What to do when it wasn't taken. */
 const REFUSED: Record<number, string> = {
-  400: "The spam check failed. Please send it again.",
-  409: "Too many messages right now. Please try again in a few days.",
-  422: "Something isn’t right. Check the link and your text.",
+  400: "Our check against spam didn’t work this time. Please send it again.",
+  409: "We have a lot of messages to read right now. Please try again in a few days.",
+  422: "We can’t use that. Check the link and what you wrote, then send it again.",
 }
 
 /** One short form to tell the reviewers something about a promise. What is typed stays when it is closed. */
@@ -78,7 +78,7 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
         <Icon strokeWidth={2.2} aria-hidden="true" />
         {title}
       </DialogTrigger>
-      <DialogContent {...out.content} className={cn(out.content.className, "w-[min(32rem,100vw-1.75rem)]")}>
+      <DialogContent clipAt={70} {...out.content} className={cn(out.content.className, "w-[min(32rem,100vw-1.75rem)]")}>
         {/* the thank you comes up over the form, on a sheet that keeps its size */}
         <div className="grid *:[grid-area:1/1]">
           <div inert={sent} className={cn("grid gap-5 transition-opacity duration-350", sent && "opacity-0")}>
@@ -94,10 +94,10 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
             >
               <FieldGroup>
                 {kind === "source" ? <>{link}{words}</> : <>{words}{link}</>}
-                <p className="text-pretty text-muted-foreground">Only reviewers see this. Please leave out personal details.</p>
+                <p className="text-pretty text-muted-foreground">A person reads it, and nothing appears on the site by itself. Please leave out personal details.</p>
                 <div ref={(row) => { if (sending.isError) row?.scrollIntoView?.({ block: "nearest" }) }} className="flex scroll-my-(--pad) items-center gap-4 narrow:flex-col-reverse narrow:items-stretch narrow:gap-3">
                   <Button type="submit" size="pill" aria-disabled={sending.isPending}><SendIcon aria-hidden="true" />{sending.isPending ? "Sending…" : "Send"}</Button>
-                  {sending.isError && <Caution role="alert">{(sending.error instanceof NotSent && REFUSED[sending.error.status]) || "Not sent. Check your connection and try again."}</Caution>}
+                  {sending.isError && <Caution role="alert">{(sending.error instanceof NotSent && REFUSED[sending.error.status]) || "That didn’t go through. Check your connection and send it again."}</Caution>}
                 </div>
               </FieldGroup>
             </form>
@@ -107,7 +107,7 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
               <Mascot size={120} mood="wave" />
               <DialogHeader className="items-center">
                 <DialogTitle className="pr-0">Thank you.</DialogTitle>
-                <DialogDescription className="max-w-[24em] pr-0 text-pretty">A person will check it.</DialogDescription>
+                <DialogDescription className="max-w-[24em] pr-0 text-pretty">A person will read it. Nothing on the site changes until they have checked it.</DialogDescription>
               </DialogHeader>
               {/* the form with the focus is gone, so this takes it */}
               <DialogClose render={<Button autoFocus size="pill" />}>Back to the promise</DialogClose>

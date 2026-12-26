@@ -322,7 +322,7 @@ describe("WorkspacePage", () => {
   it("doesn't confirm a quote that wasn't found on its page", async () => {
     const calls = stubApi(META, [row({ group: [candidate({ id: 3, normalized_title: "Kerékpárutak", excerpt_on_page: false })] })])
     renderPage("/review?stage=all&row=3")
-    expect(await screen.findByText(/so it can’t be confirmed/)).toBeInTheDocument()
+    expect(await screen.findByText(/so it can't be confirmed/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled()
     await userEvent.keyboard("c")
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
@@ -407,7 +407,7 @@ describe("WorkspacePage", () => {
     const calls = stubApi({ ...META, review_required: true })
     renderPage()
     // it is there from the start, unseen, to keep its room
-    const note = await screen.findByText(/^Read-only without a review key/)
+    const note = await screen.findByText(/^Read-only: deciding needs a review key/)
     await waitFor(() => expect(note).not.toHaveAttribute("inert"))
     // the first row opens by itself, with its decision buttons switched off
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
@@ -419,14 +419,14 @@ describe("WorkspacePage", () => {
   it("says what the public site can't save, and doesn't offer it", async () => {
     const calls = stubApi({ ...META, sources_only: true }, [tracked(5, "Fasor telepítése", {})])
     renderPage("/review?stage=confirm")
-    expect(await screen.findByText("Only sources can be changed here")).toBeInTheDocument()
+    expect(await screen.findByText("Here you can only decide on sources")).toBeInTheDocument()
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
     expect(screen.queryByRole("button", { name: "Ingest" })).toBeNull()
     await userEvent.click(stage("Search 1"))
     expect(await screen.findByRole("button", { name: /^Find .*all 1$/ })).toBeDisabled()
     await userEvent.click(stage("Checked 1"))
     expect(await screen.findByRole("button", { name: /^Correct: / })).toBeEnabled()
-    expect(screen.queryByText("Only sources can be changed here")).toBeNull()
+    expect(screen.queryByText("Here you can only decide on sources")).toBeNull()
     // no jobs run there, so none are asked about
     expect(calls.filter((c) => c.path === "/api/jobs" || c.method === "POST")).toEqual([])
   })
