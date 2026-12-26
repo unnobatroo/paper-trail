@@ -49,27 +49,25 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
   return (
     <div className={cn("mx-auto w-full max-w-[67.5rem] px-6 pt-21 narrow:px-3.5 narrow:pt-18", found.length ? "pb-25 narrow:pb-20" : "pb-4")}>
       <h1 tabIndex={-1} className="mt-6.5 mb-7.5 text-center text-[clamp(2.375rem,4.4vw,4rem)] leading-none font-[660] tracking-[-0.06em] outline-none narrow:mt-4 narrow:mb-5">Every <Highlight>promise</Highlight></h1>
-      <div className="sticky top-16 z-15 before:absolute before:-inset-x-7.5 before:-top-5 before:-bottom-3.5 before:-z-1 before:bg-linear-to-b before:from-background before:from-86% before:to-background/0 narrow:before:-inset-x-3.5">
-        <div className="mx-auto max-w-180">
-          <SearchBar value={text} onChange={onText} onSubmit={onOpenFirst} inputRef={input}>
-            {text && (
-              <Button
-                variant="secondary"
-                size="icon-lg"
-                aria-label="Clear"
-                onClick={() => {
-                  onText("")
-                  input.current?.focus()
-                }}
-              >
-                <XIcon />
-              </Button>
-            )}
-            <ResultFilter counts={counts} results={filter.results.map((r) => r.key)} onResults={onResults} className={BIG} />
-          </SearchBar>
-        </div>
-        <FilterTabs label="Topic" choices={topics.map((t) => ({ ...t, ...topicLook(t.code) }))} picked={filter.topics.map((t) => t.code)} onPick={onTopics} />
+      <div className="sticky top-16 z-15 mx-auto max-w-180">
+        <SearchBar value={text} onChange={onText} onSubmit={onOpenFirst} inputRef={input}>
+          {text && (
+            <Button
+              variant="secondary"
+              size="icon-lg"
+              aria-label="Clear"
+              onClick={() => {
+                onText("")
+                input.current?.focus()
+              }}
+            >
+              <XIcon />
+            </Button>
+          )}
+          <ResultFilter counts={counts} results={filter.results.map((r) => r.key)} onResults={onResults} className={BIG} />
+        </SearchBar>
       </div>
+      <FilterTabs label="Topic" choices={topics.map((t) => ({ ...t, ...topicLook(t.code) }))} picked={filter.topics.map((t) => t.code)} onPick={onTopics} />
 
       <div className="mx-1 mt-6 mb-0.5 flex min-h-11 flex-wrap items-center gap-x-3 text-[0.9375rem] text-muted-foreground">
         <p role="status">
