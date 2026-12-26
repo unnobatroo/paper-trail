@@ -49,7 +49,7 @@ export interface paths {
         put?: never;
         /**
          * Check Review Key
-         * @description whether the key that came with it is the right one, so a wrong one is noticed when it is saved
+         * @description whether this key is the right one, so a wrong one is noticed when it is saved
          */
         post: operations["check_review_key_api_review_key_check_post"];
         delete?: never;
