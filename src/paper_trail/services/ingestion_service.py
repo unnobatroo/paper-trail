@@ -54,7 +54,7 @@ class IngestionService:
         report = ReadReport()
         added = self._read_and_save(to_ask, len(pages), record, report, say)
         if warnings is not None:
-            warnings.extend(_empty_item_warnings(report))
+            warnings.extend(_left_out_warnings(report))
         if given_up:
             say(f"page {len(pages)}/{len(pages)}, skipped unreadable pages {given_up}")
         return doc_id, added
@@ -119,12 +119,13 @@ def _blank_page_warnings(pages: list[DocumentPage]) -> list[str]:
             "If they are scans, any commitments on them are missing."]
 
 
-def _empty_item_warnings(report: ReadReport) -> list[str]:
-    if not report.empty_items:
-        return []
-    counts = ", ".join(f"{n} on page {page}" for page, n in sorted(report.empty_items.items()))
-    return [f"The model gave some items without a title or text, and they were left out: {counts}. "
-            "Check those pages for missing commitments."]
+def _left_out_warnings(report: ReadReport) -> list[str]:
+    reasons = (("without a title or text", report.empty_items),
+               ("with a quote that isn't on the page they name", report.missing_quotes))
+    return [f"The model gave some items {reason}, and they were left out: "
+            + ", ".join(f"{n} on page {page}" for page, n in sorted(pages.items()))
+            + ". Check those pages for missing commitments."
+            for reason, pages in reasons if pages]
 
 
 def _pages_to_ask(pages: list[DocumentPage],

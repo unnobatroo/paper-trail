@@ -53,6 +53,8 @@ class ReadReport:
     api_failed: set[int] = field(default_factory=set)  # a request failed: nothing known
     # page -> how many of its items were left out for having no title or no text
     empty_items: Counter[int] = field(default_factory=Counter)
+    # page -> how many of its items were left out because their quote isn't on it
+    missing_quotes: Counter[int] = field(default_factory=Counter)
     _lock: threading.Lock = field(default_factory=threading.Lock, repr=False)
 
     def answered_unusably(self, page: int) -> None:
@@ -66,6 +68,10 @@ class ReadReport:
     def item_was_empty(self, page: int) -> None:
         with self._lock:
             self.empty_items[page] += 1
+
+    def quote_was_missing(self, page: int) -> None:
+        with self._lock:
+            self.missing_quotes[page] += 1
 
     def missed(self) -> set[int]:
         """pages that count toward giving up: answered unusably, never for want of a server"""

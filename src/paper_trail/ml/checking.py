@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 
 from ..domain.enums import CandidateType
-from ..domain.models import DocumentPage, PolicyCandidate
+from ..domain.models import PolicyCandidate
 from .asking import Answer, ReadReport, _Item
 from .lang import LanguageProfile
 from .quotes import dedupe, form_row, source_excerpt
@@ -21,29 +21,39 @@ class AnswerChecker:
     def __init__(self, profile: LanguageProfile):
         self._form_labels = profile.form_labels
 
-    def candidates(self, answers: list[Answer], window: list[DocumentPage],
-                   report: ReadReport) -> list[PolicyCandidate]:
+    def candidates(self, answers: list[Answer], report: ReadReport) -> list[PolicyCandidate]:
         """typed, receipted, deduped candidates from one window's answers"""
-        page_text = {p.page_number: p.text for p in window}
         found = []
         for pages, reply in answers:
             if reply is None:
                 log.warning("invalid llm json for pages %s, skipped",
                             [p.page_number for p in pages])
                 continue
+            # only the pages this answer was asked about: the model can name another one
+            page_texts = {p.page_number: p.text for p in pages}
             for item in reply.items:
-                candidate = self._candidate(item, page_text.get(item.page, ""), report)
+                candidate = self._candidate(item, page_texts, report)
                 if candidate:
                     found.append(candidate)
         return dedupe(found)
 
-    def _candidate(self, item: _Item, page_text: str, report: ReadReport
+    def _candidate(self, item: _Item, page_texts: dict[int, str], report: ReadReport
                    ) -> PolicyCandidate | None:
         """the item as a candidate, or None: another kind of thing, a quote that isn't on the
         page it names, a row of a fact sheet, or no title or text"""
         kind = CandidateType(item.type) if item.type in CandidateType else None
+        if kind not in KINDS:
+            return None
+        page_text = page_texts.get(item.page, "")
         receipt = source_excerpt(page_text, item.excerpt)
-        if kind not in KINDS or not receipt or form_row(receipt, self._form_labels):
+        # the page's own text says best whether it's a row: it shows which hyphens split a word
+        if form_row(receipt or item.excerpt, self._form_labels):
+            return None
+        if not receipt:
+            log.warning("quote not found on page %s (read: %s), item left out: %.200r",
+                        item.page, list(page_texts), item.excerpt)
+            if item.page in page_texts:
+                report.quote_was_missing(item.page)
             return None
         title, code = grounded_title(item.normalized_title, item.text, page_text)
         # after grounded_title: a title that was only an invented code can end up empty too

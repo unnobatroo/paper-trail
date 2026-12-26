@@ -354,6 +354,20 @@ def test_an_item_without_a_title_or_text_is_left_out_and_said(policy, empty):
     assert "2 on page 2, 1 on page 3" in warning
 
 
+def test_an_item_whose_quote_is_not_on_its_page_is_left_out_and_said(policy, caplog):
+    def replies(page):
+        reply = _reply(page, ("Trees", f"Plant {page}00 trees"))
+        if page == 3:
+            reply.items[0].excerpt = "Plant 900 trees by 2030."
+        return reply
+    warnings: list[str] = []
+    _, n = _ingest(policy, _llm(replies), warnings=warnings)
+    assert n == 3
+    [warning] = warnings
+    assert "a quote that isn't on the page" in warning and "1 on page 3" in warning
+    assert "Plant 900 trees" in caplog.text
+
+
 def test_nothing_is_said_when_no_item_is_left_out(policy):
     warnings: list[str] = []
     _, n = _ingest(policy, _llm(lambda page: _reply(page, ("Trees", f"Plant {page}00 trees"))),
