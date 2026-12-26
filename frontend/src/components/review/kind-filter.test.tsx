@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { describe, expect, it } from "vitest"
 
 import { KindFilter } from "@/components/review/kind-filter"
+import { KIND_ORDER, KIND_SECTION } from "@/lib/labels"
 
 const COUNTS = { objective: 3, measure: 2, target: 1 }
 
@@ -39,10 +40,13 @@ describe("KindFilter", () => {
     expect(pill("All types")).toBeInTheDocument()
   })
 
-  it("takes every kind for all of them", async () => {
-    render(<Filter first={["objective", "measure"]} />)
-    await userEvent.click(pill("Objectives, Measures"))
-    await userEvent.click(await option(/^Targets/))
+  it("takes every kind for all of them, but not what a search leaves of them", async () => {
+    const { rerender } = render(<Filter counts={{ objective: 3, measure: 2 }} first={["objective"]} />)
+    await userEvent.click(pill("Objectives"))
+    await userEvent.click(await option(/^Measures/))
+    expect(pill("Objectives, Measures")).toBeInTheDocument()
+    rerender(<Filter counts={Object.fromEntries(KIND_ORDER.map((kind) => [kind, 1]))} />)
+    for (const kind of KIND_ORDER.filter((k) => k !== "objective" && k !== "measure")) await userEvent.click(await option(new RegExp(`^${KIND_SECTION[kind]}`)))
     expect(pill("All types")).toBeInTheDocument()
   })
 

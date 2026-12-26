@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef, type ReactNode } from "react"
+import { useEffect, useRef, type ReactNode } from "react"
+import { useMediaQuery } from "@uidotdev/usehooks"
 import { ArrowLeftIcon } from "lucide-react"
 
 import { ListSearch } from "@/components/list/list-search"
@@ -27,14 +28,17 @@ type Props = {
   filter: ReactNode
 }
 
+/** Where there is room for it: Tailwind's xl. */
+const SHOWN = "(width >= 80rem)"
+
 /** The other promises beside the open one. */
 export function PromiseNav({ found, groups, openId, list, addressOf, text, onText, filter }: Props) {
   const go = useGo()
   const input = useRef<HTMLInputElement>(null)
-  useShortcut("/", () => input.current!.focus())
+  useShortcut("/", () => input.current!.focus(), useMediaQuery(SHOWN))
   const pane = useRef<HTMLDivElement>(null)
-  // what is found is read from its start, wherever the open promise stands in it
-  useLayoutEffect(() => {
+  // what is found is read from its start, wherever the open promise stands in it: after its row has come into view
+  useEffect(() => {
     if (text) pane.current!.scrollTop = 0
   }, [text])
   const byId = new Map(found.map((p) => [p.id, p]))

@@ -34,6 +34,17 @@ describe("the front page", () => {
     await waitFor(() => expect(list.getByLabelText("Look up a promise")).toHaveFocus())
     expect(document.title).toBe("All promises · Paper Trail")
   })
+
+  it("takes several results along to the list", async () => {
+    stubApi(undefined, [{ ...fasor, verdict: "review" }, road])
+    renderSite("/")
+    await userEvent.click(await screen.findByRole("combobox", { name: "Filter by result: All results" }))
+    await userEvent.click(await screen.findByRole("option", { name: /^Being checked/ }))
+    await userEvent.click(await screen.findByRole("option", { name: /^No evidence found yet/ }))
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(screen.getByRole("button", { name: "Look it up" }))
+    expect(await link(/Fasor telepítése/)).toHaveAttribute("href", expect.stringMatching(/record=review&record=gap|record=gap&record=review/))
+  })
 })
 
 describe("a page on the front page's desk", () => {
@@ -202,7 +213,8 @@ describe("the list", () => {
     await userEvent.type(await screen.findByRole("searchbox", { name: "Search promises" }), "fas")
     const nav = within(screen.getByRole("navigation", { name: "Promises in this list" }))
     await waitFor(() => expect(nav.getByText("1 promise", { selector: "[role=status]" })).toBeInTheDocument())
-    await waitFor(() => expect(nav.getByRole("link", { name: "All promises" })).toHaveAttribute("href", "/promises?q=fas"))
+    // at once, before the address has it
+    expect(nav.getByRole("link", { name: "All promises" })).toHaveAttribute("href", "/promises?q=fas")
   })
 
   it("keeps the review's search to the review, and brings it back with Back", async () => {

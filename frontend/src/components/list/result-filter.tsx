@@ -6,7 +6,7 @@ type Props = {
   /** How many promises each result would leave, with the search and the other filters. */
   counts: Partial<Record<Result, number>>
   /** The ones picked; none means all. */
-  results: Result[]
+  results: string[]
   onResults: (results: string[]) => void
   className?: string
 }

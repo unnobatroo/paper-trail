@@ -14,7 +14,6 @@ import { Lost } from "@/components/site/lost"
 import { Failed, Loading } from "@/components/site/moment"
 import { MovementNote } from "@/components/site/movement-choice"
 import { PaperPlane } from "@/components/site/paper-plane"
-import { BIG } from "@/components/site/search-bar"
 import { SiteFooter } from "@/components/site/site-footer"
 import { SiteHeader } from "@/components/site/site-header"
 import { SkipLink } from "@/components/skip-link"
@@ -31,7 +30,6 @@ import { WRITTEN_FOR, countResults, findPromises, promiseOf, searchIndex, wordsF
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
-import { cn } from "@/lib/utils"
 import { viewOf, type View } from "@/lib/view"
 import type { Arrangement } from "@/lib/wall/arrange"
 
@@ -41,9 +39,18 @@ const PAGE_TALL = 1.4167
 const TITLES = { front: "Did the council keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", lost: "Page not found" }
 
 /** The address of the list, looking for these words and these results. */
-const looksFor = (q: string, results: string[] = []) => {
+const looksFor = (q: string, results: string[]) => {
   const params = new URLSearchParams([...(q ? [["q", q]] : []), ...results.map((r) => ["record", r])])
   return params.size ? `${PROMISES}?${params}` : PROMISES
+}
+
+/** An address's search with these words in it, and everything else as it was. */
+const searchFor = (search: string, q: string) => {
+  const params = new URLSearchParams(search)
+  if ((params.get("q") ?? "") === q) return search
+  if (q) params.set("q", q)
+  else params.delete("q")
+  return params.size ? `?${params}` : ""
 }
 
 /** The pages anyone can read: the front page, every promise, one promise, what changed, how it works, and who made it. One component, so things travel between them. */
@@ -74,8 +81,10 @@ export function PublicSite() {
   const found = useMemo(() => findPromises(promises ?? [], index, filter, looked), [promises, index, filter, looked])
   const counts = useMemo(() => countResults(findPromises(promises ?? [], index, { ...filter, results: [] }, looked)), [promises, index, filter, looked])
   const words = useMemo(() => wordsFound(index, looked), [index, looked])
+  // the address follows the typing after a pause, a link has what is typed at once
+  const here = searchFor(search, text.trim())
   // a promise keeps the list's search and filters in its address, for its neighbours and the way back
-  const addressOf = (id: number) => `${promisePath(id)}${search}`
+  const addressOf = (id: number) => `${promisePath(id)}${here}`
   const topics = useMeta().data?.topics
   const groups = useMemo(() => byTopic(found.map((p) => p.row), topics ?? []), [found, topics])
 
@@ -91,7 +100,7 @@ export function PublicSite() {
     // the question can be read, and typed in, while the promises are on their way
     front: () => failed ? waiting : (
       <>
-        <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} onSearch={() => go(looksFor(text.trim()), { typing: true })} filter={<ResultFilter counts={counts} results={[]} onResults={(results) => go(looksFor(text.trim(), results))} className={cn(BIG, "narrow:hidden")} />} />
+        <Desk promises={promises} found={looked.trim() ? found : undefined} settled={settled} text={text} onText={setText} counts={counts} onSearch={(results) => go(looksFor(text.trim(), results), { typing: true })} />
         {promises ? promises.length > 0 && (
           <>
             <Shelf promises={promises} picked={picked} />
@@ -120,7 +129,7 @@ export function PublicSite() {
             showAll()
             setText("")
           }}
-          search={search}
+          search={here}
           onOpenFirst={() => {
             const [first] = findPromises(promises, index, filter, text)
             if (first) go(addressOf(first.id))
@@ -134,7 +143,7 @@ export function PublicSite() {
           promise={promise}
           found={found}
           groups={groups}
-          list={`${PROMISES}${search}`}
+          list={`${PROMISES}${here}`}
           addressOf={addressOf}
           text={text}
           onText={setText}

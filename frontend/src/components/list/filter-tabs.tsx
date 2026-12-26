@@ -21,12 +21,12 @@ type Props = { label: string; choices: Choice[]; picked: string[]; onPick: (code
 /** What to narrow the list to, one or several. Pressing one that is on lets it go again. */
 export function FilterTabs({ label, choices, picked, onPick, className }: Props) {
   const row = useRef<HTMLDivElement>(null)
-  // on a phone the row scrolls, and the one that is on can be out of sight. scrollIntoView would move the page as well
+  // on a phone the row scrolls, and one that is on already can be out of sight; one that is pressed isn't. scrollIntoView would move the page as well
   useLayoutEffect(() => {
     const on = row.current?.querySelector("[aria-pressed=true]")?.getBoundingClientRect()
     const seen = row.current?.getBoundingClientRect()
     if (on && seen && (on.left < seen.left || on.right > seen.right)) row.current!.scrollLeft += on.left + on.width / 2 - seen.left - seen.width / 2
-  }, [picked.length, choices.length])
+  }, [choices.length])
   return (
     <motion.div initial={picked.length ? false : { opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0, transition: { delay: 0.12 } }}>
       <ToggleGroup

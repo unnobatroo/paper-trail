@@ -41,8 +41,8 @@ export function FilterPill({ label, noun, choices, picked, onPick, className }: 
   const change = (next: string[]) => {
     const now = next.filter((v) => v !== ALL)
     const backToAll = next.includes(ALL) && on.length > 0
-    // every one of several is the same as all
-    onPick(backToAll || (now.length > 1 && now.length === listed.length) ? [] : now)
+    // every one of several is the same as all, but not while a search hides some
+    onPick(backToAll || (now.length > 1 && now.length === choices.length) ? [] : now)
   }
   return (
     <Select multiple value={value} onValueChange={change}>
