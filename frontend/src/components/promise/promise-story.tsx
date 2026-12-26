@@ -136,7 +136,7 @@ function stillOpen({ result, row }: CityPromise): string {
   const matches = row.pending.length
   if (result === "review" && matches)
     return `${counted(matches, "possible source")} for a person to read first.`
-  if (result === "unsearched") return "It’s next in line."
+  if (result === "unsearched") return "In the queue."
   const searched = lastSearched(row)
   return `${searched ? `Last searched ${longDay(searched)}. ` : ""}We may have missed something.`
 }
