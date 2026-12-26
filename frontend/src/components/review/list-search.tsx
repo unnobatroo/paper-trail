@@ -45,7 +45,7 @@ export function ListSearch({ label, value, onChange, inputRef, children }: Props
         >
           <XIcon aria-hidden="true" />
         </Button>
-      ) : <span className="text-muted-foreground last:mr-1.5"><Key>/</Key></span>}
+      ) : <span className="text-foreground/75 last:mr-1.5"><Key>/</Key></span>}
       {children}
     </search>
   )
