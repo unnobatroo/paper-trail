@@ -1,6 +1,5 @@
 import { SimpleSelect } from "@/components/simple-select"
 import { KIND_ORDER, KIND_SECTION } from "@/lib/labels"
-import { cn } from "@/lib/utils"
 
 type Props = {
   /** How many commitments each kind has in the current stage and search. */
@@ -22,7 +21,7 @@ export function KindFilter({ counts, kind, onKind }: Props) {
       value={kind}
       onChange={onKind}
       short={name}
-      className={cn("bg-soft hover:bg-soft-strong dark:bg-soft", narrowed && "bg-foreground/12 font-[600] text-foreground hover:bg-foreground/16 dark:bg-foreground/12")}
+      className={narrowed ? "border-(--chosen-edge) bg-soft-strong font-[600] text-foreground shadow-(--chosen-drop) hover:bg-soft-strong dark:bg-soft-strong" : "border-border"}
       options={[
         { value: "all", label: `All types (${total})` },
         ...KIND_ORDER.filter((k) => counts[k]).map((k) => ({ value: k, label: `${KIND_SECTION[k]} (${counts[k]})` })),

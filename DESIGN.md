@@ -33,8 +33,8 @@ there, in light and dark, on a phone, and while loading, empty or broken.
 Radix Colors, by the names in `@frontend/src/index.css`; its comment says what each one means. Use the
 names (`bg-mark`, `text-success`), not a new colour.
 
-- Yellow is the marker: the promise itself, and the one button to press. What is chosen is a soft grey
-  (`chosen`).
+- Yellow is the marker: the promise itself, and the one button to press. What is chosen is a warm
+  grey that lies on its card (`chosen`).
 - A colour means one thing everywhere and never stands alone: a word goes with it.
 - Paper stays white in dark mode. A sheet carries the class `light`.
 
