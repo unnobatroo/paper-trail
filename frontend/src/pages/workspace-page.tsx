@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
@@ -8,6 +8,7 @@ import { IngestDialog } from "@/components/dialogs/ingest-dialog"
 import { SettingsDialog } from "@/components/dialogs/settings-dialog"
 import { ShortcutsDialog } from "@/components/dialogs/shortcuts-dialog"
 import { Intro } from "@/components/intro"
+import { ReadOnly } from "@/components/review/read-only"
 import { ReviewPage } from "@/components/review/review-page"
 import { AppHeader } from "@/components/shell/app-header"
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
@@ -18,6 +19,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { useInbox } from "@/hooks/use-inbox"
 import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
+import { useShortcut } from "@/hooks/use-shortcut"
 import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
 import { useCanChangePromises } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
@@ -55,11 +57,22 @@ export function WorkspacePage() {
     : judging
       ? { ids: items.map((it) => it.match.link.id!), openId: matchId, open: address.openMatch }
       : { ids: rows.map((r) => r.id), openId: rowId, open: address.openRow }
+  const { stamp, skip } = work.leaving
+  const goOn = useCallback(() => {
+    flushSync(skip)
+    focusNextDetail()
+  }, [skip])
+  // whoever knows what they decided doesn't wait for the stamp: a click or a deciding key brings the next one, and decides nothing yet
+  useShortcut("c,r,1,2,3,4,5", goOn, !!stamp)
+  useEffect(() => {
+    if (!stamp) return
+    window.addEventListener("click", goOn)
+    return () => window.removeEventListener("click", goOn)
+  }, [stamp, goOn])
   /** A step while the last decision is still leaving shows what comes next, so nothing is passed unseen. */
   const step = (id: number) => {
-    if (!work.leaving.stamp) return listed.open(id)
-    flushSync(work.leaving.skip)
-    focusNextDetail()
+    if (stamp) goOn()
+    else listed.open(id)
   }
 
   useReviewShortcuts({
@@ -88,6 +101,7 @@ export function WorkspacePage() {
         <AppHeader
           progress={progress}
           ingesting={ingestJobs.length > 0}
+          notice={<ReadOnly stage={stage} />}
           onIngest={() => setDialog("ingest")}
           onIntro={() => setDialog("intro")}
           onTour={() => setTouring(true)}

@@ -49,3 +49,9 @@ def test_readers_messages_need_a_long_secret_and_a_review_key():
         config(ALTCHA_SECRET="short")
     with pytest.raises(ValidationError, match="review key"):
         config(APP_ENV="development", ALTCHA_SECRET="s" * 32, REVIEW_KEY="")
+
+
+def test_the_review_key_loses_a_pasted_line_break():
+    assert config(REVIEW_KEY="x" * 32 + " \n").review_key == "x" * 32
+    with pytest.raises(ValidationError, match="only spaces"):
+        config(APP_ENV="development", REVIEW_KEY="  ")

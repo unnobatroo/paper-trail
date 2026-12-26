@@ -4,6 +4,7 @@ import { ArrowUpRightIcon } from "lucide-react"
 
 import { Clip } from "@/components/site/clip"
 import { RubberStamp, STAMPING, Stamp } from "@/components/site/stamp"
+import { KeysWait } from "@/hooks/use-shortcut"
 import { STAMP_STAYS, SLIDES_AWAY, type VerdictStamp } from "@/lib/verdict-stamp"
 import { cn } from "@/lib/utils"
 
@@ -13,16 +14,18 @@ type DeskStackProps = {
   stamp: VerdictStamp | null
   /** Changes when the reviewer doesn't wait for the stamp: what is leaving is dropped. */
   turn: number
+  /** It was called in a moment ago and takes no keys yet. */
+  hurried: boolean
   /** What was stamped is gone, and the next one is there. */
   onGone: () => void
   children: ReactNode
 }
 
 /** One after the other on the desk, never two at once: the pair that was decided shows its stamp, then the next takes its place. */
-export function DeskStack({ id, stamp, turn, onGone, children }: DeskStackProps) {
+export function DeskStack({ id, stamp, turn, hurried, onGone, children }: DeskStackProps) {
   return (
-    <AnimatePresence key={turn} mode="wait" custom={stamp} onExitComplete={onGone}>
-      {id !== undefined && <OnTop key={id}>{children}</OnTop>}
+    <AnimatePresence key={turn} mode="wait" initial={false} custom={stamp} onExitComplete={onGone}>
+      {id !== undefined && <OnTop key={id}><KeysWait value={hurried}>{children}</KeysWait></OnTop>}
     </AnimatePresence>
   )
 }
@@ -31,11 +34,11 @@ export function DeskStack({ id, stamp, turn, onGone, children }: DeskStackProps)
 function OnTop({ children }: { children: ReactNode }) {
   const present = useIsPresent()
   return (
-    <div aria-hidden={!present} inert={!present} className="size-full">
+    <motion.div aria-hidden={!present} inert={!present} className="size-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>
       {children}
       {/* on a phone the halves are taller than the screen, so the stamp comes down on what is in view */}
       <Verdict className="fixed inset-x-0 bottom-52 hidden compact:block" />
-    </div>
+    </motion.div>
   )
 }
 
@@ -80,11 +83,11 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
-      {side === "left" && <Clip small className="@max-[44rem]:hidden compact:hidden" />}
+      {side === "left" && <Clip small at={34} className="@max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
-      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
+      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("relative flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
       {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
     </motion.section>
   )

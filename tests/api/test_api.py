@@ -168,6 +168,13 @@ def test_review_key_gates_mutations(client, state):
     ).status_code == 404
     assert client.get("/api/candidates").status_code == 200
     assert client.get("/api/meta").json()["review_required"] is True
+
+    # Settings asks before it saves a key, and says which of the two is the matter
+    def check(**headers):
+        return client.post("/api/review-key/check", headers=headers)
+    assert check(**{"x-review-key": "k"}).status_code == 204
+    assert "needs the review key" in check().json()["detail"]
+    assert "is wrong" in check(**{"x-review-key": "wrong"}).json()["detail"]
     state.settings.review_key = ""
 
 

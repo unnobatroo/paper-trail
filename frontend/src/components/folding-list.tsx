@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
+import { Glass } from "@/components/glass"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { cn } from "@/lib/utils"
 
@@ -43,15 +44,17 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
       onValueChange={(open) => setFolded(keys.filter((key) => !open.includes(key)))}
     >
       {groups.map(({ key, label, icon: Icon, color, count, children }) => (
-        <AccordionItem key={key} value={key} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1">
+        // the desk goes on behind a header, so no row shows over it or beside its round ends while it stays
+        <AccordionItem key={key} value={key} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1 *:[h2]:before:absolute *:[h2]:before:-inset-x-1 *:[h2]:before:-top-2 *:[h2]:before:bottom-0 *:[h2]:before:-z-1 *:[h2]:before:bg-background">
           <AccordionTrigger
             heading="h2"
             style={{ "--note": color } as CSSProperties}
             className={cn(
               "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-[0.9375rem] font-[620] hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
-              color ? "light note-paper" : "bg-soft",
+              "relative isolate", color ? "light text-ink [--tint:var(--note)]" : "[--tint:var(--soft)]",
             )}
           >
+            <Glass radius={20} frosted />
             <Icon className="size-4.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{label}</span>
             <span className="text-sm font-[560] tabular-nums">{count}</span>

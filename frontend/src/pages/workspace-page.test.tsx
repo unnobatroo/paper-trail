@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { candidate, match, row } from "@/test/fixtures"
-import { META, renderSite, stubApi, tracked } from "@/test/site"
+import { META, json, renderSite, stubApi, tracked } from "@/test/site"
 
 const renderPage = (path = "/review?stage=all") => renderSite(path)
 /** The button of a stage, with how much is in it. */
@@ -75,6 +75,8 @@ describe("WorkspacePage", () => {
     expect(posts()).toEqual([decision])
     expect(screen.queryByRole("heading", { name: "Fasor" })).toBeNull()
     for (const chosen of screen.queryAllByRole("radio", { name: "Direct evidence" })) expect(chosen).not.toBeChecked()
+    // a moment later, when it can have been seen, it takes them again
+    await new Promise((seen) => setTimeout(seen, 400))
     await userEvent.keyboard("r")
     await waitFor(() => expect(posts()).toHaveLength(2))
   })
@@ -131,6 +133,16 @@ describe("WorkspacePage", () => {
       expect(screen.getByRole("heading", { name: "Fasor" })).toHaveFocus()
       await userEvent.keyboard("j")
       expect(await screen.findByRole("heading", { name: "Second source" })).toBeInTheDocument()
+    })
+
+    it("goes on at once with a click while the last is being stamped", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.click(document.body)
+      expect(screen.getByRole("heading", { name: "Third source" })).toBeInTheDocument()
     })
 
     it("counts nothing until the matches are there", async () => {
@@ -401,6 +413,37 @@ describe("WorkspacePage", () => {
     await userEvent.keyboard("jc")
     expect(box).toHaveValue("jc")
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
+  })
+
+  it("saves a review key only when the server takes it, and says what is wrong with another", async () => {
+    stubApi({ ...META, review_required: true })
+    const api = globalThis.fetch
+    vi.stubGlobal("fetch", async (input: Request) => {
+      if (!input.url.endsWith("/api/review-key/check")) return api(input)
+      return input.headers.get("x-review-key") === "the right one" ? new Response(null, { status: 204 }) : json({ detail: "wrong" }, 403)
+    })
+    renderPage()
+    await userEvent.click(await screen.findByRole("button", { name: "Settings" }))
+    let field = await screen.findByLabelText("Review key")
+    const tryKey = async (key: string) => {
+      await userEvent.clear(field)
+      await userEvent.type(field, `${key}{Enter}`)
+    }
+    await tryKey("wrong")
+    expect(await screen.findByRole("alert")).toHaveTextContent("That’s not the right key.")
+    // what Vercel shows in place of a secret
+    await tryKey("••••••••••")
+    expect(await screen.findByRole("alert")).toHaveTextContent("That isn’t the key itself.")
+    expect(localStorage.getItem("paper-trail.review-key")).toBeNull()
+    // what was refused is gone with the dialog
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(await screen.findByRole("button", { name: "Settings" }))
+    field = await screen.findByLabelText("Review key")
+    expect(field).toHaveValue("")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    await tryKey("the right one")
+    await waitFor(() => expect(localStorage.getItem("paper-trail.review-key")).toBe("the right one"))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
   it("is read-only until the review key is saved, when the deployment asks for one", async () => {

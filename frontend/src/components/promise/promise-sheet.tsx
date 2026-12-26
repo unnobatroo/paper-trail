@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "react"
 import { animate, motion, useMotionValue, useReducedMotionConfig } from "motion/react"
 
+import { Glass } from "@/components/glass"
 import { Paper } from "@/components/paper/paper"
 import { Clip } from "@/components/site/clip"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -44,7 +45,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
       style={flight}
       className="sticky top-24 z-2 h-[calc(100dvh-7rem)] narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
-      <Clip small className="narrow:hidden" />
+      <Clip small at={72} className="narrow:hidden" />
       <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card [--eye:46cqh] [--w:100cqw] [container-type:size] narrow:rounded-none narrow:[--eye:58cqh] narrow:[--w:118cqw]">
         {/* the paper goes on under a page that is shorter than its card */}
         <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />
@@ -63,7 +64,8 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
             <Paper promise={promise} large onShape={(tall) => setShape({ page: promise.page, tall })} stroke={{ drawn: true, fresh: !still, again: asked, ...(asked ? AGAIN : READING) }} />
           </motion.div>
         )}
-        <span className="absolute bottom-3.5 left-3.5 z-2 rounded-xl bg-ink px-3 py-0.75 text-[0.8438rem] text-white">
+        <span className="absolute bottom-3.5 left-3.5 isolate z-2 rounded-full px-3.5 py-1.5 text-[0.8438rem] font-[600]">
+          <Glass radius={16} />
           Page {promise.page}{pages && ` of ${pages}`}
         </span>
       </div>

@@ -8,7 +8,7 @@ export function GlossaryDialog({ open, onOpenChange }: DialogProps) {
   const meta = useMeta()
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent clipAt={32}>
         <DialogHeader>
           <DialogTitle>Glossary</DialogTitle>
           <DialogDescription>Words and codes from the strategy.</DialogDescription>

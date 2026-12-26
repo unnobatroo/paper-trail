@@ -147,6 +147,7 @@ export function PublicSite() {
           addressOf={addressOf}
           text={text}
           onText={setText}
+          narrowed={!!looked.trim() || filter.results.length > 0}
           filter={<ResultFilter counts={counts} results={filter.results.map((r) => r.key)} onResults={setResults} />}
           documents={documents ?? {}}
           lifted={lifted}
