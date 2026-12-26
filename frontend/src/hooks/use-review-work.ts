@@ -15,11 +15,11 @@ import { byTopic, mentionOf, reviewItems, shown } from "@/lib/rows"
  * decision or a search still on its way is not lost when another stage is opened.
  */
 export function useReviewWork(address: WorkspaceAddress) {
-  const { stage, unplaced, kind, q, headings, rowId, matchId, setStage, openRow, openMatch } = address
+  const { stage, unplaced, kinds, q, headings, rowId, matchId, setStage, openRow, openMatch } = address
   const isMobile = useIsMobile()
 
   // The server filters by stage and search; the kind filter is applied here, so the kind
-  // counts stay whole while one kind is selected.
+  // counts stay whole while some are picked.
   // what readers sent can be about any promise, and a search there looks through the messages
   const readers = stage === "readers"
   const ws = useWorkspace(readers ? { stage: "all", type: "all", q: "", headings: false } : { stage, type: "all", q, headings })
@@ -29,15 +29,15 @@ export function useReviewWork(address: WorkspaceAddress) {
     for (const r of stageRows) n[r.kind] = (n[r.kind] ?? 0) + 1
     return n
   }, [stageRows])
-  const ofKind = useMemo(() => readers ? NO_ROWS : (kind === "all" ? stageRows : stageRows.filter((r) => r.kind === kind)), [readers, stageRows, kind])
+  const ofKind = useMemo(() => readers ? NO_ROWS : stageRows.filter(isOf(kinds)), [readers, stageRows, kinds])
   const stageCounts = ws.data?.stage_counts
   const hiddenByKind = ws.data?.hidden_headings ?? {}
-  const hiddenHeadings = kind === "all" ? Object.values(hiddenByKind).reduce((n, c) => n + c, 0) : (hiddenByKind[kind] ?? 0)
+  const hiddenHeadings = Object.entries(hiddenByKind).reduce((n, [kind, c]) => (isOf(kinds)({ kind }) ? n + c : n), 0)
 
   // judging works match by match, not row by row
   const judging = stage === "review"
   const { judged, markJudged } = useJudged(q)
-  const { waiting, checked } = useMemo(() => judging ? stillWaiting(ofKind, judged, kind) : { waiting: ofKind, checked: NO_ROWS }, [judging, ofKind, judged, kind])
+  const { waiting, checked } = useMemo(() => judging ? stillWaiting(ofKind, judged, kinds) : { waiting: ofKind, checked: NO_ROWS }, [judging, ofKind, judged, kinds])
   const meta = useMeta()
   // the topics give the list its order: until they are known there is none
   const topics = meta.data?.topics ?? (meta.isError ? NO_TOPICS : undefined)
@@ -118,6 +118,9 @@ export function useReviewWork(address: WorkspaceAddress) {
   }
 }
 
+/** Whether something is one of the kinds picked: none picked means any. */
+const isOf = (kinds: string[]) => (r: { kind: string }) => !kinds.length || kinds.includes(r.kind)
+
 const NO_TOPICS: [] = []
 const NO_ROWS: WorkspaceRow[] = []
 const NO_JOBS: [] = []
@@ -142,11 +145,11 @@ function useJudged(q: string) {
 }
 
 /** The rows with matches left to judge, and the ones this visit finished. The server's list may be a decision behind. */
-function stillWaiting(rows: WorkspaceRow[], judged: Judged[], kind: string) {
+function stillWaiting(rows: WorkspaceRow[], judged: Judged[], kinds: string[]) {
   const decided = new Set(judged.map((j) => j.id))
   const waiting = rows.map((r) => ({ ...r, pending: r.pending.filter((m) => !decided.has(m.link.id!)) })).filter((r) => r.pending.length > 0)
   const open = new Set(waiting.map((r) => r.id))
-  const checked = [...new Map(judged.map((j) => [j.row.id, j.row])).values()].filter((r) => !open.has(r.id) && (kind === "all" || r.kind === kind))
+  const checked = [...new Map(judged.map((j) => [j.row.id, j.row])).values()].filter((r) => !open.has(r.id) && isOf(kinds)(r))
   return { waiting, checked }
 }
 

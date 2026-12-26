@@ -239,6 +239,10 @@ html.dark {
        than let them push past their box */
     overflow-wrap: break-word;
   }
+  /* a finger over everything that can be pressed: browsers only do it for links */
+  :where(button, summary, select, label:has(input), [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role="combobox"]):not(:disabled, [aria-disabled="true"], [data-disabled], :has(:disabled)) {
+    cursor: pointer;
+  }
   :where(a, code, kbd) {
     overflow-wrap: anywhere;
   }
@@ -421,7 +425,7 @@ html.dark {
 }
 /* a line of a menu, in a dropdown and under a button alike */
 @utility menu-line {
-  @apply min-h-9.5 cursor-default rounded-pill px-3.5 text-[0.9375rem] outline-hidden select-none focus:bg-foreground/5 pointer-coarse:min-h-11;
+  @apply min-h-9.5 cursor-pointer rounded-pill px-3.5 text-[0.9375rem] outline-hidden select-none focus:bg-foreground/5 pointer-coarse:min-h-11;
 }
 
 /* Type. Everything else is the body size, or text-sm for what stands beside it. */

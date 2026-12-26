@@ -10,7 +10,7 @@ import { Glance } from "@/components/promise/glance"
 import { RecordedSources } from "@/components/promise/recorded-sources"
 import { Desk } from "@/components/review/desk"
 import { DoneMark } from "@/components/review/done-mark"
-import { Half, HalfName } from "@/components/review/half"
+import { Half } from "@/components/review/half"
 import { OwnerSelect } from "@/components/review/owner-select"
 import { PromiseHalf } from "@/components/review/promise-half"
 import { Button } from "@/components/ui/button"
@@ -85,9 +85,9 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
         <ModelNote note={mention.note} />
       </PromiseHalf>
       <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
-        <HalfName id="desk-record">On record</HalfName>
+        <h2 id="desk-record" className="sr-only">On record</h2>
         {trail && <RecordedSources t={trail} />}
-        {!trail?.evidence.length && <p className="text-muted-foreground">{trail ? "No sources yet." : "Nothing recorded for this promise."}</p>}
+        {!trail && <p className="text-muted-foreground">Nothing recorded for this promise.</p>}
         {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
         {trail && <Glance t={trail} checked={!!row.verdict && isChecked(row.verdict)} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
         {trail && <GapsCard gaps={trail.gaps} />}

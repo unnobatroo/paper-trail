@@ -15,7 +15,7 @@ type Props = { address: WorkspaceAddress; work: ReviewWork }
 
 /** The left of the review: what can be done with the whole list, and the list. */
 export function ReviewList({ address, work }: Props) {
-  const { stage, unplaced, kind, q, headings } = address
+  const { stage, unplaced, kinds, q, headings } = address
   const { ws, rows, judging, checkedIds, left, bulk } = work
   const canSearch = useCanChangePromises()
   const tickable = work.selectable && rows.length > 0
@@ -72,7 +72,7 @@ export function ReviewList({ address, work }: Props) {
         ) : (
           <RowList
             groups={work.groups}
-            filtered={q !== "" || kind !== "all"}
+            filtered={q !== "" || kinds.length > 0}
             cursor={address.rowId}
             onOpen={work.leaving.past(address.openRow)}
             selected={bulk.selected}

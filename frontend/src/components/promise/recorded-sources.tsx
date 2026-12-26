@@ -29,7 +29,7 @@ function Source({ source: { ev, confirmedAt, linkId, relationship } }: { source:
       from={
         <>
           <SourceLink url={ev.url} title={ev.title} />
-          {confirmedAt && <span>Confirmed {longDay(confirmedAt)}</span>}
+          {confirmedAt && !ev.published_on && <span>Confirmed {longDay(confirmedAt)}</span>}
         </>
       }
     >
@@ -40,7 +40,7 @@ function Source({ source: { ev, confirmedAt, linkId, relationship } }: { source:
             : <SourceText>{title}</SourceText>}
         </h3>
       )}
-      {quote && <Quote className="text-[1.0625rem]">{quote}</Quote>}
+      {quote && <Quote brief from={ev.status_excerpt} className="text-[1.0625rem]">{quote}</Quote>}
       <EvidenceWarnings ev={ev} />
       {canCorrect && <CorrectSource key={relationship} linkId={linkId} title={title} relationship={relationship} open={correcting} onOpenChange={setCorrecting} button={button} />}
     </SourceEntry>
