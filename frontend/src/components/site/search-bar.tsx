@@ -1,4 +1,5 @@
 import type { ReactNode, Ref } from "react"
+import { useMediaQuery } from "@uidotdev/usehooks"
 import { motion } from "motion/react"
 import { SearchIcon } from "lucide-react"
 
@@ -19,6 +20,7 @@ type Props = {
 
 /** The one search of the public pages. It is the same bar on the front page and over the list, and glides between them. */
 export function SearchBar({ value, onChange, onSubmit, inputRef, children }: Props) {
+  const narrow = useMediaQuery("(width <= 56.25rem)")
   return (
     <motion.form
       role="search"
@@ -30,7 +32,8 @@ export function SearchBar({ value, onChange, onSubmit, inputRef, children }: Pro
       }}
       className="relative isolate flex h-16.5 w-full items-center gap-3 search-field pr-2.25 pl-5.5 [--field-drop:0_12px_30px_-10px_#0000003d] narrow:h-14.5 narrow:pl-4.5"
     >
-      <Glass radius={33} />
+      {/* on a phone it lies over whole lines of words, like a menu */}
+      <Glass radius={33} frosted={narrow} />
       <SearchIcon className="size-5.25 shrink-0" strokeWidth={2.3} aria-hidden="true" />
       <input
         ref={inputRef}

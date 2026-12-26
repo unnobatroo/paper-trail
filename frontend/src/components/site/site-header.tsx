@@ -42,7 +42,8 @@ export function SiteHeader({ fixed, view }: Props) {
     <header
       className={cn(
         "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-between gap-x-2 px-4.5 pt-2.5 *:pointer-events-auto narrow:px-2.5 print:hidden",
-        fixed ? "fixed" : "absolute",
+        // words that pass between the pieces of glass fade out
+        fixed ? "fixed before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-22 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0" : "absolute",
       )}
     >
       <SiteLink to={HOME} className="relative isolate flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
