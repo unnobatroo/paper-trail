@@ -38,7 +38,7 @@ export function useInbox({ stage, q, about, messageId }: WorkspaceAddress) {
     /** The step is there for a reviewer. When readers can't send any more, those still waiting are dealt with first. */
     shown: !refused && (on !== false || reading || !!waiting?.length),
     /** What the list can be narrowed to, whatever is searched for. */
-    kinds: KINDS.map((kind) => ({ value: kind, label: MESSAGE_KINDS[kind].label, short: MESSAGE_KINDS[kind].short, count: waiting?.filter((m) => m.kind === kind).length ?? 0 })),
+    kinds: KINDS.map((kind) => ({ value: kind, label: MESSAGE_KINDS[kind].label, short: MESSAGE_KINDS[kind].short, icon: MESSAGE_KINDS[kind].icon, count: waiting?.filter((m) => m.kind === kind).length ?? 0 })),
     /** How many wait, whatever is searched for. Unknown when they couldn't be loaded. */
     count: waiting?.length ?? (isLoading ? 0 : undefined),
     loaded: !!waiting,

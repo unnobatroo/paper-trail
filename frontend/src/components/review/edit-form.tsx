@@ -1,6 +1,7 @@
 import { useId, useState } from "react"
 
 import type { Candidate, Commitment, Schemas } from "@/api/client"
+import { KindIcon } from "@/components/kind-label"
 import { SimpleSelect } from "@/components/simple-select"
 import { Button } from "@/components/ui/button"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
@@ -36,7 +37,7 @@ export function EditForm({ mention, commitments, confirmable, onSave }: Props) {
       <FieldGroup className="gap-4">
         <Field>
           <FieldLabel htmlFor={`${id}-type`}>Type</FieldLabel>
-          <SimpleSelect id={`${id}-type`} label="Type" value={kind} onChange={setKind} options={KIND_ORDER.map((k) => ({ value: k, label: KIND_LABEL[k] }))} />
+          <SimpleSelect id={`${id}-type`} label="Type" value={kind} onChange={setKind} options={KIND_ORDER.map((k) => ({ value: k, label: KIND_LABEL[k], icon: <KindIcon kind={k} /> }))} />
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-title`}>Title</FieldLabel>
