@@ -33,11 +33,18 @@ def has_review_key(request: Request, key: str) -> bool:
     return bool(key) and hmac.compare_digest(given.encode(), key.encode())
 
 
+def key_refused(request: Request) -> HTTPException:
+    """says which of the two is the matter: no key, or a wrong one"""
+    return HTTPException(403, "This review key is wrong. Check it in Settings."
+                         if request.headers.get("x-review-key")
+                         else "This needs the review key. Add it in Settings.")
+
+
 def require_review_key(request: Request, state: AppState = Depends(get_state)) -> None:
     """write gate when REVIEW_KEY is set. shared secret, not real auth"""
     key = state.settings.review_key
     if key and not has_review_key(request, key):
-        raise HTTPException(403, "this deployment requires a review key for changes")
+        raise key_refused(request)
 
 
 def found[T](row: T | None, what: str) -> T:
