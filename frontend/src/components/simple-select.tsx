@@ -15,7 +15,7 @@ export type Option = {
 
 /** What an option says: its icon, its name, and what stands beside or below it. */
 export function OptionLine({ label, icon, about, aside }: Omit<Option, "value">) {
-  if (!icon && !about && !aside) return label
+  if (!icon && !about && aside === undefined) return label
   return (
     <span className="flex min-w-0 flex-1 items-baseline gap-2.5 whitespace-normal">
       {icon && <span className="self-center text-muted-foreground">{icon}</span>}
@@ -23,7 +23,7 @@ export function OptionLine({ label, icon, about, aside }: Omit<Option, "value">)
         <span className={cn(about && "text-base leading-snug font-[600] tracking-[-0.01em]")}>{label}</span>
         {about && <span className="text-sm opacity-75">{about}</span>}
       </span>
-      {aside && <span className="pl-2.5 text-sm tabular-nums opacity-75">{aside}</span>}
+      {aside !== undefined && <span className="pl-2.5 text-sm tabular-nums opacity-75">{aside}</span>}
     </span>
   )
 }
@@ -62,8 +62,8 @@ export function SimpleSelect({
   id?: string
   className?: string
   disabled?: boolean
-  /** Shown instead of the picked option, as quiet text on a bar. */
-  short?: string
+  /** Shown instead of the picked option, as the pill of a bar. */
+  short?: ReactNode
 }) {
   const items = Object.fromEntries(options.map((o) => [o.value, o.label]))
   return (
