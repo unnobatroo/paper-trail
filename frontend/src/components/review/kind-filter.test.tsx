@@ -7,7 +7,7 @@ import { KindFilter } from "@/components/review/kind-filter"
 describe("KindFilter", () => {
   it("is one dropdown: each kind that has rows, with its count, and the total", async () => {
     render(<KindFilter counts={{ objective: 3, measure: 2 }} kind="all" onKind={vi.fn()} />)
-    const select = screen.getByRole("combobox", { name: "Filter by type" })
+    const select = screen.getByRole("combobox", { name: "Filter by type: All types" })
     await userEvent.click(select)
     expect(await screen.findByRole("option", { name: "All types (5)" })).toBeInTheDocument()
     expect(await screen.findByRole("option", { name: "Objectives (3)" })).toBeInTheDocument()
@@ -18,7 +18,7 @@ describe("KindFilter", () => {
   it("reports the kind that was picked", async () => {
     const onKind = vi.fn()
     render(<KindFilter counts={{ objective: 3, measure: 2 }} kind="all" onKind={onKind} />)
-    await userEvent.click(screen.getByRole("combobox", { name: "Filter by type" }))
+    await userEvent.click(screen.getByRole("combobox", { name: "Filter by type: All types" }))
     await userEvent.click(await screen.findByRole("option", { name: "Measures (2)" }))
     expect(onKind).toHaveBeenLastCalledWith("measure")
   })

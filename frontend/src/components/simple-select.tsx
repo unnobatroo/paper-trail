@@ -21,7 +21,6 @@ export function SimpleSelect({
   id,
   className,
   disabled,
-  icon,
   short,
 }: {
   value: string
@@ -33,18 +32,16 @@ export function SimpleSelect({
   id?: string
   className?: string
   disabled?: boolean
-  /** Shown instead of the picked option, for a small square button. */
-  icon?: ReactNode
   /** Shown instead of the picked option, as quiet text on a bar. */
   short?: string
 }) {
   const items = Object.fromEntries(options.map((o) => [o.value, o.label]))
   return (
     <Select value={value} onValueChange={(v) => v !== null && onChange(String(v))} items={items} disabled={disabled}>
-      <SelectTrigger id={id} aria-label={id ? undefined : label} title={icon ? label : undefined} className={cn("max-w-full", icon && "size-8 justify-center p-0 pointer-coarse:size-11 [&>svg:last-child]:hidden", short && "shrink-0 border-transparent bg-transparent text-muted-foreground tabular-nums hover:bg-soft hover:text-foreground pointer-coarse:h-10.5 dark:bg-transparent", className)}>
-        {icon ?? short ?? <SelectValue />}
+      <SelectTrigger id={id} aria-label={id ? undefined : label} className={cn("max-w-full", short && "shrink-0 border-transparent bg-transparent text-muted-foreground tabular-nums hover:bg-soft hover:text-foreground pointer-coarse:h-10.5 dark:bg-transparent", className)}>
+        {short ?? <SelectValue />}
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false} {...((icon || short) && { align: "end", className: "max-w-[min(26rem,calc(100vw-2rem))]" })}>
+      <SelectContent alignItemWithTrigger={false} {...(short && { align: "end", className: "max-w-[min(26rem,calc(100vw-2rem))]" })}>
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5 pl-4", o.value === value && "chosen focus:chosen")}>
             {o.about ? (
