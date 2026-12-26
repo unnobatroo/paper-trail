@@ -83,16 +83,16 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         </div>
         <div className="flex items-center gap-4.5">
           <Mascot size={78} lookAt={lookAt} mood={proven && shown.length ? "glad" : "calm"} />
-          <div className="grid gap-1.5">
+          <div className="grid min-w-0 gap-1.5">
             {proven && shown.length > 0 ? (
               <motion.div
-                className="justify-self-start"
+                className="mb-1.5 justify-self-start"
                 initial={still ? false : { opacity: 0, scale: 1.6, rotate: -14 }}
                 animate={{ opacity: 1, scale: 1, rotate: -2 }}
                 transition={{ ...LIFT, delay: 0.3 }}
               >
                 <Stamp done={result === "done"} className="px-3.5 py-2 text-lg">
-                  <CheckIcon className="size-5" strokeWidth={3} aria-hidden="true" />
+                  <CheckIcon className="size-5 shrink-0" strokeWidth={3} aria-hidden="true" />
                   {resultWording(result).label}
                 </Stamp>
               </motion.div>

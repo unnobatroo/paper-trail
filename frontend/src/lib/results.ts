@@ -16,11 +16,11 @@ type Wording = {
 
 /** In the order the promises are listed: what is known first, then what is still open. */
 export const RESULTS: Wording[] = [
-  { key: "done", icon: CircleCheckIcon, label: "Evidence it’s done", why: "A person read the sources: the whole promise is done." },
-  { key: "progress", icon: CircleCheckIcon, label: "Evidence found", why: "A person read the source: it shows work on this promise." },
-  { key: "reported", icon: FlagIcon, label: "Council reports progress", why: "Only the council’s own report says so. No independent evidence yet." },
+  { key: "done", icon: CircleCheckIcon, label: "Evidence it’s done", why: "A person read the sources and decided it’s all done." },
+  { key: "progress", icon: CircleCheckIcon, label: "Evidence found", why: "A person read the source and decided it shows work on this." },
+  { key: "reported", icon: FlagIcon, label: "Council reports progress", why: "The council’s own report says so. We found no independent evidence yet." },
   { key: "review", icon: EyeIcon, label: "Being checked", why: "The search found possible sources. A person has to read them first." },
-  { key: "gap", icon: CircleIcon, label: "No evidence found yet", why: "Nothing confirmed on official websites. The council may still have done it." },
+  { key: "gap", icon: CircleIcon, label: "No evidence found yet", why: "We confirmed nothing on official websites. The council may still have done it." },
   { key: "unsearched", icon: CircleDashedIcon, label: "Not looked up yet", why: "We haven’t searched for this one yet." },
 ]
 
