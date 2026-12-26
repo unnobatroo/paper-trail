@@ -50,7 +50,7 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent clipAt={68}>
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
           <DialogDescription>These stay in this browser only.</DialogDescription>

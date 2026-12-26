@@ -25,7 +25,7 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
         <MailIcon strokeWidth={2.2} aria-hidden="true" />
         Ask the council about it
       </DialogTrigger>
-      <DialogContent {...out.content} className={cn(out.content.className, "w-[min(37.5rem,100vw-1.75rem)]")}>
+      <DialogContent clipAt={28} {...out.content} className={cn(out.content.className, "w-[min(37.5rem,100vw-1.75rem)]")}>
         <DialogHeader>
           <DialogTitle>A letter to the council</DialogTitle>
           <DialogDescription>It{theirs && meta?.language_name ? `’s in ${meta.language_name} and` : ""} quotes the exact page. Change anything you like.</DialogDescription>

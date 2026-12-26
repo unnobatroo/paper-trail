@@ -9,7 +9,7 @@ export function ConfirmDialog({ question, onClose }: { question: Question | null
   return (
     <Dialog open={question !== null} onOpenChange={(open) => !open && onClose()}>
       {question && (
-        <DialogContent>
+        <DialogContent clipAt={58}>
           <DialogHeader>
             <DialogTitle>{question.title}</DialogTitle>
             <DialogDescription>{question.body}</DialogDescription>

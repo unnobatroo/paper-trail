@@ -63,7 +63,7 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
           title={hint}
           className="relative isolate flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4.5 text-base font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3"
         >
-          {value === key && <motion.i layoutId={marker} transition={GLIDE} className="absolute inset-0 -z-1 rounded-pill chosen" />}
+          {value === key && <motion.i layoutId={marker} layoutDependency={value} transition={GLIDE} className="absolute inset-0 -z-1 rounded-pill chosen" />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}
           {label}
           {count !== undefined && <> <b className={cn("text-sm font-[680] tabular-nums", shorter > 0 && key !== value && "sr-only")}>{count}</b></>}

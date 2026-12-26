@@ -78,7 +78,7 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
         <Icon strokeWidth={2.2} aria-hidden="true" />
         {title}
       </DialogTrigger>
-      <DialogContent {...out.content} className={cn(out.content.className, "w-[min(32rem,100vw-1.75rem)]")}>
+      <DialogContent clipAt={70} {...out.content} className={cn(out.content.className, "w-[min(32rem,100vw-1.75rem)]")}>
         {/* the thank you comes up over the form, on a sheet that keeps its size */}
         <div className="grid *:[grid-area:1/1]">
           <div inert={sent} className={cn("grid gap-5 transition-opacity duration-350", sent && "opacity-0")}>

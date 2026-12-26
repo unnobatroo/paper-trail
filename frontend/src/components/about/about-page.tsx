@@ -55,7 +55,7 @@ function Portrait() {
   const still = useReducedMotionConfig()
   return (
     <div className="relative mt-6 narrow:mx-auto narrow:mt-5 narrow:w-full narrow:max-w-90">
-      <Clip />
+      <Clip at={66} />
       <figure className="light blueprint rounded-[3px] p-3 shadow-paper">
         <div className="border-2 border-white/70">
           <motion.img src={portrait} fetchPriority="high" alt="Jalol, drawn in white lines on blueprint paper" width={1000} height={1000} className="h-auto w-full" initial={still ? false : { clipPath: "inset(0 100% 0 0)" }} animate={{ clipPath: "inset(0 0% 0 0)" }} transition={{ ...DRAW, delay: 0.3 }} />
