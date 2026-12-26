@@ -1,4 +1,5 @@
 import { FilterPill } from "@/components/filter-pill"
+import { KindIcon } from "@/components/kind-label"
 import { KIND_ORDER, KIND_SECTION } from "@/lib/labels"
 
 type Props = {
@@ -13,7 +14,7 @@ export const KindFilter = ({ counts, kind, onKind }: Props) => (
   <FilterPill
     label="Filter by type"
     all="All types"
-    choices={KIND_ORDER.map((k) => ({ value: k, label: KIND_SECTION[k], count: counts[k] ?? 0 }))}
+    choices={KIND_ORDER.map((k) => ({ value: k, label: KIND_SECTION[k], icon: <KindIcon kind={k} />, count: counts[k] ?? 0 }))}
     value={kind}
     onChange={(k) => onKind(k ?? "all")}
   />

@@ -1,3 +1,6 @@
+import { useRef, useState } from "react"
+import { ChevronRightIcon } from "lucide-react"
+
 import type { TrailRow } from "@/api/client"
 import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Fold } from "@/components/fold"
@@ -8,17 +11,21 @@ import { CorrectSource } from "@/components/review/correct-source"
 import { Quote } from "@/components/quote"
 import { useCanReview } from "@/lib/can-review"
 import { longDay } from "@/lib/labels"
-import { inDateOrder, type Recorded } from "@/lib/trail"
+import { inDateOrder, siteOf, type Recorded } from "@/lib/trail"
 
 /** One confirmed source: what it shows, when it was published, and its own words. */
 function Source({ source: { ev, confirmedAt, linkId, relationship } }: { source: Recorded }) {
   const canReview = useCanReview()
+  const canCorrect = canReview && !!relationship
+  const [correcting, setCorrecting] = useState(false)
+  const button = useRef<HTMLButtonElement>(null)
+  const title = ev.title || siteOf(ev.url)
   const quote = ev.snippet || ev.status_excerpt
   return (
     <SourceEntry
       ev={ev}
       relationship={relationship}
-      action={canReview && relationship && <CorrectSource key={relationship} linkId={linkId} title={ev.title || ev.url} relationship={relationship} />}
+      onPress={canCorrect ? () => setCorrecting(true) : undefined}
       from={
         <>
           <SourceLink url={ev.url} title={ev.title} />
@@ -26,9 +33,16 @@ function Source({ source: { ev, confirmedAt, linkId, relationship } }: { source:
         </>
       }
     >
-      {ev.title && <h3 className="text-[1rem] leading-snug font-[620]"><SourceText>{ev.title}</SourceText></h3>}
+      {(ev.title || canCorrect) && (
+        <h3 className="text-[1rem] leading-snug font-[620]">
+          {canCorrect
+            ? <button ref={button} type="button" aria-label={`Correct: ${title}`} aria-haspopup="dialog" onClick={() => setCorrecting(true)} className="flex gap-1.5 text-left outline-none"><SourceText>{title}</SourceText><ChevronRightIcon className="mt-0.5 hidden size-4.5 shrink-0 opacity-60 pointer-coarse:block" aria-hidden="true" /></button>
+            : <SourceText>{title}</SourceText>}
+        </h3>
+      )}
       {quote && <Quote className="text-[1.0625rem]">{quote}</Quote>}
       <EvidenceWarnings ev={ev} />
+      {canCorrect && <CorrectSource key={relationship} linkId={linkId} title={title} relationship={relationship} open={correcting} onOpenChange={setCorrecting} button={button} />}
     </SourceEntry>
   )
 }

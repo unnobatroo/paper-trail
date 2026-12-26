@@ -1,3 +1,6 @@
+import type { ReactNode } from "react"
+import { LayoutGridIcon } from "lucide-react"
+
 import { SimpleSelect } from "@/components/simple-select"
 import { cn } from "@/lib/utils"
 
@@ -7,7 +10,7 @@ type Props = {
   /** What it says while nothing is picked: "All types". */
   all: string
   /** Everything that can be picked, with how many each has. `short` is for the pill, where the label is long. */
-  choices: { value: string; label: string; short?: string; count: number }[]
+  choices: { value: string; label: string; short?: string; icon?: ReactNode; count: number }[]
   value: string | null
   onChange: (value: string | null) => void
 }
@@ -28,7 +31,7 @@ export function FilterPill({ label, all, choices, value, onChange }: Props) {
       onChange={(to) => onChange(to === ALL ? null : to)}
       short={picked?.short ?? name}
       className={cn("max-w-38", picked ? "border-(--chosen-edge) bg-(--chosen) font-[600] text-foreground shadow-(--chosen-drop) hover:bg-(--chosen) dark:bg-(--chosen)" : "border-border")}
-      options={[{ value: ALL, label: all, count: total }, ...choices.filter((c) => c.count || c === picked)].map((c) => ({ value: c.value, label: `${c.label} (${c.count})` }))}
+      options={[{ value: ALL, label: all, icon: <LayoutGridIcon aria-hidden="true" />, count: total }, ...choices.filter((c) => c.count || c === picked)].map(({ value, label, icon, count }) => ({ value, label, icon, aside: count }))}
     />
   )
 }

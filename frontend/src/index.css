@@ -421,7 +421,11 @@ html.dark {
   }
 }
 @utility layer-overlay {
-  @apply rounded-xl bg-popover shadow-paper;
+  @apply rounded-[calc(var(--radius-pill)+0.375rem)] bg-popover shadow-paper;
+}
+/* a line of a menu, in a dropdown and under a button alike */
+@utility menu-line {
+  @apply min-h-9.5 cursor-default rounded-pill px-3.5 text-[0.9375rem] outline-hidden select-none focus:bg-foreground/5 pointer-coarse:min-h-11;
 }
 
 /* Type. Everything else is the body size, or text-sm for what stands beside it. */

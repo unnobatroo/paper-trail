@@ -137,7 +137,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
     <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
       <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
         {reading
-          ? <FilterPill label="Filter by message" all="All kinds" choices={inbox.kinds} value={address.about} onChange={address.setAbout} />
+          ? <FilterPill label="Filter by message" all="All kinds" choices={inbox.kinds.map((k) => ({ ...k, icon: <k.icon aria-hidden="true" /> }))} value={address.about} onChange={address.setAbout} />
           : <KindFilter counts={work.kindCounts} kind={address.kind} onKind={address.setKind} />}
       </ListSearch>
       {reading
