@@ -11,7 +11,7 @@ export function GlossaryDialog({ open, onOpenChange }: DialogProps) {
       <DialogContent>
         <DialogHeader>
           <DialogTitle>Glossary</DialogTitle>
-          <DialogDescription>Words and codes you will meet in the strategy.</DialogDescription>
+          <DialogDescription>Words and codes from the strategy.</DialogDescription>
         </DialogHeader>
         {/* focusable, so it can be scrolled from the keyboard in every browser */}
         <section aria-label="Terms" tabIndex={0} className="scroll-fade max-h-[50dvh] overflow-y-auto rounded-md pr-4 outline-none focus-visible:ring-2 focus-visible:ring-ring [--scroll-fade-size:1.25rem]">

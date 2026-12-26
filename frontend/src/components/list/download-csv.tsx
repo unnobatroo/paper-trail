@@ -24,7 +24,7 @@ export function DownloadCsv({ promises, topics }: { promises: CityPromise[]; top
         <DownloadIcon aria-hidden="true" />
         Download CSV
       </Button>
-      {failed && <Caution role="alert">That didn’t download. Check your connection and try again.</Caution>}
+      {failed && <Caution role="alert">Not downloaded. Check your connection and try again.</Caution>}
     </div>
   )
 }

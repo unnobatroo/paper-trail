@@ -65,7 +65,7 @@ export function ReviewList({ address, work }: Props) {
         ) : work.nothingRead ? (
           <div className="flex flex-col gap-1 p-2.5">
             <p className="type-head">Nothing extracted yet</p>
-            <p className="text-muted-foreground">Use Ingest at the top to read a strategy PDF.</p>
+            <p className="text-muted-foreground">Use Ingest at the top to read a strategy.</p>
           </div>
         ) : judging ? (
           <MatchList groups={work.groups} checked={checkedIds} cursor={address.matchId} onOpen={work.leaving.past(address.openMatch)} />

@@ -51,7 +51,7 @@ export function Shelf({ promises, picked }: { promises: CityPromise[]; picked: C
   if (!topics.length) return null
   return (
     <section aria-labelledby="shelf" className="mx-auto mb-10 max-w-[75rem] px-6 pt-20 narrow:mb-0 narrow:px-4.5 narrow:pt-12">
-      <SectionHeading id="shelf" title="What the council promised">Pick a topic to see the promises in it.</SectionHeading>
+      <SectionHeading id="shelf" title="What the council promised">Pick a topic.</SectionHeading>
       <ul className="grid grid-cols-4 gap-x-5 gap-y-7 narrow:grid-cols-2 narrow:gap-3.5">
         {topics.map(({ code, label, count }, i) => {
           const { icon: Icon, color } = topicLook(code)

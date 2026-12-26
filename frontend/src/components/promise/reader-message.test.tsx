@@ -56,7 +56,7 @@ describe("what readers can send from a promise's page", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     await user.click(screen.getByRole("button", { name: "Something’s wrong" }))
     expect(await words()).toHaveValue("Másik utca")
-    for (const says of [/Check your connection/, /against spam/, /a lot of messages/, /Check the link/]) {
+    for (const says of [/Check your connection/, /spam check/, /Too many messages/, /Check the link/]) {
       await user.click(screen.getByRole("button", { name: "Send" }))
       await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent(says))
       expect(await words()).toHaveValue("Másik utca")

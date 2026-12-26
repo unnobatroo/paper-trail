@@ -13,7 +13,7 @@ it("says when the table couldn't be made, until it could", async () => {
   const button = screen.getByRole("button", { name: "Download CSV" })
 
   await userEvent.click(button)
-  expect(await screen.findByRole("alert")).toHaveTextContent("didn’t download")
+  expect(await screen.findByRole("alert")).toHaveTextContent("Not downloaded")
   expect(download).not.toHaveBeenCalled()
 
   await userEvent.click(button)

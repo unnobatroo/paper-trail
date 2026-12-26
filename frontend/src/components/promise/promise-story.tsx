@@ -22,7 +22,6 @@ import { NO_TOPIC, topicOf } from "@/lib/filters"
 import { counted, longDay } from "@/lib/labels"
 import { LIFT, NEXT, SLIDE } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
-import { READING } from "@/lib/reading"
 import { isChecked, isProven, resultWording } from "@/lib/results"
 import { citation, promiseUrl } from "@/lib/reuse"
 import { topicLook } from "@/lib/topics"
@@ -79,26 +78,25 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
       </StoryCard>
       <StoryCard order={1}>
         <div className="mb-3 flex min-h-8 items-center gap-0.5">
-          <Heading className={cn("m-0", result !== "done" && "whitespace-nowrap")}>What happened next</Heading>
+          <Heading className="m-0 whitespace-nowrap">What happened next</Heading>
           <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
-          {proven && shown.length > 0 && (
-            <motion.div
-              className="-my-3 -mr-1 ml-auto shrink-0 narrow:hidden"
-              initial={still ? false : { opacity: 0, scale: 1.9, rotate: -20 }}
-              animate={{ opacity: 1, scale: 1, rotate: 4 }}
-              transition={{ ...LIFT, delay: READING.delay + READING.duration + 0.3 }}
-            >
-              <Stamp small done={result === "done"}>
-                <CheckIcon className="size-4" strokeWidth={3} aria-hidden="true" />
-                {resultWording(result).label}
-              </Stamp>
-            </motion.div>
-          )}
         </div>
         <div className="flex items-center gap-4.5">
           <Mascot size={78} lookAt={lookAt} mood={proven && shown.length ? "glad" : "calm"} />
-          <div className="grid gap-1.5">
-            <p className="text-[1.4375rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance">{resultWording(result).sentence}</p>
+          <div className="grid min-w-0 gap-1.5">
+            {proven && shown.length > 0 ? (
+              <motion.div
+                className="mb-1.5 justify-self-start"
+                initial={still ? false : { opacity: 0, scale: 1.6, rotate: -14 }}
+                animate={{ opacity: 1, scale: 1, rotate: -2 }}
+                transition={{ ...LIFT, delay: 0.3 }}
+              >
+                <Stamp done={result === "done"} className="px-3.5 py-2 text-lg">
+                  <CheckIcon className="size-5 shrink-0" strokeWidth={3} aria-hidden="true" />
+                  {resultWording(result).label}
+                </Stamp>
+              </motion.div>
+            ) : <p className="text-[1.4375rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance">{resultWording(result).label}</p>}
             {row.contract_changed && <ContractNote />}
           </div>
         </div>
@@ -120,7 +118,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
         {takesMessages && row.commitments.length > 0 && (
           <div className="mt-2.5 grid basis-full gap-2.5 border-t pt-3.5 narrow:basis-full">
-            <p className="text-sm text-muted-foreground">Know more about this one?</p>
+            <p className="text-sm text-muted-foreground">Know more?</p>
             <div className="flex flex-wrap gap-2.5 *:flex-auto">
               <ReaderMessage promiseId={promise.id} kind="source" />
               <ReaderMessage promiseId={promise.id} kind="problem" />
@@ -136,10 +134,10 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
 function stillOpen({ result, row }: CityPromise): string {
   const matches = row.pending.length
   if (result === "review" && matches)
-    return `There ${matches === 1 ? "is 1 possible match" : `are ${matches} possible matches`} waiting. We only show a source once a person has read it.`
-  if (result === "unsearched") return "It’s in the queue."
+    return `${counted(matches, "possible source")} for a person to read first.`
+  if (result === "unsearched") return "In the queue."
   const searched = lastSearched(row)
-  return `${searched ? `We last looked on ${longDay(searched)}. ` : ""}That doesn’t mean nothing happened: it may not be online, or we may have missed it.`
+  return `${searched ? `Last searched ${longDay(searched)}. ` : ""}We may have missed something.`
 }
 
 const RISE = {
