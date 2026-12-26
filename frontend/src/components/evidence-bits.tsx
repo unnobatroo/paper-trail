@@ -9,13 +9,12 @@ import { BUDGET_LABEL, FLAG_HELP, FLAG_LABEL, OWN_REPORT, POLARITY_LABEL, money 
 import { CONTRACT_CHANGED } from "@/lib/results"
 import { cn } from "@/lib/utils"
 
-/** What to be careful about in a source: that the council wrote it itself, a cancellation, a flag; and its procurement numbers. */
+/** What to be careful about in a source: a cancellation, a flag; and its procurement numbers. */
 export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
   const polarity = POLARITY_LABEL[ev.polarity]
-  if (!polarity && !ev.progress_report && !ev.flags.length && !ev.procurement_ids.length) return null
+  if (!polarity && !ev.flags.length && !ev.procurement_ids.length) return null
   return (
     <div className="flex flex-wrap gap-1.5">
-      {ev.progress_report && <OwnReport />}
       {polarity && <Chip tone="red">{polarity}</Chip>}
       {ev.flags.map((flag) => (
         <Explained key={flag} about={FLAG_LABEL[flag]} info={FLAG_HELP[flag]}>
@@ -32,8 +31,8 @@ export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
 /** On every source that is the council's word about itself. */
 export function OwnReport() {
   return (
-    <Explained about={OWN_REPORT} info="The council wrote this about its own work.">
-      <Chip tone="blue"><LandmarkIcon aria-hidden="true" />{OWN_REPORT}</Chip>
+    <Explained about={OWN_REPORT} info="The council wrote this about its own work." className="inline-flex w-fit items-center gap-1.5 text-start text-sm">
+      <LandmarkIcon className="size-4 shrink-0 text-info" aria-hidden="true" />{OWN_REPORT}
     </Explained>
   )
 }

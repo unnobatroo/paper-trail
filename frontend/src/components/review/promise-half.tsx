@@ -22,6 +22,8 @@ type Props = {
   picker?: ReactNode
   /** What else is known about it, beside its type. */
   chips?: ReactNode
+  /** What to do about it, at the end of its last line. */
+  actions?: ReactNode
   /** Picture its place in the strategy above the words. */
   pictured?: boolean
   /** The stamp comes down here when it is decided. */
@@ -30,13 +32,20 @@ type Props = {
 }
 
 /** The promise on the desk: where it stands in the strategy, its name, and the strategy's own words for it. */
-export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, pictured = false, stamped, children }: Props) {
+export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, actions, pictured = false, stamped, children }: Props) {
   const still = useReducedMotionConfig()
   return (
     <Half
       side="left"
       labelledBy="desk-promise"
       stamped={stamped}
+      foot={
+        <>
+          <Chip><KindLabel kind={row.kind} /></Chip>
+          {chips}
+          {actions && <div className="ml-auto flex flex-wrap gap-2">{actions}</div>}
+        </>
+      }
       picture={pictured && (
         // it fills what the words leave, and shrinks before they have to scroll
         <div className="flex min-h-48 flex-1 flex-col overflow-clip rounded-t-[inherit] border-b @max-[44rem]:h-60 @max-[44rem]:flex-none narrow:h-37.5 narrow:min-h-0">
@@ -49,10 +58,6 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, pictur
       <HalfTitle takesFocus><Bilingual text={rowCleanTitle(row, mention)} en={mention.note?.title_en} /></HalfTitle>
       {quote && <Quote marked>{quote}</Quote>}
       {children}
-      <div className="mt-auto flex flex-wrap gap-2 pt-1">
-        <Chip><KindLabel kind={row.kind} /></Chip>
-        {chips}
-      </div>
     </Half>
   )
 }

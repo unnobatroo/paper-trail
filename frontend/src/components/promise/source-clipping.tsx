@@ -3,17 +3,26 @@ import { ArchiveIcon, ArrowUpRightIcon } from "lucide-react"
 import type { Schemas } from "@/api/client"
 import { SourceText } from "@/components/bilingual"
 import { EvidenceWarnings } from "@/components/evidence-bits"
-import { SourceCard } from "@/components/promise/source-card"
+import { SourceEntry } from "@/components/promise/source-entry"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { isSentence, longDay, readableQuote } from "@/lib/labels"
 import { siteOf, type Recorded } from "@/lib/trail"
 
-/** A source that shows the promise is moving, like a cutting from the paper: the whole of it leads there. */
+/** A source that shows the promise is moving: the whole of it leads there. */
 export function SourceClipping({ source: { ev, savedCopy, relationship } }: { source: Recorded }) {
   return (
-    <SourceCard ev={ev} relationship={relationship} className="transition-[box-shadow,translate] duration-350 ease-settle hover:-translate-y-0.5 hover:shadow-[0_0_0_1.5px_var(--foreground),0_16px_26px_-14px_#0000004d]">
+    <SourceEntry
+      ev={ev}
+      relationship={relationship}
+      from={
+        <>
+          <span className="flex items-center gap-1">{siteOf(ev.url)}<ArrowUpRightIcon className="size-3.75" aria-hidden="true" /></span>
+          {savedCopy?.has_quote && <SavedCopy copy={savedCopy} />}
+        </>
+      }
+    >
       <h3 className="leading-[1.3] font-[620] tracking-[-0.022em]">
-        <a href={ev.url} target="_blank" rel="noreferrer" className="after:absolute after:inset-0 after:rounded-[inherit]">
+        <a href={ev.url} target="_blank" rel="noreferrer" className="underline-offset-3 after:absolute after:inset-0 hover:underline">
           <SourceText>{ev.title || siteOf(ev.url)}</SourceText>
           <span className="sr-only"> (opens in a new tab)</span>
         </a>
@@ -21,11 +30,7 @@ export function SourceClipping({ source: { ev, savedCopy, relationship } }: { so
       {ev.status_excerpt && isSentence(ev.status_excerpt) && <SourceText className="font-source text-[1.0625rem] leading-[1.4] font-normal tracking-normal text-foreground/80 before:content-['„'] after:content-['”']">{readableQuote(ev.status_excerpt)}</SourceText>}
       {/* above the link that covers the whole */}
       <div className="relative w-fit empty:hidden"><EvidenceWarnings ev={ev} /></div>
-      <p className="flex flex-wrap items-center gap-x-4 text-sm text-foreground/75">
-        <span className="flex items-center gap-1">{siteOf(ev.url)}<ArrowUpRightIcon className="size-3.75" aria-hidden="true" /></span>
-        {savedCopy?.has_quote && <SavedCopy copy={savedCopy} />}
-      </p>
-    </SourceCard>
+    </SourceEntry>
   )
 }
 

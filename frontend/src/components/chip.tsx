@@ -23,7 +23,7 @@ export function Chip({ tone, className, ...props }: ChipProps) {
   return (
     <span
       className={cn(
-        "inline-flex min-h-7.5 max-w-full items-center gap-2 rounded-md bg-soft px-2.5 py-1 text-sm font-[580] [&>svg]:size-4 [&>svg]:shrink-0",
+        "inline-flex min-h-7.5 max-w-full items-center gap-2 rounded-pill bg-soft px-3 py-1 text-sm font-[580] [&>svg]:size-4 [&>svg]:shrink-0",
         tone && TONE_TEXT[tone],
         className,
       )}

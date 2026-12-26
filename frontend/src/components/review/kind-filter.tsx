@@ -36,7 +36,7 @@ export function KindFilter({ counts, kind, onKind, small, children }: Props) {
       onChange={onKind}
       icon={small && <ListFilterIcon className="size-4" aria-hidden="true" />}
       // the bulk actions take its place, so the list below stays where it is
-      className={cn("shrink-0 group-has-[[role=region]]:hidden", small && kind !== "all" && "border-transparent bg-mark text-ink dark:bg-mark")}
+      className={cn("shrink-0 group-has-[[role=region]]:hidden", small && kind !== "all" && "border-foreground/50 bg-soft-strong dark:bg-soft-strong")}
       options={facets.map((f) => ({ value: f.value, label: `${f.label} (${f.count})` }))}
     />
   )

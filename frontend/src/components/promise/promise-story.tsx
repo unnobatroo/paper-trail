@@ -157,7 +157,7 @@ function TopicTag({ code, className }: { code: string; className?: string }) {
   if (!topic) return null
   const { icon: Icon, color } = topicLook(code)
   return (
-    <span style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-lg px-2.5 text-sm font-[620]", code === NO_TOPIC.code ? "bg-soft" : "note-tint", className)}>
+    <span style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-full px-3 text-sm font-[580]", code === NO_TOPIC.code ? "bg-soft" : "note-tint", className)}>
       <Icon className="size-4" aria-hidden="true" />
       {topic.label}
     </span>

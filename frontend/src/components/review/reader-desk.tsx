@@ -205,7 +205,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
         {!url && beside}
         {row && !page && !read.isFetching && (
           onRecord.length > 0 ? (
-            <section aria-labelledby="desk-on-site" className="grid shrink-0 gap-2.5 border-t pt-4">
+            <section aria-labelledby="desk-on-site" className="grid shrink-0 gap-2.5 pt-3">
               <h3 id="desk-on-site" className="text-sm font-[620]">What the site shows for this promise now</h3>
               {onRecord.map((source) => <SourceClipping key={source.linkId} source={source} />)}
             </section>

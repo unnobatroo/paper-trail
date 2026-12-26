@@ -3,27 +3,33 @@ import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
 import { Fold } from "@/components/fold"
 import { SourceLink } from "@/components/source-link"
 import { SourceText } from "@/components/bilingual"
-import { SourceCard } from "@/components/promise/source-card"
+import { SourceEntry } from "@/components/promise/source-entry"
 import { CorrectSource } from "@/components/review/correct-source"
 import { Quote } from "@/components/quote"
 import { useCanReview } from "@/lib/can-review"
-import { day } from "@/lib/labels"
+import { longDay } from "@/lib/labels"
 import { inDateOrder, type Recorded } from "@/lib/trail"
 
 /** One confirmed source: what it shows, when it was published, and its own words. */
 function Source({ source: { ev, confirmedAt, linkId, relationship } }: { source: Recorded }) {
   const canReview = useCanReview()
   const quote = ev.snippet || ev.status_excerpt
-  const about = [ev.publisher, confirmedAt && `confirmed ${day(confirmedAt)}`].filter(Boolean).join(" · ")
   return (
-    <SourceCard ev={ev} relationship={relationship}>
+    <SourceEntry
+      ev={ev}
+      relationship={relationship}
+      action={canReview && relationship && <CorrectSource key={relationship} linkId={linkId} title={ev.title || ev.url} relationship={relationship} />}
+      from={
+        <>
+          <SourceLink url={ev.url} title={ev.title} />
+          {confirmedAt && <span>Confirmed {longDay(confirmedAt)}</span>}
+        </>
+      }
+    >
       {ev.title && <h3 className="text-[1rem] leading-snug font-[620]"><SourceText>{ev.title}</SourceText></h3>}
       {quote && <Quote className="text-[1.0625rem]">{quote}</Quote>}
       <EvidenceWarnings ev={ev} />
-      <SourceLink url={ev.url} title={ev.title} />
-      {about && <p className="text-sm text-foreground/75">{about}</p>}
-      {canReview && relationship && <CorrectSource key={relationship} linkId={linkId} title={ev.title || ev.url} relationship={relationship} />}
-    </SourceCard>
+    </SourceEntry>
   )
 }
 
