@@ -1,7 +1,6 @@
 import { SearchIcon } from "lucide-react"
 
 import { BulkActions } from "@/components/review/bulk-actions"
-import { KindFilter } from "@/components/review/kind-filter"
 import { MatchList } from "@/components/review/match-list"
 import { RowList } from "@/components/review/row-list"
 import { SelectAll } from "@/components/review/select-all"
@@ -11,7 +10,6 @@ import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
 import { useCanChangePromises } from "@/lib/can-review"
 import { counted } from "@/lib/labels"
-import { cn } from "@/lib/utils"
 
 type Props = { address: WorkspaceAddress; work: ReviewWork }
 
@@ -20,6 +18,7 @@ export function ReviewList({ address, work }: Props) {
   const { stage, unplaced, kind, q, headings } = address
   const { ws, rows, judging, checkedIds, left, bulk } = work
   const canSearch = useCanChangePromises()
+  const tickable = work.selectable && rows.length > 0
   const ticked = rows.filter((r) => bulk.selected.has(r.id) && r.stage === "search")
 
   return (
@@ -28,37 +27,34 @@ export function ReviewList({ address, work }: Props) {
       <p role="status" className="sr-only">{!work.listing && !ws.isPlaceholderData && (judging ? `${left} left to judge` : `${counted(rows.length, "promise")} listed`)}</p>
       {judging ? (
         <div className="grid gap-2 px-1 pb-1.5">
-          <div className="flex min-h-9.5 items-center gap-2.5 text-sm text-muted-foreground tabular-nums pointer-coarse:min-h-11">
-            {!work.listing && <p>{checkedIds.size} checked</p>}
-            {!work.listing && <p className="ml-auto">{counted(left, "promise")} left</p>}
-            <KindFilter counts={work.kindCounts} kind={kind} onKind={address.setKind} small />
+          <div className="flex min-h-5.5 justify-between text-sm text-muted-foreground tabular-nums">
+            {!work.listing && <><p>{checkedIds.size} checked</p><p>{counted(left, "promise")} left</p></>}
           </div>
           {/* room for it, so nothing moves when it comes */}
           <div className="h-1.5">{!work.listing && <Progress aria-label="Promises checked" value={checkedIds.size} max={Math.max(1, checkedIds.size + left)} getAriaValueText={() => `${checkedIds.size} of ${checkedIds.size + left}`} />}</div>
         </div>
-      ) : (
-        <div className={cn("flex min-h-9.5 items-center gap-2.5 pointer-coarse:min-h-11", work.selectable && "px-3")}>
-          {work.selectable && rows.length > 0 && <SelectAll rows={rows} selected={bulk.selected} onSelectMany={bulk.selectMany} />}
-          <KindFilter counts={work.kindCounts} kind={kind} onKind={address.setKind}>
-            {work.selectable && bulk.selected.size > 0 ? (
-              <BulkActions bulk={bulk} onFindEvidence={async () => { if (await work.startSearch(ticked)) bulk.clear() }} />
-            ) : (
-              <>
-                {stage === "search" && rows.length > 0 && (
-                  <Button size="sm" disabled={!canSearch || work.searching} onClick={() => void work.startSearch(rows)}>
-                    <SearchIcon />
-                    <span>Find <span className="sr-only">evidence for </span>all {rows.length}</span>
-                  </Button>
-                )}
-                {work.hiddenHeadings > 0 && (
-                  <Button size="sm" variant="ghost" onClick={() => address.showHeadings(true)}>
-                    Show {counted(work.hiddenHeadings, "heading")}
-                  </Button>
-                )}
-                {headings && <Button size="sm" variant="ghost" onClick={() => address.showHeadings(false)}>Hide headings</Button>}
-              </>
-            )}
-          </KindFilter>
+      ) : (tickable || work.hiddenHeadings > 0 || headings) && (
+        <div className="flex min-h-9.5 items-center gap-2.5 px-3 pointer-coarse:min-h-11">
+          {tickable && <SelectAll rows={rows} selected={bulk.selected} onSelectMany={bulk.selectMany} />}
+          {tickable && bulk.selected.size > 0 ? (
+            <BulkActions bulk={bulk} onFindEvidence={async () => { if (await work.startSearch(ticked)) bulk.clear() }} />
+          ) : (
+            <>
+              {tickable && <span aria-hidden="true" className="mr-auto text-sm text-muted-foreground">Select all</span>}
+              {stage === "search" && rows.length > 0 && (
+                <Button size="sm" disabled={!canSearch || work.searching} onClick={() => void work.startSearch(rows)}>
+                  <SearchIcon />
+                  <span>Find <span className="sr-only">evidence for </span>all {rows.length}</span>
+                </Button>
+              )}
+              {work.hiddenHeadings > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => address.showHeadings(true)}>
+                  Show {counted(work.hiddenHeadings, "heading")}
+                </Button>
+              )}
+              {headings && <Button size="sm" variant="ghost" onClick={() => address.showHeadings(false)}>Hide headings</Button>}
+            </>
+          )}
         </div>
       )}
 

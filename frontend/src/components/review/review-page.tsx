@@ -3,6 +3,7 @@ import { LockIcon, RotateCwIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
 import { DeskStack } from "@/components/review/half"
+import { KindFilter } from "@/components/review/kind-filter"
 import { ListSearch } from "@/components/review/list-search"
 import { MatchDesk } from "@/components/review/match-desk"
 import { MessageList } from "@/components/review/message-list"
@@ -133,7 +134,9 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
 
   const list = (
     <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
-      <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef} />
+      <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
+        {!reading && <KindFilter counts={work.kindCounts} kind={address.kind} onKind={address.setKind} />}
+      </ListSearch>
       {reading
         ? <MessageList messages={inbox.messages} loading={!inbox.loaded || !promisesThere} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={leaving.past(address.openMessage)} />
         : <ReviewList address={address} work={work} />}

@@ -1,16 +1,23 @@
-import { useRef, type Ref } from "react"
+import { useRef, type ReactNode, type Ref } from "react"
 import { SearchIcon, XIcon } from "lucide-react"
 
 import { Key } from "@/components/review/action-card"
 import { Button } from "@/components/ui/button"
 
-type Props = { label: string; value: string; onChange: (value: string) => void; inputRef: Ref<HTMLInputElement> }
+type Props = {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  inputRef: Ref<HTMLInputElement>
+  /** What else narrows the list, at its end. */
+  children?: ReactNode
+}
 
 /** The search over a list of the review: it narrows the list below as you type. The small sister of the public pages' search. */
-export function ListSearch({ label, value, onChange, inputRef }: Props) {
+export function ListSearch({ label, value, onChange, inputRef, children }: Props) {
   const field = useRef<HTMLElement>(null)
   return (
-    <search ref={field} className="flex h-11 shrink-0 items-center gap-2.5 search-field pr-1.5 pl-4">
+    <search ref={field} className="flex h-11 shrink-0 items-center gap-2 search-field pr-1.5 pl-4">
       <SearchIcon className="size-4.5 shrink-0" strokeWidth={2.3} aria-hidden="true" />
       <input
         ref={inputRef}
@@ -36,7 +43,8 @@ export function ListSearch({ label, value, onChange, inputRef }: Props) {
         >
           <XIcon aria-hidden="true" />
         </Button>
-      ) : <span className="mr-1.5 text-muted-foreground"><Key>/</Key></span>}
+      ) : <span className="text-muted-foreground last:mr-1.5"><Key>/</Key></span>}
+      {children}
     </search>
   )
 }
