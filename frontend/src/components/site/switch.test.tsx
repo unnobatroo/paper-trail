@@ -15,8 +15,9 @@ function Steps() {
 /** A row this wide, whose words need `full` pixels, or `names` without their numbers. */
 const room = (width: number, full: number, names: number) => {
   vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(width)
-  vi.spyOn(Element.prototype, "scrollWidth", "get").mockImplementation(function (this: Element) {
-    return Math.max(width, this.querySelector(".sr-only") ? names : full)
+  vi.spyOn(HTMLElement.prototype, "offsetParent", "get").mockImplementation(function (this: Element) { return this.parentElement })
+  vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockImplementation(function (this: Element) {
+    return this.parentElement?.querySelector(".sr-only") ? names : full
   })
 }
 
