@@ -20,6 +20,8 @@ export function useWorkspaceAddress() {
   const headings = params.get("headings") === "1"
   const rowId = params.get("row") ? Number(params.get("row")) : null
   const messageId = params.get("message") ? Number(params.get("message")) : null
+  /** The kind of reader's message listed. */
+  const about = params.get("about")
   const matchId = params.get("match") ? Number(params.get("match")) : null
 
   const setParam = useCallback(
@@ -34,6 +36,7 @@ export function useWorkspaceAddress() {
 
   const setStage = useCallback((s: string) => setParam("stage", s), [setParam])
   const setKind = (k: string) => setParam("type", k, "all")
+  const setAbout = (k: string | null) => setParam("about", k)
   const showHeadings = (on: boolean) => setParam("headings", on ? "1" : null)
   const openMatch = useCallback((id: number | null) => setParam("match", id === null ? null : String(id)), [setParam])
   // the stage goes into the address with the row, so a row address without one stays an old link
@@ -58,7 +61,7 @@ export function useWorkspaceAddress() {
     })
 
   return {
-    stage, unplaced, kind, q, headings, rowId, matchId, messageId, openMessage,
+    stage, unplaced, kind, q, headings, rowId, matchId, messageId, about, openMessage, setAbout,
     text, setText, setStage, setKind, showHeadings, openRow, openMatch, reviewMatches,
   }
 }

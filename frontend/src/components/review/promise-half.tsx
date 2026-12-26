@@ -3,7 +3,6 @@ import { useReducedMotionConfig } from "motion/react"
 
 import type { Candidate, WorkspaceRow } from "@/api/client"
 import { Bilingual } from "@/components/bilingual"
-import { Chip } from "@/components/chip"
 import { KindLabel } from "@/components/kind-label"
 import { PageLink } from "@/components/page-link"
 import { Quote } from "@/components/quote"
@@ -20,9 +19,7 @@ type Props = {
   quote: string | null
   /** Which mention is shown, where there are several to choose from. */
   picker?: ReactNode
-  /** What else is known about it, beside its type. */
-  chips?: ReactNode
-  /** What to do about it, at the end of its last line. */
+  /** What to do about it, at the foot of it. */
   actions?: ReactNode
   /** Picture its place in the strategy above the words. */
   pictured?: boolean
@@ -32,20 +29,14 @@ type Props = {
 }
 
 /** The promise on the desk: where it stands in the strategy, its name, and the strategy's own words for it. */
-export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, actions, pictured = false, stamped, children }: Props) {
+export function PromiseHalf({ row, mention, pdfUrl, quote, picker, actions, pictured = false, stamped, children }: Props) {
   const still = useReducedMotionConfig()
   return (
     <Half
       side="left"
       labelledBy="desk-promise"
       stamped={stamped}
-      foot={
-        <>
-          <Chip><KindLabel kind={row.kind} /></Chip>
-          {chips}
-          {actions && <div className="ml-auto flex flex-wrap gap-2">{actions}</div>}
-        </>
-      }
+      foot={actions}
       picture={pictured && (
         // it fills what the words leave, and shrinks before they have to scroll
         <div className="flex min-h-[min(12rem,20svh)] flex-1 flex-col overflow-clip rounded-t-[inherit] border-b @max-[44rem]:h-60 @max-[44rem]:flex-none narrow:h-37.5 narrow:min-h-0">
@@ -53,7 +44,7 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, chips, action
         </div>
       )}
     >
-      <HalfName id="desk-promise">The promise, <PageLink url={pdfUrl} page={mention.source_page} lower /></HalfName>
+      <HalfName id="desk-promise" aside={<KindLabel kind={row.kind} />}>The promise, <PageLink url={pdfUrl} page={mention.source_page} lower /></HalfName>
       {picker}
       <HalfTitle takesFocus><Bilingual text={rowCleanTitle(row, mention)} en={mention.note?.title_en} /></HalfTitle>
       {quote && <Quote marked>{quote}</Quote>}

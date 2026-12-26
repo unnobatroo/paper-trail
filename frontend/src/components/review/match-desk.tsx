@@ -2,7 +2,6 @@ import { useState } from "react"
 import { Building2Icon, CheckIcon, XIcon } from "lucide-react"
 
 import { useLinkDetail, useMeta } from "@/api/hooks"
-import { Chip } from "@/components/chip"
 import { ActionCard, Key } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
 import { PromiseHalf } from "@/components/review/promise-half"
@@ -97,9 +96,10 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
         mention={mention}
         pdfUrl={pdfUrl}
         quote={rowQuote(item.row, mention)}
-        chips={owner && <Chip><Building2Icon aria-hidden="true" />{owner}</Chip>}
         pictured
-      />
+      >
+        {owner && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Building2Icon className="size-4 shrink-0" aria-hidden="true" />{owner}</p>}
+      </PromiseHalf>
       <SourceHalf row={item.row} view={view} waiting={waiting} onOpenMatch={onOpenMatch} />
     </Desk>
   )

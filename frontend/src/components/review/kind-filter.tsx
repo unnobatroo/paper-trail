@@ -1,4 +1,4 @@
-import { SimpleSelect } from "@/components/simple-select"
+import { FilterPill } from "@/components/filter-pill"
 import { KIND_ORDER, KIND_SECTION } from "@/lib/labels"
 
 type Props = {
@@ -8,24 +8,13 @@ type Props = {
   onKind: (kind: string) => void
 }
 
-/** Narrows the list to one kind (counts stay whole). It says which, at the end of the list's search. */
-export function KindFilter({ counts, kind, onKind }: Props) {
-  const total = Object.values(counts).reduce((n, c) => n + c, 0)
-  const narrowed = kind === "all" ? undefined : KIND_SECTION[kind]
-  const name = narrowed ?? "All types"
-  if (!total && !narrowed) return null
-
-  return (
-    <SimpleSelect
-      label={`Filter by type: ${name}`}
-      value={kind}
-      onChange={onKind}
-      short={name}
-      className={narrowed ? "border-(--chosen-edge) bg-soft-strong font-[600] text-foreground shadow-(--chosen-drop) hover:bg-soft-strong dark:bg-soft-strong" : "border-border"}
-      options={[
-        { value: "all", label: `All types (${total})` },
-        ...KIND_ORDER.filter((k) => counts[k]).map((k) => ({ value: k, label: `${KIND_SECTION[k]} (${counts[k]})` })),
-      ]}
-    />
-  )
-}
+/** Narrows the list to one kind of promise. Counts stay whole. */
+export const KindFilter = ({ counts, kind, onKind }: Props) => (
+  <FilterPill
+    label="Filter by type"
+    all="All types"
+    choices={KIND_ORDER.map((k) => ({ value: k, label: KIND_SECTION[k], count: counts[k] ?? 0 }))}
+    value={kind}
+    onChange={(k) => onKind(k ?? "all")}
+  />
+)
