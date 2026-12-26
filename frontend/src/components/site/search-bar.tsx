@@ -4,12 +4,15 @@ import { SearchIcon } from "lucide-react"
 
 import { GLIDE } from "@/lib/motion"
 
+/** A filter in it: as tall as its buttons. */
+export const BIG = "data-[size=default]:h-12 max-w-64 px-4.5 text-base narrow:data-[size=default]:h-11 narrow:max-w-36 narrow:px-3.5 narrow:text-sm"
+
 type Props = {
   value: string
   onChange: (value: string) => void
   onSubmit: () => void
   inputRef?: Ref<HTMLInputElement>
-  /** The button at its end. */
+  /** What stands at its end: a filter, a button. */
   children?: ReactNode
 }
 
