@@ -3,6 +3,7 @@ import { Radio } from "@base-ui/react/radio"
 import { motion } from "motion/react"
 import type { LucideIcon } from "lucide-react"
 
+import { Glass } from "@/components/glass"
 import { SimpleSelect } from "@/components/simple-select"
 import { RadioGroup } from "@/components/ui/radio-group"
 import { useShorter } from "@/hooks/use-shorter"
@@ -49,12 +50,14 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
     )
   }
   return (
+    <div className="relative isolate max-w-full rounded-full shadow-[0_12px_26px_-18px_#0000004d]">
+    <Glass radius={27} />
     <RadioGroup
       ref={row}
       aria-label={label}
       value={value}
       onValueChange={(v) => onChange(v as T)}
-      className={cn(BAR, "relative flex w-auto max-w-full shrink-0 gap-0 p-1.25")}
+      className="relative flex w-auto max-w-full shrink-0 gap-0 p-1.25"
     >
       {choices.map(({ key, label, icon: Icon, count, hint }) => (
         <Radio.Root
@@ -70,5 +73,6 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
         </Radio.Root>
       ))}
     </RadioGroup>
+    </div>
   )
 }
