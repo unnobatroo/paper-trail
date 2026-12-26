@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import { ScaleIcon, SearchIcon } from "lucide-react"
+import { CircleCheckIcon, ScaleIcon, SearchIcon } from "lucide-react"
 
 import type { Candidate, WorkspaceRow } from "@/api/client"
 import { useMeta } from "@/api/hooks"
@@ -46,6 +46,8 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
     ?? (mention.review_status === "accepted" ? row.trail[0] : undefined)
   const sources = trail ? inDateOrder(trail).counted.length : 0
 
+  const doneMark = canReview && direct && <DoneMark promiseId={row.id} title={rowCleanTitle(row, mention)} marked={!!row.done_at} />
+
   return (
     <Desk>
       <PromiseHalf
@@ -55,25 +57,30 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
         quote={mention.source_excerpt}
         picker={picker}
         pictured
-        actions={(searchable || waiting > 0 || (canReview && direct)) && (
+        actions={
           <>
             {waiting > 0 && (
-              <Button onClick={() => onReview(row)}>
+              <Button size="sm" className="-my-1" onClick={() => onReview(row)}>
                 <ScaleIcon />
                 Judge {counted(waiting, "match", "matches")}
               </Button>
             )}
             {searchable && (
-              <Button variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
+              <Button size="sm" className="-my-1" variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
                 <SearchIcon />
                 {waiting > 0 || row.evidence > 0 ? "Search again" : "Find evidence"}
               </Button>
             )}
-            {canReview && direct && <DoneMark promiseId={row.id} title={rowCleanTitle(row, mention)} marked={!!row.done_at} />}
+            {!row.done_at && doneMark}
           </>
-        )}
+        }
       >
-        {row.done_at && <p className="text-sm font-[600]">Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></p>}
+        {row.done_at && (
+          <p className="flex flex-wrap items-center gap-x-3 text-sm">
+            <span className="flex items-center gap-1.5 font-[600]"><CircleCheckIcon className="size-4 text-success" aria-hidden="true" /><span>Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></span></span>
+            {doneMark}
+          </p>
+        )}
         {row.contract_changed && <ContractNote />}
         <ModelNote note={mention.note} />
       </PromiseHalf>
