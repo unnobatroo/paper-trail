@@ -30,13 +30,13 @@ export function Quote({ children, from, brief = false, marked = false, className
       className={cn(
         "type-source max-w-[min(75ch,100%)] wrap-anywhere",
         className,
-        // the words run around the button, which stands at the end of the last line
-        cut ? "shrink-0 overflow-hidden before:float-right before:h-[calc(100%-1lh)] print:h-auto" : "flex flex-col items-start gap-1",
+        // the words run around the button, which stands at the end of the last line and is no taller, on a phone too
+        cut ? "flow-root shrink-0 overflow-clip before:float-right before:h-[calc(100%-1lh)] print:h-auto" : "flex flex-col items-start gap-1",
         cut && (brief ? "h-[3lh]" : "h-[6lh]"),
       )}
     >
       {long && (
-        <Button variant="link" size="sm" className={cn("h-6 p-0 font-sans focus-visible:underline focus-visible:ring-0 print:hidden", cut ? "float-right clear-right ml-2.5" : "order-last")} aria-expanded={all} onClick={() => setAll((v) => !v)}>
+        <Button variant="link" size="sm" className={cn("h-6 p-0 font-sans print:hidden", cut ? "float-right clear-right ml-1.5 min-h-0 rounded-md px-1.5 focus-visible:outline-2 focus-visible:-outline-offset-2" : "order-last")} aria-expanded={all} onClick={() => setAll((v) => !v)}>
           {all ? "Show less" : <><span className="font-normal" aria-hidden="true">…</span>Show all</>}
         </Button>
       )}

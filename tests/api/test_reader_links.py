@@ -200,10 +200,12 @@ def test_another_commitment_of_the_promise_has_it_already(state, match, post, ad
     with psycopg.connect(state.settings.database_url, autocommit=True) as conn:
         conn.execute("UPDATE links SET commitment_id = %s", (second,))
         conn.execute("""
-            INSERT INTO links(id, evidence_id, commitment_id, review_status, relationship)
+            INSERT INTO links(id, evidence_id, commitment_id, review_status, relationship,
+                              suggested_relationship)
             OVERRIDING SYSTEM VALUE
-            SELECT 0, evidence_id, %s, 'accepted', 'probably_unrelated' FROM links""", (first,))
-    assert post(message, "read").json()["already"]["relationship"] == "direct_implementation"
+            SELECT 0, evidence_id, %s, 'accepted', 'probably_unrelated', suggested_relationship
+            FROM links WHERE review_status = 'accepted'""", (first,))
+    assert post(message, "read").json()["already"]["is_source"] is True
 
 
 def test_if_anything_fails_the_message_stays(state, add, sent, monkeypatch):
