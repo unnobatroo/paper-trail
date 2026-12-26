@@ -32,16 +32,18 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
   const marker = useId()
   const { row, shorter } = useShorter(MENU, choices.length)
   const on = choices.find((c) => c.key === value)
-  if (shorter === MENU && on) {
+  if (shorter === MENU) {
+    // none is on where the address names none
+    const count = on?.count
     return (
       <SimpleSelect
-        label={`${label}: ${on.label}${on.count === undefined ? "" : ` ${on.count}`}`}
+        label={on ? `${label}: ${on.label}${count === undefined ? "" : ` ${count}`}` : label}
         value={value}
         onChange={(v) => onChange(v as T)}
         options={choices.map(({ key, label, icon, menuIcon: Icon = icon, count }) => ({
           value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
         }))}
-        short={<>{on.label}{on.count !== undefined && <b className="ml-2 text-sm font-[680]">{on.count}</b>}</>}
+        short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-[680]">{count}</b>}</>}
         className={cn(BAR, "h-13.5 border-0 pr-4 pl-5 text-base font-[600] text-foreground pointer-coarse:h-13.5")}
       />
     )

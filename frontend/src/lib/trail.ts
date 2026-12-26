@@ -68,7 +68,7 @@ export function siteOf(url: string): string {
 export function pathOf(url: string): string {
   if (!URL.canParse(url)) return ""
   const { pathname, search } = new URL(url)
-  const path = (pathname + search).replace(/\/$/, "")
+  const path = search ? pathname + search : pathname.replace(/\/$/, "")
   try {
     // signs that can't be seen, such as those that turn the direction of what follows, stay written out
     return decodeURI(path).replace(/\p{C}/gu, encodeURIComponent)

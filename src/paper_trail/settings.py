@@ -93,8 +93,8 @@ class Settings(BaseSettings):
     fixture_dir: Path = PROJECT_ROOT / "data" / "fixtures"
     seed_dir: Path = PROJECT_ROOT / "data" / "source_documents"
     # seconds a cdn may cache GET /api responses. requests with the review key get a fresh
-    # answer, except for the strategy's map; readers may see a decision this much later. 0 =
-    # nothing is cached
+    # answer, except for the strategy's map. readers may see a decision this much later, and up
+    # to ten times that where nobody has asked for a while. 0 = nothing is cached
     api_cache_seconds: int = Field(default=0, ge=0, validation_alias="API_CACHE_SECONDS")
     # the address readers know the site by, for the links in the feed and in shared previews.
     # unset = the address each request came in on

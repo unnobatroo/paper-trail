@@ -7,8 +7,8 @@ import { Switch } from "@/components/site/switch"
 
 const STEPS = [{ key: "judge", label: "Judge", count: 121 }, { key: "checked", label: "Checked", count: 73 }]
 
-function Steps() {
-  const [step, setStep] = useState("checked")
+function Steps({ first = "checked" }: { first?: string }) {
+  const [step, setStep] = useState(first)
   return <Switch label="Steps" choices={STEPS} value={step} onChange={setStep} />
 }
 
@@ -38,4 +38,10 @@ it("is a menu where the names don't fit either", async () => {
   await userEvent.click(screen.getByRole("combobox", { name: "Steps: Checked 73" }))
   await userEvent.click(await screen.findByRole("option", { name: /^Judge ?121$/ }))
   expect(screen.getByRole("combobox", { name: "Steps: Judge 121", hidden: true })).toBeInTheDocument()
+})
+
+it("is a menu too when none of them is on", () => {
+  room(300, 600, 450)
+  render(<Steps first="all" />)
+  expect(screen.getByRole("combobox", { name: "Steps" })).toHaveTextContent("Steps")
 })

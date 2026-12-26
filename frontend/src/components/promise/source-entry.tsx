@@ -57,7 +57,7 @@ export function FoldedSource({ ev, relationship = "supporting", title, onOpen }:
   const { label, icon: Icon, ink } = ANSWERS[relationship]
   return (
     <h3 className="-mx-3.5">
-      <button type="button" aria-expanded={false} onClick={onOpen} className="flex min-h-11 w-full items-center gap-2 rounded-2xl px-3.5 text-left hover:bg-(--chosen) focus-visible:-outline-offset-2">
+      <button type="button" aria-expanded={false} onClick={onOpen} className="flex min-h-11 w-full items-center gap-2 rounded-pill px-3.5 text-left hover:bg-(--chosen) focus-visible:-outline-offset-2">
         <Icon className="size-4.25 shrink-0" strokeWidth={2.2} style={{ color: ink }} aria-hidden="true" />
         <span className="sr-only">{label}: </span>
         <SourceText className="min-w-0 flex-1 truncate font-[570]">{title}</SourceText>

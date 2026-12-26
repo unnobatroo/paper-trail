@@ -61,6 +61,7 @@ describe("where on its site a page is", () => {
   it.each([
     ["https://x.hu/hirek/fel%C3%BAj%C3%ADt%C3%A1s/", "/hirek/felújítás"],
     ["https://x.hu/?id=7", "/?id=7"],
+    ["https://x.hu/a?next=/", "/a?next=/"],
     ["https://x.hu/", ""],
     ["https://x.hu/100%-os", "/100%-os"],
     // turns what follows around
