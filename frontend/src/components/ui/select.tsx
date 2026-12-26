@@ -1,11 +1,30 @@
 "use client"
 
-import * as React from "react"
+import { createContext, use, useState, type ComponentProps } from "react"
 import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+/** Less than this under a button, in pixels, is no room for a menu. */
+const HARDLY_ANY = 160
+
+const Side = createContext<"top" | "bottom">("bottom")
+
+/** Its menu opens below it, shorter where there is less room, and above it only where there is hardly any. */
+function Select<Value, Multiple extends boolean | undefined = false>({ onOpenChange, ...props }: SelectPrimitive.Root.Props<Value, Multiple>) {
+  const [side, setSide] = useState<"top" | "bottom">("bottom")
+  return (
+    <Side value={side}>
+      <SelectPrimitive.Root
+        onOpenChange={(open, details) => {
+          if (open && details.trigger) setSide(innerHeight - details.trigger.getBoundingClientRect().bottom < HARDLY_ANY ? "top" : "bottom")
+          onOpenChange?.(open, details)
+        }}
+        {...props}
+      />
+    </Side>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (
@@ -58,31 +77,30 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
-  side = "bottom",
   sideOffset = 8,
   align = "center",
   alignOffset = 0,
-  alignItemWithTrigger = true,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
     SelectPrimitive.Positioner.Props,
-    "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger"
+    "align" | "alignOffset" | "sideOffset"
   >) {
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
-        side={side}
+        side={use(Side)}
+        collisionAvoidance={{ side: "none" }}
+        collisionPadding={8}
         sideOffset={sideOffset}
         align={align}
         alignOffset={alignOffset}
-        alignItemWithTrigger={alignItemWithTrigger}
+        alignItemWithTrigger={false}
         className="isolate z-50"
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
-          data-align-trigger={alignItemWithTrigger}
-          className={cn("relative isolate z-50 max-h-(--available-height) max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto layer-overlay text-popover-foreground duration-150 data-[align-trigger=true]:animate-none data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:fade-out-0", className )}
+          className={cn("relative isolate z-50 max-h-(--available-height) max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) overflow-x-hidden overflow-y-auto layer-overlay text-popover-foreground duration-150 data-open:animate-in data-open:fade-in-0 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:fade-out-0", className )}
           {...props}
         >
           <SelectScrollUpButton />
@@ -144,7 +162,7 @@ function SelectSeparator({
 function SelectScrollUpButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollUpArrow>) {
+}: ComponentProps<typeof SelectPrimitive.ScrollUpArrow>) {
   return (
     <SelectPrimitive.ScrollUpArrow
       data-slot="select-scroll-up-button"
@@ -163,7 +181,7 @@ function SelectScrollUpButton({
 function SelectScrollDownButton({
   className,
   ...props
-}: React.ComponentProps<typeof SelectPrimitive.ScrollDownArrow>) {
+}: ComponentProps<typeof SelectPrimitive.ScrollDownArrow>) {
   return (
     <SelectPrimitive.ScrollDownArrow
       data-slot="select-scroll-down-button"

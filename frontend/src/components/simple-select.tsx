@@ -40,7 +40,7 @@ export function PillTrigger({ className, children, ...props }: ComponentProps<ty
 const UNDER_PILL = { align: "end", sideOffset: 12, className: "max-w-[min(26rem,calc(100vw-2rem))]" } as const
 
 /** The menu under a pill, its end in line with the pill's. */
-export const PillMenu = ({ children }: { children: ReactNode }) => <SelectContent alignItemWithTrigger={false} {...UNDER_PILL}>{children}</SelectContent>
+export const PillMenu = ({ children }: { children: ReactNode }) => <SelectContent {...UNDER_PILL}>{children}</SelectContent>
 
 /** A dropdown over a list of options, named by a visible label (`id`) or, without one, by `label`. */
 export function SimpleSelect({
@@ -71,7 +71,7 @@ export function SimpleSelect({
       {short
         ? <PillTrigger id={id} aria-label={id ? undefined : label} className={className}>{short}</PillTrigger>
         : <SelectTrigger id={id} aria-label={id ? undefined : label} className={cn("max-w-full", className)}><SelectValue /></SelectTrigger>}
-      <SelectContent alignItemWithTrigger={false} {...(short && UNDER_PILL)}>
+      <SelectContent {...(short && UNDER_PILL)}>
         {options.map((o) => (
           <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5", o.value === value && "chosen font-[620] focus:bg-(--chosen)")}>
             <OptionLine {...o} />

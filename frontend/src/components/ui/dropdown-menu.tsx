@@ -34,6 +34,8 @@ function DropdownMenuContent({
         align={align}
         alignOffset={alignOffset}
         side={side}
+        collisionAvoidance={{ side: "none" }}
+        collisionPadding={8}
         sideOffset={sideOffset}
       >
         <MenuPrimitive.Popup
