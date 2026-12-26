@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
 import { candidate, match, row } from "@/test/fixtures"
-import { META, renderSite, stubApi, tracked } from "@/test/site"
+import { META, json, renderSite, stubApi, tracked } from "@/test/site"
 
 const renderPage = (path = "/review?stage=all") => renderSite(path)
 /** The button of a stage, with how much is in it. */
@@ -334,7 +334,7 @@ describe("WorkspacePage", () => {
   it("doesn't confirm a quote that wasn't found on its page", async () => {
     const calls = stubApi(META, [row({ group: [candidate({ id: 3, normalized_title: "Kerékpárutak", excerpt_on_page: false })] })])
     renderPage("/review?stage=all&row=3")
-    expect(await screen.findByText(/so it can't be confirmed/)).toBeInTheDocument()
+    expect(await screen.findByText(/so it can’t be confirmed/)).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Confirm" })).toBeDisabled()
     await userEvent.keyboard("c")
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
@@ -415,11 +415,36 @@ describe("WorkspacePage", () => {
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
   })
 
+  it("saves a review key only when the server takes it, and says what is wrong with another", async () => {
+    stubApi({ ...META, review_required: true })
+    const api = globalThis.fetch
+    vi.stubGlobal("fetch", async (input: Request) => {
+      if (!input.url.endsWith("/api/review-key/check")) return api(input)
+      return input.headers.get("x-review-key") === "right" ? new Response(null, { status: 204 }) : json({ detail: "wrong" }, 403)
+    })
+    renderPage()
+    await userEvent.click(await screen.findByRole("button", { name: "Settings" }))
+    const field = await screen.findByLabelText("Review key")
+    const tryKey = async (key: string) => {
+      await userEvent.clear(field)
+      await userEvent.type(field, `${key}{Enter}`)
+    }
+    await tryKey("wrong")
+    expect(await screen.findByRole("alert")).toHaveTextContent("That’s not the right key.")
+    // what Vercel shows in place of a secret
+    await tryKey("••••••••••")
+    expect(await screen.findByRole("alert")).toHaveTextContent("That isn’t the key itself.")
+    expect(localStorage.getItem("paper-trail.review-key")).toBeNull()
+    await tryKey("right")
+    await waitFor(() => expect(localStorage.getItem("paper-trail.review-key")).toBe("right"))
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+  })
+
   it("is read-only until the review key is saved, when the deployment asks for one", async () => {
     const calls = stubApi({ ...META, review_required: true })
     renderPage()
     // it is there from the start, unseen, to keep its room
-    const note = await screen.findByText(/^Read-only: deciding needs a review key/)
+    const note = await screen.findByText(/^Read-only without a review key/)
     await waitFor(() => expect(note).not.toHaveAttribute("inert"))
     // the first row opens by itself, with its decision buttons switched off
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
@@ -431,14 +456,14 @@ describe("WorkspacePage", () => {
   it("says what the public site can't save, and doesn't offer it", async () => {
     const calls = stubApi({ ...META, sources_only: true }, [tracked(5, "Fasor telepítése", {})])
     renderPage("/review?stage=confirm")
-    expect(await screen.findByText("Here you can only decide on sources")).toBeInTheDocument()
+    expect(await screen.findByText("Only sources can be changed here")).toBeInTheDocument()
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
     expect(screen.queryByRole("button", { name: "Ingest" })).toBeNull()
     await userEvent.click(stage("Search 1"))
     expect(await screen.findByRole("button", { name: /^Find .*all 1$/ })).toBeDisabled()
     await userEvent.click(stage("Checked 1"))
     expect(await screen.findByRole("button", { name: /^Correct: / })).toBeEnabled()
-    expect(screen.queryByText("Here you can only decide on sources")).toBeNull()
+    expect(screen.queryByText("Only sources can be changed here")).toBeNull()
     // no jobs run there, so none are asked about
     expect(calls.filter((c) => c.path === "/api/jobs" || c.method === "POST")).toEqual([])
   })

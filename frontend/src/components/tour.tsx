@@ -17,22 +17,22 @@ const STEPS: Step[] = [
   {
     target: "views",
     title: "Two pages, one record",
-    body: "Promises is what every visitor sees. Review is where that record is built, one promise at a time.",
+    body: "Everyone sees All promises. Review is where they are checked.",
   },
   {
     target: "stages",
     title: "Four steps for each promise",
-    body: "Confirm: check the promise against its page. Search: look for evidence on the official sites. Judge: decide what was found. Checked: nothing left to judge.",
+    body: "Confirm the promise, search for sources, judge them, done.",
   },
   {
     target: "list",
     title: "The promises, by topic",
-    body: "Pick one to see it beside the list: the page it was read from with the sentence marked, and the evidence found for it.",
+    body: "Pick one to see its page and its sources.",
   },
   {
     target: "help",
     title: "Help stays here",
-    body: "This tour, what Paper Trail does, the glossary and the keyboard shortcuts are under Help.",
+    body: "The tour, glossary and keyboard shortcuts.",
   },
 ]
 

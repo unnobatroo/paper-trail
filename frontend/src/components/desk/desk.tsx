@@ -9,9 +9,13 @@ import { DeskObject } from "@/components/desk/desk-object"
 import { Pen } from "@/components/desk/pen"
 import { Question } from "@/components/desk/question"
 import { TopicNote } from "@/components/desk/topic-note"
+import { ResultFilter } from "@/components/list/result-filter"
+import { BIG } from "@/components/site/search-bar"
 import { useScrolled } from "@/hooks/use-scrolled"
 import { NOTE_SPOTS, OBJECT_SPOTS, SHEET_SPOTS, chooseForDesk } from "@/lib/desk"
 import type { CityPromise } from "@/lib/promises"
+import type { Result } from "@/lib/results"
+import { cn } from "@/lib/utils"
 
 type Props = {
   /** Undefined while they load. */
@@ -22,15 +26,19 @@ type Props = {
   settled: boolean
   text: string
   onText: (text: string) => void
-  onSearch: () => void
+  onSearch: (results: string[]) => void
+  /** How many promises each result has among what is typed. */
+  counts: Partial<Record<Result, number>>
 }
 
 /** The front page's desk: the question in the middle, and around it pages and notes that lead further, and what lies on a desk. */
-export function Desk({ promises, found, settled, text, onText, onSearch }: Props) {
+export function Desk({ promises, found, settled, text, onText, counts, onSearch }: Props) {
   const desk = useRef<HTMLDivElement>(null)
   const away = useScrolled(desk, "0 0", "1 0.1", 0)
   // a phone's long desk only scrolls by: nothing on it has to be worked out anew for each step
   const narrow = useMediaQuery("(width <= 56.25rem)")
+  // picked here, and taken along to the list
+  const [results, setResults] = useState<string[]>([])
   const [over, setOver] = useState<string | null>(null)
   const topics = useMeta().data?.topics
 
@@ -60,7 +68,7 @@ export function Desk({ promises, found, settled, text, onText, onSearch }: Props
       {OBJECT_SPOTS.map((spot, i) => (
         <DeskObject key={spot.name} spot={spot} {...thing(spot.name, SHEET_SPOTS.length + NOTE_SPOTS.length + i)} />
       ))}
-      <Question text={text} onText={onText} onSearch={onSearch} total={promises?.length} />
+      <Question text={text} onText={onText} onSearch={() => onSearch(results)} filter={<ResultFilter counts={counts} results={results} onResults={setResults} className={cn(BIG, "narrow:hidden")} />} total={promises?.length} />
       <Pen desk={desk} />
     </motion.div>
   )

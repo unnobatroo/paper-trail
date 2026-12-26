@@ -26,7 +26,7 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
         <DialogHeader>
           <DialogTitle>Read a strategy</DialogTitle>
           <DialogDescription>
-            Paper Trail reads the PDF page by page and proposes promises for you to confirm.
+            It proposes promises, you confirm them.
           </DialogDescription>
         </DialogHeader>
         <form
@@ -37,7 +37,7 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
               { name, title: title.trim(), publisher: publisher.trim(), url: url.trim() },
               {
                 onSuccess: () => {
-                  toast.success("Reading started. It can take a while; progress shows in the header.")
+                  toast.success("Reading started. This can take a while.")
                   onOpenChange(false)
                 },
               },

@@ -216,7 +216,7 @@ describe("a reader's link", () => {
     expect(next).toHaveFocus()
     expect(next).not.toBeChecked()
     expect(screen.queryByRole("button", { name: "Show more" })).toBeNull()
-    expect(screen.getByText(/the 6 likeliest of 52 passages/)).toBeInTheDocument()
+    expect(screen.getByText(/The 6 likeliest of 52 passages/)).toBeInTheDocument()
   })
 
   it("says that it is being read, once, and why it can't be", async () => {
@@ -250,10 +250,10 @@ describe("a reader's link", () => {
 
   it.each([
     ["unreviewed", false, /waiting to be judged/, "Judge it", "/review?stage=review&match=3"],
-    ["accepted", true, /already a source/, "Open the promise", "/promises/5"],
+    ["accepted", true, /Already a source/, "Open the promise", "/promises/5"],
     // confirmed as unrelated
-    ["accepted", false, /turned it down/, "Open the promise", "/promises/5"],
-    ["rejected", false, /turned it down/, "Open the promise", "/promises/5"],
+    ["accepted", false, /turned down/, "Open the promise", "/promises/5"],
+    ["rejected", false, /turned down/, "Open the promise", "/promises/5"],
   ] as const)("goes to a page that is known already (%s, a source: %s)", async (review_status, is_source, says, name, href) => {
     const { user } = await open([TREES], { read: () => json({ ...PAGE, already: { link_id: 3, review_status, is_source } }) })
     await user.click(await screen.findByRole("button", { name: "Read this page" }))
@@ -312,14 +312,14 @@ describe("a reader's link", () => {
     await pick(user)
     await user.click(button("Add source"))
     await user.click(await screen.findByRole("button", { name: "Read it again" }))
-    expect(await screen.findByText("Someone dealt with this message in the meantime.")).toBeInTheDocument()
+    expect(await screen.findByText("Someone already dealt with this message.")).toBeInTheDocument()
     expect(screen.queryByRole("radio", { name: "Második." })).not.toBeInTheDocument()
     expect(button("Try again")).toBeInTheDocument()
   })
 
   it.each([
-    [409, "Someone added this page in the meantime."],
-    [404, "Someone dealt with this message in the meantime."],
+    [409, "Someone already added this page."],
+    [404, "Someone already dealt with this message."],
     [422, "Read the link again."],
   ])("says what to do when it can't be added (%s)", async (status, says) => {
     const { user, sent } = await open([TREES], { add: () => json({ detail: "Read the link again." }, status) })

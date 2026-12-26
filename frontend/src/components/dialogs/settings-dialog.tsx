@@ -2,11 +2,12 @@ import { useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
 
+import { checkReviewKey } from "@/api/client"
 import { refreshRecord, useMeta } from "@/api/hooks"
 import { InfoTip } from "@/components/tips"
 import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
+import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { usePrefs } from "@/lib/prefs"
@@ -22,7 +23,7 @@ function Choice({ value, id, children }: { value: string; id: string; children: 
   )
 }
 
-const REVIEW_KEY_HELP = "Confirming or rejecting anything needs this key. Reading needs nothing."
+const REVIEW_KEY_HELP = "Only needed to decide, not to read."
 
 /** Review key and reading language, both kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
@@ -30,6 +31,22 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
   const meta = useMeta()
   const qc = useQueryClient()
   const [key, setKey] = useState(reviewKey)
+  const [problem, setProblem] = useState<string>()
+  const [checking, setChecking] = useState(false)
+
+  /** Only a key that opens something is saved. */
+  const saveKey = async (next: string) => {
+    if (next) {
+      setChecking(true)
+      const found = await checkReviewKey(next)
+      setChecking(false)
+      setProblem(found)
+      if (found) return
+    }
+    setReviewKey(next)
+    refreshRecord(qc) // what was loaded without the key can be some minutes old
+    toast.success(next ? "The key works. It’s saved in this browser." : "Review key cleared")
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -44,9 +61,7 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
             <form
               onSubmit={(e) => {
                 e.preventDefault()
-                setReviewKey(key.trim())
-                refreshRecord(qc) // what was loaded without the key can be some minutes old
-                toast.success(key.trim() ? "Review key saved" : "Review key cleared")
+                void saveKey(key.trim())
               }}
             >
               <Field>
@@ -60,12 +75,17 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
                     id="review-key"
                     type="password"
                     autoComplete="off"
-                    aria-describedby="review-key-hint"
+                    aria-describedby={problem ? "review-key-problem review-key-hint" : "review-key-hint"}
+                    aria-invalid={!!problem}
                     value={key}
-                    onChange={(e) => setKey(e.target.value)}
+                    onChange={(e) => {
+                      setKey(e.target.value)
+                      setProblem(undefined)
+                    }}
                   />
-                  <Button type="submit">Save</Button>
+                  <Button type="submit" disabled={checking}>Save</Button>
                 </div>
+                {problem && <FieldError id="review-key-problem">{problem}</FieldError>}
               </Field>
             </form>
           )}

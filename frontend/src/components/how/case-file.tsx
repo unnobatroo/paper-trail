@@ -41,7 +41,7 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
 
   return (
     <section aria-labelledby="case" className="mb-27.5 narrow:mb-16">
-      <SectionHeading id="case" title="One promise, start to finish">This one is about solar panels on council buildings. We followed it from the plan to the last document we could find.</SectionHeading>
+      <SectionHeading id="case" title="One promise, start to finish">Solar panels on council buildings, from the plan to the last document we found.</SectionHeading>
       <div ref={board} className="light pinboard relative h-215 rounded-lg narrow:h-auto narrow:px-3.5 narrow:pt-8 narrow:pb-6">
         <Follower pulled={pulled} />
         <ol className="[--paper-light:1] narrow:relative narrow:grid narrow:gap-7">
@@ -66,12 +66,12 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
           </Pinned>
           {promise.result === "done" ? (
             <Pinned {...at("roof")}>
-              <Caption when={longDay(promise.row.done_at!)} what={resultWording("done").label}>{resultWording("done").sentence}</Caption>
+              <Caption when={longDay(promise.row.done_at!)} what={resultWording("done").label}>{resultWording("done").why}</Caption>
               {promise.row.contract_changed && <ContractNote className="mx-4.5 mb-4.5" />}
             </Pinned>
           ) : (
             <Pinned {...at("roof")} open>
-              <Caption when="Today" what="Panels on the roof?">We haven’t found anything that says the panels are up, so this promise stays open.</Caption>
+              <Caption when="Today" what="Panels on the roof?">Nothing says so yet, so the promise stays open.</Caption>
             </Pinned>
           )}
         </ol>

@@ -4,7 +4,7 @@ import { RotateCwIcon } from "lucide-react"
 import { DeskStack } from "@/components/review/half"
 import { FilterPill } from "@/components/filter-pill"
 import { KindFilter } from "@/components/review/kind-filter"
-import { ListSearch } from "@/components/review/list-search"
+import { ListSearch } from "@/components/list/list-search"
 import { MatchDesk } from "@/components/review/match-desk"
 import { MessageList } from "@/components/review/message-list"
 import { ReaderDesk } from "@/components/review/reader-desk"
@@ -119,7 +119,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   const empty = reading ? inbox.loaded && !inbox.count : !waiting && !work.nothingRead && !address.q && !address.kinds.length && !(judging ? items : rows).length
   // what this visit checked stays in the list, to be corrected
   const finished = judging && !waiting && !empty && !desk && !address.q && !address.kinds.length && !toJudge.length
-  const notice = reading ? { title: "Nothing is waiting.", text: "What readers send shows up here." } : EMPTY[address.stage as Stage] ?? EMPTY.rejected
+  const notice = reading ? { title: "Nothing is waiting.", text: "Messages from readers land here." } : EMPTY[address.stage as Stage] ?? EMPTY.rejected
   const gone = () => {
     if (leaving.stamp === undefined) return
     leaving.setStamp(undefined)
@@ -156,12 +156,12 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
       </div>
       {reading && inbox.refused ? (
         <Notice title="This needs the review key." thing="mug" lost>
-          <p>{reviewKey ? "The key in this browser doesn’t open what readers sent. Check it in Settings." : "Only reviewers see what readers sent. If you have the key, add it in Settings."}</p>
+          <p>{reviewKey ? "This key doesn’t work. Check it in Settings." : "Have a key? Add it in Settings."}</p>
         </Notice>
       ) : failed ? (
         <div role="alert">
           <Notice title="We couldn’t load this." thing="mug" lost>
-            <p>The server didn’t answer. Try again in a moment.</p>
+            <p>The server didn’t answer.</p>
             <Button size="pill" onClick={retry}><RotateCwIcon aria-hidden="true" />Try again</Button>
           </Notice>
         </div>
@@ -212,9 +212,9 @@ const QUESTIONS: Record<Stage, ReactNode> = {
 }
 
 const EMPTY: Record<Stage, { title: string; text: string }> = {
-  confirm: { title: "Nothing to confirm.", text: "New promises show up here when a strategy has been read." },
-  search: { title: "Nothing to look up.", text: "Promises show up here once they are confirmed." },
+  confirm: { title: "Nothing to confirm.", text: "New promises from a strategy land here." },
+  search: { title: "Nothing to look up.", text: "Confirmed promises land here." },
   review: { title: "That’s all of them.", text: "Nothing is waiting for you." },
-  done: { title: "Nothing decided yet.", text: "Promises end up here once their sources have been judged." },
-  rejected: { title: "Nothing here.", text: "Sentences that turned out not to be promises end up here." },
+  done: { title: "Nothing decided yet.", text: "Promises with judged sources land here." },
+  rejected: { title: "Nothing here.", text: "Sentences that weren’t promises land here." },
 }

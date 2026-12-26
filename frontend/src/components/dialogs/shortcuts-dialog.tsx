@@ -20,7 +20,7 @@ export function ShortcutsDialog({ open, onOpenChange }: DialogProps) {
       <DialogContent clipAt={74}>
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription>They work when no dialog is open and you are not typing.</DialogDescription>
+          <DialogDescription>Not while you type or a dialog is open.</DialogDescription>
         </DialogHeader>
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
           {SHORTCUTS.map(([keys, what]) => (

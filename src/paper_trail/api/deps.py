@@ -37,7 +37,9 @@ def require_review_key(request: Request, state: AppState = Depends(get_state)) -
     """write gate when REVIEW_KEY is set. shared secret, not real auth"""
     key = state.settings.review_key
     if key and not has_review_key(request, key):
-        raise HTTPException(403, "this deployment requires a review key for changes")
+        raise HTTPException(403, "This review key is wrong. Check it in Settings."
+                            if request.headers.get("x-review-key")
+                            else "This needs the review key. Add it in Settings.")
 
 
 def found[T](row: T | None, what: str) -> T:

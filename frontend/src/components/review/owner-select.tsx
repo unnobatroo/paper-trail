@@ -25,7 +25,7 @@ export function OwnerSelect({ commitment }: { commitment: Commitment }) {
       onChange={(v) =>
         setJurisdiction.mutate(
           { id: commitment.id!, jurisdiction: v },
-          { onSuccess: () => toast.success("Owner updated. The next evidence search covers their sites.") },
+          { onSuccess: () => toast.success("Owner updated. The next search covers their sites.") },
         )
       }
       options={owners}

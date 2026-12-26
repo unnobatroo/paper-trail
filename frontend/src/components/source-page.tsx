@@ -64,7 +64,7 @@ export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = fa
       </section>
       {!highlight.data.found && (
         <p role="note" className="px-4 pb-2 text-sm text-muted-foreground">
-          The words of this quote aren't in the page's text, so none are marked.
+          This quote isn’t in the page’s text, so nothing is marked.
         </p>
       )}
     </div>
