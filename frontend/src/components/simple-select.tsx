@@ -41,7 +41,7 @@ export function SimpleSelect({
   const items = Object.fromEntries(options.map((o) => [o.value, o.label]))
   return (
     <Select value={value} onValueChange={(v) => v !== null && onChange(String(v))} items={items} disabled={disabled}>
-      <SelectTrigger id={id} aria-label={id ? undefined : label} className={cn("max-w-full", icon && "size-8 justify-center p-0 pointer-coarse:size-11 [&>svg:last-child]:hidden", short && "shrink-0 border-transparent bg-transparent text-muted-foreground tabular-nums hover:bg-soft hover:text-foreground pointer-coarse:h-10.5 dark:bg-transparent", className)}>
+      <SelectTrigger id={id} aria-label={id ? undefined : label} title={icon ? label : undefined} className={cn("max-w-full", icon && "size-8 justify-center p-0 pointer-coarse:size-11 [&>svg:last-child]:hidden", short && "shrink-0 border-transparent bg-transparent text-muted-foreground tabular-nums hover:bg-soft hover:text-foreground pointer-coarse:h-10.5 dark:bg-transparent", className)}>
         {icon ?? short ?? <SelectValue />}
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} {...((icon || short) && { align: "end", className: "max-w-[min(26rem,calc(100vw-2rem))]" })}>
