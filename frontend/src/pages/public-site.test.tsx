@@ -222,7 +222,7 @@ describe("a promise's page", () => {
     renderSite("/promises/5")
     expect(await heading("Fasor telepítése")).toBeInTheDocument()
     expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
-    expect(screen.getByText("We found evidence that this is moving.")).toBeInTheDocument()
+    expect(screen.getByText("Evidence found")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
     expect(document.title).toBe("Fasor telepítése · Paper Trail")
   })
@@ -237,7 +237,7 @@ describe("a promise's page", () => {
   it("shows no proof its result doesn't claim", async () => {
     stubApi(undefined, [{ ...fasor, verdict: "gap" } as WorkspaceRow])
     renderSite("/promises/5")
-    expect(await screen.findByText("No evidence found yet.")).toBeInTheDocument()
+    expect(await screen.findByText("No evidence found yet")).toBeInTheDocument()
     expect(screen.queryByText("Evidence found")).toBeNull()
     expect(screen.getByRole("button", { name: /1 other page we read/ })).toBeInTheDocument()
   })
@@ -248,11 +248,11 @@ describe("a promise's page", () => {
     own.trail[0].evidence[0].progress_report = true
     stubApi(undefined, [own])
     renderSite("/promises/5")
-    expect(await screen.findByText("The council says this is moving.")).toBeInTheDocument()
+    expect(await screen.findByText("Council reports progress")).toBeInTheDocument()
     expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("Council’s own progress report")
     expect(screen.queryByText(/other page/)).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Council’s own progress report" }))
-    expect(await screen.findByText("The council wrote this about its own work.")).toBeInTheDocument()
+    expect(await screen.findByText("The council about its own work.")).toBeInTheDocument()
   })
 
   it("says when a contract behind it was cancelled, in the list, on its page and in its history", async () => {
@@ -267,7 +267,7 @@ describe("a promise's page", () => {
     await userEvent.click(row)
     await heading("Fasor telepítése")
     const page = within(document.querySelector<HTMLElement>("main[data-view=promise]") ?? document.body)
-    expect(page.getByText("We found evidence that this is done.").parentElement).toHaveTextContent(said)
+    expect(page.getByText("Evidence it’s done").parentElement?.parentElement).toHaveTextContent(said)
     expect(within(await screen.findByRole("region", { name: "History" })).getByText(said)).toBeInTheDocument()
   })
 

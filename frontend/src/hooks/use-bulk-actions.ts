@@ -41,14 +41,14 @@ export function useBulkActions(rows: WorkspaceRow[]) {
     const n = ids.length
     const unfound = mentions.filter((c) => !verified(c)).length
     if (!n) {
-      toast.error("None of these can be confirmed: their quotes weren't found on their pages.")
+      toast.error("Can’t confirm these: their quotes weren’t found on their pages.")
       return
     }
     const named = counted(n, "source mention")
     setQuestion({
       title: accept ? `Confirm ${named}?` : `Reject ${named}?`,
       body: [
-        accept ? "Each becomes a promise, with the type and title suggested for it." : "They leave the list and are not searched for evidence.",
+        accept ? "Each becomes a promise, as suggested." : "We won’t search for them.",
         unfound > 0 && (accept
           ? `${unfound} more ${unfound === 1 ? "is" : "are"} left out: the quote wasn't found on its page.`
           : `${unfound} of them ${unfound === 1 ? "has" : "have"} a quote that wasn't found on its page.`),
@@ -72,7 +72,7 @@ export function useBulkActions(rows: WorkspaceRow[]) {
     const matches = counted(n, "match", "matches")
     setQuestion({
       title: accept ? `Confirm ${matches}?` : `Reject ${matches}?`,
-      body: `${accept ? "Each counts as evidence, with the relationship suggested for it." : "They won't count as evidence."} This can't be undone here.`,
+      body: `${accept ? "Each becomes a source, as suggested." : "They won’t count as evidence."} This can't be undone here.`,
       action: accept ? `Confirm ${n}` : `Reject ${n}`,
       reject: !accept,
       onConfirm: () =>

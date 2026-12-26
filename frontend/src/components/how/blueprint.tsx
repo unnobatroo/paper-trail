@@ -41,7 +41,7 @@ export function Blueprint() {
 
   return (
     <section aria-labelledby="blueprint" className="mb-27.5 narrow:mb-16">
-      <SectionHeading id="blueprint" title="The steps">AI does the reading and the searching, but only a person decides what counts.</SectionHeading>
+      <SectionHeading id="blueprint" title="The steps">AI reads and searches. A person decides.</SectionHeading>
       <div ref={sheet} className="light blueprint relative mt-14 narrow:mt-11 rounded-[3px] p-4 shadow-paper narrow:p-3">
         <Clip />
         <div className="border-2 border-white/70 px-9 pt-14 pb-7 narrow:px-4 narrow:pt-10 narrow:pb-4">

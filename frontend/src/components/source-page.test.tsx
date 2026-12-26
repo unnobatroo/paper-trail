@@ -46,7 +46,7 @@ describe("SourcePage", () => {
 
   it("says so when the quote's words are not in the page text, instead of marking a guess", async () => {
     const { container } = renderPage(() => json({ page: 6, found: false, boxes: [], image_url: "/x" }))
-    expect(await screen.findByRole("note")).toHaveTextContent("none are marked")
+    expect(await screen.findByRole("note")).toHaveTextContent("nothing is marked")
     expect(container.querySelectorAll("[data-slot=highlight]")).toHaveLength(0)
   })
 

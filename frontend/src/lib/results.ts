@@ -8,22 +8,20 @@ export type Result = NonNullable<WorkspaceRow["verdict"]>
 type Wording = {
   key: Result
   icon: LucideIcon
-  /** Beside a promise in a list. */
+  /** Wherever the result is named. */
   label: string
-  /** On its own page. */
-  sentence: string
   /** How that was decided. */
   why: string
 }
 
 /** In the order the promises are listed: what is known first, then what is still open. */
 export const RESULTS: Wording[] = [
-  { key: "done", icon: CircleCheckIcon, label: "Evidence it’s done", sentence: "We found evidence that this is done.", why: "A person read the sources and decided that the whole promise is done." },
-  { key: "progress", icon: CircleCheckIcon, label: "Evidence found", sentence: "We found evidence that this is moving.", why: "A person read the source and confirmed that it shows work on this promise." },
-  { key: "reported", icon: FlagIcon, label: "Council reports progress", sentence: "The council says this is moving.", why: "The council’s own progress report says so. We found no independent evidence of progress yet." },
-  { key: "review", icon: EyeIcon, label: "Being checked", sentence: "We found something. A person still has to read it.", why: "The search found sources that look close. They stay out until a person has read them." },
-  { key: "gap", icon: CircleIcon, label: "No evidence found yet", sentence: "No evidence found yet.", why: "We searched official websites and confirmed nothing that shows work on this. The council may still have done it." },
-  { key: "unsearched", icon: CircleDashedIcon, label: "Not looked up yet", sentence: "We haven’t looked this one up yet.", why: "The search for this one hasn’t run yet." },
+  { key: "done", icon: CircleCheckIcon, label: "Evidence it’s done", why: "A person read the sources: the whole promise is done." },
+  { key: "progress", icon: CircleCheckIcon, label: "Evidence found", why: "A person read the source: it shows work on this promise." },
+  { key: "reported", icon: FlagIcon, label: "Council reports progress", why: "Only the council’s own report says so. No independent evidence yet." },
+  { key: "review", icon: EyeIcon, label: "Being checked", why: "The search found possible sources. A person has to read them first." },
+  { key: "gap", icon: CircleIcon, label: "No evidence found yet", why: "Nothing confirmed on official websites. The council may still have done it." },
+  { key: "unsearched", icon: CircleDashedIcon, label: "Not looked up yet", why: "We haven’t searched for this one yet." },
 ]
 
 /** Goes wherever a result is shown that rests on such a contract, a promise marked as done above all. */

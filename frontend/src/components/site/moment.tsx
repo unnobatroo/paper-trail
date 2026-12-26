@@ -70,7 +70,7 @@ export function Loading() {
 
 export function Failed({ onRetry }: { onRetry: () => void }) {
   return (
-    <Moment role="alert" thing="mug" title={<>We couldn’t <Highlight>load this</Highlight></>} text="The server didn’t answer. Try again in a moment.">
+    <Moment role="alert" thing="mug" title={<>We couldn’t <Highlight>load this</Highlight></>} text="The server didn’t answer.">
       <Button size="pill" className="mt-3.5" onClick={onRetry}><RotateCwIcon aria-hidden="true" />Try again</Button>
     </Moment>
   )

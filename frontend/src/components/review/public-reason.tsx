@@ -4,7 +4,7 @@ import { useId } from "react"
 const LONGEST_REASON = 500
 
 /** Said before anything that readers of the site will see. */
-export const PublicNote = () => <span><b className="font-[640]">This will be public.</b> Anyone can read it under What changed and on the promise’s page.</span>
+export const PublicNote = () => <span><b className="font-[640]">This will be public.</b> Anyone can read it on the site.</span>
 
 type Props = { value: string; onChange: (reason: string) => void }
 
