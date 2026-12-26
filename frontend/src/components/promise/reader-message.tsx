@@ -94,7 +94,7 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
             >
               <FieldGroup>
                 {kind === "source" ? <>{link}{words}</> : <>{words}{link}</>}
-                <p className="text-pretty text-muted-foreground">Only reviewers see this. Please leave out personal details.</p>
+                <p className="text-pretty text-muted-foreground">Only reviewers see your note. Please leave out personal details.</p>
                 <div ref={(row) => { if (sending.isError) row?.scrollIntoView?.({ block: "nearest" }) }} className="flex scroll-my-(--pad) items-center gap-4 narrow:flex-col-reverse narrow:items-stretch narrow:gap-3">
                   <Button type="submit" size="pill" aria-disabled={sending.isPending}><SendIcon aria-hidden="true" />{sending.isPending ? "Sending…" : "Send"}</Button>
                   {sending.isError && <Caution role="alert">{(sending.error instanceof NotSent && REFUSED[sending.error.status]) || "Not sent. Check your connection and try again."}</Caution>}
