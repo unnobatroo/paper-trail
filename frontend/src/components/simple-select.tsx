@@ -44,7 +44,7 @@ export function SimpleSelect({
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} {...(short && { align: "end", sideOffset: 12, className: "max-w-[min(26rem,calc(100vw-2rem))]" })}>
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5", o.value === value && "chosen focus:bg-(--chosen)")}>
+          <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5", o.value === value && "chosen font-[620] focus:bg-(--chosen)")}>
             {o.icon || o.about || o.aside ? (
               <span className="flex min-w-0 flex-1 items-baseline gap-2.5 whitespace-normal">
                 {o.icon && <span className="self-center text-muted-foreground">{o.icon}</span>}
