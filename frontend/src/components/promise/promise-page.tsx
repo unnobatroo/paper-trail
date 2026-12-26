@@ -1,4 +1,4 @@
-import { useContext, useRef, useState } from "react"
+import { useContext, useRef, useState, type ReactNode } from "react"
 import { useReducedMotionConfig } from "motion/react"
 
 import { PromiseNav } from "@/components/promise/promise-nav"
@@ -19,6 +19,10 @@ type Props = {
   /** The address of that list, and of a promise in it. */
   list: string
   addressOf: (id: number) => string
+  /** The search that list was found with, to change it from here. */
+  text: string
+  onText: (text: string) => void
+  filter: ReactNode
   documents: Record<string, string>
   lifted?: Lifted
   /** Where the sentence stands on its page isn't known yet. */
@@ -26,7 +30,7 @@ type Props = {
 }
 
 /** One promise: the page it stands on, its story to the right, and, where there is room, the others to the left. */
-export function PromisePage({ promise, found, groups, list, addressOf, documents, lifted, mapComing }: Props) {
+export function PromisePage({ promise, found, groups, list, addressOf, text, onText, filter, documents, lifted, mapComing }: Props) {
   const still = useReducedMotionConfig()
   const map = useContext(StrategyMapContext)
   const sheet = useRef<HTMLDivElement>(null)
@@ -48,7 +52,7 @@ export function PromisePage({ promise, found, groups, list, addressOf, documents
 
   return (
     <div className="mx-auto grid w-full max-w-[118rem] grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)] items-start gap-7 px-7 pt-24 pb-7 xl:grid-cols-[minmax(16rem,21rem)_minmax(0,1.25fr)_minmax(24rem,1fr)] narrow:block narrow:p-0 print:block">
-      <PromiseNav found={found} groups={groups} openId={promise.id} list={list} addressOf={addressOf} />
+      <PromiseNav found={found} groups={groups} openId={promise.id} list={list} addressOf={addressOf} text={text} onText={onText} filter={filter} />
       <PromiseSheet
         promise={promise}
         lifted={lifted}
