@@ -408,11 +408,11 @@ describe("WorkspacePage", () => {
     const api = globalThis.fetch
     vi.stubGlobal("fetch", async (input: Request) => {
       if (!input.url.endsWith("/api/review-key/check")) return api(input)
-      return input.headers.get("x-review-key") === "right" ? new Response(null, { status: 204 }) : json({ detail: "wrong" }, 403)
+      return input.headers.get("x-review-key") === "the right one" ? new Response(null, { status: 204 }) : json({ detail: "wrong" }, 403)
     })
     renderPage()
     await userEvent.click(await screen.findByRole("button", { name: "Settings" }))
-    const field = await screen.findByLabelText("Review key")
+    let field = await screen.findByLabelText("Review key")
     const tryKey = async (key: string) => {
       await userEvent.clear(field)
       await userEvent.type(field, `${key}{Enter}`)
@@ -423,8 +423,14 @@ describe("WorkspacePage", () => {
     await tryKey("••••••••••")
     expect(await screen.findByRole("alert")).toHaveTextContent("That isn’t the key itself.")
     expect(localStorage.getItem("paper-trail.review-key")).toBeNull()
-    await tryKey("right")
-    await waitFor(() => expect(localStorage.getItem("paper-trail.review-key")).toBe("right"))
+    // what was refused is gone with the dialog
+    await userEvent.keyboard("{Escape}")
+    await userEvent.click(await screen.findByRole("button", { name: "Settings" }))
+    field = await screen.findByLabelText("Review key")
+    expect(field).toHaveValue("")
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
+    await tryKey("the right one")
+    await waitFor(() => expect(localStorage.getItem("paper-trail.review-key")).toBe("the right one"))
     expect(screen.queryByRole("alert")).not.toBeInTheDocument()
   })
 
