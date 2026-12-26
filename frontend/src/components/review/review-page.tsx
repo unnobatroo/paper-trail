@@ -188,7 +188,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
           {finished && <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice>}
           {list}
           <Sheet open={!!desk} onOpenChange={(open) => !open && (reading ? address.openMessage(null) : judging ? address.openMatch(null) : address.openRow(null))}>
-            <SheetContent className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
+            <SheetContent initialFocus={() => document.querySelector<HTMLElement>("[data-detail-title]") ?? true} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
               <SheetHeader className="h-13 shrink-0">
                 <SheetTitle className="sr-only">{(reading ? message?.promise_title : openRow && rowCleanTitle(openRow)) ?? "Details"}</SheetTitle>
                 <SheetDescription className="sr-only">Details of the selected promise</SheetDescription>

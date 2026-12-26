@@ -126,7 +126,6 @@
   --popover: #fff;
   --edge: var(--sand-12);
   --dots: #0000001f;
-  /* the search bar while one types in it: an inked edge and a glow of the marker */
   /* the one shadow of everything white, and the lighter one of small things that lie close together */
   --paper-drop: 0 0 0 1px #0000000f, 0 1px 1px #0000000d, 0 4px 6px -2px #00000014, 0 14px 28px -8px #0000002b;
   --card-drop: 0 0 0 1px #0000000d, 0 8px 18px -12px #00000033;
