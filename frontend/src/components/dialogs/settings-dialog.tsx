@@ -27,26 +27,8 @@ const REVIEW_KEY_HELP = "Only needed to decide, not to read."
 
 /** Review key and reading language, both kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
-  const { lang, setLang, reviewKey, setReviewKey } = usePrefs()
+  const { lang, setLang } = usePrefs()
   const meta = useMeta()
-  const qc = useQueryClient()
-  const [key, setKey] = useState(reviewKey)
-  const [problem, setProblem] = useState<string>()
-  const [checking, setChecking] = useState(false)
-
-  /** Only a key that opens something is saved. */
-  const saveKey = async (next: string) => {
-    if (next) {
-      setChecking(true)
-      const found = await checkReviewKey(next)
-      setChecking(false)
-      setProblem(found)
-      if (found) return
-    }
-    setReviewKey(next)
-    refreshRecord(qc) // what was loaded without the key can be some minutes old
-    toast.success(next ? "The key works. It’s saved in this browser." : "Review key cleared")
-  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -57,38 +39,7 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
         </DialogHeader>
 
         <FieldGroup>
-          {meta.data?.review_required && (
-            <form
-              onSubmit={(e) => {
-                e.preventDefault()
-                void saveKey(key.trim())
-              }}
-            >
-              <Field>
-                <div className="flex items-center gap-1">
-                  <FieldLabel htmlFor="review-key">Review key</FieldLabel>
-                  <InfoTip about="Review key">{REVIEW_KEY_HELP}</InfoTip>
-                </div>
-                <span id="review-key-hint" className="sr-only">{REVIEW_KEY_HELP}</span>
-                <div className="flex gap-2">
-                  <Input
-                    id="review-key"
-                    type="password"
-                    autoComplete="off"
-                    aria-describedby={problem ? "review-key-problem review-key-hint" : "review-key-hint"}
-                    aria-invalid={!!problem}
-                    value={key}
-                    onChange={(e) => {
-                      setKey(e.target.value)
-                      setProblem(undefined)
-                    }}
-                  />
-                  <Button type="submit" disabled={checking}>Save</Button>
-                </div>
-                {problem && <FieldError id="review-key-problem">{problem}</FieldError>}
-              </Field>
-            </form>
-          )}
+          {meta.data?.review_required && <ReviewKey />}
 
           <FieldSet>
             <FieldLegend variant="label">Reading language</FieldLegend>
@@ -102,5 +53,63 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
         <DialogFooter showCloseButton />
       </DialogContent>
     </Dialog>
+  )
+}
+
+/** On its own, so that a refused key is gone when the dialog closes. */
+function ReviewKey() {
+  const { reviewKey, setReviewKey } = usePrefs()
+  const qc = useQueryClient()
+  const [key, setKey] = useState(reviewKey)
+  const [problem, setProblem] = useState<string>()
+  const [checking, setChecking] = useState(false)
+
+  /** Only a key that opens something is saved. */
+  const saveKey = async (next: string) => {
+    setProblem(undefined)
+    if (next) {
+      setChecking(true)
+      const found = await checkReviewKey(next)
+      setChecking(false)
+      setProblem(found)
+      if (found) return
+    }
+    setReviewKey(next)
+    refreshRecord(qc) // what was loaded without the key can be some minutes old
+    toast.success(next ? "The key works. It’s saved in this browser." : "Review key cleared")
+  }
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void saveKey(key.trim())
+      }}
+    >
+      <Field>
+        <div className="flex items-center gap-1">
+          <FieldLabel htmlFor="review-key">Review key</FieldLabel>
+          <InfoTip about="Review key">{REVIEW_KEY_HELP}</InfoTip>
+        </div>
+        <span id="review-key-hint" className="sr-only">{REVIEW_KEY_HELP}</span>
+        <div className="flex gap-2">
+          <Input
+            id="review-key"
+            type="password"
+            readOnly={checking}
+            autoComplete="off"
+            aria-describedby={problem ? "review-key-problem review-key-hint" : "review-key-hint"}
+            aria-invalid={!!problem}
+            value={key}
+            onChange={(e) => {
+              setKey(e.target.value)
+              setProblem(undefined)
+            }}
+          />
+          <Button type="submit" disabled={checking}>Save</Button>
+        </div>
+        {problem && <FieldError id="review-key-problem">{problem}</FieldError>}
+      </Field>
+    </form>
   )
 }

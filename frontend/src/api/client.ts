@@ -49,7 +49,7 @@ export function unwrap<T>(result: { data?: T; error?: unknown }): T {
 /** What is wrong with a review key, asked before it is saved. Nothing when it works. */
 export async function checkReviewKey(key: string): Promise<string | undefined> {
   // the dots Vercel shows in place of a secret, for one, can't even be sent
-  if (!/^[!-~]+$/.test(key)) return "That isn’t the key itself. Copy it again."
+  if (!/^[ -~]+$/.test(key)) return "That isn’t the key itself. Copy it again."
   try {
     const { response } = await api.POST("/api/review-key/check", { headers: { "x-review-key": key } })
     if (response.ok) return undefined
