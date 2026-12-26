@@ -16,7 +16,7 @@ type Step = {
 const STEPS: Step[] = [
   {
     target: "views",
-    title: "Two pages, one record",
+    title: "One record for everyone",
     body: "Everyone sees All promises. Review is where they are checked.",
   },
   {

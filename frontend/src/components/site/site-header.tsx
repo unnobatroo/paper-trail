@@ -1,4 +1,4 @@
-import { useRef, useState } from "react"
+import { useRef, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
 import { MenuIcon } from "lucide-react"
 import { useLocation } from "react-router"
@@ -16,23 +16,30 @@ const LINK = "whitespace-nowrap inline-flex min-h-11 items-center text-foregroun
 const ITEM = "flex min-h-11 items-center rounded-md px-2.5 text-base hover:bg-ink/8 focus-visible:-outline-offset-2 aria-[current=page]:font-[680]"
 
 type Props = {
-  /** It stays at the top, over what scrolls under it. */
-  fixed: boolean
+  /** Whether it stays over what scrolls under it, goes with the page, or has room of its own above it. */
+  place: "fixed" | "absolute" | "relative"
   /** The page it stands on. */
   view: string
+  /** What the review adds beside the links, whose other pages are in the menu until there is room for all. */
+  tools?: ReactNode
+  /** What it says between the name and the links. */
+  notice?: ReactNode
 }
 
-/** The top of every public page. A phone has room for the first link; a button opens the rest there. */
-export function SiteHeader({ fixed, view }: Props) {
+/** The top of every page. A phone has room for the first link; a button opens the rest there. */
+export function SiteHeader({ place, view, tools, notice }: Props) {
   const canReview = useCanReview()
   const { key, pathname } = useLocation()
   /** The visit it was opened on. */
   const [open, setOpen] = useState<string | null>(null)
   const openedOn = useRef(pathname)
   const nav = useRef<HTMLElement>(null)
-  const roomy = useMediaQuery("(min-width: 48rem)")
+  const roomy = useMediaQuery(tools ? "(min-width: 80rem)" : "(min-width: 48rem)")
   // the visitor went on, or every link has its place again and the button is gone
   if (open !== null && (open !== key || roomy)) setOpen(null)
+  /** Links that are in the menu where there is no room. */
+  const wide = tools ? "max-xl:hidden" : "max-md:hidden"
+  const review = view === "review"
   const links = [
     { to: CHANGED, label: "What changed", here: view === "changed" },
     { to: HOW, label: "How it works", here: view === "how" },
@@ -41,31 +48,40 @@ export function SiteHeader({ fixed, view }: Props) {
   return (
     <header
       className={cn(
-        "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-between gap-x-2 px-4.5 pt-2.5 *:pointer-events-auto narrow:px-2.5 print:hidden",
-        fixed ? "fixed" : "absolute",
+        "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 px-4.5 pt-2.5 *:pointer-events-auto narrow:px-2.5 print:hidden",
+        notice && "narrow:flex-wrap",
+        place,
       )}
     >
-      <SiteLink to={HOME} className="relative isolate flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
+      <SiteLink to={HOME} className="relative isolate mr-auto flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
         <Glass radius={22} />
         <Mascot size={26} />
         {/* the smallest phones have room for the character only */}
         <span className="max-[23.4rem]:sr-only">Paper Trail</span>
       </SiteLink>
-      <nav ref={nav} aria-label="Main" className="relative isolate flex gap-x-6.5 rounded-full px-5 narrow:px-4 text-[0.9375rem] narrow:gap-x-3">
+      {notice && <div className="flex min-h-11 items-center gap-3 narrow:order-last narrow:min-h-0 narrow:basis-full narrow:empty:hidden">{notice}</div>}
+      {tools && (
+        <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5">
+          <Glass radius={22} />
+          {tools}
+        </div>
+      )}
+      <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex gap-x-6.5 rounded-full px-5 narrow:px-4 text-[0.9375rem] narrow:gap-x-3">
         <Glass radius={22} />
-        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={LINK}>All promises</SiteLink>
-        {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, "max-md:hidden")}>{label}</SiteLink>)}
-        {canReview && <a href={REVIEW} className={cn(LINK, "max-md:hidden")}>Review</a>}
+        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>All promises</SiteLink>
+        {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, wide)}>{label}</SiteLink>)}
+        {(canReview || review) && <a href={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, wide)}>Review</a>}
         <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
-          <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className="-mr-2 h-11 px-2 text-[0.9375rem] font-medium text-foreground/80 md:hidden">
+          <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className={cn("-mr-2 h-11 px-2 text-[0.9375rem] font-medium text-foreground/80", tools ? "xl:hidden" : "md:hidden")}>
             <MenuIcon aria-hidden="true" />
             Menu
           </PopoverTrigger>
           {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
           <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => (roomy ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
             <ul>
+              {tools && <li className="sm:hidden"><SiteLink to={PROMISES} className={ITEM}>All promises</SiteLink></li>}
               {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
-              {canReview && <li><a href={REVIEW} className={ITEM}>Review</a></li>}
+              {(canReview || review) && <li><a href={REVIEW} aria-current={review ? "page" : undefined} className={ITEM}>Review</a></li>}
             </ul>
           </PopoverContent>
         </Popover>
