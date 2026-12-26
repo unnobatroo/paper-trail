@@ -22,7 +22,7 @@ function Choice({ value, id, children }: { value: string; id: string; children: 
   )
 }
 
-const REVIEW_KEY_HELP = "Confirming or rejecting anything needs this key. Reading needs nothing."
+const REVIEW_KEY_HELP = "Only needed to decide, not to read."
 
 /** Review key and reading language, both kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {

@@ -57,6 +57,10 @@ Use the title and type classes in `@frontend/src/index.css` (`page-title`, `sect
 Light comes from above. Shadows are the ones in `@frontend/src/index.css`, by how high a thing lies.
 Leave room for them: a box that moves or clips can cut them off.
 
+What floats over a page (header, tabs, search, pills, menus) is glass: `Glass` in
+`components/glass.tsx`, `frosted` for a menu, as it lies over words. Paper, cards and notes stay
+solid. Glass must stay readable without the bend, which only Chrome shows.
+
 ## Shapes
 
 Paper has nearly square corners, cards round ones, buttons, tabs, menu options and labels
@@ -80,6 +84,9 @@ nothing else.
 
 - Say the thing in concrete words, then stop. No selling, no slang, no jokes to be liked.
 - Say it once. What only some readers need goes behind an "i".
+- No sentence where a stamp, an icon or a colour already says it, and no explaining what one can see.
+  Keep what protects people (public right away, can't be undone, nobody checked this link), and never
+  make a text shorter by claiming more than we know. Labels for screen readers stay complete.
 - Sentence case. A button says what it does.
 - "Council" is who promised, "district" is the place. Józsefváros is a district, not a city.
 - Names of results come from `@frontend/src/lib/results.ts`, other labels from

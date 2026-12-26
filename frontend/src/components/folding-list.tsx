@@ -1,6 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
+import { Glass } from "@/components/glass"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { cn } from "@/lib/utils"
 
@@ -49,9 +50,10 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
             style={{ "--note": color } as CSSProperties}
             className={cn(
               "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-[0.9375rem] font-[620] hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
-              color ? "light note-paper" : "bg-soft",
+              "relative isolate", color ? "light text-ink [--tint:var(--note)]" : "[--tint:var(--soft)]",
             )}
           >
+            <Glass radius={20} frosted />
             <Icon className="size-4.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{label}</span>
             <span className="text-sm font-[560] tabular-nums">{count}</span>
