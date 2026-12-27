@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { counted, displayTitle, evidenceKind, goal, isSentence, money, pageLink, saysMore, sums, whySuggested } from "@/lib/labels"
+import { counted, displayTitle, evidenceKind, fromAWord, goal, isSentence, money, pageLink, saysMore, sums, whySuggested } from "@/lib/labels"
 import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
@@ -95,4 +95,10 @@ it("adds up the figures of a source by what they are, each amount once", () => {
   const figure = (kind: string, amount_raw: string, fiscal_year: number | null = null) => ({ kind, amount_raw, amount_native: null, currency: "HUF", fiscal_year }) as never
   expect(sums([figure("estimated_cost", "2 M Ft"), figure("estimated_cost", "2 M Ft"), figure("contracted_price", "5 M Ft", 2024), figure("estimated_cost", "3 M Ft")]))
     .toEqual(["Estimated cost: 2 M Ft; 3 M Ft", "Contracted price: 5 M Ft (2024)"])
+})
+
+it("starts a passage at a whole word", () => {
+  expect(fromAWord("yázatra, ami a Széchenyi Terv")).toBe("… ami a Széchenyi Terv")
+  expect(fromAWord("A pályázat elindult.")).toBe("A pályázat elindult.")
+  expect(fromAWord("fák")).toBe("fák")
 })

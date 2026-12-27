@@ -1,10 +1,8 @@
 import { useContext, useRef, useState, type ReactNode } from "react"
-import { useReducedMotionConfig } from "motion/react"
 
 import { PromiseNav } from "@/components/promise/promise-nav"
 import { PromiseSheet } from "@/components/promise/promise-sheet"
 import { PromiseStory } from "@/components/promise/promise-story"
-import { useReadAlong } from "@/hooks/use-read-along"
 import { useShortcut } from "@/hooks/use-shortcut"
 import type { CityPromise } from "@/lib/promises"
 import type { TopicGroup } from "@/lib/rows"
@@ -32,10 +30,8 @@ type Props = {
 
 /** One promise: the page it stands on, its story to the right, and, where there is room, the others to the left. */
 export function PromisePage({ promise, found, groups, list, addressOf, text, onText, narrowed, filter, documents, lifted, mapComing }: Props) {
-  const still = useReducedMotionConfig()
   const map = useContext(StrategyMapContext)
   const sheet = useRef<HTMLDivElement>(null)
-  const reading = useReadAlong(promise, sheet)
   const documentId = promise.mention.document_id
   const go = useGo()
   const order = groups.flatMap((g) => g.rows)
@@ -61,7 +57,7 @@ export function PromisePage({ promise, found, groups, list, addressOf, text, onT
         pages={map?.document_id === documentId ? map.pages : undefined}
         sheetRef={sheet}
       />
-      <PromiseStory promise={promise} list={list} previous={previous} next={next} pdf={documents[documentId]} lookAt={still ? undefined : reading} />
+      <PromiseStory promise={promise} list={list} previous={previous} next={next} pdf={documents[documentId]} />
     </div>
   )
 }

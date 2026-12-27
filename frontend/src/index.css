@@ -534,9 +534,16 @@ html.dark {
    relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 @utility pane {
   @apply relative min-h-0 overflow-y-auto scroll-fade scrollbar-none compact:overflow-visible compact:mask-none print:overflow-visible print:mask-none;
-  /* a header that stays has the fade under it */
+  /* a header that stays is solid to its edge: the fade is under it. a mask without an upper end, and not one of no height,
+     which Safari keeps as it was before the list had come */
   &:has([data-sticky-heads]) {
-    --scroll-fade-t-size: 0px;
+    --scroll-fade-mask: linear-gradient(
+      #000 calc(100% - var(--scroll-fade-b, 0px)),
+      #000000d7 calc(100% - var(--scroll-fade-b, 0px) * 0.75),
+      #00000080 calc(100% - var(--scroll-fade-b, 0px) * 0.5),
+      #00000028 calc(100% - var(--scroll-fade-b, 0px) * 0.25),
+      transparent 100%
+    );
   }
 }
 /* what passes under a header that stays is cut below it and fades there. a mask on what passes, so nothing is painted

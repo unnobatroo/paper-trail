@@ -34,8 +34,6 @@ const PICTURED_FROM = 70
 type Props = {
   /** The width of its paper in pixels; arms come on top. */
   size: number
-  /** What it looks at instead of the pointer. */
-  lookAt?: () => Point | undefined
   /** The one on its page that walks over to the next page. */
   travels?: boolean
   /** Glad about proof, lost: it can't find something and looks around for it; or waving, with a magnifying glass, or with nothing to say. */
@@ -43,8 +41,8 @@ type Props = {
   className?: string
 }
 
-/** The sheet of paper that reads along: its eyes follow the pointer, or what it is told to look at. */
-export function Mascot({ size, lookAt, mood = "calm", travels, className }: Props) {
+/** The sheet of paper that reads along: its eyes follow the pointer. */
+export function Mascot({ size, mood = "calm", travels, className }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const still = useReducedMotionConfig()
   // the old pose stays until the picture of the new one is there
@@ -74,19 +72,10 @@ export function Mascot({ size, lookAt, mood = "calm", travels, className }: Prop
       x.set((dx / distance) * REACH.x * reach)
       y.set((dy / distance) * REACH.y * reach)
     }
-    if (lookAt) {
-      const follow = () => {
-        const point = lookAt()
-        if (point) aim(point)
-      }
-      follow()
-      const timer = setInterval(follow, 80)
-      return () => clearInterval(timer)
-    }
     const follow = (e: PointerEvent) => aim({ x: e.clientX, y: e.clientY })
     window.addEventListener("pointermove", follow, { passive: true })
     return () => window.removeEventListener("pointermove", follow)
-  }, [lookAt, still, x, y])
+  }, [still, x, y])
 
   const eyes = (
     <motion.g style={{ x, y }}>

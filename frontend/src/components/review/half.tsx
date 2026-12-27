@@ -88,8 +88,8 @@ export function Half({ side, labelledBy, bar, picture, head, stamped = false, cl
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
-      {/* it has only the gap under the menu bar */}
-      {side === "left" && <Clip at={34} className="[--mm:1.05px] narrow:[--mm:1.05px] @max-[44rem]:hidden compact:hidden" />}
+      {/* the size it has on the promise's own page */}
+      {side === "left" && <Clip small at={34} className="@max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {head && <div className="flex shrink-0 flex-col gap-2.5 px-6.5 pt-5 pb-1 compact:px-4.5 compact:pt-4">{head}</div>}

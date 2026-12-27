@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { motion, useReducedMotionConfig, type HTMLMotionProps } from "motion/react"
-import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, CheckIcon, Link2Icon, QuoteIcon, ScaleIcon } from "lucide-react"
+import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, InfoIcon, Link2Icon, QuoteIcon, ScaleIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
 import { Bilingual, SourceText } from "@/components/bilingual"
@@ -13,10 +13,9 @@ import { PromiseFacts } from "@/components/promise/promise-facts"
 import { ReaderMessage } from "@/components/promise/reader-message"
 import { SourceList } from "@/components/promise/source-list"
 import { CopyButton } from "@/components/site/copy-button"
-import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
 import { Stamp } from "@/components/site/stamp"
-import { InfoTip } from "@/components/tips"
+import { Explained } from "@/components/tips"
 import { TopicTag } from "@/components/topic-tag"
 import { buttonVariants } from "@/components/ui/button"
 import { counted, longDay } from "@/lib/labels"
@@ -24,7 +23,7 @@ import { LIFT, NEXT, SLIDE } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
 import { reviewPath } from "@/lib/address"
 import { useCanReview } from "@/lib/can-review"
-import { isChecked, isProven, resultWording } from "@/lib/results"
+import { isChecked, resultWording, type Result } from "@/lib/results"
 import { citation, promiseUrl } from "@/lib/reuse"
 import { penOf } from "@/lib/topics"
 import { cn } from "@/lib/utils"
@@ -38,19 +37,17 @@ type Props = {
   next: string | undefined
   /** The strategy itself, when it has an address. */
   pdf: string | undefined
-  /** What the mascot looks at instead of the visitor's pointer. */
-  lookAt?: () => { x: number; y: number } | undefined
 }
 
 /** What the council promised and what happened next, told from top to bottom. */
-export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Props) {
+export function PromiseStory({ promise, list, previous, next, pdf }: Props) {
   const still = useReducedMotionConfig()
   const canReview = useCanReview()
   const takesMessages = useMeta().data?.reader_messages
   const { row, result, page } = promise
   const sources = sourcesOf(row)
-  // sources are only shown for a promise whose result rests on them, and only proof makes the mascot glad
-  const proven = isProven(result)
+  const wording = resultWording(result)
+  // sources are only shown for a promise whose result rests on them
   const shown = isChecked(result) ? sources.proof : []
   const others = shown.length ? sources.others : [...sources.proof, ...sources.others]
   const findings = row.trail.flatMap((t) => t.findings)
@@ -83,30 +80,26 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
       </StoryCard>
       <StoryCard order={1}>
         <Heading>What happened next</Heading>
-        <div className="absolute top-5 right-3.5 narrow:top-3.5 narrow:right-1"><InfoTip about="How we decide">{resultWording(result).why}</InfoTip></div>
-        <div className="flex items-center gap-4.5 pr-6 narrow:gap-3 narrow:pr-7">
-          <Mascot size={64} lookAt={lookAt} mood={proven && shown.length ? "glad" : "calm"} />
-          <div className="grid min-w-0 gap-1">
-            {proven && shown.length > 0 ? (
-              <motion.div
-                className="mb-1.5 justify-self-start"
-                initial={still ? false : { opacity: 0, scale: 1.6, rotate: -14 }}
-                animate={{ opacity: 1, scale: 1, rotate: -2 }}
-                transition={{ ...LIFT, delay: 0.3 }}
-              >
-                <Stamp done={result === "done"} className="px-3.5 py-2 text-lg">
-                  <CheckIcon className="size-5 shrink-0" strokeWidth={3} aria-hidden="true" />
-                  {resultWording(result).label}
-                </Stamp>
-              </motion.div>
-            ) : <p className="text-2xl leading-tight font-bold tracking-[-0.04em] text-balance">{resultWording(result).label}</p>}
-            {!shown.length && <p className="text-pretty text-foreground/80">{stillOpen(promise)}</p>}
-          </div>
-        </div>
-        {row.contract_changed && <ContractNote className="mt-4" />}
+        {/* it lies on both cards and takes no room in either, so it is small enough to end before their words */}
+        <motion.div
+          className="absolute top-0 right-4 z-2 -mt-2 -translate-y-1/2 roomy:-mt-1.5 print:static print:mt-0 print:mb-3 print:translate-y-0"
+          initial={still ? false : { opacity: 0, scale: 1.6, rotate: -14 }}
+          animate={{ opacity: 1, scale: 1, rotate: -2 }}
+          transition={{ ...LIFT, delay: 0.3 }}
+        >
+          <Explained about="How we decide" info={wording.why} className="block rounded-md hover:brightness-95 active:scale-[0.98]">
+            <Stamp done={result === "done"} color={STAMPED[result]} className="gap-1.5 px-2.5 py-1.5 text-base">
+              <wording.icon className="size-4.5 shrink-0" strokeWidth={2.6} aria-hidden="true" />
+              {wording.label}
+              <InfoIcon className="size-4 shrink-0 opacity-70" strokeWidth={2.2} aria-hidden="true" />
+            </Stamp>
+          </Explained>
+        </motion.div>
+        {!shown.length && <p className="text-pretty text-foreground/80">{stillOpen(promise)}</p>}
+        {row.contract_changed && <ContractNote />}
         {findings.map((finding) => <p key={finding} className="mt-4 text-destructive">{finding}</p>)}
         {shown.length > 0 && (
-          <div className="mt-7 mb-2 grid gap-3">
+          <div className={cn("mb-2 grid gap-2", (row.contract_changed || findings.length > 0) && "mt-4")}>
             <h3 className="type-head">{counted(shown.length, "source")}</h3>
             <SourceList sources={shown} contractSaid={row.contract_changed} />
           </div>
@@ -134,6 +127,9 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
     </motion.article>
   )
 }
+
+/** The ink of its paper; evidence has the stamp's own green. */
+const STAMPED: Partial<Record<Result, string>> = { reported: "var(--sky-4)", review: "var(--amber-4)", gap: "var(--sand-3)", unsearched: "var(--sand-3)" }
 
 /** What there is to say while nothing can be shown. */
 function stillOpen({ result, row }: CityPromise): string {

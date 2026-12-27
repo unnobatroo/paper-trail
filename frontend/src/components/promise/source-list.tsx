@@ -54,7 +54,7 @@ function SourceCard({ source: { ev, relationship, confirmedAt, linkId, savedCopy
   const correct = useRef<HTMLButtonElement>(null)
   const title = useUnfolding(open)
   return (
-    <AccordionItem value={linkId} render={<article />} className="relative scroll-my-3 rounded-2xl bg-background px-4 py-3.5 not-last:border-b-0 hover:bg-soft transition-colors duration-280 print:border">
+    <AccordionItem value={linkId} render={<article />} className="relative scroll-my-3 rounded-2xl bg-background px-4 py-3.5 not-last:border-b-0 has-[[data-slot=accordion-trigger]:hover]:shadow-[0_0_0_1.5px_var(--foreground)] has-[[data-slot=accordion-trigger]:active]:scale-[0.99] transition-[box-shadow,scale] duration-200 print:border">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 pr-7 text-sm text-muted-foreground">
         <span style={{ "--note": color } as CSSProperties} className="flex h-7 items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--note)_80%,var(--card))] px-2.5 font-semibold text-foreground dark:note-tint">
           <Icon className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />{label}

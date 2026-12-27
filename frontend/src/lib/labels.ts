@@ -125,6 +125,9 @@ export function readableQuote(text: string): string {
   return text.replace(/<!--.*?-->/gs, " ").replace(/^[ \t]*#{1,6}[ \t]+/gm, "").replace(/[\uE000-\uF8FF]/g, "•").replace(/\s+/g, " ").trim()
 }
 
+/** A passage cut out of a page can start in the middle of a word: that part is left out, and marked. */
+export const fromAWord = (text: string) => text.replace(/^\s*\p{Ll}\S*\s+(?=\S)/u, "… ")
+
 /** A long quote in the paragraphs it had, where its line breaks tell them: the ones a PDF makes in a sentence don't. */
 export const paragraphsOf = (text: string): string[] =>
   text.split(/\n\s*\n|(?<=[.!?…”"])[ \t]*\n(?=\s*[\p{Lu}•–-])/u).map(readableQuote).filter(Boolean)
