@@ -17,7 +17,7 @@ import { sentenceBox, type CityPromise, type StrategyMap } from "@/lib/promises"
 import type { Result } from "@/lib/results"
 import { useGo } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
-import { OTHER, topicLook } from "@/lib/topics"
+import { OTHER, penOf, topicLook } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 import { arrange, type Arrangement, type Plan } from "@/lib/wall/arrange"
 
@@ -87,7 +87,7 @@ export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
     <section aria-labelledby="wall-title" className="relative z-6 px-10 pt-16 pb-24 narrow:px-3.5 narrow:pt-10 narrow:pb-15">
       <div className="mb-7.5 flex items-end justify-between gap-6 narrow:grid narrow:justify-center narrow:justify-items-center narrow:text-center narrow:gap-4.5">
         <div>
-          <h2 id="wall-title" className="text-[clamp(2.125rem,4vw,3.625rem)] leading-none font-[660] tracking-[-0.055em] narrow:text-[2.375rem]">Here’s the <Highlight>whole plan</Highlight></h2>
+          <h2 id="wall-title" className="page-title">Here’s the <Highlight>whole plan</Highlight></h2>
           <p className="mt-3.5 text-muted-foreground">
             {map && `${map.pages} pages, `}
             {counted(promises.length, "promise")}.{" "}
@@ -145,7 +145,7 @@ const Pages = memo(function Pages({ ref, promises, map, page, hidden }: PagesPro
         return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }}>
             {marked.get(i + 1)?.map((p) => {
               const { x, y, w, h } = sentenceBox(p.lines)
-              return <i key={p.id} data-mark={p.id} className="absolute rounded-[1px] bg-mark mix-blend-multiply keep-color" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
+              return <i key={p.id} data-mark={p.id} className="absolute rounded-[1px] bg-[var(--pen,var(--mark))] mix-blend-multiply keep-color" style={{ ...penOf(p.topic), left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
             })}
           </i>
       })}
@@ -206,7 +206,7 @@ function GroupNames({ plan, linked }: { plan: Plan; linked: boolean }): ReactNod
             style={{ left: g.x, top: g.y, maxWidth: g.width }}
           >
             {Icon && <Icon className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />}
-            <b title={g.label} className="truncate font-[650] tracking-[-0.025em]">{g.label}</b>
+            <b title={g.label} className="truncate font-bold tracking-[-0.025em]">{g.label}</b>
             <span className="text-muted-foreground">{g.ids.length}</span>
             {linked && <ArrowRightIcon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />}
           </motion.p>

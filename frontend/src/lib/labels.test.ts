@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { counted, displayTitle, evidenceKind, goal, isSentence, money, pageLink } from "@/lib/labels"
+import { counted, displayTitle, evidenceKind, fromAWord, goal, isSentence, money, pageLink, saysMore, sums, toAWord, whySuggested } from "@/lib/labels"
 import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
@@ -77,4 +77,35 @@ describe("rows", () => {
     expect(rowTitle(r, false)).toBe("Fák ültetése")
   })
 
+})
+
+it("knows a passage that only repeats its source's title", () => {
+  expect(saysMore("Somogyi Béla utca megújítása Somogyi Béla utca megújítása Utolsó frissítés: 2022. 02. 01.", "Somogyi Béla utca megújítása")).toBe(false)
+  expect(saysMore("Somogyi Béla utca megújítása. Az utca mindkét oldalán új fákat ültettünk a tavasszal.", "Somogyi Béla utca megújítása")).toBe(true)
+  expect(saysMore("Új fák.", null)).toBe(true)
+})
+
+it("says why a source was suggested without the matching's own words", () => {
+  expect(whySuggested(["the text is fairly similar", "names the same organisation: elte", "the page mentions a money figure", "relevance 0.46 by the reranker"])).toBe("Its words are fairly close to the promise. Both name elte.")
+  expect(whySuggested(["published 2019 — predates the strategy, so it can only be context", "something new"])).toBe("Published in 2019, before the strategy. Something new.")
+  expect(whySuggested(["relevance 0.46 by the reranker"])).toBe("")
+})
+
+it("adds up the figures of a source by what they are, each amount once", () => {
+  const figure = (kind: string, amount_raw: string, fiscal_year: number | null = null) => ({ kind, amount_raw, amount_native: null, currency: "HUF", fiscal_year }) as never
+  expect(sums([figure("estimated_cost", "2 M Ft"), figure("estimated_cost", "2 M Ft"), figure("contracted_price", "5 M Ft", 2024), figure("estimated_cost", "3 M Ft")]))
+    .toEqual(["Estimated cost: 2 M Ft; 3 M Ft", "Contracted price: 5 M Ft (2024)"])
+})
+
+it("starts a passage at a whole word", () => {
+  expect(fromAWord("yázatra, ami a Széchenyi Terv")).toBe("… ami a Széchenyi Terv")
+  expect(fromAWord("A pályázat elindult.")).toBe("A pályázat elindult.")
+  expect(fromAWord("fák")).toBe("fák")
+})
+
+it("ends a passage that was cut off with its last whole word", () => {
+  const long = "fa ".repeat(800)
+  expect(toAWord(`${long}honlap\n(intéz`)).toBe(`${long}honlap …`)
+  expect(toAWord(`${long}honlap.`)).toBe(`${long}honlap.`)
+  expect(toAWord("honlap (intéz")).toBe("honlap (intéz")
 })

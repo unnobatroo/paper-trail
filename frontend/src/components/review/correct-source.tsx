@@ -1,17 +1,17 @@
-import { useId, useState, type RefObject } from "react"
+import { useId, useState, type KeyboardEvent, type RefObject } from "react"
 import { Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useReviewActions } from "@/api/hooks"
-import { PublicReason } from "@/components/review/public-reason"
+import { NoteCard } from "@/components/note-card"
+import { PublicReason, PublicRow } from "@/components/review/public-reason"
 import { RelationshipChoice } from "@/components/review/relationship-choice"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import type { Relationship } from "@/lib/labels"
+import { Popover } from "@/components/ui/popover"
+import { RELATIONSHIPS, type Relationship } from "@/lib/labels"
 
 type Props = {
   linkId: number
-  title: string
   relationship: Relationship
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -19,8 +19,8 @@ type Props = {
   button: RefObject<HTMLButtonElement | null>
 }
 
-/** Changes how a confirmed source relates to its promise, or takes it back, and says why in public. */
-export function CorrectSource({ linkId, title, relationship, open, onOpenChange, button }: Props) {
+/** Changes how a confirmed source relates to its promise, or takes it back, and says why in public. What is typed stays when it is closed. */
+export function CorrectSource({ linkId, relationship, open, onOpenChange, button }: Props) {
   const id = useId()
   const { decideLink } = useReviewActions()
   const [picked, setPicked] = useState(relationship)
@@ -39,23 +39,27 @@ export function CorrectSource({ linkId, title, relationship, open, onOpenChange,
       },
     )
 
+  // the page's own keys rest while a card is open
+  const pickByKey = (e: KeyboardEvent) => {
+    const answer = RELATIONSHIPS[Number(e.key) - 1]
+    if (answer && !decideLink.isPending && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLTextAreaElement)) setPicked(answer)
+  }
+
+  const correct = <Button variant="ink" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent clipAt={22} finalFocus={button} className="w-[min(52rem,100vw-1.75rem)]">
-        <DialogHeader>
-          <DialogTitle>Correct this source</DialogTitle>
-          <DialogDescription className="line-clamp-2">{title}</DialogDescription>
-        </DialogHeader>
-        <div className="@container grid gap-2.5">
-          <h3 id={`${id}-relates`} className="font-[600]">How does it relate?</h3>
-          <RelationshipChoice value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <NoteCard title="Correct this source" anchor={button} finalFocus={button} className="w-[min(44rem,100vw-1.25rem)]" onKeyDown={pickByKey}>
+        <span id={`${id}-relates`} hidden>How does it relate?</span>
+        <div className="@container">
+          <RelationshipChoice inCard keys value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
         </div>
-        {published && <PublicReason value={reason} onChange={setReason} />}
-        <div className="flex flex-wrap gap-2.5 narrow:*:flex-auto">
-          <Button size="pill" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
-          {published && <Button size="pill" variant="secondary" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>}
-        </div>
-      </DialogContent>
-    </Dialog>
+        {published ? (
+          <PublicReason id={`${id}-public`} value={reason} onChange={setReason}>
+            <Button variant="ghost" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>
+            {correct}
+          </PublicReason>
+        ) : <PublicRow>{correct}</PublicRow>}
+      </NoteCard>
+    </Popover>
   )
 }

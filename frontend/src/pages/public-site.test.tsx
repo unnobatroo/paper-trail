@@ -101,7 +101,7 @@ describe("the wall", () => {
 })
 
 describe("the footer", () => {
-  it.each(["/", "/promises", "/promises/5", "/what-changed", "/how-it-works", "/promises/999", "/nowhere"])("is at the bottom of %s", async (path) => {
+  it.each(["/", "/promises", "/what-changed", "/how-it-works", "/promises/999", "/nowhere"])("is at the bottom of %s", async (path) => {
     renderSite(path)
     expect(await screen.findByRole("contentinfo")).toHaveTextContent("Source code")
   })
@@ -220,7 +220,7 @@ describe("the list", () => {
   it("shows what is found beside an open promise from its start", async () => {
     renderSite("/promises/5")
     const search = await screen.findByRole("searchbox", { name: "Search promises" })
-    const pane = () => screen.getByRole("navigation", { name: "Promises in this list" }).querySelector(".overflow-y-auto")!
+    const pane = () => screen.getByRole("navigation", { name: "Promises in this list" }).querySelector(".pane")!
     // the open promise comes into view in the new list
     const scroll = vi.fn(() => { pane().scrollTop = 300 })
     Element.prototype.scrollIntoView = scroll
@@ -235,7 +235,7 @@ describe("the list", () => {
     localStorage.setItem("paper-trail:intro-seen", "1")
     const back = renderSite("/review?stage=all&q=fa")
     expect(await screen.findByRole("searchbox")).toHaveValue("fa")
-    await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "All promises" }))
+    await userEvent.click(screen.getByRole("link", { name: "All promises" }))
     expect(await link(/Fasor/)).toBeInTheDocument()
     expect(box()).toHaveValue("")
     act(() => back())
@@ -249,7 +249,7 @@ describe("a promise's page", () => {
     expect(await heading("Fasor telepítése")).toBeInTheDocument()
     expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
     expect(screen.getByText("Evidence found")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
+    expect(screen.getByRole("link", { name: /: Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
     expect(document.title).toBe("Fasor telepítése · Paper Trail")
   })
 
@@ -257,7 +257,7 @@ describe("a promise's page", () => {
     stubApi(undefined, [{ ...fasor, verdict }])
     renderSite("/promises/5")
     await heading("Fasor telepítése")
-    expect(!!screen.queryByText("Checked by")).toBe(["done", "progress", "reported"].includes(verdict))
+    expect(!!screen.queryByText("Checked by a person")).toBe(["done", "progress", "reported"].includes(verdict))
   })
 
   it("shows no proof its result doesn't claim", async () => {
@@ -275,7 +275,7 @@ describe("a promise's page", () => {
     stubApi(undefined, [own])
     renderSite("/promises/5")
     expect(await screen.findByText("Council reports progress")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("Council’s own progress report")
+    expect(screen.getByRole("link", { name: /: Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("Council’s own progress report")
     expect(screen.queryByText(/other page/)).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Council’s own progress report" }))
     expect(await screen.findByText("The council about its own work.")).toBeInTheDocument()
@@ -293,7 +293,7 @@ describe("a promise's page", () => {
     await userEvent.click(row)
     await heading("Fasor telepítése")
     const page = within(document.querySelector<HTMLElement>("main[data-view=promise]") ?? document.body)
-    expect(page.getByText("Evidence it’s done").parentElement?.parentElement).toHaveTextContent(said)
+    expect(page.getByText("Evidence it’s done").closest(".layer-card")).toHaveTextContent(said)
     expect(within(await screen.findByRole("region", { name: "History" })).getByText(said)).toBeInTheDocument()
   })
 
@@ -341,20 +341,17 @@ describe("a promise's page", () => {
     expect(screen.getByRole("link", { name: /^Kerékpárút/ })).toBeInTheDocument()
   })
 
-  it("keeps the arrow keys and Escape to the open menu", async () => {
+  it("has the whole window, without the menu bar", async () => {
     renderSite("/promises/5")
     await heading("Fasor telepítése")
-    await userEvent.click(screen.getByRole("button", { name: "Menu" }))
-    await screen.findByRole("navigation", { name: "More pages" })
-    await userEvent.keyboard("{ArrowRight}{Escape}")
-    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
-    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
+    expect(screen.getAllByRole("link", { name: "All promises" })[0]).toHaveAttribute("href", "/promises")
   })
 
   it("closes the menu when the browser goes back", async () => {
     const back = renderSite("/promises")
-    await userEvent.click(await link(/^Fasor telepítése/))
-    await heading("Fasor telepítése")
+    await userEvent.click(await screen.findByRole("link", { name: "How it works" }))
+    await heading("How it works")
     await userEvent.click(screen.getByRole("button", { name: "Menu" }))
     await screen.findByRole("navigation", { name: "More pages" })
     act(() => back())
@@ -372,7 +369,7 @@ describe("a promise's page", () => {
       get matches() { return wide && query.includes("48rem") },
       addEventListener: (_: string, heard: () => void) => { if (query.includes("48rem")) widen = heard },
     }))
-    renderSite("/promises/5")
+    renderSite("/promises")
     await userEvent.click(await screen.findByRole("button", { name: "Menu" }))
     await screen.findByRole("navigation", { name: "More pages" })
     wide = true
@@ -402,7 +399,7 @@ describe("a promise's page", () => {
     expect(letter).toHaveTextContent("Fasor telepítése 2025-ig")
     await userEvent.type(letter, " Thanks!")
     expect(decodeURIComponent(screen.getByRole("link", { name: "Open in email" }).getAttribute("href")!)).toMatch(/ Thanks!$/)
-    await userEvent.click(screen.getByRole("button", { name: "Close" }))
+    await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     await userEvent.click(screen.getByRole("button", { name: "Ask the council" }))
     expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Letter" })).value).toMatch(/ Thanks!$/)
@@ -432,7 +429,7 @@ describe("what changed", () => {
     // a promise that is no longer there has no page to go to
     expect(screen.getByRole("heading", { name: "Gone" })).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Gone" })).toBeNull()
-    expect(await link("Follow the feed")).toHaveAttribute("href", "/api/feed.xml")
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Follow the feed" })).toHaveAttribute("href", "/api/feed.xml")
   })
 
   it("says so when nothing changed yet, and leaves the history out of a promise", async () => {

@@ -5,8 +5,7 @@ import type { Candidate, WorkspaceRow } from "@/api/client"
 import { useMeta } from "@/api/hooks"
 import { ModelNote } from "@/components/bilingual"
 import { ContractNote } from "@/components/evidence-bits"
-import { GapsCard } from "@/components/promise/gaps-card"
-import { Glance } from "@/components/promise/glance"
+import { PromiseFacts } from "@/components/promise/promise-facts"
 import { RecordedSources } from "@/components/promise/recorded-sources"
 import { Desk } from "@/components/review/desk"
 import { DoneMark } from "@/components/review/done-mark"
@@ -17,7 +16,6 @@ import { Button } from "@/components/ui/button"
 import { useCanReview } from "@/lib/can-review"
 import { counted, longDay } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
-import { isChecked } from "@/lib/results"
 import { inDateOrder } from "@/lib/trail"
 
 type Props = {
@@ -49,24 +47,23 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
   const doneMark = canReview && direct && <DoneMark promiseId={row.id} title={rowCleanTitle(row, mention)} marked={!!row.done_at} />
 
   return (
-    <Desk>
+    <Desk page={{ candidateId: mention.id!, page: mention.source_page, pdfUrl, topic: row.topic }}>
       <PromiseHalf
         row={row}
         mention={mention}
         pdfUrl={pdfUrl}
         quote={mention.source_excerpt}
         picker={picker}
-        pictured
         actions={
           <>
             {waiting > 0 && (
-              <Button size="sm" className="-my-1" onClick={() => onReview(row)}>
+              <Button size="sm" onClick={() => onReview(row)}>
                 <ScaleIcon />
                 Judge {counted(waiting, "match", "matches")}
               </Button>
             )}
             {searchable && (
-              <Button size="sm" className="-my-1" variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
+              <Button size="sm" variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
                 <SearchIcon />
                 {waiting > 0 || row.evidence > 0 ? "Search again" : "Find evidence"}
               </Button>
@@ -77,20 +74,18 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
       >
         {row.done_at && (
           <p className="flex flex-wrap items-center gap-x-3 text-sm">
-            <span className="flex items-center gap-1.5 font-[600]"><CircleCheckIcon className="size-4 text-success" aria-hidden="true" /><span>Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></span></span>
+            <span className="flex items-center gap-1.5 font-semibold"><CircleCheckIcon className="size-4 text-success" aria-hidden="true" /><span>Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></span></span>
             {doneMark}
           </p>
         )}
         {row.contract_changed && <ContractNote />}
         <ModelNote note={mention.note} />
       </PromiseHalf>
-      <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
+      <Half labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
         <h2 id="desk-record" className="sr-only">On record</h2>
         {trail && <RecordedSources t={trail} />}
-        {!trail && <p className="text-muted-foreground">No sources.</p>}
         {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
-        {trail && <Glance t={trail} checked={!!row.verdict && isChecked(row.verdict)} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
-        {trail && <GapsCard gaps={trail.gaps} />}
+        {trail && <PromiseFacts row={row} trail={[trail]} owner={<OwnerSelect commitment={trail.commitment} />} />}
       </Half>
     </Desk>
   )

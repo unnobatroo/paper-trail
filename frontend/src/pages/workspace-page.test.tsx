@@ -261,7 +261,7 @@ describe("WorkspacePage", () => {
       renderPage("/review?stage=review")
       await screen.findByRole("heading", { name: "Fasor" })
       await userEvent.keyboard("r")
-      await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "All promises" }))
+      await userEvent.click(screen.getByRole("link", { name: "All promises" }))
       await screen.findByRole("heading", { name: "Every promise" })
       const before = fetched(calls)
       letThrough()
@@ -346,7 +346,7 @@ describe("WorkspacePage", () => {
     await screen.findByRole("heading", { name: "Fasor" })
     await userEvent.keyboard("r")
     await userEvent.click(screen.getByRole("combobox", { name: "Which mention to show" }))
-    await userEvent.click(await screen.findByRole("option", { name: /Mention 2 of 2/ }))
+    await userEvent.click(await screen.findByRole("option", { name: /Page 9/ }))
     await userEvent.click(screen.getByRole("button", { name: "Edit" }))
     letThrough()
     await screen.findByText("Rejected.")
@@ -477,19 +477,31 @@ describe("WorkspacePage", () => {
     expect(calls.filter((c) => c.path === "/api/jobs" || c.method === "POST")).toEqual([])
   })
 
+  it("has the same top on every step, so nothing in it moves", async () => {
+    stubApi({ ...META, sources_only: true }, [tracked(5, "Fasor telepítése", {})])
+    renderPage("/review?stage=done")
+    const top = () => screen.getByRole("banner").textContent
+    await screen.findByRole("button", { name: /^Correct: / })
+    const before = top()
+    await userEvent.click(stage("Search 1"))
+    expect(await screen.findByText("Only sources can be changed here")).toBeInTheDocument()
+    expect(top()).toBe(before)
+  })
+
   it("corrects a confirmed source, with a reason that is said to be public", async () => {
     const calls = stubApi(undefined, [tracked(5, "Fasor telepítése", {})])
     renderPage("/review?stage=done&row=5")
     await userEvent.click(await screen.findByRole("button", { name: /^Correct: / }))
     const dialog = within(await screen.findByRole("dialog", { name: "Correct this source" }))
     expect(dialog.getByRole("button", { name: "Save correction" })).toBeDisabled()
-    await userEvent.click(dialog.getByRole("radio", { name: "Supporting" }))
+    await userEvent.keyboard("2")
+    expect(dialog.getByRole("radio", { name: "Supporting" })).toBeChecked()
     const reason = dialog.getByRole("textbox", { name: /^Why/ })
-    expect(reason).toHaveAccessibleDescription(/This will be public/)
-    await userEvent.type(reason, "It only announces the work.")
+    expect(reason).toHaveAccessibleDescription(/^Public on the site/)
+    await userEvent.type(reason, "It only announces 1 work.") // not an answer here
     await userEvent.click(dialog.getByRole("button", { name: "Save correction" }))
     await waitFor(() => expect(calls.find((c) => c.method === "POST")).toMatchObject({
-      path: "/api/links/2005/decide", body: { decision: "accept", relationship: "supporting", reason: "It only announces the work." },
+      path: "/api/links/2005/decide", body: { decision: "accept", relationship: "supporting", reason: "It only announces 1 work." },
     }))
   })
 
@@ -501,7 +513,7 @@ describe("WorkspacePage", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as done" }))
     const asks = within(await screen.findByRole("dialog", { name: "Is the whole promise done?" }))
     expect(asks.getByText("Fasor telepítése")).toBeInTheDocument()
-    expect(asks.getByText("This will be public.")).toBeInTheDocument()
+    expect(asks.getByText("Public on the site")).toBeInTheDocument()
     const reads = calls.length
     // the stub answers a write with what the next read then shows
     Object.assign(open, { verdict: "done", done_at: "2026-12-22T10:00:00Z" })

@@ -3,6 +3,7 @@ import { cleanup, configure } from "@testing-library/react"
 import { afterEach, beforeEach, vi } from "vitest"
 
 import { ACCOUNT } from "@/api/client"
+import { forgetPlaces } from "@/lib/places"
 
 // a busy machine can take longer than the usual second to draw a whole page
 configure({ asyncUtilTimeout: 5_000 })
@@ -13,6 +14,7 @@ beforeEach(() => localStorage.setItem(ACCOUNT, "anna"))
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  forgetPlaces()
   vi.unstubAllGlobals()
 })
 

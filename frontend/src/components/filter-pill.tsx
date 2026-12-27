@@ -48,13 +48,13 @@ export function FilterPill({ label, noun, choices, picked, onPick, className }: 
     <Select multiple value={value} onValueChange={change}>
       <PillTrigger
         aria-label={`${label}: ${on.map((c) => c.label).join(", ") || all}`}
-        className={cn("max-w-38", on.length > 0 && "border-(--chosen-edge) bg-(--chosen) font-[600] text-foreground shadow-(--chosen-drop) hover:bg-(--chosen) dark:bg-(--chosen)", className)}
+        className={cn("max-w-38", on.length > 0 && "border-(--chosen-edge) bg-(--chosen) font-semibold text-foreground shadow-(--chosen-drop) hover:bg-(--chosen) dark:bg-(--chosen)", className)}
       >
         {on.length > 1 ? `${on.length} ${noun}` : on[0]?.short ?? on[0]?.label ?? all}
       </PillTrigger>
       <PillMenu>
         {[{ value: ALL, label: all, icon: <LayoutGridIcon aria-hidden="true" />, count: total }, ...listed].map((c) => (
-          <SelectItem key={c.value} value={c.value} className={cn(value.includes(c.value) && "bg-(--chosen) font-[620] text-foreground")}>
+          <SelectItem key={c.value} value={c.value} className={cn(value.includes(c.value) && "bg-(--chosen) font-semibold text-foreground")}>
             <OptionLine label={c.label} icon={c.icon} aside={<>{c.count}<CheckIcon className={cn("ml-2.5 inline-block align-[-0.15em]", !value.includes(c.value) && "invisible")} aria-hidden="true" /></>} />
           </SelectItem>
         ))}

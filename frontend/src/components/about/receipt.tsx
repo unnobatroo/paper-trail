@@ -36,14 +36,14 @@ export function Receipt() {
               {BORROWED.map(({ name, does, href }) => (
                 <li key={name}>
                   <a href={href} className="group -mx-2 flex items-baseline gap-2.5 rounded-md px-2 py-2 hover:bg-soft">
-                    <span className="min-w-0"><b className="block text-[1.0625rem] leading-tight font-[650] tracking-[-0.025em] underline-offset-3 group-hover:underline">{name}</b><span className="font-hand text-base leading-tight text-muted-foreground">{does}</span></span>
+                    <span className="min-w-0"><b className="block text-lg leading-tight font-bold tracking-[-0.025em] underline-offset-3 group-hover:underline">{name}</b><span className="font-hand text-base leading-tight text-muted-foreground">{does}</span></span>
                     <i aria-hidden="true" className="min-w-4 flex-1 border-b-2 border-dotted border-(--sand-8)" />
                     <span className="whitespace-nowrap tabular-nums">0 Ft</span>
                   </a>
                 </li>
               ))}
             </ul>
-            <p className="mt-3 flex justify-between border-t-2 border-dashed border-(--sand-8) pt-4 text-[1.5rem] font-[720] tracking-[-0.04em]"><span>Total</span><span>0 Ft</span></p>
+            <p className="mt-3 flex justify-between border-t-2 border-dashed border-(--sand-8) pt-4 text-3xl font-bold tracking-[-0.04em]"><span>Total</span><span>0 Ft</span></p>
           </motion.div>
         </div>
       </div>

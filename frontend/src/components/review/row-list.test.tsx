@@ -50,8 +50,8 @@ describe("RowList", () => {
   })
 
   it("shows the quote under the title of what is to be confirmed", () => {
-    renderList()
-    expect(screen.getByText("Stratégiai cél: zöld város")).toBeInTheDocument()
+    renderList({ rows: [row({ id: 1, group: [candidate({ id: 1, normalized_title: "Zöld város", source_excerpt: "Több fát ültetünk." })] })] })
+    expect(screen.getByText("Több fát ültetünk.")).toBeInTheDocument()
   })
 
   it("marks the strategy's words with their language, and the English reading aid not", () => {

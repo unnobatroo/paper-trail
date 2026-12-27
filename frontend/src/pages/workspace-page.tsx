@@ -1,19 +1,19 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
+import { Loader2Icon } from "lucide-react"
 import { useNavigate, useNavigationType } from "react-router"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
-import { GlossaryDialog } from "@/components/dialogs/glossary-dialog"
-import { IngestDialog } from "@/components/dialogs/ingest-dialog"
-import { SettingsDialog } from "@/components/dialogs/settings-dialog"
-import { ShortcutsDialog } from "@/components/dialogs/shortcuts-dialog"
+import { Glossary } from "@/components/shell/glossary"
+import { Ingest } from "@/components/shell/ingest"
+import { Shortcuts } from "@/components/shell/shortcuts"
 import { Intro } from "@/components/intro"
 import { ReadOnly } from "@/components/review/read-only"
 import { ReviewPage } from "@/components/review/review-page"
+import { StageTabs } from "@/components/review/stage-tabs"
 import { AppHeader } from "@/components/shell/app-header"
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
-import { SlimFooter } from "@/components/site/site-footer"
 import { SkipLink } from "@/components/skip-link"
 import { Tour } from "@/components/tour"
 import { Toaster } from "@/components/ui/sonner"
@@ -23,12 +23,13 @@ import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
 import { useShortcut } from "@/hooks/use-shortcut"
 import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
+import { PROMISES } from "@/lib/address"
 import { useCanChangePromises } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
 import { STAGE_INFO, counted, type Stage } from "@/lib/labels"
 import { SiteNavigation } from "@/lib/site-navigation"
 
-type OpenDialog = "settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null
+type OpenDialog = "ingest" | "glossary" | "shortcuts" | "intro" | null
 
 /** The control that made a decision goes away with it: a keyboard or screen reader user goes on from what comes next. */
 const focusNextDetail = () => (document.querySelector<HTMLElement>("[data-detail-title]") ?? document.getElementById("main"))?.focus({ preventScroll: true })
@@ -44,7 +45,14 @@ export function WorkspacePage() {
   const canSearch = useCanChangePromises()
 
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
-  const dialogProps = (name: OpenDialog) => ({ open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
+  const dialogProps = (name: OpenDialog) => ({
+    open: dialog === name,
+    onOpenChange: (open: boolean, by?: { reason: string; event: Event }) => {
+      // the button it hangs from closes it itself: closed here first, that click would open it again
+      if (by?.reason === "outside-press" && (by.event.target as Element).closest(`[data-help=${name}]`)) return
+      setDialog(open ? name : null)
+    },
+  })
   const [touring, setTouring] = useState(false)
   // whoever came from another page of the site starts at the top; on a first visit the welcome has the focus
   const arrivedBy = useRef(useNavigationType())
@@ -120,27 +128,26 @@ export function WorkspacePage() {
       <div className="flex h-svh flex-col gap-3 compact:h-auto compact:min-h-svh compact:gap-2 print:block print:h-auto">
         <SkipLink href="#main" />
         <AppHeader
-          progress={progress}
           ingesting={ingestJobs.length > 0}
-          notice={<ReadOnly stage={stage} />}
+          // nothing is known of the stages until the rows are there: no zeros that turn into numbers and push the rest
+          steps={work.ws.data && <StageTabs stage={stage} counts={work.counts} inbox={inbox} onStage={(to) => to === "all" ? void navigate(PROMISES) : address.setStage(to)} />}
           onIngest={() => setDialog("ingest")}
-          onIntro={() => setDialog("intro")}
           onTour={() => setTouring(true)}
-          onGlossary={() => setDialog("glossary")}
-          onShortcuts={() => setDialog("shortcuts")}
-          onSettings={() => setDialog("settings")}
+          card={dialog}
+          onCard={(card) => setDialog(dialog === card ? null : card)}
         />
 
-        <div className="mx-auto flex min-h-0 w-full max-w-[97.5rem] flex-1 flex-col px-3 compact:px-3.5 print:block print:p-0">
-          <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn} />
+        <div className="flex min-h-0 w-full flex-1 flex-col print:block">
+          <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn}>
+            {progress && <p role="status" className="flex items-center gap-1.5 text-info"><Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />{progress}</p>}
+            <ReadOnly stage={stage} />
+          </ReviewPage>
         </div>
-        <SlimFooter />
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
-        <SettingsDialog {...dialogProps("settings")} />
-        <IngestDialog {...dialogProps("ingest")} />
-        <ShortcutsDialog {...dialogProps("shortcuts")} />
-        <GlossaryDialog {...dialogProps("glossary")} />
+        <Ingest {...dialogProps("ingest")} />
+        <Shortcuts {...dialogProps("shortcuts")} />
+        <Glossary {...dialogProps("glossary")} />
         <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
         {touring && <Tour onClose={() => setTouring(false)} />}
         <JobsWatcher />

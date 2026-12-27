@@ -18,7 +18,7 @@ export function ActionCard({ question, children, buttons, ...props }: Props) {
     >
       {children ? (
         // the buttons stand beside the question too, so that they are as high as it and the answers
-        <div className="grid grid-cols-[minmax(0,1fr)_10.5rem] gap-4 @max-5xl:grid-cols-[minmax(0,1fr)_9rem] @max-[44rem]:grid-cols-[minmax(0,1fr)] @max-[44rem]:gap-2.5">
+        <div className="grid grid-cols-[minmax(0,1fr)_10.5rem] gap-4 @max-5xl:grid-cols-[minmax(0,1fr)_auto] @max-[44rem]:grid-cols-[minmax(0,1fr)] @max-[44rem]:gap-2.5">
           <div className="grid gap-2.5">
             <div className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">{question}</div>
             {children}
@@ -34,5 +34,5 @@ export function ActionCard({ question, children, buttons, ...props }: Props) {
 
 /** The key that does what the button does. */
 export function Key({ children }: { children: string }) {
-  return <kbd aria-hidden="true" className="rounded-md bg-current/12 px-1.75 py-0.5 font-sans text-xs leading-none font-[600] pointer-coarse:hidden"><span className="opacity-90">{children}</span></kbd>
+  return <kbd aria-hidden="true" className="rounded-md bg-current/12 px-1.75 py-0.5 font-sans text-xs leading-none font-semibold pointer-coarse:hidden"><span className="opacity-90">{children}</span></kbd>
 }

@@ -43,7 +43,7 @@ export function SearchBar({ value, onChange, onSubmit, inputRef, children }: Pro
         aria-label="Look up a promise"
         autoComplete="off"
         enterKeyHint="search"
-        className="h-full min-w-0 flex-1 text-xl tracking-[-0.025em] outline-none placeholder:text-muted-foreground narrow:text-[1.0625rem]"
+        className="h-full min-w-0 flex-1 text-xl tracking-[-0.025em] outline-none placeholder:text-muted-foreground narrow:text-lg"
       />
       {children}
     </motion.form>

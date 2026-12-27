@@ -1,133 +1,101 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { LogOutIcon, MenuIcon, UserRoundIcon } from "lucide-react"
+import { HistoryIcon, IdCardIcon, LayoutListIcon, MenuIcon, RouteIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
 import { Marker } from "@/components/site/marker"
 import { Mascot } from "@/components/site/mascot"
 import { Glass } from "@/components/glass"
+import { MovementChoice } from "@/components/site/movement-choice"
 import { SiteLink } from "@/components/site/site-link"
+import { ThemeChoice } from "@/components/site/theme-choice"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { ABOUT, CHANGED, HOME, HOW, LOGIN, PROMISES, REVIEW } from "@/lib/address"
-import { useCanReview, useLogin } from "@/lib/can-review"
+import { ABOUT, CHANGED, HOME, HOW, PROMISES } from "@/lib/address"
 import { cn } from "@/lib/utils"
 import { NAMES } from "@/lib/view"
 
-const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
-const ITEM = "flex min-h-11 items-center rounded-md px-2.5 text-base hover:bg-ink/8 focus-visible:-outline-offset-2 aria-[current=page]:font-[680]"
+const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center gap-1.75 [&_svg]:size-4 max-md:[&_svg]:hidden px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
+const ITEM = "flex w-full menu-line items-center gap-2.5 [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-foreground/5 focus-visible:-outline-offset-2 aria-[current]:chosen aria-[current]:font-semibold"
 
 /** The page you are on, or the one it belongs to. */
 const Here = () => <Marker of="page" className="inset-y-1.25" />
 
 type Props = {
-  /** Whether it stays over what scrolls under it, goes with the page, or has room of its own above it. */
-  place: "fixed" | "absolute" | "relative"
+  /** It always stays at the top: over the page, or in room of its own above it. */
+  place: "fixed" | "sticky"
   /** The page it stands on. */
   view: string
-  /** What the review adds beside the links, whose other pages are in the menu until there is room for all. */
+  /** What the review has instead of the name and the links: the way to the other pages is its way back to the list. */
   tools?: ReactNode
-  /** What it says between the name and the links. */
-  notice?: ReactNode
+  /** The review's steps, at the left, where the name is on the other pages. */
+  steps?: ReactNode
 }
 
 /** The top of every page. A phone has room for the first link; a button opens the rest there. */
-export function SiteHeader({ place, view, tools, notice }: Props) {
-  const canReview = useCanReview()
-  const { account, logOut } = useLogin()
+export function SiteHeader({ place, view, tools, steps }: Props) {
   const { key, pathname } = useLocation()
   /** The visit each was opened on. */
   const [open, setOpen] = useState<string | null>(null)
-  const [asked, setAsked] = useState<string | null>(null)
   const openedOn = useRef(pathname)
   const nav = useRef<HTMLElement>(null)
-  const roomy = useMediaQuery(tools ? "(min-width: 80rem)" : "(min-width: 48rem)")
+  /** Every link has its place in the bar. */
+  const spread = useMediaQuery("(min-width: 48rem)")
   // the visitor went on, or every link has its place again and the button is gone
-  if (open !== null && (open !== key || roomy)) setOpen(null)
-  if (asked !== null && (asked !== key || !roomy)) setAsked(null)
-  /** Links that are in the menu where there is no room. */
-  const wide = tools ? "max-xl:hidden" : "max-md:hidden"
-  const review = view === "review"
-  /** For whoever may decide, and on the page itself, which everyone can read. */
-  const toReview = canReview || review
+  if (open !== null && (open !== key || spread)) setOpen(null)
+  /** One promise belongs to the list. */
+  const listed = view === "list" ? "page" : view === "promise" ? "true" : undefined
   /** Its pill has a place only where the links have one. */
-  const marked = (here: boolean) => here && roomy && <Here />
-  const leave = async () => {
-    if (!(await logOut())) return
-    // what had the focus goes away with the account
-    const stayed = document.activeElement?.matches("body, [data-log-out]")
-    setOpen(null)
-    if (roomy && stayed) nav.current?.querySelector("a")?.focus()
-  }
+  const marked = (here: boolean) => here && spread && <Here />
   const links = [
-    { to: CHANGED, label: NAMES.changed, here: view === "changed" },
-    { to: HOW, label: NAMES.how, here: view === "how" },
-    { to: ABOUT, label: NAMES.about, here: view === "about" },
+    { to: CHANGED, label: NAMES.changed, icon: <HistoryIcon aria-hidden="true" />, here: view === "changed" },
+    { to: HOW, label: NAMES.how, icon: <RouteIcon aria-hidden="true" />, here: view === "how" },
+    { to: ABOUT, label: NAMES.about, icon: <IdCardIcon aria-hidden="true" />, here: view === "about" },
   ]
   return (
     <header
       className={cn(
-        "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 px-4.5 pt-2.5 *:pointer-events-auto narrow:px-2.5 print:hidden",
-        notice && "narrow:flex-wrap",
+        "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 site-edges pt-2.5 *:pointer-events-auto print:hidden",
+        steps && "compact:flex-wrap",
         place,
-        // words that pass between the pieces of glass fade out
-        place === "fixed" && "before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-16 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0",
       )}
     >
-      <SiteLink to={HOME} className="relative isolate mr-auto flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
-        <Glass radius={22} />
-        <Mascot size={26} />
-        {/* the smallest phones have room for the character only */}
-        <span className="max-[23.4rem]:sr-only">Paper Trail</span>
-      </SiteLink>
-      {notice && <div className="flex min-h-11 flex-wrap items-center gap-3 narrow:order-last narrow:min-h-0 narrow:basis-full narrow:empty:hidden">{notice}</div>}
+      {!tools && (
+        <SiteLink to={HOME} className="relative isolate mr-auto flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
+          <Glass radius={22} frosted />
+          <Mascot size={26} />
+          {/* the smallest phones have room for the character only */}
+          <span className="max-[23.4rem]:sr-only">Paper Trail</span>
+        </SiteLink>
+      )}
+      {/* where they don’t fit beside the tools, the tools go under them */}
+      {steps && <div className="flex min-w-0 flex-1 compact:min-w-34 max-[25rem]:min-w-30">{steps}</div>}
       {tools && (
-        <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5">
-          <Glass radius={22} />
+        <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5 max-[25rem]:px-0.5 max-[25rem]:*:gap-0">
+          <Glass radius={22} frosted />
           {tools}
         </div>
       )}
-      <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex rounded-full px-1.25 text-[0.9375rem]">
-        <Glass radius={22} />
-        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>{(view === "list" || view === "promise") && <Here />}{NAMES.list}</SiteLink>
-        {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, wide)}>{marked(here)}{label}</SiteLink>)}
-        {toReview && <SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, wide)}>{marked(review)}{NAMES.review}</SiteLink>}
-        <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
-          <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className={cn("h-11 px-2 text-[0.9375rem] font-medium text-foreground/80", tools ? "xl:hidden" : "md:hidden")}>
-            <MenuIcon aria-hidden="true" />
-            {/* a phone has no room for the word beside the tools */}
-            <span className={cn(tools && "max-sm:sr-only")}>Menu</span>
-          </PopoverTrigger>
-          {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
-          <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => (roomy ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
-            <ul>
-              {tools && <li className="sm:hidden"><SiteLink to={PROMISES} className={ITEM}>{NAMES.list}</SiteLink></li>}
-              {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
-              {toReview && <li><SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={ITEM}>{NAMES.review}</SiteLink></li>}
-              {!account && <li><SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={ITEM}>{NAMES.login}</SiteLink></li>}
-              {account && <li><button type="button" data-log-out="" onClick={() => void leave()} className={cn(ITEM, "w-full gap-2 border-t")}><LogOutIcon className="size-4" aria-hidden="true" />Log out {account}</button></li>}
-            </ul>
-          </PopoverContent>
-        </Popover>
-      </nav>
-      <div className={cn("relative isolate rounded-full", wide)}>
-        <Glass radius={22} />
-        {account ? (
-          <Popover open={asked !== null} onOpenChange={(to) => setAsked(to ? key : null)}>
-            {/* on ink: someone is there */}
-            <PopoverTrigger render={<Button variant="ghost" size="icon" title="Your account" aria-label="Your account" />} className="size-11 rounded-full"><span className="grid size-7.5 place-items-center rounded-full bg-foreground text-background"><UserRoundIcon className="size-4" /></span></PopoverTrigger>
-            <PopoverContent align="end" aria-label="Your account" finalFocus={() => roomy || nav.current!.querySelector("a")} className="w-60 gap-3 p-4">
-              <p>You’re logged in as <strong>{account}</strong>.</p>
-              <Button variant="glass" data-log-out="" onClick={() => void leave()}><LogOutIcon aria-hidden="true" />Log out</Button>
+      {!tools && (
+        <nav ref={nav} aria-label="Main" className="relative isolate flex rounded-full px-1.25 text-base">
+          <Glass radius={22} frosted />
+          <SiteLink to={PROMISES} aria-current={listed} className={LINK}>{listed && <Here />}<LayoutListIcon aria-hidden="true" />{NAMES.list}</SiteLink>
+          {links.map(({ to, label, icon, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, "max-md:hidden")}>{marked(here)}{icon}{label}</SiteLink>)}
+          <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
+            <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className="h-11 px-2 text-base font-medium text-foreground/80 md:hidden">
+              <MenuIcon aria-hidden="true" />
+              Menu
+            </PopoverTrigger>
+            {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
+            <PopoverContent look="glass" render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-60" finalFocus={() => (spread ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
+              <ul className="grid gap-0.5">
+                {links.map(({ to, label, icon, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{icon}{label}</SiteLink></li>)}
+              </ul>
+              <div role="group" aria-label="Display" className="mt-1.5 flex justify-between gap-2 border-t px-1.5 pt-3 pb-1.5"><ThemeChoice /><MovementChoice /></div>
             </PopoverContent>
           </Popover>
-        ) : (
-          <SiteLink to={LOGIN} title={NAMES.login} aria-label={NAMES.login} aria-current={view === "login" ? "page" : undefined} className="relative grid size-11 place-items-center rounded-full text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground">
-            {view === "login" && <i aria-hidden="true" className="absolute inset-1.25 -z-1 rounded-full chosen" />}
-            <UserRoundIcon className="size-4.25" aria-hidden="true" />
-          </SiteLink>
-        )}
-      </div>
+        </nav>
+      )}
     </header>
   )
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import type { TrailRow, WorkspaceRow } from "@/api/client"
-import { inDateOrder, lastSearched, pagesConfirmed, pathOf, siteOf, sourcesOf } from "@/lib/trail"
+import { inDateOrder, lastSearched, pagesConfirmed, pathOf, siteOf, sourcesOf, titleOf, nameOf } from "@/lib/trail"
 
 const source = (id: number, published_on: string | null, status_hint = "unknown") => ({ id, published_on, status_hint })
 
@@ -68,4 +68,15 @@ describe("where on its site a page is", () => {
     ["https://x.hu/%E2%80%AEfdp.exe", "/%E2%80%AEfdp.exe"],
     ["no address", ""],
   ])("%s", (url, path) => expect(pathOf(url)).toBe(path))
+})
+
+it("reads the name of a file as words, and leaves a title alone", () => {
+  expect(titleOf({ title: "i-2-kerekparos-kozlekedes-2026-pdf.pdf", url: "https://x.hu/a" })).toBe("I 2 kerekparos kozlekedes 2026")
+  expect(titleOf({ title: "Illés utca felújítása", url: "https://x.hu/a" })).toBe("Illés utca felújítása")
+  expect(titleOf({ title: "", url: "https://www.x.hu/a" })).toBe("x.hu")
+})
+
+it("puts a decision's number first, and says a doubled word once", () => {
+  expect(nameOf({ title: "174/2020 Képviselő-testületi határozat Határozat a pályázatról", url: "" })).toEqual({ number: "174/2020", name: "Képviselő-testületi határozat a pályázatról" })
+  expect(nameOf({ title: "Illés utca felújítása", url: "" })).toEqual({ number: "", name: "Illés utca felújítása" })
 })

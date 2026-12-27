@@ -1,6 +1,7 @@
 import type { ReactNode } from "react"
 import { motion, useReducedMotionConfig } from "motion/react"
 
+import { Clip } from "@/components/site/clip"
 import { SectionHeading } from "@/components/site/section-heading"
 import { Stamp } from "@/components/site/stamp"
 import { IN_SIGHT, LIFT } from "@/lib/motion"
@@ -19,16 +20,19 @@ export function Labels() {
   return (
     <section aria-labelledby="labels" className="mb-27.5 narrow:mb-16">
       <SectionHeading id="labels" title="What the results mean">Every promise we’ve searched for gets one.</SectionHeading>
-      <dl className="panel mx-auto max-w-230 px-10 py-4 narrow:px-5.5">
-        {LABELS.map(({ result, color, tilt, says }) => (
-          <div key={result} className="grid grid-cols-[24rem_1fr] items-center gap-8 border-dashed py-6 not-last:border-b-2 narrow:grid-cols-1 narrow:gap-4 narrow:py-5">
-            <dt className="justify-self-center narrow:justify-self-start">
-              <Stamped tilt={tilt}><ResultStamp result={result} color={color} /></Stamped>
-            </dt>
-            <dd className="font-hand text-[1.3125rem] leading-[1.35] narrow:text-[1.1875rem]">{says}</dd>
-          </div>
-        ))}
-      </dl>
+      <div className="relative mx-auto max-w-230">
+        <Clip at={88} />
+        <dl className="panel px-10 py-4 narrow:px-5.5">
+          {LABELS.map(({ result, color, tilt, says }) => (
+            <div key={result} className="grid grid-cols-[24rem_1fr] items-center gap-8 border-dashed py-6 not-last:border-b-2 narrow:grid-cols-1 narrow:gap-4 narrow:py-5">
+              <dt className="justify-self-center narrow:justify-self-start">
+                <Stamped tilt={tilt}><ResultStamp result={result} color={color} /></Stamped>
+              </dt>
+              <dd className="font-hand text-2xl leading-snug narrow:text-xl">{says}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
     </section>
   )
 }
@@ -36,7 +40,7 @@ export function Labels() {
 function ResultStamp({ result, color }: { result: Result; color?: string }) {
   const { icon: Icon, label } = resultWording(result)
   return (
-    <Stamp color={color} done={result === "done"} className="px-4 py-2.5 text-[1.3125rem] narrow:text-[1.125rem]">
+    <Stamp color={color} done={result === "done"} className="px-4 py-2.5 text-2xl narrow:text-lg">
       <Icon className="size-5.5 shrink-0" strokeWidth={2.8} aria-hidden="true" />
       {label}
     </Stamp>

@@ -1,9 +1,8 @@
-import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "react"
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import { animate, motion, useMotionValue, useReducedMotionConfig } from "motion/react"
 
-import { Glass } from "@/components/glass"
+import { PageNumber } from "@/components/page-number"
 import { Paper } from "@/components/paper/paper"
-import { Clip } from "@/components/site/clip"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LAY, SLIDE } from "@/lib/motion"
 import { sentenceBox, type CityPromise } from "@/lib/promises"
@@ -30,28 +29,41 @@ export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }:
   // the first one is brought here or simply lies here; from then on they slide
   const [moved, setMoved] = useState(false)
   if (!moved && promise.id !== start.id) setMoved(true)
-  const flight = useFlight(start.lifted, sheetRef)
   // a landscape page among upright ones: its own picture says so
   const [shape, setShape] = useState<{ page: number; tall: number }>()
-  const sentence = sentenceBox(promise.lines)
+  const scroller = useRef<HTMLDivElement>(null)
+  const { y, h } = sentenceBox(promise.lines)
+  const middle = y + h / 2
+  // the sentence at the height of the eye, in whatever room there is. before the flight, which looks where the page lies
+  useLayoutEffect(() => {
+    const [pane, page] = [scroller.current!, sheetRef.current]
+    if (!page) return
+    const look = () => { pane.scrollTop = middle * page.offsetHeight - pane.clientHeight * 0.46 }
+    look()
+    const resized = new ResizeObserver(look)
+    resized.observe(pane)
+    resized.observe(page)
+    return () => resized.disconnect()
+  }, [middle, promise.id, coming, sheetRef])
+  const flight = useFlight(start.lifted, sheetRef)
 
   return (
     <motion.div
       style={flight}
-      className="sticky top-24 z-2 h-[calc(100dvh-7rem)] narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
+      className="sticky top-4.5 z-2 h-[calc(100dvh-2.25rem)] roomy:relative roomy:top-0 roomy:h-auto narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
-      <Clip small at={72} className="narrow:hidden" />
-      <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card [--eye:46cqh] [--w:100cqw] [container-type:size] narrow:rounded-none narrow:[--eye:58cqh] narrow:[--w:118cqw]">
+      <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card narrow:rounded-none">
         {/* the paper goes on under a page that is shorter than its card */}
         <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />
+        {/* on a phone only the page itself scrolls */}
+        <div ref={scroller} role="group" aria-label={`Page ${promise.page}`} tabIndex={0} className="absolute inset-0 overflow-x-hidden overflow-y-auto scroll-fade scrollbar-none focus-visible:-outline-offset-3 [--w:100cqw] [container-type:size] narrow:overflow-hidden narrow:mask-none narrow:[--w:118cqw]">
         {coming ? <Skeleton role="status" aria-label="Loading the page" className="light absolute inset-0 rounded-none" /> : (
           <motion.div
             key={promise.id}
             ref={sheetRef}
             data-sheet
-            // the sentence at the height of the eye, but no gap over the page, nor under one that is long enough
-            className="light absolute top-[min(0px,max(100cqh-var(--w)*var(--page-tall),var(--eye)-var(--middle)*var(--w)*var(--page-tall)))] left-[calc(50cqw-var(--w)/2)] page-shape w-(--w)"
-            style={{ "--middle": sentence.y + sentence.h / 2, ...(shape?.page === promise.page && { "--page-tall": shape.tall }) } as CSSProperties}
+            className="light relative left-[calc(50cqw-var(--w)/2)] page-shape w-(--w)"
+            style={(shape?.page === promise.page ? { "--page-tall": shape.tall } : {}) as CSSProperties}
             initial={!moved && !start.coming ? false : { opacity: 0, x: !moved ? 0 : back ? -28 : 28 }}
             animate={{ opacity: 1, x: 0 }}
             transition={SLIDE}
@@ -59,10 +71,8 @@ export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }:
             <Paper promise={promise} large onShape={(tall) => setShape({ page: promise.page, tall })} stroke={{ drawn: true, fresh: !still, ...READING }} />
           </motion.div>
         )}
-        <span className="absolute bottom-3.5 left-3.5 isolate z-2 rounded-full px-3.5 py-1.5 text-[0.8438rem] font-[600]">
-          <Glass radius={16} />
-          Page {promise.page}{pages && ` of ${pages}`}
-        </span>
+        </div>
+        <PageNumber>Page {promise.page}{pages && ` of ${pages}`}</PageNumber>
       </div>
     </motion.div>
   )

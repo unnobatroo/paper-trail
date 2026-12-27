@@ -15,22 +15,19 @@ type ExplainedProps = Omit<ComponentProps<typeof PopoverTrigger>, "children" | "
 }
 
 /**
- * An element that explains itself. A popover and not a tooltip, so it opens on hover, on a tap
- * and from the keyboard alike.
+ * An element that explains itself. A popover and not a tooltip, so a click, a tap and the keyboard open it alike.
  */
 export function Explained({ about, info, children, className, ...props }: ExplainedProps) {
   return (
     <Popover>
       <PopoverTrigger
-        openOnHover
-        delay={200}
         // small to look at, 44px to a fingertip
         className={cn("relative rounded-md pointer-coarse:after:absolute pointer-coarse:after:-inset-y-2 pointer-coarse:after:inset-x-0", className)}
         {...props}
       >
         {children}
       </PopoverTrigger>
-      <PopoverContent sideOffset={8} collisionPadding={14}>
+      <PopoverContent>
         {/* what it is about stands right beside it */}
         <PopoverTitle className="sr-only">{about}</PopoverTitle>
         <PopoverDescription render={<div />}>{info}</PopoverDescription>

@@ -6,6 +6,7 @@ import { Belongings } from "@/components/about/belongings"
 import { Postcard } from "@/components/about/postcard"
 import { Receipt } from "@/components/about/receipt"
 import { Highlight } from "@/components/site/highlight"
+import { PageHeading } from "@/components/site/page-heading"
 import { SectionHeading } from "@/components/site/section-heading"
 import { Sketch } from "@/components/site/sketch"
 import { Clip } from "@/components/site/clip"
@@ -16,17 +17,17 @@ import { DRAW } from "@/lib/motion"
 /** Who makes this, why, and what it is made of. */
 export function AboutPage() {
   return (
-    <div className="mx-auto max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
+    <div className="mx-auto max-w-[67.5rem] px-6 pb-27.5 narrow:px-4.5 narrow:pb-17.5">
+      <PageHeading title={<>I’m <Highlight>Jalol</Highlight></>} />
       <section className="mb-27.5 grid grid-cols-[23rem_1fr] items-center gap-16 narrow:mb-16 narrow:grid-cols-1 narrow:gap-9">
         <Portrait />
         <div>
-          <h1 tabIndex={-1} className="mb-8 page-title narrow:mb-6 narrow:text-center">I’m <Highlight>Jalol</Highlight></h1>
-          <div className="panel relative p-8.5 text-[1.1875rem] leading-[1.5] text-pretty *:not-last:mb-4 narrow:p-5.5 narrow:text-[1.0625rem]">
+          <div className="panel relative p-8.5 text-xl leading-normal text-pretty *:not-last:mb-4 narrow:p-5.5 narrow:text-lg">
             <Clip at={82} />
             <p>I went to SB64, the UN climate talks in Bonn, and I was shocked by how much information there is and that none of it has a clean structure. When you write code, you open a Git repository and see what changed, when it changed and who changed it. Climate plans have nothing like that.</p>
             <p>Then I started digging and found out that a lot of these documents just get scrapped. That annoyed me, so I started building Paper Trail.</p>
             <p>It starts with Józsefváros, the 8th district of Budapest, because I live here and study computer science at ELTE.</p>
-            <p className="pt-1 font-hand text-[1.75rem] leading-none">Jalol</p>
+            <p className="pt-1 font-hand text-3xl leading-none">Jalol</p>
           </div>
         </div>
       </section>
@@ -36,6 +37,7 @@ export function AboutPage() {
       <section aria-labelledby="line" className="mb-27.5 narrow:mb-16">
         <SectionHeading id="line" title="Where it works" />
         <div className="panel relative grid grid-cols-3 gap-6 px-10 pt-31 pb-9 narrow:grid-cols-1 narrow:gap-8 narrow:py-8 narrow:pr-6 narrow:pl-27">
+          <Clip at={88} />
           <Track className="absolute inset-x-10 top-21 h-5 w-[calc(100%-5rem)] narrow:hidden" width={960} height={20} line={[[0, 10], [960, 10]]} />
           <Track className="absolute top-8 bottom-8 left-13 hidden h-[calc(100%-4rem)] w-5 narrow:block" width={20} height={400} line={[[10, 0], [10, 400]]} />
           <RollingTram />
@@ -89,9 +91,9 @@ function Stop({ name, where, children }: { name: string; where: string; children
   return (
     <div className="relative">
       <span aria-hidden="true" className="absolute -top-12.5 left-0 size-6 rounded-full border-4 border-edge bg-mark dark:border-foreground narrow:top-1 narrow:-left-14.5" />
-      <h3 className="text-[1.3125rem] leading-tight font-[670] tracking-[-0.035em]">{name}</h3>
+      <h3 className="text-2xl leading-tight font-bold tracking-[-0.035em]">{name}</h3>
       <p className="mb-2 text-muted-foreground">{where}</p>
-      <p className="text-[1.0625rem] leading-[1.4] text-foreground/80">{children}</p>
+      <p className="text-lg leading-normal text-foreground/80">{children}</p>
     </div>
   )
 }

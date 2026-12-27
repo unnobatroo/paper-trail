@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
 import { RotateCwIcon } from "lucide-react"
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import { DeskStack } from "@/components/review/half"
 import { FilterPill } from "@/components/filter-pill"
@@ -11,8 +11,7 @@ import { MessageList } from "@/components/review/message-list"
 import { ReaderDesk } from "@/components/review/reader-desk"
 import { ReviewList } from "@/components/review/review-list"
 import { RowDesk } from "@/components/review/row-desk"
-import { StageTabs } from "@/components/review/stage-tabs"
-import { Highlight } from "@/components/site/highlight"
+import { BackButton, BackToList } from "@/components/site/back-to-list"
 import { Notice } from "@/components/site/notice"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -20,7 +19,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import type { Inbox } from "@/hooks/use-inbox"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { LOGIN } from "@/lib/address"
+import { LOGIN, PROMISES, type LoginState } from "@/lib/address"
 import { counted, type Stage } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
 import type { VerdictStamp } from "@/lib/verdict-stamp"
@@ -32,15 +31,18 @@ type Props = {
   searchRef: Ref<HTMLInputElement>
   /** A decision was made and the next one is there: it takes the focus. */
   onMovedOn: () => void
+  /** What there is to say about the step, under its list. */
+  children?: ReactNode
 }
 
 /**
  * Where the record is built, one decision at a time: the stages and their list on the left, what
  * is open from it on the desk beside it. A small screen opens the desk over the list instead.
  */
-export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props) {
+export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, children }: Props) {
   const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
+  const { pathname, search } = useLocation()
   const { reading, message } = inbox
 
   // what is on the desk by the time the server has answered
@@ -127,19 +129,26 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
   const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone} onCleared={leaving.clear}>{desk}</DeskStack>
 
+  const says = <div className="flex shrink-0 flex-wrap items-center gap-x-5 px-3 text-sm text-muted-foreground empty:hidden">{children}</div>
+  const back = <BackToList to={PROMISES} className="shrink-0 px-1" />
   const list = (
-    <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
+    <div className="flex min-h-0 min-w-0 flex-col gap-3 compact:flex-1">
+      <div className="flex shrink-0 gap-2">
+      <BackButton to={PROMISES} data-tour="views" />
       <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
         {reading
           ? <FilterPill label="Filter by message" noun="kinds" choices={inbox.kinds.map((k) => ({ ...k, icon: <k.icon aria-hidden="true" /> }))} picked={address.about} onPick={address.setAbout} />
           : <KindFilter counts={work.kindCounts} kinds={address.kinds} onKinds={address.setKinds} />}
       </ListSearch>
+      </div>
       {reading
         ? <MessageList messages={inbox.messages} loading={!inbox.loaded || !promisesThere} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={leaving.past(address.openMessage)} />
         : <ReviewList address={address} work={work} />}
+      {says}
     </div>
   )
 
+  const refused = reading && inbox.refused
   const failed = (ws.isError && !ws.data) || (reading && inbox.failed)
   const retry = () => {
     if (ws.isError) void ws.refetch()
@@ -147,34 +156,33 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-11.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
-      {/* the title has the room of the longest one, so the steps beside it stay where they are and only their marker moves */}
-      <div className="flex items-end justify-between gap-x-4.5 gap-y-3 *:first:shrink-0 *:first:basis-[11em] narrow:gap-x-3 compact:flex-wrap compact:*:first:shrink compact:*:first:grow compact:*:first:basis-36">
-        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{reading ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
-        {/* nothing is known of the stages until the rows are there: no zeros then */}
-        {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} inbox={inbox} onStage={address.setStage} />}
-      </div>
-      {reading && inbox.refused ? (
-        <Notice title="Log in to read this." thing="mug" lost>
-          <Link to={LOGIN} className={buttonVariants({ size: "pill" })}>Log in</Link>
+    // its edges are those of the header
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip site-edges pt-2.5 pb-4.5 outline-none narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
+      {/* the marked step in the header says it for the eye */}
+      <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
+      {(refused || failed || empty) && back}
+      {refused ? (
+        <Notice title="Log in to read this.">
+          <Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} className={buttonVariants({ size: "pill" })}>Log in</Link>
         </Notice>
       ) : failed ? (
         <div role="alert">
-          <Notice title="We couldn’t load this." thing="mug" lost>
+          <Notice title="We couldn’t load this.">
             <p>The server didn’t answer.</p>
             <Button size="pill" onClick={retry}><RotateCwIcon aria-hidden="true" />Try again</Button>
           </Notice>
         </div>
       ) : empty ? (
-        <Notice title={notice.title} thing="mug">
+        <Notice title={notice.title}>
           <p>{notice.text}</p>
+          {says}
           {!reading && work.hiddenHeadings > 0 && (
             <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {counted(work.hiddenHeadings, "heading")}</Button>
           )}
         </Notice>
       ) : isMobile ? (
         <>
-          {finished && <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice>}
+          {finished && <Notice title={notice.title} mood="glad"><p>{notice.text}</p></Notice>}
           {list}
           <Sheet open={!!desk} onOpenChange={(open) => !open && (reading ? address.openMessage(null) : judging ? address.openMatch(null) : address.openRow(null))}>
             <SheetContent initialFocus={() => document.querySelector<HTMLElement>("[data-detail-title]") ?? true} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
@@ -187,10 +195,10 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
           </Sheet>
         </>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] gap-7">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] gap-5">
           {list}
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
-            {finished ? <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice> : pile}
+            {finished ? <Notice title={notice.title} mood="glad"><p>{notice.text}</p></Notice> : pile}
           </aside>
         </div>
       )}
@@ -203,12 +211,12 @@ type Kind = "match" | "entry" | "message"
 const keyOf = (kind: Kind, id: number) => `${kind} ${id}`
 
 /** What a person answers in each stage. */
-const QUESTIONS: Record<Stage, ReactNode> = {
-  confirm: <>Is this <Highlight>a promise?</Highlight></>,
-  search: <>Look for <Highlight>what happened</Highlight></>,
-  review: <>Does this source <Highlight>show it?</Highlight></>,
-  done: <>Already <Highlight>decided</Highlight></>,
-  rejected: <>Not <Highlight>promises</Highlight></>,
+const QUESTIONS: Record<Stage, string> = {
+  confirm: "Is this a promise?",
+  search: "Look for what happened",
+  review: "Does this source show it?",
+  done: "Already decided",
+  rejected: "Not promises",
 }
 
 const EMPTY: Record<Stage, { title: string; text: string }> = {

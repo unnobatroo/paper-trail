@@ -94,7 +94,8 @@ describe("the match desk", () => {
     expect(screen.queryByRole("status", { name: "Loading the quote" })).not.toBeInTheDocument()
     expect(screen.getByRole("radio", { name: /^supporting/i })).toBeChecked() // the 1 was ignored
     expect(screen.getByRole("button", { name: "Confirm" })).toBeEnabled()
-    expect(screen.getByText("same place")).toHaveTextContent("Why it was matched: same place")
+    expect(screen.getByText("Why it was suggested")).toBeInTheDocument()
+    expect(screen.getByText("Same place.")).toBeInTheDocument()
   })
 })
 

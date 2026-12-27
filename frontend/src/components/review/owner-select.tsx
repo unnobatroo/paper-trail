@@ -17,10 +17,13 @@ export function OwnerSelect({ commitment }: { commitment: Commitment }) {
   const owners = (meta.data?.jurisdictions ?? []).map((j) => ({ value: j.code, label: j.label }))
   if (!owners.some((o) => o.value === code)) owners.push({ value: code, label: code })
 
+  if (!canChange) return owners.find((o) => o.value === code)!.label
   return (
     <SimpleSelect
       label="Whose job"
-      disabled={!canChange}
+      // in the line of the other facts
+      short={owners.find((o) => o.value === code)!.label}
+      className="-my-1.5 -ml-3.5 border-transparent text-base"
       value={code}
       onChange={(v) =>
         setJurisdiction.mutate(

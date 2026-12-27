@@ -115,6 +115,14 @@ export function rowQuote(row: WorkspaceRow, mention: Candidate): string | null {
   return repeatsTitle(quote, rowCleanTitle(row, mention)) ? null : quote
 }
 
+/** The quote under a row's title in a list, where only its opening shows: nothing when it opens like the title. */
+export function listQuote(row: WorkspaceRow, mention: Candidate): string | undefined {
+  // a title may have lost an accent, or an article in front
+  const opening = (text: string, length: number) => text.normalize("NFD").toLocaleLowerCase().replace(/[^\p{L}\d]/gu, "").slice(0, length)
+  const quote = rowQuote(row, mention)
+  return quote && !opening(quote, 30).includes(opening(rowCleanTitle(row, mention), 20)) ? quote : undefined
+}
+
 /** The pages of a row in order, each once. */
 export function pagesOf(row: WorkspaceRow): number[] {
   return [...new Set(row.group.map((m) => m.source_page))].sort((a, b) => a - b)

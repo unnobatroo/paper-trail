@@ -1,5 +1,6 @@
 import * as React from "react"
 import { Popover as PopoverPrimitive } from "@base-ui/react/popover"
+import { Glass } from "@/components/glass"
 import { cn } from "@/lib/utils"
 
 function Popover({ ...props }: PopoverPrimitive.Root.Props) {
@@ -10,17 +11,30 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />
 }
 
+/** What a thing that opens looks like: DESIGN.md says which is for what. */
+const LOOKS = {
+  /** A list to pick from or to go somewhere with. */
+  glass: "isolate layer-overlay p-1.5 text-popover-foreground",
+  /** A hint, or anything to fill in. */
+  note: "light slip",
+  /** A letter to read and change. */
+  paper: "light rounded-xl bg-card text-foreground shadow-paper",
+}
+
 function PopoverContent({
   className,
   align = "center",
   alignOffset = 0,
   side = "bottom",
-  sideOffset = 4,
+  sideOffset = 8,
   anchor,
-  collisionPadding,
+  collisionPadding = 10,
   collisionAvoidance,
+  positioner,
+  look = "note",
+  children,
   ...props
-}: PopoverPrimitive.Popup.Props &
+}: { look?: keyof typeof LOOKS; /** Classes for what puts it in its place. */ positioner?: string } & PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "collisionPadding" | "collisionAvoidance"
@@ -35,16 +49,20 @@ function PopoverContent({
         anchor={anchor}
         collisionPadding={collisionPadding}
         collisionAvoidance={collisionAvoidance}
-        className="isolate z-50"
+        className={cn("isolate z-50", positioner)}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            "light z-50 flex flex-col gap-0.5 slip outline-hidden",
+            "relative z-50 flex flex-col gap-0.5 pops outline-hidden",
+            LOOKS[look],
             className
           )}
           {...props}
-        />
+        >
+          {look === "glass" && <Glass radius={28} frosted />}
+          {children}
+        </PopoverPrimitive.Popup>
       </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
   )
@@ -64,7 +82,7 @@ function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
       data-slot="popover-title"
-      className={cn("font-[640]", className)}
+      className={cn("font-bold", className)}
       {...props}
     />
   )
@@ -83,8 +101,11 @@ function PopoverDescription({
   )
 }
 
+const PopoverClose = PopoverPrimitive.Close
+
 export {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverDescription,
   PopoverHeader,

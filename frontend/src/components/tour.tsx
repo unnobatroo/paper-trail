@@ -2,14 +2,18 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 
+import { PaperClip } from "@/components/site/paper-clip"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 
 type Step = {
   /** The `data-tour` name of what the step is about. */
   target: string
   title: string
   body: string
+  /** The edge its clip is on: the one with nothing to press beside it. */
+  clip: "left" | "right"
 }
 
 /** Each step reads on its own, without the page around it (a screen reader may meet it alone). */
@@ -17,22 +21,26 @@ const STEPS: Step[] = [
   {
     target: "views",
     title: "One record for everyone",
-    body: "Everyone sees All promises. Review is where they are checked.",
+    body: "What you decide here shows in All promises.",
+    clip: "right",
   },
   {
     target: "stages",
     title: "Four steps for each promise",
     body: "Confirm the promise, search for sources, judge them, done.",
+    clip: "right",
   },
   {
     target: "list",
     title: "The promises, by topic",
     body: "Pick one to see its page and its sources.",
+    clip: "right",
   },
   {
     target: "help",
     title: "Help stays here",
     body: "The tour, glossary and keyboard shortcuts.",
+    clip: "left",
   },
 ]
 
@@ -152,35 +160,39 @@ export function Tour({ onClose }: { onClose: () => void }) {
         align="start"
         collisionPadding={8}
         collisionAvoidance={{ side: cramped ? "shift" : "flip" }}
-        sideOffset={12}
+        sideOffset={8}
         initialFocus={nextRef}
         finalFocus={false}
-        className="max-h-[calc(100dvh-1rem)] w-88 max-w-[calc(100dvw-2rem)] gap-3 overflow-y-auto"
+        className="w-88 max-w-[calc(100dvw-2rem)] p-0"
       >
-        <div className="flex items-center justify-between gap-3">
-          <PopoverHeader>
-            <PopoverTitle render={<h2 />} className="font-semibold">
-              {step.title}
-            </PopoverTitle>
-          </PopoverHeader>
-          <Button variant="ghost" size="icon-sm" aria-label="End the tour" onClick={finish}>
-            <XIcon />
-          </Button>
-        </div>
-        <PopoverDescription>{step.body}</PopoverDescription>
-        <div className="flex items-center justify-between gap-3">
-          <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
-            {at + 1} of {STEPS.length}
-          </span>
-          <div className="flex gap-2">
-            {at > 0 && (
-              <Button size="sm" variant="ghost" onClick={() => go(at - 1)}>
-                Back
-              </Button>
-            )}
-            <Button ref={nextRef} variant="glass" size="sm" onClick={() => (last ? finish() : go(at + 1))}>
-              {last ? "Done" : "Next"}
+        {/* on a phone there is no room beside the note */}
+        <PaperClip side={step.clip} className="[--mm:0.15rem] narrow:hidden" />
+        <div className={cn("grid max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto scrollbar-none p-4 narrow:px-4", step.clip === "right" ? "pr-10" : "pl-10")}>
+          <div className="flex items-center justify-between gap-3">
+            <PopoverHeader>
+              <PopoverTitle render={<h2 />} className="font-semibold">
+                {step.title}
+              </PopoverTitle>
+            </PopoverHeader>
+            <Button variant="ghost" size="icon-sm" aria-label="End the tour" onClick={finish}>
+              <XIcon />
             </Button>
+          </div>
+          <PopoverDescription>{step.body}</PopoverDescription>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
+              {at + 1} of {STEPS.length}
+            </span>
+            <div className="flex gap-2">
+              {at > 0 && (
+                <Button size="sm" variant="ghost" onClick={() => go(at - 1)}>
+                  Back
+                </Button>
+              )}
+              <Button ref={nextRef} variant="ink" size="sm" onClick={() => (last ? finish() : go(at + 1))}>
+                {last ? "Done" : "Next"}
+              </Button>
+            </div>
           </div>
         </div>
       </PopoverContent>

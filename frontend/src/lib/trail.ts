@@ -64,6 +64,21 @@ export function siteOf(url: string): string {
   }
 }
 
+/** What a source is called: its title, or its site. One that is only the name of a file reads as words. */
+export function titleOf({ title, url }: Pick<Schemas["EvidenceItem"], "title" | "url">): string {
+  if (!title) return siteOf(url)
+  if (!/^[^\s]+\.(pdf|docx?|xlsx?)$/i.test(title)) return title
+  const words = title.replace(/([-_.](pdf|docx?|xlsx?))+$/i, "").replace(/[-_]+/g, " ").trim()
+  return words ? words[0].toUpperCase() + words.slice(1) : title
+}
+
+/** A title so that it can be told from others at a glance: a decision's number on its own, then its name without a word that is there twice in a row. */
+export function nameOf(ev: Pick<Schemas["EvidenceItem"], "title" | "url">): { number: string; name: string } {
+  const title = titleOf(ev)
+  const number = /^\d{1,4}\/\d{4}(?=\s)/.exec(title)?.[0] ?? ""
+  return { number, name: title.slice(number.length).trim().replace(/(?<!\p{L})(\p{L}{4,}) \1(?!\p{L})/giu, "$1") }
+}
+
 /** Where on its site a page is, with its letters readable: "/hirek/felújítás". Nothing for the front page. */
 export function pathOf(url: string): string {
   if (!URL.canParse(url)) return ""

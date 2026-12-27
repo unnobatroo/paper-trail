@@ -6,14 +6,11 @@ import { ModelNote } from "@/components/bilingual"
 import { ActionCard, Key } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
 import { EditForm, type Edit } from "@/components/review/edit-form"
-import { Half } from "@/components/review/half"
 import { PromiseHalf } from "@/components/review/promise-half"
-import { SourcePage } from "@/components/source-page"
 import { Button } from "@/components/ui/button"
 import { useMentionDecision } from "@/hooks/use-mention-decision"
 import { useShortcut } from "@/hooks/use-shortcut"
 import { useCanChangePromises } from "@/lib/can-review"
-import { pageLink } from "@/lib/labels"
 import { verified } from "@/lib/rows"
 import { CONFIRMED, REJECTED, type VerdictStamp } from "@/lib/verdict-stamp"
 
@@ -48,6 +45,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
 
   return (
     <Desk
+      page={{ candidateId: c.id!, page: c.source_page, pdfUrl, topic: row.topic }}
       action={open ? (
         <ActionCard
           aria-label="Decision"
@@ -74,22 +72,11 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
         />
       ) : undefined}
     >
-      <PromiseHalf row={row} mention={c} pdfUrl={pdfUrl} quote={c.source_excerpt} picker={picker} stamped>
+      <PromiseHalf row={row} mention={c} pdfUrl={pdfUrl} quote={c.source_excerpt} picker={picker} facts={position && <span className="ml-auto tabular-nums">{position}</span>} stamped>
         {!open && <p className="text-sm text-muted-foreground">{c.review_status === "accepted" ? "Confirmed as a promise" : "Rejected"}</p>}
         {open && editing && <EditForm mention={c} commitments={commitments} confirmable={confirmable} onSave={confirm} />}
         <ModelNote note={c.note} />
       </PromiseHalf>
-      <Half
-        side="right"
-        labelledBy="desk-page"
-        bar={{ title: `Climate strategy, page ${c.source_page}`, aside: position, href: pageLink(pdfUrl, c.source_page) }}
-        picture={
-          <div className="flex min-h-0 flex-1 flex-col overflow-clip rounded-b-[inherit] compact:min-h-[70svh]">
-            <h2 id="desk-page" className="sr-only">In the strategy</h2>
-            <SourcePage key={c.id} candidateId={c.id!} pdfUrl={pdfUrl} page={c.source_page} />
-          </div>
-        }
-      />
     </Desk>
   )
 }

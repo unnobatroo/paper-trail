@@ -1,7 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { expect, it, vi } from "vitest"
+import { expect, it } from "vitest"
 
 import type { TrailRow } from "@/api/client"
 import { RecordedSources } from "@/components/promise/recorded-sources"
@@ -24,16 +24,11 @@ const trail = (count: number): TrailRow => {
 const show = (count: number) =>
   render(<QueryClientProvider client={new QueryClient()}><PrefsProvider><RecordedSources t={trail(count)} /></PrefsProvider></QueryClientProvider>)
 
-it("shows a few sources in full", () => {
-  show(3)
-  expect(screen.getAllByText(/^Passage/)).toHaveLength(3)
-})
-
-it("opens one of many at a time", async () => {
-  Element.prototype.scrollIntoView = vi.fn()
+it("opens one at a time, at first the one that shows the most, and none is lost from sight", async () => {
   show(5)
-  expect(screen.getAllByText(/^Passage/)).toHaveLength(1)
-  await userEvent.click(screen.getByRole("button", { name: /Source 4/ }))
-  expect(screen.getAllByText(/^Passage/).map((p) => p.textContent)).toEqual(["Passage 4"])
-  expect(screen.getByText("Passage 4").closest("li")).toHaveFocus()
+  expect(screen.getAllByText(/^Passage/).map((p) => p.textContent)).toEqual(["Passage 1"])
+  await userEvent.click(screen.getByRole("button", { name: /^Source 4/ }))
+  await waitFor(() => expect(screen.getAllByText(/^Passage/).map((p) => p.textContent)).toEqual(["Passage 4"]))
+  expect(screen.getAllByRole("article")).toHaveLength(5)
+  expect(screen.getByRole("button", { name: /^Source 4/ })).toHaveFocus()
 })

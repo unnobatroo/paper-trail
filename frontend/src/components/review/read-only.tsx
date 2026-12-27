@@ -5,7 +5,7 @@ import { useMeta } from "@/api/hooks"
 import { InfoTip } from "@/components/tips"
 import { useCanReview } from "@/lib/can-review"
 
-/** What can't be changed in this step, and why. It stands in the header, whose other parts keep their width, so it is always at the same place. */
+/** What can't be changed in this step, and why. It stands under the list, where it moves nothing. */
 export function ReadOnly({ stage }: { stage: string }) {
   const canReview = useCanReview()
   const { data: known } = useMeta()
@@ -20,8 +20,8 @@ export function ReadOnly({ stage }: { stage: string }) {
 
 function Locked({ label, about, children }: { label: string; about: string; children: ReactNode }) {
   return (
-    <p role="note" className="light flex min-h-10 w-fit items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink">
-      <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
+    <p role="note" className="flex items-center gap-1.5 whitespace-nowrap">
+      <LockIcon className="size-3.5 shrink-0" strokeWidth={2.3} aria-hidden="true" />
       {label}
       <InfoTip about={about}>{children}</InfoTip>
     </p>

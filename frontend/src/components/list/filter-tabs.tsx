@@ -35,14 +35,14 @@ export function FilterTabs({ label, choices, picked, onPick, className }: Props)
         multiple
         value={picked}
         onValueChange={onPick}
-        className={cn("mt-4 w-full flex-wrap justify-center gap-1.5 narrow:-mx-3.5 narrow:mt-3 narrow:scrollbar-none narrow:w-auto narrow:flex-nowrap narrow:justify-start narrow:overflow-x-auto narrow:px-3.5 narrow:py-0.75", className)}
+        className={cn("mt-4 w-full flex-wrap justify-center gap-1.5 tight:gap-1 narrow:-mx-3.5 narrow:mt-3 narrow:scrollbar-none narrow:w-auto narrow:flex-nowrap narrow:justify-start narrow:scroll-fade-x narrow:overflow-x-auto narrow:px-3.5 narrow:py-0.75", className)}
       >
         {choices.map(({ code, label: name, icon: Icon, color }) => (
           <ToggleGroupItem
             key={code}
             value={code}
             style={{ "--note": color } as CSSProperties}
-            className="relative isolate h-9.5 gap-1.75 light rounded-full bg-[color-mix(in_srgb,var(--note),#fff_45%)] px-3.25 text-[0.9062rem] font-[570] text-ink shadow-[0_0_0_1px_#0000000d] hover:bg-(--note) hover:text-ink aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--ink)] dark:brightness-90 pointer-coarse:h-11 narrow:h-11"
+            className="relative isolate h-9.5 gap-1.75 tight:px-2.5 tight:text-sm light rounded-full bg-[color-mix(in_srgb,var(--note),#fff_45%)] px-3.25 text-base font-semibold text-ink shadow-[0_0_0_1px_#0000000d] hover:bg-(--note) hover:text-ink aria-pressed:text-ink aria-pressed:shadow-[0_0_0_1.5px_var(--ink)] dark:brightness-90 pointer-coarse:h-11 narrow:h-11"
           >
             {/* a topic's comes from its note on the desk */}
             {picked.includes(code) && <motion.i layoutId={`${label.toLowerCase()} ${code}`} layoutDependency="list" transition={GLIDE} style={PILL} className="absolute inset-0 -z-1 bg-(--note)" />}

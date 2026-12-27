@@ -47,7 +47,7 @@ export function Blueprint() {
         <div className="border-2 border-white/70 px-9 pt-14 pb-7 narrow:px-4 narrow:pt-10 narrow:pb-4">
           <ol className="grid grid-cols-4 gap-x-15 gap-y-17 narrow:grid-cols-1 narrow:gap-y-9">
             {PARTS.map((part, i) => <PartOf key={part.name} part={i === 0 && pages ? { ...part, note: `a PDF of ${pages} pages` } : part} order={i} built={built} />)}
-            <li aria-hidden="true" className="col-start-1 row-start-2 self-center font-hand text-[1.1875rem] leading-[1.35] text-mark narrow:hidden">
+            <li aria-hidden="true" className="col-start-1 row-start-2 self-center font-hand text-xl leading-snug text-mark narrow:hidden">
               Yellow = a person.
               <br />
               Nothing gets into the record without one.
@@ -81,8 +81,8 @@ function PartOf({ part: { doodle, name, note, place, arrow, person }, order: i, 
       <Sketch stretch width={200} height={170} seed={i + 3} drawn={outline} strokeWidth={person ? 3 : 1.8} className={cn("absolute inset-0 size-full", person && "text-mark")} draw={(p, s) => [p.rectangle(3, 3, 194, 164, s)]} />
       <motion.div style={{ x, y, rotate }} className="grid size-full content-center justify-items-center gap-1 px-3 py-4 text-center narrow:grid-cols-[3.5rem_1fr] narrow:justify-items-start narrow:gap-x-4 narrow:gap-y-0 narrow:px-4 narrow:py-3 narrow:text-left">
         <Doodle name={doodle} className={cn("mb-1.5 h-11 max-w-14 narrow:row-span-2 narrow:mb-0 narrow:h-10 narrow:place-self-center", person && "text-mark")} />
-        <b className="font-hand text-[1.3125rem] leading-tight font-normal">{name}</b>
-        <span className="font-hand text-base leading-[1.25] text-balance text-white/85">{note}</span>
+        <b className="font-hand text-2xl leading-tight font-normal">{name}</b>
+        <span className="font-hand text-base leading-tight text-balance text-white/85">{note}</span>
       </motion.div>
       {arrow && (
         <>

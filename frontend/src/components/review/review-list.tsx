@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { SearchIcon } from "lucide-react"
 
 import { BulkActions } from "@/components/review/bulk-actions"
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
+import { keptPlace } from "@/lib/places"
 import { useCanChangePromises } from "@/lib/can-review"
 import { counted } from "@/lib/labels"
 
@@ -18,6 +20,7 @@ export function ReviewList({ address, work }: Props) {
   const { stage, unplaced, kinds, q, headings } = address
   const { ws, rows, judging, checkedIds, left, bulk } = work
   const canSearch = useCanChangePromises()
+  const place = useMemo(() => keptPlace(`review ${stage}`), [stage])
   const tickable = work.selectable && rows.length > 0
   const ticked = rows.filter((r) => bulk.selected.has(r.id) && r.stage === "search")
 
@@ -26,7 +29,7 @@ export function ReviewList({ address, work }: Props) {
       {/* a search or a filter changes the list without moving focus: say what it left */}
       <p role="status" className="sr-only">{!work.listing && !ws.isPlaceholderData && (judging ? `${left} left to judge` : `${counted(rows.length, "promise")} listed`)}</p>
       {judging ? (
-        <div className="grid gap-2 px-1 pb-1.5">
+        <div className="grid gap-2 pb-1.5">
           <div className="flex min-h-5.5 justify-between text-sm text-muted-foreground tabular-nums">
             {!work.listing && <><p>{checkedIds.size} checked</p><p>{counted(left, "promise")} left</p></>}
           </div>
@@ -58,8 +61,8 @@ export function ReviewList({ address, work }: Props) {
         </div>
       )}
 
-      {/* keyed: another stage starts at its top. the padding is room for a focus outline */}
-      <div key={stage} data-tour="list" className="pane -mx-2 flex-1 scroll-py-2 overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
+      {/* keyed: another stage starts at its top */}
+      <div key={stage} ref={place} data-tour="list" className="pane -mx-2 flex-1 px-2 scroll-py-2 overscroll-contain pt-1 pb-10">
         {work.listing || unplaced ? (
           <p role="status" className="p-2.5 text-muted-foreground">Loading…</p>
         ) : work.nothingRead ? (

@@ -2,16 +2,17 @@ import { useState } from "react"
 import { toast } from "sonner"
 
 import { useAvailableDocuments, useReviewActions } from "@/api/hooks"
+import { NoteCard } from "@/components/note-card"
 import { SimpleSelect } from "@/components/simple-select"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Popover } from "@/components/ui/popover"
 import { Field, FieldGroup, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 
-type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void }
+type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
 /** Pick a PDF from the document store and start reading it as a background job. */
-export function IngestDialog({ open, onOpenChange }: DialogProps) {
+export function Ingest({ open, onOpenChange }: Props) {
   const available = useAvailableDocuments(open)
   const { ingest } = useReviewActions()
   const [name, setName] = useState("")
@@ -21,14 +22,8 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
   const names = available.data ?? []
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent clipAt={26}>
-        <DialogHeader>
-          <DialogTitle>Read a strategy</DialogTitle>
-          <DialogDescription>
-            It proposes promises, you confirm them.
-          </DialogDescription>
-        </DialogHeader>
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <NoteCard anchor={() => document.querySelector("[data-ingest]")} title="Read a strategy" text="It proposes promises, you confirm them.">
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -66,13 +61,11 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
               <Input id="doc-url" name="url" type="url" placeholder="https://example.com/plan.pdf" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} />
             </Field>
           </FieldGroup>
-          <DialogFooter>
-            <Button type="submit" disabled={ingest.isPending || !name || !title.trim()}>
+            <Button type="submit" variant="ink" size="lg" className="mt-2 justify-self-start self-start" disabled={ingest.isPending || !name || !title.trim()}>
               Start reading
             </Button>
-          </DialogFooter>
         </form>
-      </DialogContent>
-    </Dialog>
+      </NoteCard>
+    </Popover>
   )
 }

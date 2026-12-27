@@ -1,8 +1,9 @@
+import type { CSSProperties } from "react"
 import { BikeIcon, DropletsIcon, HouseIcon, RecycleIcon, ShapesIcon, ThermometerSunIcon, TreesIcon, UsersIcon, ZapIcon, type LucideIcon } from "lucide-react"
 
 type Look = {
   icon: LucideIcon
-  /** The paper its note is written on: a light scale, so what it colours carries .light. */
+  /** The paper its note is written on, and the marker over its promises: a light scale, so what it colours carries .light. */
   color: string
   /** English words a visitor may look it up by: the strategy itself is not in English. */
   words: string
@@ -22,3 +23,6 @@ const LOOKS: Record<string, Look> = {
 export const OTHER: Look = { icon: ShapesIcon, color: "var(--card)", words: "" }
 
 export const topicLook = (code: string): Look => LOOKS[code] ?? OTHER
+
+/** The marker over a promise, in its topic's colour. Without a topic it is yellow, as soft as they are. */
+export const penOf = (code: string | null | undefined) => ({ "--pen": topicLook(code ?? "") === OTHER ? "color-mix(in oklab, var(--mark) 55%, #fff)" : topicLook(code!).color }) as CSSProperties

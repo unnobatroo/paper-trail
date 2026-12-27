@@ -32,10 +32,10 @@ export function Countdown({ promises }: { promises: CityPromise[] }) {
       <div className="grid grid-cols-[19rem_1fr] items-stretch gap-10 narrow:grid-cols-1 narrow:gap-7">
         <Arrive tilt={-2} className="narrow:mx-auto narrow:w-66">
           <div className="light relative h-full rounded-[3px] bg-white text-center text-foreground shadow-paper brightness-(--paper-light)">
-            <p className="flex justify-between bg-(--ruby-11) px-7 pt-4 pb-3 text-[1.1875rem] font-[680] text-white before:size-3.5 before:rounded-full before:bg-white/90 after:size-3.5 after:rounded-full after:bg-white/90">2030</p>
+            <p className="flex justify-between bg-(--ruby-11) px-7 pt-4 pb-3 text-xl font-bold text-white before:size-3.5 before:rounded-full before:bg-white/90 after:size-3.5 after:rounded-full after:bg-white/90">2030</p>
             <div className="px-6 pt-9 pb-7">
               <Days />
-              <p className="mt-2.5 font-hand text-[1.3125rem] text-balance">days left until the end of 2030</p>
+              <p className="mt-2.5 font-hand text-2xl text-balance">days left until the end of 2030</p>
             </div>
           </div>
         </Arrive>
@@ -44,8 +44,8 @@ export function Countdown({ promises }: { promises: CityPromise[] }) {
             <li key={id}>
               <Arrive order={i + 1} className="h-full">
                 <SiteLink to={promisePath(id)} className="panel group flex h-full min-h-56 flex-col justify-between p-6 narrow:min-h-0 narrow:gap-2">
-                  <b className="text-[clamp(2.75rem,4.4vw,4rem)] leading-none font-[690] tracking-[-0.07em]"><span className="marked bg-[linear-gradient(var(--mark),var(--mark))] bg-size-[0%_100%] bg-no-repeat transition-[background-size] duration-350 ease-settle [background-color:transparent] text-foreground group-hover:bg-size-[100%_100%] group-hover:text-ink">{big}</span></b>
-                  <span className="text-[1.3125rem] leading-[1.25] font-[560] tracking-[-0.03em]">{rest}</span>
+                  <b className="page-title"><span className="marked bg-[linear-gradient(var(--mark),var(--mark))] bg-size-[0%_100%] bg-no-repeat transition-[background-size] duration-350 ease-settle [background-color:transparent] text-foreground group-hover:bg-size-[100%_100%] group-hover:text-ink">{big}</span></b>
+                  <span className="text-2xl leading-tight font-semibold tracking-[-0.03em]">{rest}</span>
                 </SiteLink>
               </Arrive>
             </li>
@@ -71,5 +71,5 @@ function Days() {
       shown.textContent = left.toLocaleString("en")
     }
   }, [seen, still])
-  return <p ref={text} className="text-[4.5rem] leading-none font-[720] tracking-[-0.045em] tabular-nums">{daysLeft().toLocaleString("en")}</p>
+  return <p ref={text} className="text-5xl leading-none font-bold tracking-[-0.045em] tabular-nums">{daysLeft().toLocaleString("en")}</p>
 }

@@ -8,7 +8,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import { STAGE_INFO } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { resultInWords } from "@/lib/results"
-import { quoteOf, rowCleanTitle, rowQuote, rowTitle, type TopicGroup } from "@/lib/rows"
+import { listQuote, quoteOf, rowCleanTitle, rowTitle, type TopicGroup } from "@/lib/rows"
 
 type Props = {
   groups: TopicGroup[]
@@ -58,7 +58,7 @@ export function RowList({ groups, filtered, cursor, onOpen, selected, onSelectMa
               english: lang === "en" ? quote.note?.title_en ?? undefined : undefined,
               ...standing(row, row.commitments.some((m) => searching?.has(m.id!))),
               // the promise's own words, where they are what is being checked: most need no opening then
-              quote: row.stage === "confirm" ? rowQuote(row, quote) ?? undefined : undefined,
+              quote: row.stage === "confirm" ? listQuote(row, quote) : undefined,
               box: onSelectMany && (
                 <Checkbox aria-label={`Select ${rowTitle(row, false, quote)}`} checked={selected.has(row.id)} onCheckedChange={(on) => onSelectMany([row.id], on)} />
               ),

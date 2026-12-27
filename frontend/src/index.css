@@ -67,6 +67,13 @@
   }
 }
 
+/* a window with room for panes that scroll beside each other */
+@custom-variant roomy {
+  @media (width > 56.25rem) and (height >= 31.25rem) {
+    @slot;
+  }
+}
+
 /* a phone with very large text: room for the words only. after narrow, so that it wins */
 @custom-variant tiny {
   @media (width < 19rem) {
@@ -148,10 +155,20 @@
   --card-drop: 0 0 0 1px var(--sand-6), 0 8px 18px -12px #0009;
 }
 :root {
-  /* a millimetre of the things on the desk */
-  --mm: 1.3px;
+  /* how large everything is: text, buttons, cards and gaps. Smaller beside a mouse, where more has to fit on the screen */
+  --scale: 1;
+  @media (width > 56.25rem) and (pointer: fine) {
+    --scale: 0.9;
+    /* what is read shrinks less than that */
+    --text-xs: 0.85rem;
+    --text-sm: 0.9rem;
+    --text-base: 0.975rem;
+    --text-lg: 1.085rem;
+  }
+  /* a millimetre of the things on the desk, and of the clips on every sheet and note */
+  --mm: 0.08125rem;
   @variant narrow {
-    --mm: 1px;
+    --mm: 0.0625rem;
   }
   --radius: 0.75rem;
   /* ink on the marker and on coloured paper, whatever the theme: sand-12 as it is in light */
@@ -167,12 +184,31 @@ html.dark {
   --font-sans: "Mona Sans Variable", "Mona Sans stand-in", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-source: "Newsreader Variable", Georgia, serif;
+  /* the sizes, and there are no others: labels, small text, text and controls, what is read, card titles,
+     titles in a card or a dialog, big ones, numbers. a page's and a section's title are utilities below */
   --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.4;
+  --text-xs--line-height: 1.35;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.45;
   --text-base: 0.9375rem;
-  --text-base--line-height: 1.5;
+  --text-base--line-height: 1.45;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.1875rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1;
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.45;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 670;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -224,12 +260,14 @@ html.dark {
     scrollbar-color: var(--input) transparent;
   }
   html {
+    /* on a big screen everything grows a little, up to 2560 px; the site itself ends at `site-edges` */
+    font-size: calc(var(--scale) * clamp(100%, 58.75% + 0.375vw, 118.75%));
+  }
+  html {
     @apply font-sans antialiased;
     /* what the keyboard reaches stops below the fixed header */
     scroll-padding-top: 4.5rem;
-  }
-  /* the public pages grow while they load: the scroll bar has its place before it comes. Review scrolls in its panes */
-  html:has(main[data-view]) {
+    /* the scroll bar has its place on every page, so nothing moves from one to the next */
     scrollbar-gutter: stable;
   }
   body {
@@ -254,10 +292,10 @@ html.dark {
   }
   /* a fingertip needs more room than a mouse pointer: 44px on touch screens */
   @media (pointer: coarse) {
-    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a, summary) {
+    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="select-trigger"], [data-slot="select-item"], [data-slot="dropdown-menu-item"], [data-slot="input"], nav a, summary) {
       min-block-size: 2.75rem;
     }
-    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"], [data-slot="dropdown-menu-trigger"]) {
+    :where([data-slot="button"], [data-slot="dialog-close"], [data-slot="sheet-close"]) {
       min-inline-size: 2.75rem;
     }
   }
@@ -265,16 +303,16 @@ html.dark {
 
 /* Titles: of a page, and of a part of one. */
 @utility page-title {
-  font-size: clamp(2.75rem, 6vw, 5.25rem);
-  line-height: 1.04;
-  font-weight: 660;
+  font-size: clamp(2.375rem, 3.8vw, 3.75rem);
+  line-height: 1;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.06em;
   outline: none;
 }
 @utility section-title {
-  font-size: clamp(1.875rem, 3vw, 2.625rem);
+  font-size: clamp(1.875rem, 2.6vw, 2.5rem);
   line-height: 1.04;
-  font-weight: 660;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.05em;
 }
 
@@ -325,6 +363,81 @@ html.dark {
     outline-offset: -2px;
   }
 }
+/* a fade that starts and ends softly: a straight one shows where it begins. it is a mask, so nothing is painted over what passes.
+   it has its full length from the first pixel on, and is as deep after a rem: a length that grew with the scrolling looked like a cut */
+@property --veil-start {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --veil-end {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes veil-start {
+  from {
+    --veil-start: 0;
+  }
+  to {
+    --veil-start: 1;
+  }
+}
+@keyframes veil-end {
+  from {
+    --veil-end: 1;
+  }
+  to {
+    --veil-end: 0;
+  }
+}
+@utility scroll-fade {
+  --scroll-fade-mask: linear-gradient(
+    rgb(0 0 0 / calc(1 - var(--veil-start))) 0,
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.84)) calc(var(--_scroll-fade-size-t) * 0.25),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.5)) calc(var(--_scroll-fade-size-t) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.16)) calc(var(--_scroll-fade-size-t) * 0.75),
+    #000 var(--_scroll-fade-size-t),
+    #000 calc(100% - var(--_scroll-fade-size-b)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.16)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.75)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.5)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.5)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.84)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.25)),
+    rgb(0 0 0 / calc(1 - var(--veil-end))) 100%
+  );
+  @supports (animation-timeline: scroll()) {
+    animation: veil-start 1ms linear both, veil-end 1ms linear both;
+    animation-timeline: scroll(self y), scroll(self y);
+    animation-range: 0 1rem, calc(100% - 1rem) 100%;
+  }
+  @supports not (animation-timeline: scroll()) {
+    --veil-start: 1;
+    --veil-end: 1;
+  }
+}
+@utility scroll-fade-x {
+  --scroll-fade-mask: linear-gradient(
+    to right,
+    rgb(0 0 0 / calc(1 - var(--veil-start))) 0,
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.84)) calc(var(--_scroll-fade-size-s) * 0.25),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.5)) calc(var(--_scroll-fade-size-s) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.16)) calc(var(--_scroll-fade-size-s) * 0.75),
+    #000 var(--_scroll-fade-size-s),
+    #000 calc(100% - var(--_scroll-fade-size-e)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.16)) calc(100% - calc(var(--_scroll-fade-size-e) * 0.75)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.5)) calc(100% - calc(var(--_scroll-fade-size-e) * 0.5)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.84)) calc(100% - calc(var(--_scroll-fade-size-e) * 0.25)),
+    rgb(0 0 0 / calc(1 - var(--veil-end))) 100%
+  );
+  @supports (animation-timeline: scroll()) {
+    animation: veil-start 1ms linear both, veil-end 1ms linear both;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range: 0 1rem, calc(100% - 1rem) 100%;
+  }
+  @supports not (animation-timeline: scroll()) {
+    --veil-start: 1;
+    --veil-end: 1;
+  }
+}
 /* a larger white sheet that holds something */
 @utility panel {
   @apply rounded-xl bg-card shadow-paper;
@@ -337,15 +450,21 @@ html.dark {
   background: linear-gradient(172deg, #fff6c2, var(--amber-5) 70%);
   border-radius: 2px 2px 14px 2px / 2px 2px 5px 2px;
   box-shadow: 0 1px 1px #0000001a, 0 16px 24px -12px #00000059;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   text-wrap: pretty;
+}
+/* a name shown on the way past never lies over what someone opened */
+body:has([data-slot="popover-content"], [data-slot="select-content"]) [data-slot="tooltip-content"] {
+  display: none;
+}
+/* how everything that opens at a button comes and goes */
+@utility pops {
   transform-origin: var(--transform-origin);
-  transition: opacity 0.25s, scale 0.35s var(--ease-settle), rotate 0.35s var(--ease-settle);
+  transition: opacity 0.18s, scale 0.28s var(--ease-settle);
   &[data-starting-style], &[data-ending-style] {
     opacity: 0;
-    scale: 0.92;
-    rotate: -2deg;
+    scale: 0.95;
   }
 }
 /* shaped like the strategy's own pages; the site sets how tall they are for their width */
@@ -391,9 +510,30 @@ html.dark {
     color: var(--ink);
   }
 }
-/* where one writes on a sheet of paper: the desk shows through */
+/* every field one types in: the paper of the desk with a fine edge, 3:1 on a card (WCAG 1.4.11) */
+@utility field {
+  @apply border border-input bg-background;
+}
+/* a card at its button: what lies on yellow paper is a lighter spot of it, with an edge of 3:1 */
+@utility note-card {
+  max-width: none;
+  padding: 0;
+  /* .light lies outside the layers and would win */
+  &.slip {
+    --background: #ffffff80 !important;
+    --input: #8f7218 !important;
+    --muted-foreground: #57533f !important;
+    --border: #0000001f !important;
+    --soft: #0000000f !important;
+  }
+}
+/* where one writes on a sheet of paper */
 @utility writing {
-  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
+  @apply field w-full rounded-lg px-4.5 py-3.5 text-lg leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
+}
+/* one line, which grows with what is written in it */
+@utility writing-line {
+  @apply field w-full resize-y rounded-lg px-3.5 py-2.25 text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10) supports-[field-sizing:content]:resize-none supports-[field-sizing:content]:field-sizing-content pointer-coarse:min-h-11;
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {
@@ -439,26 +579,26 @@ html.dark {
 }
 /* a line of a menu, in a dropdown and under a button alike */
 @utility menu-line {
-  @apply min-h-9.5 cursor-pointer rounded-pill px-3.5 text-[0.9375rem] outline-hidden select-none focus:bg-foreground/5 pointer-coarse:min-h-11;
+  @apply min-h-9.5 cursor-pointer rounded-pill px-3.5 text-base outline-hidden select-none focus:bg-foreground/5 pointer-coarse:min-h-11;
 }
 
-/* Type. Everything else is the body size, or text-sm for what stands beside it. */
+/* the title of one promise: long, and beside its page */
 @utility type-page {
-  @apply text-[clamp(1.625rem,1.1rem+1.2vw,2.3rem)] leading-[1.1] font-[720] tracking-[-0.03em];
+  @apply text-[clamp(1.625rem,1.9vw,2.25rem)] leading-tight font-bold tracking-[-0.045em];
 }
 @utility type-title {
-  @apply text-[1.375rem] leading-[1.2] font-[690] tracking-[-0.02em];
+  @apply text-2xl font-bold tracking-[-0.02em];
 }
 @utility type-head {
-  @apply text-base font-[680] tracking-[-0.01em];
+  @apply text-base font-bold tracking-[-0.01em];
 }
 @utility type-source {
-  @apply font-source text-[1.1875rem] leading-[1.45];
+  @apply font-source text-xl leading-normal;
 }
 
 /* the marker, as a pen would leave it */
 @utility marked {
-  background: var(--mark);
+  background: var(--pen, var(--mark));
   color: var(--ink);
   padding: 0.08em 0.12em;
   margin-inline: -0.12em;
@@ -472,10 +612,87 @@ html.dark {
   print-color-adjust: exact;
 }
 
+/* where the site ends, on both sides: the top row, the columns under it and the footer have the same edges */
+@utility site-edges {
+  padding-inline: max(1.125rem, 50% - 52.875rem);
+  @variant narrow {
+    padding-inline: 0.625rem;
+  }
+}
+/* the entry that is open in a list: the colour of its group, and an edge for whoever can't tell colours apart */
+@utility picked {
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--note, var(--sand-6)) 60%, var(--card));
+  box-shadow: 0 0 0 1.5px var(--foreground);
+  .dark & {
+    background-color: color-mix(in oklab, var(--note, var(--sand-8)) 28%, var(--card));
+  }
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight;
+  }
+}
 /* a pane that scrolls on its own where there is room, and is part of the page where there is not.
    relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 @utility pane {
-  @apply relative min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
+  /* long enough for a headline to go out line by line */
+  --scroll-fade-t-size: min(16%, 6rem);
+  @apply relative min-h-0 overflow-y-auto scroll-fade scrollbar-none compact:overflow-visible compact:mask-none print:overflow-visible print:mask-none;
+  /* a header that stays is solid to its edge: the fade is under it. a mask without an upper end, and not one of no height,
+     which Safari keeps as it was before the list had come */
+  &:has([data-sticky-heads]) {
+    --scroll-fade-mask: linear-gradient(
+      #000 calc(100% - var(--_scroll-fade-size-b)),
+      rgb(0 0 0 / calc(1 - var(--veil-end) * 0.16)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.75)),
+      rgb(0 0 0 / calc(1 - var(--veil-end) * 0.5)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.5)),
+      rgb(0 0 0 / calc(1 - var(--veil-end) * 0.84)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.25)),
+      rgb(0 0 0 / calc(1 - var(--veil-end))) 100%
+    );
+  }
+}
+/* what passes under a header that stays is cut below it and fades there. a mask on what passes, so nothing is painted
+   over the desk. the two run along the header's lower edge: --cut is how much has passed, --soft how far it fades */
+@property --cut {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --melt {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@utility under-header {
+  @supports (animation-timeline: view()) {
+    mask: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + var(--melt)));
+    animation: cut 1ms linear both, melt 1ms linear both;
+    animation-timeline: view(block 2.5rem 0px);
+    animation-range: exit-crossing 0% exit-crossing 100%, exit-crossing 0% exit-crossing 1rem;
+  }
+}
+/* fades in from where a header touches the one that stays, and out again until it has its place */
+@utility lands {
+  opacity: 0;
+  box-shadow: 0 0 0 1px #00000014, 0 -2px 14px #00000040, 0 -6px 26px -4px #00000033;
+  @supports (animation-timeline: view()) {
+    animation: lands 1ms linear both;
+    animation-timeline: view(block 3rem 0px);
+    animation-range: exit-crossing 0% exit-crossing 120%;
+  }
+}
+@keyframes lands {
+  50% {
+    opacity: 1;
+  }
+}
+@keyframes cut {
+  to {
+    --cut: 100%;
+  }
+}
+@keyframes melt {
+  to {
+    --melt: 2rem;
+  }
 }
 
 /* handwriting, with a stand-in of the same size while it loads */

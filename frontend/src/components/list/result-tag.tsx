@@ -39,5 +39,5 @@ export function ResultTag({ result, contractChanged, className }: Props) {
     </>
   )
   if (result === "done") return <Stamp small done className={cn("flex-wrap whitespace-nowrap", className)}>{says}</Stamp>
-  return <span className={cn("rounded-2xl px-3 py-1.25 text-sm font-[570] whitespace-nowrap", COLOR[result], className)}>{says}</span>
+  return <span className={cn("rounded-2xl px-3 py-1.25 text-sm font-semibold whitespace-nowrap", COLOR[result], className)}>{says}</span>
 }

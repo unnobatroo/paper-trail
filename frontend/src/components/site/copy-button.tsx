@@ -40,7 +40,7 @@ export function CopyButton({ icon: Icon, label, text }: { icon: LucideIcon; labe
           setPointed(open)
         }}
       >
-        <TooltipTrigger closeOnClick={false} render={<Button ref={button} variant="secondary" size="pill" />} className="relative gap-2 px-4 font-[570] @max-[27rem]:w-12 @max-[27rem]:px-0" onClick={() => void copy()}>
+        <TooltipTrigger closeOnClick={false} render={<Button ref={button} variant="secondary" size="pill" />} className="relative gap-2 px-4 font-semibold @max-[27rem]:w-12 @max-[27rem]:px-0" onClick={() => void copy()}>
           <span className={cn("flex items-center gap-2", outcome === "copied" && "invisible")}>
             <Icon strokeWidth={2.2} aria-hidden="true" />
             <span className="@max-[27rem]:sr-only">{outcome === "blocked" ? SAYS.blocked : label}</span>

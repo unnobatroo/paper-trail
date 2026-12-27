@@ -77,7 +77,7 @@ describe("the messages from readers", () => {
     // the other source, though the wrong year is newer
     await waitFor(async () => expect(await onDesk("Napelemek a tetőkön")).toHaveFocus())
     expect(button("Read this page")).toBeEnabled()
-    expect(screen.getByRole("radio", { name: /^From readers 2/ })).toBeChecked()
+    expect(screen.getByRole("radio", { name: /^Readers 2/ })).toBeChecked()
   })
 
   it("leave the step empty after the last one", async () => {
@@ -112,7 +112,7 @@ describe("the messages from readers", () => {
     await user.type(screen.getByRole("searchbox", { name: "Search messages" }), "evszam")
     await onDesk("Napelemek a tetőkön")
     expect(screen.queryByRole("region", { name: /Suggests a source\s*\d/ })).toBeNull()
-    expect(screen.getByRole("radio", { name: /^From readers 2/ })).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: /^Readers 2/ })).toBeInTheDocument()
     await user.type(screen.getByRole("searchbox", { name: "Search messages" }), "zzz")
     expect(await screen.findByText("No message matches your search.")).toBeInTheDocument()
     const field = screen.getByRole("searchbox", { name: "Search messages" })
@@ -138,7 +138,7 @@ describe("the messages from readers", () => {
     const list = () => { asked++; return json({ detail: "Log in first." }, 401) }
     await open([TREES], { list })
     expect(await screen.findByRole("heading", { name: "Log in to read this." })).toBeInTheDocument()
-    expect(screen.queryByRole("radio", { name: /^From readers/ })).toBeNull()
+    expect(screen.queryByRole("radio", { name: /^Readers/ })).toBeNull()
     expect(asked).toBe(1)
     expect(localStorage.getItem(ACCOUNT)).toBeNull()
   })
@@ -148,14 +148,14 @@ describe("the messages from readers", () => {
     let asked = 0
     await open([], { list: () => { asked++; return json([]) } }, "/review")
     await screen.findByRole("radiogroup", { name: "Review stages" })
-    expect(screen.queryByRole("radio", { name: /^From readers/ })).toBeNull()
+    expect(screen.queryByRole("radio", { name: /^Readers/ })).toBeNull()
     expect(asked).toBe(0)
   })
 
   it.each([[[TREES], 1], [[], 0]])("are still there when readers can't send any more, as long as some wait (%#)", async (messages, tabs) => {
     await open(messages, { meta: { reader_messages: false } }, "/review")
     await screen.findByRole("radio", { name: /^Judge/ })
-    await waitFor(() => expect(screen.queryAllByRole("radio", { name: /^From readers/ })).toHaveLength(tabs))
+    await waitFor(() => expect(screen.queryAllByRole("radio", { name: /^Readers/ })).toHaveLength(tabs))
   })
 
   it("can be about a promise that is gone", async () => {

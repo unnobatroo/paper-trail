@@ -64,7 +64,7 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
           question={
             <>
               <span className="flex items-center gap-1">
-                <h2 id="desk-question" className="font-[600]">How does it relate?</h2>
+                <h2 id="desk-question" className="font-semibold">How does it relate?</h2>
                 <InfoTip about="What each answer means"><RelationshipHelp /></InfoTip>
               </span>
               <span>Suggested: {ANSWERS[link.suggested_relationship].label}, {Math.round(link.score * 100)}% match</span>
@@ -97,9 +97,8 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
         pdfUrl={pdfUrl}
         quote={rowQuote(item.row, mention)}
         pictured
-      >
-        {owner && <p className="flex items-center gap-2 text-sm text-muted-foreground"><Building2Icon className="size-4 shrink-0" aria-hidden="true" />{owner}</p>}
-      </PromiseHalf>
+        facts={owner && <span className="flex items-center gap-2"><Building2Icon className="size-4 shrink-0" aria-hidden="true" />{owner}</span>}
+      />
       <SourceHalf row={item.row} view={view} waiting={waiting} onOpenMatch={onOpenMatch} />
     </Desk>
   )
