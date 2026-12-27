@@ -5,8 +5,7 @@ import type { Candidate, WorkspaceRow } from "@/api/client"
 import { useMeta } from "@/api/hooks"
 import { ModelNote } from "@/components/bilingual"
 import { ContractNote } from "@/components/evidence-bits"
-import { GapsCard } from "@/components/promise/gaps-card"
-import { Glance } from "@/components/promise/glance"
+import { PromiseFacts } from "@/components/promise/promise-facts"
 import { RecordedSources } from "@/components/promise/recorded-sources"
 import { Desk } from "@/components/review/desk"
 import { DoneMark } from "@/components/review/done-mark"
@@ -17,7 +16,6 @@ import { Button } from "@/components/ui/button"
 import { useCanReview } from "@/lib/can-review"
 import { counted, longDay } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
-import { isChecked } from "@/lib/results"
 import { inDateOrder } from "@/lib/trail"
 
 type Props = {
@@ -87,10 +85,8 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
       <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
         <h2 id="desk-record" className="sr-only">On record</h2>
         {trail && <RecordedSources t={trail} />}
-        {!trail && <p className="text-muted-foreground">No sources.</p>}
         {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}
-        {trail && <Glance t={trail} checked={!!row.verdict && isChecked(row.verdict)} ownerField={<OwnerSelect commitment={trail.commitment} />} />}
-        {trail && <GapsCard gaps={trail.gaps} />}
+        {trail && <PromiseFacts row={row} trail={[trail]} owner={<OwnerSelect commitment={trail.commitment} />} />}
       </Half>
     </Desk>
   )

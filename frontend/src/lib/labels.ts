@@ -177,6 +177,16 @@ export function counted(n: number, one: string, many = `${one}s`): string {
   return `${n} ${n === 1 ? one : many}`
 }
 
+/** The figures of a source or a promise, a line for each kind. As written in the source where one couldn't be read exactly. */
+export function sums(budgets: Schemas["BudgetRecord"][]): string[] {
+  return [...new Set(budgets.map((b) => b.kind))].map((kind) => {
+    const all = budgets.filter((b) => b.kind === kind)
+    const amounts = [...new Set(all.map((b) => `${b.amount_native ? money(b.amount_native, b.currency) : b.amount_raw}${b.fiscal_year ? ` (${b.fiscal_year})` : ""}`))]
+    const label = BUDGET_LABEL[kind] ?? kind
+    return `${label[0].toUpperCase()}${label.slice(1)}: ${amounts.slice(0, 4).join("; ")}${amounts.length > 4 ? ` and ${amounts.length - 4} more` : ""}`
+  })
+}
+
 /**
  * An amount in its own currency, the way the reader's browser writes money (Intl.NumberFormat):
  * "£2,500,000", "HUF 2,000,000". The API keeps the exact decimal; this only displays it.
@@ -203,6 +213,29 @@ export function money(amount: string | null | undefined, currency: string, local
 const REPORT_CUES = /strateg|strategy|jelent|report|action.?plan|program/i
 
 /** Planning documents versus concrete project pages. */
+/** Why a source was suggested, in plain words: the matching writes its reasons down for whoever builds it. */
+const REASONS: [RegExp, string][] = [
+  [/^the text is a close match/, "Its words are close to the promise."],
+  [/^the text is fairly similar/, "Its words are fairly close to the promise."],
+  [/^some text overlap/, "It shares some words with the promise."],
+  [/^little text in common/, "It shares few words with the promise."],
+  [/^names the same organisation: (.+)/, "Both name $1."],
+  [/^same place: (.+)/, "Same place: $1."],
+  [/^same year: (.+)/, "Same year: $1."],
+  [/^published (\d+)/, "Published in $1, before the strategy."],
+  [/^the passage reports an? (\w+), not progress/, "It reports a change to a contract, not progress."],
+  [/^Jev isn't sure/, "It may be about another project."],
+  [/^a reader sent this page/, "A reader sent it."],
+]
+// left out: bare numbers, as the match in per cent stands at the decision, and what the source's warnings and sums say
+const SILENT = /^(relevance |Jev: |the page mentions a money figure|repair or maintenance|the contract or project was later)/
+
+export const whySuggested = (reasons: string[]) =>
+  reasons.filter((r) => !SILENT.test(r)).map((r) => {
+    const known = REASONS.find(([is]) => is.test(r))
+    return known ? r.replace(new RegExp(`${known[0].source}.*`), known[1]) : `${r[0].toUpperCase()}${r.slice(1)}.`
+  }).join(" ")
+
 export function evidenceKind(url: string, title: string): string {
   return REPORT_CUES.test(url) || REPORT_CUES.test(title) ? "Strategy / report" : "Project / update"
 }

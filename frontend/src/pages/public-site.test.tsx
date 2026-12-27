@@ -258,7 +258,7 @@ describe("a promise's page", () => {
     stubApi(undefined, [{ ...fasor, verdict }])
     renderSite("/promises/5")
     await heading("Fasor telepítése")
-    expect(!!screen.queryByText("Checked by")).toBe(["done", "progress", "reported"].includes(verdict))
+    expect(!!screen.queryByText("Checked by a person")).toBe(["done", "progress", "reported"].includes(verdict))
   })
 
   it("shows no proof its result doesn't claim", async () => {

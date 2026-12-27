@@ -4,7 +4,7 @@ import type { Schemas } from "@/api/client"
 import { LandmarkIcon, TriangleAlertIcon } from "lucide-react"
 
 import { Explained } from "@/components/tips"
-import { BUDGET_LABEL, FLAG_HELP, FLAG_LABEL, OWN_REPORT, POLARITY_LABEL, money } from "@/lib/labels"
+import { FLAG_HELP, FLAG_LABEL, OWN_REPORT, POLARITY_LABEL } from "@/lib/labels"
 import { CONTRACT_CHANGED } from "@/lib/results"
 import { cn } from "@/lib/utils"
 
@@ -55,16 +55,5 @@ export function Caution({ className, children, render: Tag = "p", ...props }: Co
 export function ContractNote({ className }: { className?: string }) {
   return (
     <Caution className={className}>{CONTRACT_CHANGED}</Caution>
-  )
-}
-
-/** One budget figure as "kind · amount · year". */
-export function BudgetLine({ b }: { b: Schemas["BudgetRecord"] }) {
-  // as written in the source when it couldn't be read exactly
-  const amount = b.amount_native ? money(b.amount_native, b.currency) : b.amount_raw
-  return (
-    <p className="tabular-nums first-letter:uppercase">
-      {[BUDGET_LABEL[b.kind], amount, b.fiscal_year ? String(b.fiscal_year) : ""].filter(Boolean).join(" · ")}
-    </p>
   )
 }

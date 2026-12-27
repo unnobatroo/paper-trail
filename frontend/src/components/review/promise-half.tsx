@@ -63,7 +63,7 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, actions, fact
       {quote && <Quote marked topic={row.topic}>{quote}</Quote>}
       {/* what else is known of it, in one place */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-muted-foreground">
-        {row.topic && <TopicTag code={row.topic} className="text-foreground" />}
+        {row.topic && <TopicTag plain code={row.topic} className="hidden compact:flex" />}
         <KindLabel kind={row.kind} />
         {facts}
       </div>

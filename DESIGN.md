@@ -141,11 +141,17 @@ and the page one is on is `chosen`. `popover.test.ts` fails when something opens
 - **Buttons:** one yellow button (`default`) for the main thing to do, on white or on the desk; on a
   yellow note it is `glass`. `ghost` for the rest in a row, `destructive` for what takes away.
 - **Sources:** `SourceList`, wherever they are shown: the result, then how many there are, then a card
-  for each with what it is to the promise, its date and its name. A passage that only repeats the name
+  for each with what it is to the promise, its date and its name. What it is and why it is there come
+  before the passage. A passage that only repeats the name
   stays away.
 - **Warnings:** `Caution`, an amber sign and plain words, without a box. Said once: above the list if
   it is true of every source, otherwise at the ones it is true of.
-- **Topics:** `TopicTag`, with the topic's colour. Marked words have the soft colour of their topic.
+- **Facts:** `Facts`, an icon and what is known, a quiet line each. No line for what there is nothing to
+  say about, and what is missing is said once.
+- **Headlines:** only where a reader would not know what follows. "At a glance", "Overview", "Still
+  missing" and names of what one sees are for screen readers (`sr-only`). No white box inside a card.
+- **Topics:** marked words have the soft colour of their topic. `TopicTag` names it where no coloured group
+  beside it does: `plain` among other facts, a pill in a list without groups.
 
 Look here before you make one:
 

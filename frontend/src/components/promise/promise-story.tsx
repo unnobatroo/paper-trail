@@ -9,7 +9,7 @@ import { ContractNote, OwnReport } from "@/components/evidence-bits"
 import { PageLink } from "@/components/page-link"
 import { CouncilLetter } from "@/components/promise/council-letter"
 import { History } from "@/components/promise/history"
-import { MoreAbout } from "@/components/promise/more-about"
+import { PromiseFacts } from "@/components/promise/promise-facts"
 import { ReaderMessage } from "@/components/promise/reader-message"
 import { SourceList } from "@/components/promise/source-list"
 import { CopyButton } from "@/components/site/copy-button"
@@ -77,7 +77,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
           </blockquote>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
             <p className="text-base text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
-            <TopicTag code={promise.topic} />
+            <TopicTag plain code={promise.topic} className="text-muted-foreground xl:hidden" />
           </div>
         </div>
       </StoryCard>
@@ -116,7 +116,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
       </StoryCard>
       <StoryCard order={2}>
         <Heading>At a glance</Heading>
-        <MoreAbout row={row} pdf={pdf} />
+        <PromiseFacts row={row} trail={row.trail} pdf={pdf} />
       </StoryCard>
       <StoryCard order={3} className="@container print:hidden">
         <div className="flex flex-wrap gap-2">

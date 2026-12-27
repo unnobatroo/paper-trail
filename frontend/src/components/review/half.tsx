@@ -71,6 +71,8 @@ type HalfProps = {
   bar?: { title: string; aside?: string; href?: string; picker?: ReactNode }
   /** What is pictured above the words. */
   picture?: ReactNode
+  /** What stays above the words while they scroll. */
+  head?: ReactNode
   /** The stamp comes down on this half. */
   stamped?: boolean
   className?: string
@@ -78,7 +80,7 @@ type HalfProps = {
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
+export function Half({ side, labelledBy, bar, picture, head, stamped = false, className, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
@@ -90,8 +92,9 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       {side === "left" && <Clip at={34} className="[--mm:1.05px] narrow:[--mm:1.05px] @max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
+      {head && <div className="flex shrink-0 flex-col gap-2.5 px-6.5 pt-5 pb-1 compact:px-4.5 compact:pt-4">{head}</div>}
       {/* it scrolls, so the keyboard has to reach it */}
-      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("relative flex min-h-0 flex-col gap-3 pane focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
+      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("relative flex min-h-0 flex-col gap-3 pane focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1", head && "pt-3 compact:pt-3")}>{children}</div>}
       {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
     </motion.section>
   )

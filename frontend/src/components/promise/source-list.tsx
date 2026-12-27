@@ -70,13 +70,13 @@ function SourceCard({ source: { ev, relationship, confirmedAt, linkId, savedCopy
         </span>
       </AccordionTrigger>
       <AccordionContent className="grid justify-items-start gap-3.5 pt-3 pb-0 text-base [&_a]:no-underline [&_a]:hover:underline">
-        {quote && saysMore(quote, ev.title) && <Quote className="text-lg leading-[1.55]">{quote}</Quote>}
         <EvidenceWarnings ev={ev} without={CHANGED} />
         <ProjectCodes ev={ev} />
+        {ev.progress_report && <OwnReport />}
+        {quote && saysMore(quote, ev.title) && <Quote className="text-lg leading-[1.55]">{quote}</Quote>}
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <SourceLink url={ev.url} title={ev.title} />
           {savedCopy?.has_quote && <SavedCopy copy={savedCopy} />}
-          {ev.progress_report && <OwnReport />}
           {correctable && relationship && (
             <>
               <Button ref={correct} size="sm" variant="ghost" className="-my-1 -mr-2 ml-auto" aria-label={`Correct: ${titleOf(ev)}`} aria-haspopup="dialog" aria-expanded={correcting} onClick={() => setCorrecting(true)}><PencilIcon aria-hidden="true" />Correct</Button>
