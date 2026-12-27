@@ -155,7 +155,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
 
   return (
     // its edges are those of the header
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip site-edges pt-2.5 pb-4.5 roomy:max-[90rem]:pt-9.5 outline-none narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip site-edges pt-2.5 pb-4.5 outline-none narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
       {/* the marked step in the header says it for the eye */}
       <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
       {(refused || failed || empty) && back}

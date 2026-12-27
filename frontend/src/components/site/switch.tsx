@@ -45,7 +45,7 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
           value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
         }))}
         short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-bold">{count}</b>}</>}
-        className={cn(slim ? "glass" : BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "h-11 pointer-coarse:h-11" : "h-13.5 pointer-coarse:h-13.5")}
+        className={cn(slim ? "glass" : BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "data-[size=default]:h-11 max-[24rem]:[&_b]:hidden" : "data-[size=default]:h-13.5")}
       />
     )
   }
