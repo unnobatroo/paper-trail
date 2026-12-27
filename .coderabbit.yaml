@@ -29,7 +29,7 @@ reviews:
         - Re-runs must never rewrite evidence or links a reviewer already decided on.
         - Every suggestion keeps its receipts: source URL, page, verbatim quote.
         - Job status writes must be fenced by status='running', worker_id and lease_token (see jobs/postgres.py).
-        - Mutating endpoints sit behind require_review_key. Open endpoints must be bounded.
+        - Mutating endpoints sit behind require_login. Open endpoints must be bounded.
         - Prefer an existing dependency or framework feature over new bespoke code (AGENTS.md).
     - path: "db/sql/**"
       instructions: |

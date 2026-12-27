@@ -1,19 +1,19 @@
 import { useCallback, useMemo, useState } from "react"
 
 import { useMeta } from "@/api/hooks"
-import { NotSent, useReaderMessages } from "@/api/reader-messages"
+import { useReaderMessages } from "@/api/reader-messages"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
 import { byKind, KINDS, MESSAGE_KINDS } from "@/lib/message-kinds"
 import { usePrefs } from "@/lib/prefs"
 import { plain } from "@/lib/promises"
 
-/** What readers sent, for whoever has the review key: the messages the search leaves, and which one is open. It lives with the page, as the rest of the review's work does. */
+/** What readers sent, for whoever is logged in: the messages the search leaves, and which one is open. It lives with the page, as the rest of the review's work does. */
 export function useInbox({ stage, q, about, messageId }: WorkspaceAddress) {
   const isMobile = useIsMobile()
-  const { reviewKey } = usePrefs()
+  const { account } = usePrefs()
   const on = useMeta().data?.reader_messages
-  const { data, error, isLoading, refetch } = useReaderMessages(reviewKey)
+  const { data, error, isLoading, refetch } = useReaderMessages(account)
   // gone from here at once; the server's list may be a moment behind
   const [dealt, setDealt] = useState<number[]>([])
   const markDealt = useCallback((id: number) => setDealt((ids) => [...ids, id]), [])
@@ -30,8 +30,7 @@ export function useInbox({ stage, q, about, messageId }: WorkspaceAddress) {
     // as they are listed: the next one on the desk is the next in the list
     return byKind(found).flatMap((group) => group.messages)
   }, [waiting, about, q])
-  /** No key, or a wrong one. */
-  const refused = !reviewKey || (error instanceof NotSent && error.status === 403)
+  const refused = !account
 
   return {
     reading, refused, messages, markDealt, refetch,

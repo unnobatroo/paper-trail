@@ -20,7 +20,7 @@ def state(dsn, monkeypatch):
     # empty strings defeat .env loading (setdefault) and mark the
     # services unconfigured → fully offline
     # empty strings beat whatever a local .env says, tests never call a real model
-    for var in ("LLM_BASE_URL", "LLM_MODEL", "EMBED_BASE_URL", "PUBLIC_URL", "REVIEW_KEY",
+    for var in ("LLM_BASE_URL", "LLM_MODEL", "EMBED_BASE_URL", "PUBLIC_URL",
                 "ALTCHA_SECRET"):
         monkeypatch.setenv(var, "")
     monkeypatch.setenv("DATABASE_URL", dsn)
@@ -42,9 +42,21 @@ def state(dsn, monkeypatch):
 
 
 @pytest.fixture
-def client(state):
+def visitor(state):
+    """somebody who isn't logged in"""
     from paper_trail.api.app import app
     return TestClient(app)
+
+
+@pytest.fixture
+def client(state):
+    """a reviewer, logged in"""
+    from paper_trail.api.app import app
+    reviewer = TestClient(app)
+    password = state.accounts.add("anna")
+    assert reviewer.post("/api/login",
+                         json={"name": "anna", "password": password}).status_code == 204
+    return reviewer
 
 
 @pytest.fixture

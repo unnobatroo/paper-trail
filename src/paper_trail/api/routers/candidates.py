@@ -10,7 +10,7 @@ from ...sources import pdf_page
 from ..deps import (
     found,
     get_state,
-    require_review_key,
+    require_login,
     source_page_errors,
     strategy_with_url,
 )
@@ -53,7 +53,7 @@ def highlight(candidate_id: int, response: Response,
 
 
 @router.post("/{candidate_id}/accept",
-             dependencies=[Depends(require_review_key)])
+             dependencies=[Depends(require_login)])
 def accept(candidate_id: int, req: AcceptCandidateRequest | None = None,
            state: AppState = Depends(get_state)) -> dict:
     req = req or AcceptCandidateRequest()
@@ -68,7 +68,7 @@ def accept(candidate_id: int, req: AcceptCandidateRequest | None = None,
 
 
 @router.post("/{candidate_id}/reject",
-             dependencies=[Depends(require_review_key)])
+             dependencies=[Depends(require_login)])
 def reject(candidate_id: int,
            state: AppState = Depends(get_state)) -> dict:
     found(state.policy.candidate(candidate_id), f"candidate {candidate_id}")
@@ -76,7 +76,7 @@ def reject(candidate_id: int,
     return {"ok": True}
 
 
-@router.post("/bulk", dependencies=[Depends(require_review_key)])
+@router.post("/bulk", dependencies=[Depends(require_login)])
 def bulk(req: BulkCandidatesRequest,
          state: AppState = Depends(get_state)) -> dict:
     try:

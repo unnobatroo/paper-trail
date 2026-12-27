@@ -14,11 +14,13 @@ from .ml.lang import LanguageProfile
 from .ml.ner import get_ner
 from .ml.prefilter import PagePrefilter, PrefilteredExtractor
 from .ml.rerank import get_reranker
+from .repositories.accounts import AccountRepository
 from .repositories.corpus import CorpusRepository
 from .repositories.evidence import EvidenceRepository
 from .repositories.index import PostgresPageStore, PostgresVectorIndex
 from .repositories.policy import PolicyRepository
 from .repositories.reader_messages import ReaderMessageRepository
+from .services.accounts import AccountService
 from .services.changes_service import ChangesService
 from .services.corpus_service import CorpusService
 from .services.evidence_service import EvidenceService
@@ -53,6 +55,7 @@ class AppState:
     changes: ChangesService
     reader_messages: ReaderMessageService
     reader_links: ReaderLinkService
+    accounts: AccountService
     docs: DocumentStore
     profile: LanguageProfile
 
@@ -141,6 +144,7 @@ def build_state(settings: Settings | None = None) -> AppState:
         reader_messages=ReaderMessageService(messages, policy, settings.altcha_secret),
         reader_links=ReaderLinkService(messages, policy, evidence, evidence_svc.finder,
                                        evidence_svc.recorder, profile),
+        accounts=AccountService(AccountRepository(settings.database_url)),
         docs=docs,
         profile=profile,
     )

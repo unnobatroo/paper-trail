@@ -12,14 +12,12 @@ from paper_trail.domain.models import ReaderMessage
 from paper_trail.repositories import reader_messages as inbox
 from paper_trail.services import reader_messages as service
 
-SECRET, KEY = "s" * 32, "the review key"
+SECRET = "s" * 32
 URL = "/api/reader-messages"
-REVIEWER = {"X-Review-Key": KEY}
 
 
 @pytest.fixture
 def switched_on(monkeypatch, state):
-    monkeypatch.setattr(state.settings, "review_key", KEY)
     monkeypatch.setattr(state.reader_messages, "_secret", SECRET)
     monkeypatch.setattr(service, "COST", 1)
 
@@ -49,39 +47,34 @@ def test_a_reviewer_reads_what_was_sent_and_deletes_it(client, match, send):
     link = "https://jozsefvaros.hu/hír?a=1"
     assert send(kind="source", url=f" {link} ", note="  ").status_code == 422  # an empty note
     assert send(kind="source", url=f" {link} ", note=None).status_code == 201
-    got = client.get(URL, headers=REVIEWER)
+    got = client.get(URL)
     assert got.headers["cache-control"] == "no-store"
     source, problem = got.json()
     assert (source["kind"], source["url"], source["note"]) == ("source", link, None)
     assert (problem["promise_id"], problem["promise_title"]) == (match[0], "Fák ültetése")
     assert set(problem) == {
         "id", "created_at", "kind", "url", "note", "promise_id", "promise_title"}
-    assert client.delete(f"{URL}/{problem['id']}", headers=REVIEWER).status_code == 200
-    assert client.delete(f"{URL}/{problem['id']}", headers=REVIEWER).status_code == 404
-    assert [m["id"] for m in client.get(URL, headers=REVIEWER).json()] == [source["id"]]
+    assert client.delete(f"{URL}/{problem['id']}").status_code == 200
+    assert client.delete(f"{URL}/{problem['id']}").status_code == 404
+    assert [m["id"] for m in client.get(URL).json()] == [source["id"]]
 
 
-@pytest.mark.parametrize("server_key", [KEY, ""])
-def test_nobody_reads_or_deletes_without_the_key_even_when_none_is_set(
-        client, state, send, server_key):
+def test_nobody_reads_or_deletes_without_logging_in(visitor, state, send):
     send()
-    state.settings.review_key = server_key
-    for headers in ({}, {"X-Review-Key": "wrong"}, {"X-Review-Key": ""}):
-        assert client.get(URL, headers=headers).status_code == 403
-        assert client.delete(f"{URL}/1", headers=headers).status_code == 403
+    assert visitor.get(URL).status_code == 401
+    assert visitor.delete(f"{URL}/1").status_code == 401
     assert len(state.reader_messages.waiting()) == 1
 
 
 def test_a_cached_site_never_caches_any_of_it(client, state, solved, monkeypatch):
-    state.settings.review_key = KEY
     monkeypatch.setenv("API_CACHE_SECONDS", "60")
     from fastapi.testclient import TestClient
 
     from paper_trail.api.app import create_app
-    cached = TestClient(create_app())
+    cached = TestClient(create_app(), cookies=client.cookies)
     assert "s-maxage" in cached.get("/api/meta").headers["cache-control"]
     assert cached.get(f"{URL}/challenge").headers["cache-control"] == "no-store"
-    assert cached.get(URL, headers=REVIEWER).headers["cache-control"] == "no-store"
+    assert cached.get(URL).headers["cache-control"] == "no-store"
 
 
 @pytest.mark.parametrize("body", [
@@ -150,8 +143,8 @@ def test_a_full_inbox_takes_no_more_and_leaves_the_challenge_usable(
     assert send().status_code == 201
     solution = solved()
     assert send(altcha=solution).status_code == 409
-    [message] = client.get(URL, headers=REVIEWER).json()
-    client.delete(f"{URL}/{message['id']}", headers=REVIEWER)
+    [message] = client.get(URL).json()
+    client.delete(f"{URL}/{message['id']}")
     assert send(altcha=solution).status_code == 201
 
 
@@ -201,8 +194,8 @@ def test_a_login_that_is_read_only_by_default_can_send_and_delete(
                 psycopg.errors.ReadOnlySqlTransaction):
             conn.execute("DELETE FROM reader_messages")
         assert send().status_code == 201
-        [message] = client.get(URL, headers=REVIEWER).json()
-        assert client.delete(f"{URL}/{message['id']}", headers=REVIEWER).status_code == 200
+        [message] = client.get(URL).json()
+        assert client.delete(f"{URL}/{message['id']}").status_code == 200
     finally:
         state.reader_messages._messages._engine.dispose()
 

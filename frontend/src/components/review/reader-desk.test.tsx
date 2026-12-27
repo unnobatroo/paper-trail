@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
-import { REVIEW_KEY, type Schemas } from "@/api/client"
+import { ACCOUNT, type Schemas } from "@/api/client"
 import { json, META, renderSite, stubApi, tracked } from "@/test/site"
 
 type Message = Schemas["ReaderMessageView"]
@@ -59,7 +59,7 @@ async function pick(user: ReturnType<typeof userEvent.setup>) {
 beforeEach(() => {
   localStorage.clear()
   localStorage.setItem("paper-trail:intro-seen", "1")
-  localStorage.setItem(REVIEW_KEY, "k")
+  localStorage.setItem(ACCOUNT, "anna")
 })
 
 describe("the messages from readers", () => {
@@ -133,28 +133,18 @@ describe("the messages from readers", () => {
     await onDesk("Fasor telepítése")
   })
 
-  it("go with the review key", async () => {
-    const { user } = await open([TREES], { meta: { review_required: true } })
-    await onDesk("Fasor telepítése")
-    await user.click(button("Settings"))
-    await user.clear(await screen.findByLabelText("Review key"))
-    await user.click(button(/^Save/))
-    await user.keyboard("{Escape}")
-    expect(await screen.findByRole("heading", { name: "This needs the review key." })).toBeInTheDocument()
-    expect(screen.queryByText("Fasor telepítése")).toBeNull()
-    expect(screen.queryByRole("radio", { name: /^From readers/ })).toBeNull()
-  })
-
-  it("aren't shown with a wrong key", async () => {
+  it("go when the server no longer knows the login, and the way back in is there", async () => {
     let asked = 0
-    const list = () => { asked++; return json({ detail: "no" }, 403) }
-    await open([], { list })
-    expect(await screen.findByRole("heading", { name: "This needs the review key." })).toBeInTheDocument()
+    const list = () => { asked++; return json({ detail: "Log in first." }, 401) }
+    await open([TREES], { list })
+    expect(await screen.findByRole("heading", { name: "Log in to read this." })).toBeInTheDocument()
+    expect(screen.queryByRole("radio", { name: /^From readers/ })).toBeNull()
     expect(asked).toBe(1)
+    expect(localStorage.getItem(ACCOUNT)).toBeNull()
   })
 
-  it("aren't asked for without a key", async () => {
-    localStorage.removeItem(REVIEW_KEY)
+  it("aren't asked for without an account", async () => {
+    localStorage.removeItem(ACCOUNT)
     let asked = 0
     await open([], { list: () => { asked++; return json([]) } }, "/review")
     await screen.findByRole("radiogroup", { name: "Review stages" })

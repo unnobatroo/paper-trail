@@ -46,18 +46,6 @@
         }
       }
     },
-    "/api/review-key/check": {
-      "post": {
-        "summary": "Check Review Key",
-        "description": "whether this key is the right one, so a wrong one is noticed when it is saved",
-        "operationId": "check_review_key_api_review_key_check_post",
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          }
-        }
-      }
-    },
     "/api/meta": {
       "get": {
         "summary": "Meta",
@@ -1506,6 +1494,54 @@
           }
         }
       }
+    },
+    "/api/login": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Log In",
+        "operationId": "log_in_api_login_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/logout": {
+      "post": {
+        "tags": [
+          "accounts"
+        ],
+        "summary": "Log Out",
+        "operationId": "log_out_api_logout_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2672,6 +2708,26 @@
         ],
         "title": "LinkedAlready"
       },
+      "LoginRequest": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Name"
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "password"
+        ],
+        "title": "LoginRequest"
+      },
       "MatchFeatures": {
         "properties": {
           "semantic_similarity": {
@@ -2737,10 +2793,6 @@
           "llm_extraction": {
             "type": "boolean",
             "title": "Llm Extraction"
-          },
-          "review_required": {
-            "type": "boolean",
-            "title": "Review Required"
           },
           "reader_messages": {
             "type": "boolean",
@@ -2814,7 +2866,6 @@
           "reranker",
           "search_provider",
           "llm_extraction",
-          "review_required",
           "reader_messages",
           "sources_only",
           "language_profile_loaded",

@@ -2,7 +2,7 @@
 
   python -m paper_trail.maintenance --help        every command, with its options
 
-reset/rerun/source need the owner dsn in DATABASE_URL (api/worker roles
+reset/rerun/source/account need the owner dsn in DATABASE_URL (api/worker roles
 can't delete)
 """
 
@@ -16,9 +16,11 @@ import typer
 
 from .domain.models import OfficialSource
 from .jobs.postgres import PostgresJobRunner
+from .repositories.accounts import AccountRepository
 from .repositories.db import connect
 from .repositories.evidence import EvidenceRepository
 from .repositories.policy import PolicyRepository
+from .services.accounts import AccountService
 from .services.maintenance.merging import merge_duplicates
 from .services.maintenance.resetting import reset
 
@@ -27,6 +29,8 @@ source_app = typer.Typer(help="the official_sources registry: domains + asset-ow
 corpus_app = typer.Typer(help="an official site's documents, read once for the evidence search")
 profile_app = typer.Typer(help="language profiles, the rules' word lists")
 notes_app = typer.Typer(help="plain-english notes and ai suggestions on queue items")
+account_app = typer.Typer(help="who can log in and change things")
+app.add_typer(account_app, name="account")
 app.add_typer(source_app, name="source")
 app.add_typer(corpus_app, name="corpus")
 app.add_typer(profile_app, name="profile")
@@ -159,6 +163,43 @@ def source_list() -> None:
     for src in EvidenceRepository(_owner_dsn()).official_sources():
         print(f"{(src.jurisdiction or 'all commitments'):26} {src.publisher:30} {src.url}"
               + ("  (progress report)" if src.progress_report else ""))
+
+
+def _accounts() -> AccountService:
+    return AccountService(AccountRepository(_owner_dsn()))
+
+
+@account_app.command("add")
+def account_add(name: str) -> None:
+    """let someone log in, and print their password. it isn't shown again"""
+    password = _accounts().add(name)
+    if password is None:
+        raise typer.BadParameter(f"there is already an account {name!r}")
+    print(password)
+
+
+@account_app.command("password")
+def account_password(name: str) -> None:
+    """give an account a new password and log it out everywhere"""
+    password = _accounts().new_password(name)
+    if password is None:
+        raise typer.BadParameter(f"there is no account {name!r}")
+    print(password)
+
+
+@account_app.command("remove")
+def account_remove(name: str) -> None:
+    """take an account away and log it out everywhere. what it decided stays"""
+    if not _accounts().remove(name):
+        raise typer.BadParameter(f"there is no account {name!r}")
+    print(f"removed {name}")
+
+
+@account_app.command("list")
+def account_list() -> None:
+    """everyone who can log in"""
+    for name in _accounts().names():
+        print(name)
 
 
 @profile_app.command("import")

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import hmac
 import logging
 from collections.abc import Generator, Iterable
 from contextlib import contextmanager
@@ -27,24 +26,15 @@ def get_state() -> AppState:
     return build_state()
 
 
-def has_review_key(request: Request, key: str) -> bool:
-    """whether the request carries this deployment's key. never when none is set"""
-    given = request.headers.get("x-review-key", "")
-    return bool(key) and hmac.compare_digest(given.encode(), key.encode())
+# what a browser that is logged in sends
+LOGIN_COOKIE = "paper-trail-login"
 
 
-def key_refused(request: Request) -> HTTPException:
-    """says which of the two is the matter: no key, or a wrong one"""
-    return HTTPException(403, "This review key is wrong. Log out, then log in with the right one."
-                         if request.headers.get("x-review-key")
-                         else "This needs the review key. Log in first.")
-
-
-def require_review_key(request: Request, state: AppState = Depends(get_state)) -> None:
-    """write gate when REVIEW_KEY is set. shared secret, not real auth"""
-    key = state.settings.review_key
-    if key and not has_review_key(request, key):
-        raise key_refused(request)
+def require_login(request: Request, state: AppState = Depends(get_state)) -> None:
+    """every change needs an account, on every deployment. so does reading what readers sent"""
+    token = request.cookies.get(LOGIN_COOKIE)
+    if not token or not state.accounts.is_logged_in(token):
+        raise HTTPException(401, "Log in first.")
 
 
 def found[T](row: T | None, what: str) -> T:

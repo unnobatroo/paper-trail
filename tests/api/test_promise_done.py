@@ -38,11 +38,6 @@ def test_a_city_report_is_reported_until_a_person_says_the_promise_is_done(
     assert row() == ("unsearched", None)
 
 
-def test_the_mark_needs_the_review_key(client, state, match):
-    state.settings.review_key = "k"
-    assert client.post(f"/api/promises/{match[0]}/done", json={"done": True}).status_code == 403
-
-
 def test_a_done_promise_whose_contract_was_cancelled_says_so_everywhere(
         client, state, decide, match):
     promise, link = match

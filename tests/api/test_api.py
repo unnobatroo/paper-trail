@@ -155,29 +155,6 @@ def test_ingest_job_from_document_store(client, state, strategy_pdf):
     assert job["result"]["candidates"] == 0 and job["result"]["warnings"]
 
 
-def test_review_key_gates_mutations(client, state):
-    """with a review key POSTs need the header, GETs stay open. empty key = open review"""
-    state.settings.review_key = "k"
-    assert client.post("/api/candidates/1/reject").status_code == 403
-    assert client.post(
-        "/api/candidates/1/reject", headers={"x-review-key": "wrong"}
-    ).status_code == 403
-    # right key passes the gate, 404 because candidate 1 doesn't exist
-    assert client.post(
-        "/api/candidates/1/reject", headers={"x-review-key": "k"}
-    ).status_code == 404
-    assert client.get("/api/candidates").status_code == 200
-    assert client.get("/api/meta").json()["review_required"] is True
-
-    # Settings asks before it saves a key, and says which of the two is the matter
-    def check(**headers):
-        return client.post("/api/review-key/check", headers=headers)
-    assert check(**{"x-review-key": "k"}).status_code == 204
-    assert "needs the review key" in check().json()["detail"]
-    assert "is wrong" in check(**{"x-review-key": "wrong"}).json()["detail"]
-    state.settings.review_key = ""
-
-
 def test_unknown_ids_404(client):
     assert client.get("/api/jobs/nope").status_code == 404
     assert client.post("/api/candidates/999/reject").status_code == 404
@@ -312,13 +289,12 @@ def test_a_reviewer_never_gets_or_leaves_a_kept_answer(state, monkeypatch):
     from paper_trail.api.app import create_app
 
     monkeypatch.setenv("API_CACHE_SECONDS", "120")
-    monkeypatch.setenv("REVIEW_KEY", "sekret")
     cached = TestClient(create_app())
-    for key, kept in (("sekret", False), ("guess", True), ("", True)):
-        headers = cached.get("/api/meta", headers={"X-Review-Key": key}).headers
-        assert ("s-maxage" in headers["cache-control"]) == kept
-        assert ("no-store" in headers["cache-control"]) != kept
-        assert "x-review-key" in headers["vary"].lower()
+    for headers, kept in (({"X-Logged-In": "1"}, False), ({}, True)):
+        got = cached.get("/api/meta", headers=headers).headers
+        assert ("s-maxage" in got["cache-control"]) == kept
+        assert ("no-store" in got["cache-control"]) != kept
+        assert "x-logged-in" in got["vary"].lower()
 
 
 

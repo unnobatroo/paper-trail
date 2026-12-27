@@ -1,8 +1,8 @@
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useState, type ReactNode } from "react"
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
 import { MotionConfig } from "motion/react"
 
-import { REVIEW_KEY } from "@/api/client"
+import { ACCOUNT, LOGGED_OUT } from "@/api/client"
 import { readSaved, save } from "@/lib/storage"
 
 type Lang = "en" | "orig"
@@ -18,8 +18,9 @@ type Prefs = {
   /** The device asks for less motion, and the visitor hasn't chosen yet. */
   movesUnasked: boolean
   setMoves: (moves: boolean) => void
-  reviewKey: string
-  setReviewKey: (key: string) => void
+  /** The name of whoever is logged in, or nothing. */
+  account: string
+  setAccount: (name: string) => void
 }
 
 const PrefsContext = createContext<Prefs | null>(null)
@@ -30,7 +31,7 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   const [chosenMoves, setChosenMoves] = useState(() => readSaved(MOVES_KEY))
   const lessMotion = useMediaQuery("(prefers-reduced-motion: reduce)")
   const moves = chosenMoves ? chosenMoves === "on" : !lessMotion
-  const [reviewKey, setKeyState] = useState(() => readSaved(REVIEW_KEY) ?? "")
+  const [account, setAccountState] = useState(() => readSaved(ACCOUNT) ?? "")
 
   const setLang = useCallback((next: Lang) => {
     save(LANG_KEY, next)
@@ -45,14 +46,19 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
   useLayoutEffect(() => {
     document.documentElement.toggleAttribute("data-still", !moves)
   }, [moves])
-  const setReviewKey = useCallback((key: string) => {
-    save(REVIEW_KEY, key)
-    setKeyState(key)
+  const setAccount = useCallback((name: string) => {
+    save(ACCOUNT, name)
+    setAccountState(name)
   }, [])
+  useEffect(() => {
+    const forget = () => setAccount("")
+    window.addEventListener(LOGGED_OUT, forget)
+    return () => window.removeEventListener(LOGGED_OUT, forget)
+  }, [setAccount])
 
   const value = useMemo(
-    () => ({ lang, setLang, moves, movesUnasked: lessMotion && !chosenMoves, setMoves, reviewKey, setReviewKey }),
-    [lang, setLang, moves, lessMotion, chosenMoves, setMoves, reviewKey, setReviewKey],
+    () => ({ lang, setLang, moves, movesUnasked: lessMotion && !chosenMoves, setMoves, account, setAccount }),
+    [lang, setLang, moves, lessMotion, chosenMoves, setMoves, account, setAccount],
   )
   return (
     <PrefsContext.Provider value={value}>

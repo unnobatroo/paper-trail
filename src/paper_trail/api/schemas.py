@@ -224,6 +224,12 @@ class CouncilLetter(DomainModel):
     body: str
 
 
+class LoginRequest(BaseModel):
+    # bounded, because checking a password costs time that grows with it
+    name: str = Field(max_length=100)
+    password: str = Field(max_length=200)
+
+
 class MetaOut(DomainModel):
     """what this deployment runs"""
     deployment: str
@@ -232,7 +238,6 @@ class MetaOut(DomainModel):
     reranker: str
     search_provider: str
     llm_extraction: bool
-    review_required: bool  # mutations need X-Review-Key
     reader_messages: bool  # readers can suggest a source, or say what is wrong
     # the login may only decide on sources and mark promises as done: promises are confirmed, and
     # evidence is searched for, where the data is made

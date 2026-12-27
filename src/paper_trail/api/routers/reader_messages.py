@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Generator
 from contextlib import contextmanager
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 from ...bootstrap import AppState
 from ...domain.models import ReaderMessage, saved_id
@@ -15,7 +15,7 @@ from ...repositories.reader_messages import ChallengeUsed, InboxFull
 from ...services.reader_links import NotOnPage
 from ...services.reader_messages import ChallengeFailed
 from ...sources.public_link import LinkUnreadable
-from ..deps import found, get_state, has_review_key, key_refused, queue_copies
+from ..deps import found, get_state, queue_copies, require_login
 from ..schemas import (
     AddReaderLinkRequest,
     LinkedAlready,
@@ -40,12 +40,6 @@ def require_open(state: AppState = Depends(get_state)) -> None:
         raise HTTPException(404, "this deployment takes no messages from readers")
 
 
-def require_reviewer(request: Request, state: AppState = Depends(get_state)) -> None:
-    """unlike the rest of the api this is never open, also when no review key is set"""
-    if not has_review_key(request, state.settings.review_key):
-        raise key_refused(request)
-
-
 @router.get("/challenge", dependencies=[Depends(require_open)])
 def challenge(state: AppState = Depends(get_state)) -> dict:
     """the puzzle a browser solves before it sends a message. each one works once"""
@@ -65,7 +59,7 @@ def send(req: ReaderMessageRequest, state: AppState = Depends(get_state)) -> dic
     return {"ok": True}
 
 
-@router.get("", dependencies=[Depends(require_reviewer)])
+@router.get("", dependencies=[Depends(require_login)])
 def waiting(state: AppState = Depends(get_state)) -> list[ReaderMessageView]:
     """the newest first"""
     return [ReaderMessageView(**message.model_dump(exclude={"commitment_id"}),
@@ -73,7 +67,7 @@ def waiting(state: AppState = Depends(get_state)) -> list[ReaderMessageView]:
             for message, promise_id, title in state.reader_messages.waiting()]
 
 
-@router.delete("/{message_id}", dependencies=[Depends(require_reviewer)])
+@router.delete("/{message_id}", dependencies=[Depends(require_login)])
 def delete(message_id: int, state: AppState = Depends(get_state)) -> dict:
     """one that is dealt with"""
     found(state.reader_messages.delete(message_id) or None, f"message {message_id}")
@@ -97,7 +91,7 @@ def _link_errors(message_id: int) -> Generator[None]:
                                  "promise. Decide on it there.") from exc
 
 
-@router.post("/{message_id}/read", dependencies=[Depends(require_reviewer)])
+@router.post("/{message_id}/read", dependencies=[Depends(require_login)])
 def read_link(message_id: int, state: AppState = Depends(get_state)) -> ReaderLinkView:
     """the page behind the link of a message, downloaded now. nothing is saved"""
     with _link_errors(message_id):
@@ -112,7 +106,7 @@ def read_link(message_id: int, state: AppState = Depends(get_state)) -> ReaderLi
                               is_source=published(link.model_dump()) is not None) if link else None)
 
 
-@router.post("/{message_id}/add", status_code=201, dependencies=[Depends(require_reviewer)])
+@router.post("/{message_id}/add", status_code=201, dependencies=[Depends(require_login)])
 def add_link(message_id: int, req: AddReaderLinkRequest,
              state: AppState = Depends(get_state)) -> ReaderLinkAdded:
     """the page becomes a confirmed source of the promise, and the message is dealt with"""

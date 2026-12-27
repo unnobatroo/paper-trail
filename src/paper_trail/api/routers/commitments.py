@@ -8,7 +8,7 @@ from ...bootstrap import AppState
 from ...domain.models import Commitment
 from ...jobs import JobQueue
 from ...services.review_service import UnknownJurisdiction
-from ..deps import found, get_jobs, get_state, require_review_key
+from ..deps import found, get_jobs, get_state, require_login
 from ..schemas import JobOut, JurisdictionRequest
 
 router = APIRouter(prefix="/api/commitments", tags=["commitments"])
@@ -20,7 +20,7 @@ def commitments(state: AppState = Depends(get_state)) -> list[Commitment]:
 
 
 @router.post("/{commitment_id}/find-evidence", status_code=202,
-             dependencies=[Depends(require_review_key)])
+             dependencies=[Depends(require_login)])
 def find_evidence(commitment_id: int,
                   state: AppState = Depends(get_state),
                   jobs: JobQueue = Depends(get_jobs)) -> JobOut:
@@ -28,7 +28,7 @@ def find_evidence(commitment_id: int,
     return JobOut.of(jobs.submit("find_evidence", {"commitment_id": commitment_id}))
 
 
-@router.post("/{commitment_id}/jurisdiction", dependencies=[Depends(require_review_key)])
+@router.post("/{commitment_id}/jurisdiction", dependencies=[Depends(require_login)])
 def set_jurisdiction(commitment_id: int, req: JurisdictionRequest,
                      state: AppState = Depends(get_state)) -> Commitment:
     """reviewer picks the asset owner, next search follows it"""

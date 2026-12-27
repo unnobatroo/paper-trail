@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ...bootstrap import AppState
 from ...repositories.db import connect
-from ..deps import get_state, require_review_key
+from ..deps import get_state
 from ..schemas import CouncilLetter, GlossaryTerm, MetaOut, ProfileOption
 
 router = APIRouter()
@@ -31,11 +31,6 @@ def readyz(state: AppState = Depends(get_state)) -> dict:
     return {"ok": True}
 
 
-@router.post("/api/review-key/check", status_code=204, dependencies=[Depends(require_review_key)])
-def check_review_key() -> None:
-    """whether this key is the right one, so a wrong one is noticed when it is saved"""
-
-
 @router.get("/api/meta")
 def meta(state: AppState = Depends(get_state)) -> MetaOut:
     s = state.settings
@@ -48,7 +43,6 @@ def meta(state: AppState = Depends(get_state)) -> MetaOut:
         reranker=s.reranker_model,
         search_provider=s.search_provider,
         llm_extraction=s.llm_configured,
-        review_required=bool(s.review_key),
         reader_messages=state.reader_messages.open,
         sources_only=not state.policy.may_change_candidates(),
         language_profile_loaded=loaded,

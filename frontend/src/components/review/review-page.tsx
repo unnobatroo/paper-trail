@@ -21,9 +21,7 @@ import type { Inbox } from "@/hooks/use-inbox"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
 import { LOGIN } from "@/lib/address"
-import { useLogin } from "@/lib/can-review"
 import { counted, type Stage } from "@/lib/labels"
-import { usePrefs } from "@/lib/prefs"
 import { rowCleanTitle } from "@/lib/rows"
 import type { VerdictStamp } from "@/lib/verdict-stamp"
 
@@ -43,8 +41,6 @@ type Props = {
 export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props) {
   const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
-  const { reviewKey } = usePrefs()
-  const { logOut } = useLogin()
   const { reading, message } = inbox
 
   // what is on the desk by the time the server has answered
@@ -159,10 +155,8 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
         {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} inbox={inbox} onStage={address.setStage} />}
       </div>
       {reading && inbox.refused ? (
-        <Notice title="This needs the review key." thing="mug" lost>
-          {reviewKey
-            ? <><p>Yours doesn’t work any more.</p><Button size="pill" onClick={logOut}>Log out</Button></>
-            : <Link to={LOGIN} className={buttonVariants({ size: "pill" })}>Log in</Link>}
+        <Notice title="Log in to read this." thing="mug" lost>
+          <Link to={LOGIN} className={buttonVariants({ size: "pill" })}>Log in</Link>
         </Notice>
       ) : failed ? (
         <div role="alert">

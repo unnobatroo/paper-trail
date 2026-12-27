@@ -2,8 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
+import { ACCOUNT } from "@/api/client"
 import { candidate, match, row } from "@/test/fixtures"
-import { META, json, renderSite, stubApi, tracked } from "@/test/site"
+import { META, renderSite, stubApi, tracked } from "@/test/site"
 
 const renderPage = (path = "/review?stage=all") => renderSite(path)
 /** The button of a stage, with how much is in it. */
@@ -11,7 +12,6 @@ const stage = (name: string) => within(screen.getByRole("radiogroup", { name: "R
 
 describe("WorkspacePage", () => {
   beforeEach(() => {
-    localStorage.clear()
     localStorage.setItem("paper-trail:intro-seen", "1")
   })
 
@@ -450,43 +450,11 @@ describe("WorkspacePage", () => {
     expect(calls.filter((c) => c.method === "POST")).toEqual([])
   })
 
-  it("saves a review key only when the server takes it, and says what is wrong with another", async () => {
-    stubApi({ ...META, review_required: true })
-    const api = globalThis.fetch
-    vi.stubGlobal("fetch", async (input: Request) => {
-      if (!input.url.endsWith("/api/review-key/check")) return api(input)
-      return input.headers.get("x-review-key") === "the right one" ? new Response(null, { status: 204 }) : json({ detail: "wrong" }, 403)
-    })
+  it("is read-only for whoever isn't logged in", async () => {
+    localStorage.removeItem(ACCOUNT)
+    const calls = stubApi()
     renderPage()
-    await userEvent.click(await screen.findByRole("button", { name: "Settings" }))
-    let field = await screen.findByLabelText("Review key")
-    const tryKey = async (key: string) => {
-      await userEvent.clear(field)
-      await userEvent.type(field, `${key}{Enter}`)
-    }
-    await tryKey("wrong")
-    expect(await screen.findByRole("alert")).toHaveTextContent("That’s not the right key.")
-    // what Vercel shows in place of a secret
-    await tryKey("••••••••••")
-    expect(await screen.findByRole("alert")).toHaveTextContent("That isn’t the key itself.")
-    expect(localStorage.getItem("paper-trail.review-key")).toBeNull()
-    // what was refused is gone with the dialog
-    await userEvent.keyboard("{Escape}")
-    await userEvent.click(await screen.findByRole("button", { name: "Settings" }))
-    field = await screen.findByLabelText("Review key")
-    expect(field).toHaveValue("")
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-    await tryKey("the right one")
-    await waitFor(() => expect(localStorage.getItem("paper-trail.review-key")).toBe("the right one"))
-    expect(screen.queryByRole("alert")).not.toBeInTheDocument()
-  })
-
-  it("is read-only until the review key is saved, when the deployment asks for one", async () => {
-    const calls = stubApi({ ...META, review_required: true })
-    renderPage()
-    // it is there from the start, unseen, to keep its room
-    const note = await screen.findByText(/^Read-only without a review key/)
-    await waitFor(() => expect(note).not.toHaveAttribute("inert"))
+    expect(await screen.findByText(/^Read-only until you log in/)).toBeInTheDocument()
     // the first row opens by itself, with its decision buttons switched off
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
     expect(screen.getByRole("button", { name: "Reject" })).toBeDisabled()
@@ -552,12 +520,13 @@ describe("WorkspacePage", () => {
   })
 
   it.each([
-    ["without direct evidence", META, "supporting"],
-    ["for someone who can only read", { ...META, review_required: true }, "direct_implementation"],
-  ])("has no way to mark a promise as done %s", async (_, meta, relationship) => {
+    ["without direct evidence", "anna", "supporting"],
+    ["for someone who can only read", "", "direct_implementation"],
+  ])("has no way to mark a promise as done %s", async (_, account, relationship) => {
+    localStorage.setItem(ACCOUNT, account)
     const it = tracked(5, "Fasor telepítése", {})
     it.trail[0].relationships = [relationship as never]
-    stubApi(meta, [it])
+    stubApi(undefined, [it])
     renderPage("/review?stage=done&row=5")
     expect(await screen.findByText("1 confirmed source")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull()

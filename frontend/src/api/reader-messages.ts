@@ -24,17 +24,17 @@ export async function sendReaderMessage(message: ReaderMessage): Promise<void> {
 
 const WAITING = ["reader-messages"]
 
-/** What readers sent, the newest first. Only the review key opens it. */
-export const useReaderMessages = (reviewKey: string) =>
+/** What readers sent, the newest first. Only for whoever is logged in. */
+export const useReaderMessages = (account: string) =>
   useQuery({
-    // another key asks again, and without one nothing stays on the screen
-    queryKey: [...WAITING, reviewKey],
+    // another account asks again, and without one nothing stays on the screen
+    queryKey: [...WAITING, account],
     queryFn: async () => {
       const { data, error, response } = await api.GET("/api/reader-messages")
       if (!data) throw new NotSent(response.status, errorMessage(error))
       return data
     },
-    enabled: reviewKey !== "",
+    enabled: account !== "",
     retry: false,
   })
 

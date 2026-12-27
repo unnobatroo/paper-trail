@@ -1,66 +1,53 @@
 import { useState } from "react"
 import { Navigate, useNavigate } from "react-router"
 
-import { checkReviewKey } from "@/api/client"
 import { Clip } from "@/components/site/clip"
 import { Highlight } from "@/components/site/highlight"
 import { Button } from "@/components/ui/button"
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { REVIEW } from "@/lib/address"
 import { useLogin } from "@/lib/can-review"
 
-/** Where a reviewer gives the review key. Whoever is logged in, or needs no key, goes on to the review. */
+/** Where a reviewer logs in. Whoever is logged in goes on to the review. */
 export function LoginPage() {
-  const { canLogIn, logIn } = useLogin()
+  const { account, logIn } = useLogin()
   const navigate = useNavigate()
-  const [key, setKey] = useState("")
   const [problem, setProblem] = useState<string>()
   const [checking, setChecking] = useState(false)
 
-  /** Only a key that opens something is saved. */
-  const submit = async () => {
+  const submit = async (form: FormData) => {
     setChecking(true)
-    const found = await checkReviewKey(key.trim())
+    const wrong = await logIn(String(form.get("username")), String(form.get("password")))
     setChecking(false)
-    setProblem(found)
-    if (found) return
-    logIn(key.trim())
-    void navigate(REVIEW, { replace: true })
+    setProblem(wrong)
+    if (!wrong) void navigate(REVIEW, { replace: true })
   }
 
-  if (!canLogIn) return <Navigate to={REVIEW} replace />
+  if (account) return <Navigate to={REVIEW} replace />
+  const field = { required: true, readOnly: checking, "aria-describedby": problem && "login-problem", onChange: () => setProblem(undefined) }
   return (
     <div className="mx-auto grid w-full max-w-[31rem] content-center gap-11 px-6 pt-30 pb-17.5 narrow:gap-9 narrow:px-4.5 narrow:pt-23">
       <h1 tabIndex={-1} className="page-title text-center"><Highlight>Log in</Highlight></h1>
       <form
-        className="panel relative p-8.5 narrow:p-5.5"
+        className="panel relative grid gap-6 p-8.5 narrow:p-5.5"
         onSubmit={(e) => {
           e.preventDefault()
-          void submit()
+          void submit(new FormData(e.currentTarget))
         }}
       >
-        <Clip at={66} />
+        <Clip at={85} />
         <Field>
-          <FieldLabel htmlFor="review-key">Review key</FieldLabel>
-          <Input
-            id="review-key"
-            type="password"
-            required
-            readOnly={checking}
-            autoComplete="current-password"
-            aria-describedby={problem ? "review-key-problem review-key-hint" : "review-key-hint"}
-            aria-invalid={!!problem}
-            value={key}
-            onChange={(e) => {
-              setKey(e.target.value)
-              setProblem(undefined)
-            }}
-          />
-          {problem && <FieldError id="review-key-problem">{problem}</FieldError>}
-          <FieldDescription id="review-key-hint">For reviewers, who decide what counts. Every promise can be read without it.</FieldDescription>
-          <Button type="submit" size="pill" disabled={checking}>Log in</Button>
+          <FieldLabel htmlFor="login-name">Name</FieldLabel>
+          <Input {...field} id="login-name" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={100} />
         </Field>
+        <Field>
+          <FieldLabel htmlFor="login-password">Password</FieldLabel>
+          <Input {...field} id="login-password" name="password" type="password" autoComplete="current-password" maxLength={200} />
+        </Field>
+        {problem && <FieldError id="login-problem">{problem}</FieldError>}
+        <Button type="submit" size="pill" disabled={checking}>Log in</Button>
+        <p className="text-sm text-muted-foreground">For reviewers, who decide what counts. Every promise can be read without an account.</p>
       </form>
     </div>
   )

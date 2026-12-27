@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .ml.embeddings import DEFAULT_EMBED_MODEL
@@ -92,7 +92,7 @@ class Settings(BaseSettings):
         default=2, ge=1, le=20, validation_alias="RERANK_BATCH")
     fixture_dir: Path = PROJECT_ROOT / "data" / "fixtures"
     seed_dir: Path = PROJECT_ROOT / "data" / "source_documents"
-    # seconds a cdn may cache GET /api responses. requests with the review key get a fresh
+    # seconds a cdn may cache GET /api responses. whoever is logged in gets a fresh
     # answer, except for the strategy's map. readers may see a decision this much later, and up
     # to ten times that where nobody has asked for a while. 0 = nothing is cached
     api_cache_seconds: int = Field(default=0, ge=0, validation_alias="API_CACHE_SECONDS")
@@ -118,19 +118,8 @@ class Settings(BaseSettings):
         default="", validation_alias="ALLOWED_DOMAINS")
     deployment: str = Field(
         default="", validation_alias="DEPLOYMENT")
-    review_key: str = Field(
-        default="", validation_alias="REVIEW_KEY")
     # signs the puzzles that keep bots from sending readers' messages. unset = readers can't send
     altcha_secret: str = Field(default="", validation_alias="ALTCHA_SECRET")
-
-    @field_validator("review_key")
-    @classmethod
-    def without_stray_spaces(cls, key: str) -> str:
-        """a line break pasted along with the key would keep every reviewer out"""
-        # nothing but spaces is a mistake: as an empty key it would let everybody in
-        if key and not key.strip():
-            raise ValueError("review_key holds only spaces")
-        return key.strip()
 
     @model_validator(mode="after")
     def validate_runtime(self):
@@ -148,13 +137,9 @@ class Settings(BaseSettings):
             raise ValueError("a reranker needs RERANK_BASE_URL")
         if self.altcha_secret and len(self.altcha_secret.strip()) < 32:
             raise ValueError("altcha_secret must have at least 32 characters")
-        if self.altcha_secret and not self.review_key:
-            raise ValueError("readers' messages need a review key, or nobody could read them")
         if self.environment == "production":
             if self.job_mode != "external":
                 raise ValueError("production requires external job workers")
-            if self.process_role == "api" and len(self.review_key.strip()) < 32:
-                raise ValueError("production requires a review key of at least 32 characters")
             if not self.embed_base_url or not self.embed_model.startswith("openai:"):
                 raise ValueError("production requires a configured local embedding endpoint")
         return self

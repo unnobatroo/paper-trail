@@ -1,9 +1,14 @@
 import "@testing-library/jest-dom/vitest"
 import { cleanup, configure } from "@testing-library/react"
-import { afterEach, vi } from "vitest"
+import { afterEach, beforeEach, vi } from "vitest"
+
+import { ACCOUNT } from "@/api/client"
 
 // a busy machine can take longer than the usual second to draw a whole page
 configure({ asyncUtilTimeout: 5_000 })
+
+// a reviewer, unless a test logs out
+beforeEach(() => localStorage.setItem(ACCOUNT, "anna"))
 
 afterEach(() => {
   cleanup()

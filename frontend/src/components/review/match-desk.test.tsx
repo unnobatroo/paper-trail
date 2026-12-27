@@ -78,7 +78,6 @@ describe("the match desk", () => {
     const asked: string[] = []
     vi.stubGlobal("fetch", (request: Request) => {
       asked.push(request.method)
-      // no review key needed: anyone may decide
       if (request.url.includes("/api/links/")) return waiting
       if (request.url.includes("/api/meta")) return Promise.resolve(new Response(JSON.stringify({ jurisdictions: [] }), { headers: { "content-type": "application/json" } }))
       return Promise.resolve(new Response(JSON.stringify({ detail: "x" }), { status: 404 }))

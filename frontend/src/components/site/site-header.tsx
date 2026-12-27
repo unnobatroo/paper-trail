@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { KeyRoundIcon, LogOutIcon, MenuIcon } from "lucide-react"
+import { LogOutIcon, MenuIcon, UserRoundIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
 import { Mascot } from "@/components/site/mascot"
@@ -29,7 +29,7 @@ type Props = {
 /** The top of every page. A phone has room for the first link; a button opens the rest there. */
 export function SiteHeader({ place, view, tools, notice }: Props) {
   const canReview = useCanReview()
-  const { loggedIn, canLogIn, logOut } = useLogin()
+  const { account, logOut } = useLogin()
   const { key, pathname } = useLocation()
   /** The visit it was opened on. */
   const [open, setOpen] = useState<string | null>(null)
@@ -42,7 +42,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
   const wide = tools ? "max-xl:hidden" : "max-md:hidden"
   const review = view === "review"
   /** For whoever may decide, and on the page itself, which everyone can read. */
-  const toReview = canReview || loggedIn || review
+  const toReview = canReview || review
   const links = [
     { to: CHANGED, label: "What changed", here: view === "changed" },
     { to: HOW, label: "How it works", here: view === "how" },
@@ -76,13 +76,13 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>All promises</SiteLink>
         {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, wide)}>{label}</SiteLink>)}
         {toReview && <a href={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, wide)}>Review</a>}
-        {canLogIn && <SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={cn(LINK, wide)}>Log in</SiteLink>}
-        {loggedIn && (
+        {!account && <SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={cn(LINK, wide)}>Log in</SiteLink>}
+        {account && (
           <Popover>
-            <PopoverTrigger render={<Button variant="ghost" size="icon" title="Review key" aria-label="Review key" />} className={cn("-mx-3 my-0.75", wide)}><KeyRoundIcon /></PopoverTrigger>
-            <PopoverContent align="end" aria-label="Review key" className="w-60 gap-3 p-4">
-              <p>You’re logged in with the review key.</p>
-              <Button variant="secondary" onClick={() => { logOut(); nav.current!.querySelector("a")!.focus() }}><LogOutIcon aria-hidden="true" />Log out</Button>
+            <PopoverTrigger render={<Button variant="ghost" size="icon" title="Your account" aria-label="Your account" />} className={cn("-mx-3 my-0.75", wide)}><UserRoundIcon /></PopoverTrigger>
+            <PopoverContent align="end" aria-label="Your account" className="w-60 gap-3 p-4">
+              <p>You’re logged in as <strong>{account}</strong>.</p>
+              <Button variant="secondary" onClick={() => void logOut().then(() => nav.current?.querySelector("a")?.focus())}><LogOutIcon aria-hidden="true" />Log out</Button>
             </PopoverContent>
           </Popover>
         )}
@@ -98,8 +98,8 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
               {tools && <li className="sm:hidden"><SiteLink to={PROMISES} className={ITEM}>All promises</SiteLink></li>}
               {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
               {toReview && <li><a href={REVIEW} aria-current={review ? "page" : undefined} className={ITEM}>Review</a></li>}
-              {canLogIn && <li><SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={ITEM}>Log in</SiteLink></li>}
-              {loggedIn && <li><button type="button" onClick={logOut} className={cn(ITEM, "w-full gap-2 border-t")}><KeyRoundIcon className="size-4" aria-hidden="true" />Log out</button></li>}
+              {!account && <li><SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={ITEM}>Log in</SiteLink></li>}
+              {account && <li><button type="button" onClick={() => void logOut()} className={cn(ITEM, "w-full gap-2 border-t")}><LogOutIcon className="size-4" aria-hidden="true" />Log out {account}</button></li>}
             </ul>
           </PopoverContent>
         </Popover>
