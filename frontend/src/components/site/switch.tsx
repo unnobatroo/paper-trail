@@ -1,13 +1,12 @@
 import { useId } from "react"
 import { Radio } from "@base-ui/react/radio"
-import { motion } from "motion/react"
 import type { LucideIcon } from "lucide-react"
 
 import { Glass } from "@/components/glass"
+import { Marker } from "@/components/site/marker"
 import { SimpleSelect } from "@/components/simple-select"
 import { RadioGroup } from "@/components/ui/radio-group"
 import { useShorter } from "@/hooks/use-shorter"
-import { GLIDE } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 type Choice<T extends string> = {
@@ -64,9 +63,9 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
           key={key}
           value={key}
           title={hint}
-          className="relative isolate flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4.5 text-base font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3"
+          className="relative flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4.5 text-base font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3"
         >
-          {value === key && <motion.i layoutId={marker} layoutDependency={value} transition={GLIDE} className="absolute inset-0 -z-1 rounded-pill chosen" />}
+          {value === key && <Marker of={marker} at={value} />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}
           {label}
           {count !== undefined && <> <b className={cn("text-sm font-[680] tabular-nums", shorter > 0 && key !== value && "sr-only")}>{count}</b></>}

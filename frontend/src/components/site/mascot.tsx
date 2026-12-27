@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode, type Ref } from "react"
-import { AnimatePresence, motion, useIsPresent, useReducedMotionConfig, useSpring } from "motion/react"
+import { AnimatePresence, motion, useReducedMotionConfig, useSpring } from "motion/react"
 
 import glad from "@/assets/objects/paper-glad.webp"
 import lost from "@/assets/objects/paper-lost.webp"
@@ -8,7 +8,7 @@ import search from "@/assets/objects/paper-search.webp"
 import wave from "@/assets/objects/paper-wave.webp"
 import calm from "@/assets/objects/paper.webp"
 import { useLoaded } from "@/hooks/use-loaded"
-import { FADE, TRAIL } from "@/lib/motion"
+import { FADE, GLIDE, TRAIL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 type Point = { x: number; y: number }
@@ -47,8 +47,6 @@ type Props = {
 export function Mascot({ size, lookAt, mood = "calm", travels, className }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const still = useReducedMotionConfig()
-  // only one at a time can have the name, and the page left behind is still fading out
-  const goes = useIsPresent() && travels && !still
   // the old pose stays until the picture of the new one is there
   const [pose, setPose] = useState(mood)
   useEffect(() => {
@@ -101,9 +99,11 @@ export function Mascot({ size, lookAt, mood = "calm", travels, className }: Prop
   if (size < PICTURED_FROM) return <Logo ref={ref} size={size} className={className}>{eyes}</Logo>
   const { picture, paper, ...natural } = POSES[pose]
   return (
-    <span
+    <motion.span
       aria-hidden="true"
-      style={{ "--size": `${size}px`, viewTransitionName: goes ? "character" : undefined } as CSSProperties}
+      layoutId={travels && !still ? "character" : undefined}
+      transition={GLIDE}
+      style={{ "--size": `${size}px` } as CSSProperties}
       className={cn("relative block aspect-[27/35] w-(--size) shrink-0 transition-opacity duration-350 drop-shadow-[0_1px_1px_#00000026] drop-shadow-[0_12px_12px_#00000030] dark:brightness-94", !loaded && "opacity-0", className)}
     >
       <AnimatePresence initial={false}>
@@ -123,7 +123,7 @@ export function Mascot({ size, lookAt, mood = "calm", travels, className }: Prop
         />
       </AnimatePresence>
       <svg ref={ref} viewBox="0 0 96 112" className={cn("absolute top-[2%] left-[4%] w-[94%] overflow-visible transition-transform duration-350", mood === "lost" && "rotate-6")}>{eyes}</svg>
-    </span>
+    </motion.span>
   )
 }
 

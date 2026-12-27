@@ -28,7 +28,7 @@ export function SiteFooter() {
         <Links name="Promises">
           <li><SiteLink to={PROMISES} className={LINK}>All promises</SiteLink></li>
           <li><SiteLink to={CHANGED} className={LINK}>What changed</SiteLink></li>
-          <li><a href={REVIEW} className={LINK}>Review</a></li>
+          <li><SiteLink to={REVIEW} className={LINK}>Review</SiteLink></li>
         </Links>
         <Links name="Project">
           <li><SiteLink to={HOW} className={LINK}>How it works</SiteLink></li>

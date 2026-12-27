@@ -6,6 +6,7 @@ type Props = {
   at?: number
   /** Holds a page of the strategy, clear of what stands over it. */
   small?: boolean
+  /** `--mm` in here makes it fit a page that is drawn small. */
   className?: string
 }
 

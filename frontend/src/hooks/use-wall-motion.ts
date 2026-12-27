@@ -21,7 +21,8 @@ type Refs = {
 
 /**
  * How the wall moves: the pages are dealt out onto it when it is first seen, and when it is
- * arranged another way only the marks travel. Returns whether the wall still waits to be dealt.
+ * arranged by something else only the marks travel. Back on their pages they come up in their
+ * place: hundreds of them flying in from everywhere can't be followed. Returns whether the wall still waits to be dealt.
  */
 export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: Refs): boolean {
   const still = useReducedMotionConfig()
@@ -52,6 +53,11 @@ export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: R
     const before = last.current
     last.current = plan
     if (!plan || !before || before.arrangement === plan.arrangement || still) return
+    if (plan.arrangement === "pages") {
+      // once the pages have come up
+      for (const mark of marks.current?.children ?? []) mark.animate([{ opacity: 0 }, {}], { duration: 350, fill: "backwards", delay: 250 })
+      return
+    }
     const width = field.current?.clientWidth || 1
     ;[...plan.places].forEach(([id, { mark: to }], i) => {
       const from = before.places.get(id)?.mark

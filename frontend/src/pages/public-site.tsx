@@ -23,14 +23,15 @@ import { useListFilters } from "@/hooks/use-list-filters"
 import { useWayBack } from "@/hooks/use-way-back"
 import { usePageScroll } from "@/hooks/use-page-scroll"
 import { useSearchText } from "@/hooks/use-search-text"
-import { pageHeading, useCameFrom, useFocusAfterNavigation, usePageTransition, useSiteNavigation } from "@/hooks/use-site-navigation"
+import { pageHeading, useCameFrom, useFocusAfterNavigation, useSiteNavigation } from "@/hooks/use-site-navigation"
 import { useStrategy } from "@/hooks/use-strategy"
 import { PROMISES, promisePath } from "@/lib/address"
 import { WRITTEN_FOR, countResults, findPromises, promiseOf, searchIndex, wordsFound } from "@/lib/promises"
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
-import { viewOf, type View } from "@/lib/view"
+import { sideOf, slides, viewOf, type View } from "@/lib/view"
+import { SLIDE } from "@/lib/motion"
 import type { Arrangement } from "@/lib/wall/arrange"
 
 /** A4, until the map says how tall the strategy's pages are. */
@@ -72,7 +73,8 @@ export function PublicSite() {
   const { go, lifted, typing } = useSiteNavigation(view, leave)
   const cameFrom = useCameFrom(pathname, view)
   const settled = cameFrom === "promise"
-  usePageTransition(pathname, view, cameFrom)
+  // the menu bar and the desk stay where they are: only the page slides in, from the side it has in the bar
+  const comesFrom = cameFrom && slides(cameFrom, view) && sideOf(cameFrom, view)
   // the pages that are loaded when someone goes there
   const loaded = useOutlet(promises)
   const index = useMemo(() => searchIndex(promises ?? []), [promises])
@@ -170,7 +172,7 @@ export function PublicSite() {
             <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
             <SiteHeader place={view === "front" ? "absolute" : "fixed"} view={view} />
             <AnimatePresence mode="popLayout">
-              <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
+              <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" initial={comesFrom ? { opacity: 0, x: comesFrom === "back" ? -32 : 32 } : false} animate={{ opacity: 1, x: 0 }} transition={SLIDE} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                 {pages[view]()}
               </motion.main>
             </AnimatePresence>
