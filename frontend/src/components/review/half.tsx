@@ -1,4 +1,4 @@
-import type { ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotionConfig } from "motion/react"
 import { ArrowUpRightIcon } from "lucide-react"
 
@@ -18,11 +18,14 @@ type DeskStackProps = {
   hurried: boolean
   /** What was stamped is gone, and the next one is there. */
   onGone: () => void
+  /** The desk itself went, maybe with a stamp still on it. Stays the same function. */
+  onCleared: () => void
   children: ReactNode
 }
 
 /** One after the other on the desk, never two at once: the pair that was decided shows its stamp, then the next takes its place. */
-export function DeskStack({ id, stamp, turn, hurried, onGone, children }: DeskStackProps) {
+export function DeskStack({ id, stamp, turn, hurried, onGone, onCleared, children }: DeskStackProps) {
+  useEffect(() => onCleared, [onCleared])
   return (
     <AnimatePresence key={turn} mode="wait" initial={false} custom={stamp} onExitComplete={onGone}>
       {id !== undefined && <OnTop key={id}><KeysWait value={hurried}>{children}</KeysWait></OnTop>}

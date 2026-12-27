@@ -52,7 +52,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         notice && "narrow:flex-wrap",
         place,
         // words that pass between the pieces of glass fade out
-        place === "fixed" && "before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-22 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0",
+        place === "fixed" && "before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-16 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0",
       )}
     >
       <SiteLink to={HOME} className="relative isolate mr-auto flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
