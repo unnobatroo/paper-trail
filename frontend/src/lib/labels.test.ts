@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { counted, displayTitle, evidenceKind, fromAWord, goal, isSentence, money, pageLink, saysMore, sums, whySuggested } from "@/lib/labels"
+import { counted, displayTitle, evidenceKind, fromAWord, goal, isSentence, money, pageLink, saysMore, sums, toAWord, whySuggested } from "@/lib/labels"
 import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
@@ -101,4 +101,11 @@ it("starts a passage at a whole word", () => {
   expect(fromAWord("yázatra, ami a Széchenyi Terv")).toBe("… ami a Széchenyi Terv")
   expect(fromAWord("A pályázat elindult.")).toBe("A pályázat elindult.")
   expect(fromAWord("fák")).toBe("fák")
+})
+
+it("ends a passage that was cut off with its last whole word", () => {
+  const long = "fa ".repeat(800)
+  expect(toAWord(`${long}honlap\n(intéz`)).toBe(`${long}honlap …`)
+  expect(toAWord(`${long}honlap.`)).toBe(`${long}honlap.`)
+  expect(toAWord("honlap (intéz")).toBe("honlap (intéz")
 })

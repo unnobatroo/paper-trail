@@ -353,20 +353,80 @@ html.dark {
     outline-offset: -2px;
   }
 }
-/* a fade that starts and ends softly: a straight one shows where it begins. it is a mask, so nothing is painted over what passes */
+/* a fade that starts and ends softly: a straight one shows where it begins. it is a mask, so nothing is painted over what passes.
+   it has its full length from the first pixel on, and is as deep after a rem: a length that grew with the scrolling looked like a cut */
+@property --veil-start {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@property --veil-end {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@keyframes veil-start {
+  from {
+    --veil-start: 0;
+  }
+  to {
+    --veil-start: 1;
+  }
+}
+@keyframes veil-end {
+  from {
+    --veil-end: 1;
+  }
+  to {
+    --veil-end: 0;
+  }
+}
 @utility scroll-fade {
   --scroll-fade-mask: linear-gradient(
-    transparent 0,
-    #00000028 calc(var(--scroll-fade-t, 0px) * 0.25),
-    #00000080 calc(var(--scroll-fade-t, 0px) * 0.5),
-    #000000d7 calc(var(--scroll-fade-t, 0px) * 0.75),
-    #000 var(--scroll-fade-t, 0px),
-    #000 calc(100% - var(--scroll-fade-b, 0px)),
-    #000000d7 calc(100% - var(--scroll-fade-b, 0px) * 0.75),
-    #00000080 calc(100% - var(--scroll-fade-b, 0px) * 0.5),
-    #00000028 calc(100% - var(--scroll-fade-b, 0px) * 0.25),
-    transparent 100%
+    rgb(0 0 0 / calc(1 - var(--veil-start))) 0,
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.84)) calc(var(--_scroll-fade-size-t) * 0.25),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.5)) calc(var(--_scroll-fade-size-t) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.16)) calc(var(--_scroll-fade-size-t) * 0.75),
+    #000 var(--_scroll-fade-size-t),
+    #000 calc(100% - var(--_scroll-fade-size-b)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.16)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.75)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.5)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.5)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.84)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.25)),
+    rgb(0 0 0 / calc(1 - var(--veil-end))) 100%
   );
+  @supports (animation-timeline: scroll()) {
+    animation: veil-start 1ms linear both, veil-end 1ms linear both;
+    animation-timeline: scroll(self y), scroll(self y);
+    animation-range: 0 1rem, calc(100% - 1rem) 100%;
+  }
+  @supports not (animation-timeline: scroll()) {
+    --veil-start: 1;
+    --veil-end: 1;
+  }
+}
+@utility scroll-fade-x {
+  --scroll-fade-mask: linear-gradient(
+    to right,
+    rgb(0 0 0 / calc(1 - var(--veil-start))) 0,
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.84)) calc(var(--_scroll-fade-size-s) * 0.25),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.5)) calc(var(--_scroll-fade-size-s) * 0.5),
+    rgb(0 0 0 / calc(1 - var(--veil-start) * 0.16)) calc(var(--_scroll-fade-size-s) * 0.75),
+    #000 var(--_scroll-fade-size-s),
+    #000 calc(100% - var(--_scroll-fade-size-e)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.16)) calc(100% - calc(var(--_scroll-fade-size-e) * 0.75)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.5)) calc(100% - calc(var(--_scroll-fade-size-e) * 0.5)),
+    rgb(0 0 0 / calc(1 - var(--veil-end) * 0.84)) calc(100% - calc(var(--_scroll-fade-size-e) * 0.25)),
+    rgb(0 0 0 / calc(1 - var(--veil-end))) 100%
+  );
+  @supports (animation-timeline: scroll()) {
+    animation: veil-start 1ms linear both, veil-end 1ms linear both;
+    animation-timeline: scroll(self inline), scroll(self inline);
+    animation-range: 0 1rem, calc(100% - 1rem) 100%;
+  }
+  @supports not (animation-timeline: scroll()) {
+    --veil-start: 1;
+    --veil-end: 1;
+  }
 }
 /* a larger white sheet that holds something */
 @utility panel {
@@ -538,8 +598,6 @@ html.dark {
   print-color-adjust: exact;
 }
 
-/* a pane that scrolls on its own where there is room, and is part of the page where there is not.
-   relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 /* where the site ends, on both sides: the top row, the columns under it and the footer have the same edges */
 @utility site-edges {
   padding-inline: max(1.125rem, 50% - 52.875rem);
@@ -559,6 +617,8 @@ html.dark {
     outline: 2px solid Highlight;
   }
 }
+/* a pane that scrolls on its own where there is room, and is part of the page where there is not.
+   relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 @utility pane {
   /* long enough for a headline to go out line by line */
   --scroll-fade-t-size: min(16%, 6rem);
@@ -567,11 +627,11 @@ html.dark {
      which Safari keeps as it was before the list had come */
   &:has([data-sticky-heads]) {
     --scroll-fade-mask: linear-gradient(
-      #000 calc(100% - var(--scroll-fade-b, 0px)),
-      #000000d7 calc(100% - var(--scroll-fade-b, 0px) * 0.75),
-      #00000080 calc(100% - var(--scroll-fade-b, 0px) * 0.5),
-      #00000028 calc(100% - var(--scroll-fade-b, 0px) * 0.25),
-      transparent 100%
+      #000 calc(100% - var(--_scroll-fade-size-b)),
+      rgb(0 0 0 / calc(1 - var(--veil-end) * 0.16)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.75)),
+      rgb(0 0 0 / calc(1 - var(--veil-end) * 0.5)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.5)),
+      rgb(0 0 0 / calc(1 - var(--veil-end) * 0.84)) calc(100% - calc(var(--_scroll-fade-size-b) * 0.25)),
+      rgb(0 0 0 / calc(1 - var(--veil-end))) 100%
     );
   }
 }
@@ -592,7 +652,7 @@ html.dark {
     mask: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + var(--melt)));
     animation: cut 1ms linear both, melt 1ms linear both;
     animation-timeline: view(block 2.5rem 0px);
-    animation-range: exit-crossing 0% exit-crossing 100%, exit-crossing 0% exit-crossing 2rem;
+    animation-range: exit-crossing 0% exit-crossing 100%, exit-crossing 0% exit-crossing 1rem;
   }
 }
 /* fades in from where a header touches the one that stays, and out again until it has its place */

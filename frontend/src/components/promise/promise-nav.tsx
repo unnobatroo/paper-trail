@@ -48,7 +48,7 @@ export function PromiseNav({ found, groups, openId, list, addressOf, text, onTex
   }, [text, narrowed])
   const byId = new Map(found.map((p) => [p.id, p]))
   return (
-    <nav aria-label="Promises in this list" className="sticky top-24 hidden h-[calc(100dvh-7rem)] min-w-0 roomy:static roomy:h-auto roomy:min-h-0 flex-col gap-1.5 xl:flex print:hidden">
+    <nav aria-label="Promises in this list" className="sticky top-2.5 -mt-12.5 hidden h-[calc(100dvh-1.625rem)] min-w-0 roomy:static roomy:h-auto roomy:min-h-0 flex-col gap-1.5 xl:flex print:hidden">
       <div className="flex min-h-9.5 items-center justify-between px-1 text-base text-muted-foreground">
         <SiteLink back to={list} className="flex min-h-11 items-center gap-1.75 hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
         <p role="status" className="text-sm tabular-nums">{counted(found.length, "promise")}</p>

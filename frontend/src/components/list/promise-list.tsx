@@ -54,7 +54,7 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
   return (
     <div className={cn("mx-auto w-full max-w-[67.5rem] px-4.5 narrow:px-2.5", found.length ? "pb-25 narrow:pb-20" : "pb-4")}>
       <PageHeading title={<>Every <Highlight>promise</Highlight></>} />
-      <div className="sticky top-16 z-15 mx-auto -mt-6.5 max-w-180 narrow:-mt-4.5">
+      <div className="mx-auto -mt-6.5 max-w-180 narrow:-mt-4.5">
         <SearchBar value={text} onChange={onText} onSubmit={onOpenFirst} inputRef={input}>
           {text && (
             <Button

@@ -32,9 +32,8 @@ it("returns to the place in the list with Back and with the page's own way back,
   await userEvent.keyboard("{Escape}")
   await waitFor(() => expect(window.scrollY).toBe(900))
 
-  await userEvent.click(await row())
-  await title()
-  await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "All promises" }))
-  await row()
+  scrollTo(900)
+  await userEvent.click(within(screen.getByRole("navigation", { name: "Main" })).getByRole("link", { name: "How it works" }))
+  await screen.findByRole("heading", { name: "How it works", level: 1 })
   expect(window.scrollY).toBe(0)
 })

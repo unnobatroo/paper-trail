@@ -86,7 +86,7 @@ export function Half({ side, labelledBy, bar, picture, head, stamped = false, cl
     <motion.section
       aria-labelledby={labelledBy}
       exit={stamp ? LEAVES : undefined}
-      className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
+      className={cn("relative flex min-h-0 min-w-0 flex-col layer-card", className)}
     >
       {/* the size it has on the promise's own page */}
       {side === "left" && picture && <Clip at={34} className="@max-[44rem]:hidden compact:hidden" />}

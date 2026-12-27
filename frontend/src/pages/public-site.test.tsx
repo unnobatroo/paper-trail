@@ -342,20 +342,17 @@ describe("a promise's page", () => {
     expect(screen.getByRole("link", { name: /^Kerékpárút/ })).toBeInTheDocument()
   })
 
-  it("keeps the arrow keys and Escape to the open menu", async () => {
+  it("has the whole window, without the menu bar", async () => {
     renderSite("/promises/5")
     await heading("Fasor telepítése")
-    await userEvent.click(screen.getByRole("button", { name: "Menu" }))
-    await screen.findByRole("navigation", { name: "More pages" })
-    await userEvent.keyboard("{ArrowRight}{Escape}")
-    await waitFor(() => expect(screen.queryByRole("navigation", { name: "More pages" })).toBeNull())
-    expect(await heading("Fasor telepítése")).toBeInTheDocument()
+    expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull()
+    expect(screen.getAllByRole("link", { name: "All promises" })[0]).toHaveAttribute("href", "/promises")
   })
 
   it("closes the menu when the browser goes back", async () => {
     const back = renderSite("/promises")
-    await userEvent.click(await link(/^Fasor telepítése/))
-    await heading("Fasor telepítése")
+    await userEvent.click(await screen.findByRole("link", { name: "How it works" }))
+    await heading("How it works")
     await userEvent.click(screen.getByRole("button", { name: "Menu" }))
     await screen.findByRole("navigation", { name: "More pages" })
     act(() => back())
@@ -373,7 +370,7 @@ describe("a promise's page", () => {
       get matches() { return wide && query.includes("48rem") },
       addEventListener: (_: string, heard: () => void) => { if (query.includes("48rem")) widen = heard },
     }))
-    renderSite("/promises/5")
+    renderSite("/promises")
     await userEvent.click(await screen.findByRole("button", { name: "Menu" }))
     await screen.findByRole("navigation", { name: "More pages" })
     wide = true

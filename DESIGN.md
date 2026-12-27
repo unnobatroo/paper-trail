@@ -71,13 +71,15 @@ What floats over a page (header, tabs, search, pills, menus) is glass: `Glass` i
 solid. So is a button on them; one that lies over the desk, a board, scrolling words or a yellow
 note is the `glass` variant. Glass must stay readable without the bend, which only Chrome shows.
 
-Every page has the same header, `SiteHeader`, with its name and links at the same place, to the pixel,
-and it stays there while the page scrolls. The page you are on is `chosen`, a pill, as in the tabs. The
+Every page but a promise's own has the same header, `SiteHeader`, with its name and links at the same place, to the pixel,
+and it stays there while the page scrolls. A promise has the whole window: its way back is over the list,
+or in its card where there is no room for the list. The page you are on is `chosen`, a pill, as in the tabs. The
 review adds its steps and tools between them. Promise pages and the review have no footer: they stay
 still, and their columns scroll.
 
 A page that scrolls as a whole has no fade: it passes under the glass. A column, a list or a card that
-scrolls has one at each end, `scroll-fade` or `scroll-fade-x`, and no scroll bar. It is a mask on what
+scrolls has one at each end, `scroll-fade` or `scroll-fade-x`, and no scroll bar. It is as long after the
+first pixel as later, and only grows deeper: a short one looks like a cut. A card's shadow has room to end. It is a mask on what
 scrolls, never a layer painted over it. Under a group's name that stays, it starts below the name
 (`under-header`), and the name is solid. The next group's name slides over the last one and casts a
 shadow on it (`lands`): no name is pushed away or cut in half.

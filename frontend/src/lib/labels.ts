@@ -128,6 +128,12 @@ export function readableQuote(text: string): string {
 /** A passage cut out of a page can start in the middle of a word: that part is left out, and marked. */
 export const fromAWord = (text: string) => text.replace(/^\s*\p{Ll}\S*\s+(?=\S)/u, "… ")
 
+/** How long a stored passage can be, less what was trimmed off it: the text of a page is cut there, in the middle of a word too. */
+const CUT_AT = 2300
+
+/** A passage that was cut off ends with its last whole word, and says that it goes on. */
+export const toAWord = (text: string) => text.length > CUT_AT && !isSentence(text) ? text.replace(/\s+\S*\s*$/u, " …") : text
+
 /** A long quote in the paragraphs it had, where its line breaks tell them: the ones a PDF makes in a sentence don't. */
 export const paragraphsOf = (text: string): string[] =>
   text.split(/\n\s*\n|(?<=[.!?…”"])[ \t]*\n(?=\s*[\p{Lu}•–-])/u).map(readableQuote).filter(Boolean)

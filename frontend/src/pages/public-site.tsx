@@ -180,7 +180,8 @@ export function PublicSite() {
           <div className={cn("group/site flex min-h-dvh flex-col overflow-clip", fills && "roomy:h-dvh")} style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
             {/* the address stays as it is, so the link moves the focus itself */}
             <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
-            <SiteHeader place="fixed" view={view} />
+            {/* a promise has the whole window, and its own way back */}
+            {!fills && <SiteHeader place="fixed" view={view} />}
             <AnimatePresence mode="popLayout">
               <motion.main key={view} id="content" data-view={view} className={cn("grid grow grid-cols-[minmax(0,1fr)]", fills && "roomy:min-h-0 roomy:grid-rows-[minmax(0,1fr)]")} initial={comesFrom ? { opacity: 0, x: comesFrom === "back" ? -32 : 32 } : false} animate={{ opacity: 1, x: 0 }} transition={SLIDE} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                 {pages[view]()}

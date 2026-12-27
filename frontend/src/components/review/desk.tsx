@@ -19,7 +19,7 @@ type Props = {
  */
 export function Desk({ page, children, action }: Props) {
   const wide = "@min-[44rem]:gap-x-5 @min-[44rem]:grid @min-[44rem]:grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)]"
-  const pair = "relative -mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1 scrollbar-none *:shrink-0 @max-[44rem]:scroll-fade compact:mask-none compact:flex-none compact:overflow-visible"
+  const pair = "relative -mx-1 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-1 scrollbar-none *:shrink-0 @max-[44rem]:pb-4 @max-[44rem]:scroll-fade compact:mask-none compact:flex-none compact:overflow-visible"
   return (
     <div className="@container h-full compact:overflow-x-clip compact:overflow-y-auto compact:scroll-fade">
       {page ? (
