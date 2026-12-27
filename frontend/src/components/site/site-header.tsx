@@ -12,7 +12,7 @@ import { ABOUT, CHANGED, HOME, HOW, LOGIN, PROMISES, REVIEW } from "@/lib/addres
 import { useCanReview, useLogin } from "@/lib/can-review"
 import { cn } from "@/lib/utils"
 
-const LINK = "whitespace-nowrap inline-flex min-h-11 items-center text-foreground/80 transition-colors hover:text-foreground aria-[current=page]:text-foreground aria-[current=page]:underline decoration-2 underline-offset-6"
+const LINK = "relative isolate whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current=page]:text-foreground before:absolute before:inset-x-0 before:inset-y-1.25 before:-z-1 before:rounded-pill aria-[current=page]:before:chosen"
 const ITEM = "flex min-h-11 items-center rounded-md px-2.5 text-base hover:bg-ink/8 focus-visible:-outline-offset-2 aria-[current=page]:font-[680]"
 
 type Props = {
@@ -71,7 +71,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
           {tools}
         </div>
       )}
-      <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex gap-x-6.5 rounded-full px-5 narrow:px-4 text-[0.9375rem] narrow:gap-x-3">
+      <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex rounded-full px-1.25 text-[0.9375rem]">
         <Glass radius={22} />
         <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>All promises</SiteLink>
         {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, wide)}>{label}</SiteLink>)}
@@ -79,7 +79,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         {!account && <SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={cn(LINK, wide)}>Log in</SiteLink>}
         {account && (
           <Popover>
-            <PopoverTrigger render={<Button variant="ghost" size="icon" title="Your account" aria-label="Your account" />} className={cn("-mx-3 my-0.75", wide)}><UserRoundIcon /></PopoverTrigger>
+            <PopoverTrigger render={<Button variant="ghost" size="icon" title="Your account" aria-label="Your account" />} className={cn("my-0.75", wide)}><UserRoundIcon /></PopoverTrigger>
             <PopoverContent align="end" aria-label="Your account" className="w-60 gap-3 p-4">
               <p>You’re logged in as <strong>{account}</strong>.</p>
               <Button variant="secondary" onClick={() => void logOut().then(() => nav.current?.querySelector("a")?.focus())}><LogOutIcon aria-hidden="true" />Log out</Button>
@@ -87,7 +87,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
           </Popover>
         )}
         <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
-          <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className={cn("-mr-2 h-11 px-2 text-[0.9375rem] font-medium text-foreground/80", tools ? "xl:hidden" : "md:hidden")}>
+          <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className={cn("h-11 px-2 text-[0.9375rem] font-medium text-foreground/80", tools ? "xl:hidden" : "md:hidden")}>
             <MenuIcon aria-hidden="true" />
             {/* a phone has no room for the word beside the tools */}
             <span className={cn(tools && "max-sm:sr-only")}>Menu</span>

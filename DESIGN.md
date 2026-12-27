@@ -61,7 +61,8 @@ What floats over a page (header, tabs, search, pills, menus) is glass: `Glass` i
 `components/glass.tsx`, `frosted` for a menu, as it lies over words. Paper, cards and notes stay
 solid. Glass must stay readable without the bend, which only Chrome shows.
 
-Every page has the same header, `SiteHeader`, with its name and links at the same place. The review adds its
+Every page has the same header, `SiteHeader`, with its name and links at the same place. The page
+you are on is `chosen`, a pill, as in the tabs. The review adds its
 tools and its notice between them, and has the footer in one line where it fits one screen.
 
 ## Shapes
