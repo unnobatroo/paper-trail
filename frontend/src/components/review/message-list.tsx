@@ -3,6 +3,7 @@ import type { Schemas, WorkspaceRow } from "@/api/client"
 import { SourceText } from "@/components/bilingual"
 import { FoldingList } from "@/components/folding-list"
 import { ListItem } from "@/components/review/list-item"
+import { keptPlace } from "@/lib/places"
 import { counted, longDay } from "@/lib/labels"
 import { byKind, MESSAGE_KINDS } from "@/lib/message-kinds"
 import { shown } from "@/lib/rows"
@@ -18,11 +19,13 @@ type Props = {
   onOpen: (id: number) => void
 }
 
+const PLACE = keptPlace("review readers")
+
 /** What readers sent, by kind and the newest first, each beside the page of the promise it is about. */
 export function MessageList({ messages, loading, rows, cursor, onOpen }: Props) {
   const map = useStrategyMap(rows[0]?.group[0].document_id).data
   return (
-    <div data-tour="list" className="pane -mx-2 flex-1 px-2 scroll-pt-14 scroll-pb-20 overscroll-contain pt-1 pb-10">
+    <div ref={PLACE} data-tour="list" className="pane -mx-2 flex-1 px-2 scroll-pt-14 scroll-pb-20 overscroll-contain pt-1 pb-10">
       <p role="status" className={loading ? "p-2.5 text-muted-foreground" : "sr-only"}>{loading ? "Loading…" : `${counted(messages.length, "message")} listed`}</p>
       {!loading && !messages.length && <p className="p-2.5 text-muted-foreground">No message matches your search.</p>}
       {!loading && messages.length > 0 && (

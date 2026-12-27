@@ -17,8 +17,9 @@ export const PromiseRow = memo(function PromiseRow({ promise, to }: { promise: C
   return (
     <a
       href={to}
+      data-promise={promise.id}
       onClick={inApp(() => go(to, { lifted: page.current?.getBoundingClientRect() }))}
-      className="group relative grid h-29 grid-cols-[84px_1fr_auto_20px] items-center gap-5.5 overflow-clip rounded-2xl bg-card pr-6 pl-5 shadow-card transition-shadow duration-350 hover:shadow-[0_0_0_1.5px_var(--foreground),0_14px_28px_-14px_#00000045] narrow:h-31 narrow:grid-cols-[56px_1fr] narrow:gap-3.5 narrow:pr-4 narrow:pl-3.5"
+      className="group relative grid h-29 scroll-mt-44 scroll-mb-6 grid-cols-[84px_1fr_auto_20px] items-center gap-5.5 overflow-clip rounded-2xl bg-card pr-6 pl-5 shadow-card transition-shadow duration-350 hover:shadow-[0_0_0_1.5px_var(--foreground),0_14px_28px_-14px_#00000045] narrow:h-31 narrow:grid-cols-[56px_1fr] narrow:gap-3.5 narrow:pr-4 narrow:pl-3.5"
     >
       <PagePeek ref={page} page={promise} className="narrow:w-14.5" />
       <SourceText className="grid min-w-0 gap-1.25">

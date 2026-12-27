@@ -6,7 +6,7 @@ import { useNavigate, useNavigationType } from "react-router"
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
 import { Glossary } from "@/components/shell/glossary"
-import { IngestDialog } from "@/components/dialogs/ingest-dialog"
+import { Ingest } from "@/components/shell/ingest"
 import { Shortcuts } from "@/components/shell/shortcuts"
 import { Intro } from "@/components/intro"
 import { ReadOnly } from "@/components/review/read-only"
@@ -14,7 +14,6 @@ import { ReviewPage } from "@/components/review/review-page"
 import { StageTabs } from "@/components/review/stage-tabs"
 import { AppHeader } from "@/components/shell/app-header"
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
-import { SlimFooter } from "@/components/site/site-footer"
 import { SkipLink } from "@/components/skip-link"
 import { Tour } from "@/components/tour"
 import { Toaster } from "@/components/ui/sonner"
@@ -133,15 +132,14 @@ export function WorkspacePage() {
         />
 
         <div className="flex min-h-0 w-full flex-1 flex-col print:block">
-          <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn} />
+          <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn}>
+            {progress && <p role="status" className="flex items-center gap-1.5 text-info"><Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />{progress}</p>}
+            <ReadOnly stage={stage} />
+          </ReviewPage>
         </div>
-        <SlimFooter>
-          {progress && <p role="status" className="flex items-center gap-1.5 text-info"><Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />{progress}</p>}
-          <ReadOnly stage={stage} />
-        </SlimFooter>
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
-        <IngestDialog {...dialogProps("ingest")} />
+        <Ingest {...dialogProps("ingest")} />
         <Shortcuts {...dialogProps("shortcuts")} />
         <Glossary {...dialogProps("glossary")} />
         <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type Ref } from "react"
+import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
 import { RotateCwIcon } from "lucide-react"
 import { Link, useLocation } from "react-router"
 
@@ -30,13 +30,15 @@ type Props = {
   searchRef: Ref<HTMLInputElement>
   /** A decision was made and the next one is there: it takes the focus. */
   onMovedOn: () => void
+  /** What there is to say about the step, under its list. */
+  children?: ReactNode
 }
 
 /**
  * Where the record is built, one decision at a time: the stages and their list on the left, what
  * is open from it on the desk beside it. A small screen opens the desk over the list instead.
  */
-export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props) {
+export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, children }: Props) {
   const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
   const { pathname, search } = useLocation()
@@ -126,6 +128,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
   const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone} onCleared={leaving.clear}>{desk}</DeskStack>
 
+  const says = <div className="flex shrink-0 flex-wrap items-center gap-x-5 px-3 text-sm text-muted-foreground empty:hidden">{children}</div>
   const list = (
     <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
       <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
@@ -136,6 +139,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
       {reading
         ? <MessageList messages={inbox.messages} loading={!inbox.loaded || !promisesThere} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={leaving.past(address.openMessage)} />
         : <ReviewList address={address} work={work} />}
+      {says}
     </div>
   )
 
@@ -146,8 +150,8 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
 
   return (
-    // its edges are those of the header and the footer
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip px-4.5 pt-6 pb-4 outline-none narrow:px-2.5 compact:gap-3.5 compact:pt-1">
+    // its edges are those of the header
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip p-4.5 pt-6 outline-none narrow:px-2.5 narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
       {/* the marked step in the header says it for the eye */}
       <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
       {reading && inbox.refused ? (
@@ -164,6 +168,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
       ) : empty ? (
         <Notice title={notice.title} thing="mug">
           <p>{notice.text}</p>
+          {says}
           {!reading && work.hiddenHeadings > 0 && (
             <Button size="pill" variant="secondary" onClick={() => address.showHeadings(true)}>Show {counted(work.hiddenHeadings, "heading")}</Button>
           )}

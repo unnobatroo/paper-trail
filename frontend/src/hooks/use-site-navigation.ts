@@ -35,7 +35,7 @@ export function useSiteNavigation(view: View, leave: () => void) {
       // the page being left keeps its place while it fades, though the window goes back to the top
       if (page && next !== view) page.style.translate = `0 ${-window.scrollY}px`
       window.scrollTo(0, 0)
-      void navigate(to)
+      void navigate(to, { state: how.back ? { back: true } : undefined })
     },
     [],
   )

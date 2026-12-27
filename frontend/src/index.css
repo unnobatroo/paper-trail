@@ -349,6 +349,21 @@ html.dark {
     outline-offset: -2px;
   }
 }
+/* a fade that starts and ends softly: a straight one shows where it begins. it is a mask, so nothing is painted over what passes */
+@utility scroll-fade {
+  --scroll-fade-mask: linear-gradient(
+    transparent 0,
+    #00000028 calc(var(--scroll-fade-t, 0px) * 0.25),
+    #00000080 calc(var(--scroll-fade-t, 0px) * 0.5),
+    #000000d7 calc(var(--scroll-fade-t, 0px) * 0.75),
+    #000 var(--scroll-fade-t, 0px),
+    #000 calc(100% - var(--scroll-fade-b, 0px)),
+    #000000d7 calc(100% - var(--scroll-fade-b, 0px) * 0.75),
+    #00000080 calc(100% - var(--scroll-fade-b, 0px) * 0.5),
+    #00000028 calc(100% - var(--scroll-fade-b, 0px) * 0.25),
+    transparent 100%
+  );
+}
 /* a larger white sheet that holds something */
 @utility panel {
   @apply rounded-xl bg-card shadow-paper;
@@ -364,12 +379,14 @@ html.dark {
   font-size: var(--text-base);
   line-height: var(--leading-normal);
   text-wrap: pretty;
+}
+/* how everything that opens at a button comes and goes */
+@utility pops {
   transform-origin: var(--transform-origin);
-  transition: opacity 0.25s, scale 0.35s var(--ease-settle), rotate 0.35s var(--ease-settle);
+  transition: opacity 0.18s, scale 0.28s var(--ease-settle);
   &[data-starting-style], &[data-ending-style] {
     opacity: 0;
-    scale: 0.92;
-    rotate: -2deg;
+    scale: 0.95;
   }
 }
 /* shaped like the strategy's own pages; the site sets how tall they are for their width */
@@ -419,16 +436,17 @@ html.dark {
 @utility field {
   @apply border border-input bg-background;
 }
-/* a small card at its button, on the same yellow paper: what lies on it is a lighter spot of it, with an edge of 3:1 */
+/* a card at its button: what lies on yellow paper is a lighter spot of it, with an edge of 3:1 */
 @utility note-card {
   max-width: none;
   padding: 0;
-  &.light {
-    --background: #ffffff80;
-    --input: #8f7218;
-    --muted-foreground: #57533f;
-    --border: #0000001f;
-    --soft: #0000000f;
+  /* .light lies outside the layers and would win */
+  &.slip {
+    --background: #ffffff80 !important;
+    --input: #8f7218 !important;
+    --muted-foreground: #57533f !important;
+    --border: #0000001f !important;
+    --soft: #0000000f !important;
   }
 }
 /* where one writes on a sheet of paper */
@@ -517,7 +535,7 @@ html.dark {
 @utility pane {
   @apply relative min-h-0 overflow-y-auto scroll-fade scrollbar-none compact:overflow-visible compact:mask-none print:overflow-visible print:mask-none;
   /* a header that stays has the fade under it */
-  &:has([data-slot="accordion-item"]) {
+  &:has([data-sticky-heads]) {
     --scroll-fade-t-size: 0px;
   }
 }

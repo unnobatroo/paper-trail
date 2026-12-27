@@ -20,7 +20,7 @@ function DropdownMenuContent({
   align = "start",
   alignOffset = 0,
   side = "bottom",
-  sideOffset = 8,
+  sideOffset = 10,
   className,
   children,
   ...props
@@ -42,7 +42,7 @@ function DropdownMenuContent({
       >
         <MenuPrimitive.Popup
           data-slot="dropdown-menu-content"
-          className={cn("relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) flex flex-col layer-overlay text-popover-foreground duration-150 outline-none data-open:animate-in data-open:zoom-in-90 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:fade-out-0", className )}
+          className={cn("relative isolate z-50 max-h-(--available-height) w-(--anchor-width) min-w-32 origin-(--transform-origin) flex flex-col layer-overlay text-popover-foreground pops outline-none", className )}
           {...props}
         >
           <Glass radius={28} frosted />
@@ -232,7 +232,7 @@ function DropdownMenuSeparator({
   return (
     <MenuPrimitive.Separator
       data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
+      className={cn("mx-3.5 my-1 h-px bg-border", className)}
       {...props}
     />
   )

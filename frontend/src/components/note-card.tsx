@@ -4,30 +4,30 @@ import { Clip } from "@/components/site/clip"
 import { PopoverContent, PopoverDescription, PopoverTitle } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
-type Props = Omit<ComponentProps<typeof PopoverContent>, "title"> & {
+type Props = Omit<ComponentProps<typeof PopoverContent>, "title" | "look"> & {
   title: string
   text?: ReactNode
-  /** On a phone it comes up from the lower edge: for what is written in. */
-  sheet?: boolean
+  /** White instead of yellow: for a longer piece of work beside what it is about. */
+  paper?: boolean
 }
 
 /**
- * A small card that opens at its button, over a page that stays in sight. Escape, a click beside it and its button
- * close it, so what is typed in it is kept outside it. For what can't be undone there is Dialog.
+ * A card with a title that opens at its button, over a page that stays in sight; on a phone it comes up from the
+ * lower edge. Escape, a click beside it and its button close it, so what is typed in it is kept outside it.
  */
-export function NoteCard({ title, text, sheet = false, className, children, ...props }: Props) {
+export function NoteCard({ title, text, paper = false, className, children, ...props }: Props) {
   return (
-    // the clip has room between the card and its button
     <PopoverContent
+      look={paper ? "paper" : "note"}
       align="end"
-      sideOffset={({ side }) => (side === "bottom" ? 36 : 10)}
-      collisionPadding={{ top: 44, right: 10, bottom: 10, left: 10 }}
-      positioner={sheet ? "narrow:fixed! narrow:inset-x-0! narrow:top-auto! narrow:bottom-0! narrow:transform-none!" : undefined}
-      className={cn("note-card w-[min(27rem,100vw-1.25rem)]", sheet && "narrow:w-full", className)}
+      // above its button there is no bar for the clip to lie on
+      collisionPadding={{ top: 34, right: 10, bottom: 10, left: 10 }}
+      positioner="narrow:fixed! narrow:inset-x-0! narrow:top-auto! narrow:bottom-0! narrow:transform-none!"
+      className={cn("note-card w-[min(27rem,100vw-1.25rem)] narrow:w-full", className)}
       {...props}
     >
-      <Clip small at={13} className="[--mm:0.95px] narrow:[--mm:0.95px]" />
-      <div className={cn("grid max-h-(--available-height) gap-5 overflow-y-auto scroll-fade scrollbar-none overscroll-contain p-6 narrow:p-5", sheet && "narrow:max-h-[80dvh] narrow:pb-[calc(1.25rem+env(safe-area-inset-bottom))]")}>
+      <Clip small at={9} className="[--mm:0.62px] narrow:[--mm:0.62px]" />
+      <div className="grid max-h-(--available-height) gap-5 overflow-y-auto scroll-fade scrollbar-none overscroll-contain p-6 narrow:max-h-[80dvh] narrow:p-5 narrow:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
         <div className="grid gap-1">
           <PopoverTitle className="type-title">{title}</PopoverTitle>
           {text && <PopoverDescription className="text-muted-foreground">{text}</PopoverDescription>}

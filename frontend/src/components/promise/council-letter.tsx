@@ -3,7 +3,6 @@ import { CopyIcon, MailIcon } from "lucide-react"
 
 import type { WorkspaceRow } from "@/api/client"
 import { useMeta } from "@/api/hooks"
-import { Glass } from "@/components/glass"
 import { NoteCard } from "@/components/note-card"
 import { CopyButton } from "@/components/site/copy-button"
 import { Button, buttonVariants } from "@/components/ui/button"
@@ -24,7 +23,7 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
         <MailIcon strokeWidth={2.2} aria-hidden="true" />
         Ask the council
       </PopoverTrigger>
-      <NoteCard sheet title="A letter to the council" text={<>It{theirs && meta?.language_name ? `’s in ${meta.language_name} and` : ""} quotes the exact page. Change anything you like.</>} side="top" className="w-[min(32rem,100vw-1.25rem)]">
+      <NoteCard paper title="A letter to the council" text={<>It{theirs && meta?.language_name ? `’s in ${meta.language_name} and` : ""} quotes the exact page. Change anything you like.</>} side="top" className="w-[min(32rem,100vw-1.25rem)]">
         <textarea
           aria-label="Letter"
           placeholder="Your letter"
@@ -34,7 +33,7 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
           className="writing field-sizing-content min-h-55 resize-none font-source font-normal tracking-normal"
         />
         <div className="flex flex-wrap gap-2.5 narrow:*:flex-auto">
-          <a href={mailTo({ subject: letter.subject, body })} className={buttonVariants({ variant: "glass", size: "pill" })}><Glass radius={24} /><MailIcon strokeWidth={2.2} aria-hidden="true" />Open in email</a>
+          <a href={mailTo({ subject: letter.subject, body })} className={buttonVariants({ size: "pill" })}><MailIcon strokeWidth={2.2} aria-hidden="true" />Open in email</a>
           <CopyButton icon={CopyIcon} label="Copy letter" text={() => body} />
         </div>
       </NoteCard>

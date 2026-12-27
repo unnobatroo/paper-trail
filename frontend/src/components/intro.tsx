@@ -1,7 +1,9 @@
 import { CompassIcon, FileSearchIcon, ScrollTextIcon, UserCheckIcon } from "lucide-react"
 
+import { NoteCard } from "@/components/note-card"
+import { helpButton } from "@/components/shell/help-menu"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Popover } from "@/components/ui/popover"
 import { markIntroSeen } from "@/lib/intro"
 
 const STEPS = [
@@ -29,15 +31,9 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
     onOpenChange(next)
   }
   return (
-    <Dialog open={open} onOpenChange={close}>
-      <DialogContent clipAt={38}>
-        <DialogHeader>
-          <DialogTitle className="narrow:pt-3">Is the strategy being delivered?</DialogTitle>
-          <DialogDescription className="text-pretty">
-            Paper Trail checks a climate strategy against the public record.
-          </DialogDescription>
-        </DialogHeader>
-        <ol className="flex flex-col gap-4 py-2">
+    <Popover open={open} onOpenChange={close}>
+      <NoteCard anchor={helpButton} title="Is the strategy being delivered?" text="Paper Trail checks a climate strategy against the public record.">
+        <ol className="flex flex-col gap-4">
           {STEPS.map((s) => (
             <li key={s.title} className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
               <span className="bg-soft flex size-9 items-center justify-center rounded-full">
@@ -50,11 +46,12 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
             </li>
           ))}
         </ol>
-        <DialogFooter>
+        <div className="flex flex-wrap justify-end gap-2">
           <Button variant="ghost" onClick={() => close(false)}>
             Skip
           </Button>
           <Button
+            variant="glass"
             onClick={() => {
               close(false)
               onTour()
@@ -63,8 +60,8 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
             <CompassIcon data-icon="inline-start" />
             Show me around
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </NoteCard>
+    </Popover>
   )
 }

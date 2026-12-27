@@ -1,8 +1,8 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
-import { Glass } from "@/components/glass"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { keepPlace, placeOf } from "@/lib/places"
 import { cn } from "@/lib/utils"
 
 type Group = {
@@ -27,7 +27,10 @@ type Props = {
 
 /** A list in groups, under paper headers that stay in sight and can be folded. */
 export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFirst = [] }: Props) {
-  const [folded, setFolded] = useState(foldedAtFirst)
+  const [name] = useState(`${location.pathname.split("/")[1]}: ${label}${foldedAtFirst.length ? ", folded" : ""}`)
+  const [folded, setFolded] = useState(() => placeOf<string[]>(name) ?? foldedAtFirst)
+  // whoever comes back finds them as they were left
+  useEffect(() => keepPlace(name, folded), [name, folded])
   const keys = groups.map((g) => g.key)
 
   // what is opened with the keyboard is never left in a folded group
@@ -38,6 +41,7 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
   return (
     <Accordion
       multiple
+      data-sticky-heads=""
       aria-label={label}
       className="gap-3.5"
       value={keys.filter((key) => !folded.includes(key))}
@@ -48,20 +52,18 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
           <AccordionTrigger
             heading="h2"
             style={{ "--note": color } as CSSProperties}
+            // solid: the rows go away under it, and the desk's dots don't show in it
             className={cn(
-              "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-base font-semibold hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
-              "relative isolate", color ? "light text-ink [--tint:var(--note)]" : "[--tint:var(--soft)]",
+              "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-base font-semibold hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current shadow-card", color ? "light bg-[color-mix(in_oklab,var(--note)_72%,#fff)] text-ink" : "bg-[color-mix(in_oklab,var(--soft-strong)_55%,var(--card))]",
             )}
           >
-            <Glass radius={20} frosted />
             <Icon className="size-4.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{label}</span>
             <span className="text-sm font-semibold tabular-nums">{count}</span>
           </AccordionTrigger>
-          {/* folds at once: a list that grows and shrinks moves what is being read */}
-          <AccordionContent style={{ animation: "none", overflow: "visible" }} className="h-auto pt-1.5 pb-0 [&_a]:no-underline">
+          <AccordionContent className="pt-0.5 pb-0 [&_a]:no-underline">
             {/* as wide as its shadows, which the mask would cut */}
-            <div className="under-header -mx-2 -mt-1 -mb-4 px-2 pt-1 pb-4">{children}</div>
+            <div className="under-header -mx-2 px-2 pt-1 pb-2">{children}</div>
           </AccordionContent>
         </AccordionItem>
       ))}

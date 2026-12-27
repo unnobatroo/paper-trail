@@ -10,7 +10,7 @@ import { NotSent, useAddLink, useDealing, useDeleteReaderMessage, useReadLink } 
 import { SourceText } from "@/components/bilingual"
 import { Chip } from "@/components/chip"
 import { Caution } from "@/components/evidence-bits"
-import { SourceClipping } from "@/components/promise/source-clipping"
+import { SourceList } from "@/components/promise/source-list"
 import { ActionCard } from "@/components/review/action-card"
 import { Desk } from "@/components/review/desk"
 import { Half, HalfName, HalfTitle } from "@/components/review/half"
@@ -209,7 +209,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
           onRecord.length > 0 ? (
             <section aria-labelledby="desk-on-site" className="shrink-0 pt-3">
               <h3 id="desk-on-site" className="type-head">On the site now</h3>
-              <div className="divide-y">{onRecord.map((source) => <SourceClipping key={source.linkId} source={source} />)}</div>
+              <div className="mt-3"><SourceList sources={onRecord} contractSaid={row.contract_changed} /></div>
             </section>
           ) : <Notice title="No sources yet." thing="glass" className="my-auto" />
         )}

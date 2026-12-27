@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { LogOutIcon, MenuIcon } from "lucide-react"
+import { MenuIcon } from "lucide-react"
 import { Link, useLocation } from "react-router"
 
 import { Marker } from "@/components/site/marker"
@@ -17,14 +17,14 @@ import { cn } from "@/lib/utils"
 import { NAMES } from "@/lib/view"
 
 const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
-const ITEM = "flex min-h-11 items-center rounded-md px-2.5 text-base hover:bg-ink/8 focus-visible:-outline-offset-2 aria-[current]:font-bold"
+const ITEM = "flex w-full menu-line items-center hover:bg-foreground/5 focus-visible:-outline-offset-2 aria-[current]:chosen aria-[current]:font-semibold"
 
 /** The page you are on, or the one it belongs to. */
 const Here = () => <Marker of="page" className="inset-y-1.25" />
 
 type Props = {
-  /** Whether it stays over what scrolls under it, goes with the page, or has room of its own above it. */
-  place: "fixed" | "absolute" | "relative"
+  /** It always stays at the top: over the page, or in room of its own above it. */
+  place: "fixed" | "sticky"
   /** The page it stands on. */
   view: string
   /** What the review adds. It needs the room, so every page is in the menu there. */
@@ -60,12 +60,10 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
         "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 px-4.5 pt-2.5 *:pointer-events-auto narrow:px-2.5 print:hidden",
         steps && "compact:flex-wrap",
         place,
-        // words that pass between the pieces of glass fade out
-        place === "fixed" && "before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-16 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0",
       )}
     >
       <SiteLink to={HOME} className="relative isolate mr-auto flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
-        <Glass radius={22} />
+        <Glass radius={22} frosted />
         <Mascot size={26} />
         {/* the smallest phones have room for the character only */}
         <span className="max-[23.4rem]:sr-only">Paper Trail</span>
@@ -73,12 +71,12 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
       {steps && <div className="flex min-w-0 flex-1 justify-end compact:order-last compact:basis-3/5 compact:justify-start">{steps}</div>}
       {tools && (
         <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5">
-          <Glass radius={22} />
+          <Glass radius={22} frosted />
           {tools}
         </div>
       )}
       <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex rounded-full px-1.25 text-base">
-        <Glass radius={22} />
+        <Glass radius={22} frosted />
         {!tools && (
           <>
             <SiteLink to={PROMISES} aria-current={listed} className={LINK}>{listed && <Here />}{NAMES.list}</SiteLink>
@@ -92,15 +90,20 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
             <span className={cn(tools && "max-xl:sr-only")}>Menu</span>
           </PopoverTrigger>
           {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
-          <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className={tools ? "w-48 p-1.5" : "w-56 p-1.5"} finalFocus={() => (spread ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
-            <ul>
+          <PopoverContent look="glass" render={<nav />} role="navigation" aria-label="More pages" align="end" className={tools ? "w-52" : "w-60"} finalFocus={() => (spread ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
+            <ul className="grid gap-0.5">
               {tools && <li><SiteLink to={PROMISES} aria-current={listed} className={ITEM}>{NAMES.list}</SiteLink></li>}
               {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
               {/* the public pages have these with the list of promises */}
               {tools && !account && <li><Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} className={ITEM}>{NAMES.login}</Link></li>}
-              {tools && account && <li><button type="button" onClick={() => void logOut().then((out) => out && setOpen(null))} className={cn(ITEM, "w-full gap-2 border-t")}><LogOutIcon className="size-4" aria-hidden="true" />Log out {account}</button></li>}
+              {tools && account && (
+                <>
+                  <li role="separator" className="mx-3.5 my-1 h-px bg-border" />
+                  <li><button type="button" onClick={() => void logOut().then((out) => out && setOpen(null))} className={ITEM}>Log out {account}</button></li>
+                </>
+              )}
             </ul>
-            {!tools && <div role="group" aria-label="Display" className="mt-1.5 flex justify-between gap-2 border-t border-ink/10 pt-3 pb-1.5"><ThemeChoice /><MovementChoice /></div>}
+            {!tools && <div role="group" aria-label="Display" className="mt-1.5 flex justify-between gap-2 border-t px-1.5 pt-3 pb-1.5"><ThemeChoice /><MovementChoice /></div>}
           </PopoverContent>
         </Popover>
       </nav>

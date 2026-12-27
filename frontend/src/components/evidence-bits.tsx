@@ -9,13 +9,14 @@ import { CONTRACT_CHANGED } from "@/lib/results"
 import { cn } from "@/lib/utils"
 
 /** What to be careful about in a source: a cancellation, a flag. A line each. */
-export function EvidenceWarnings({ ev }: { ev: Schemas["EvidenceItem"] }) {
+export function EvidenceWarnings({ ev, without }: { ev: Schemas["EvidenceItem"]; /** The flag that is said elsewhere. */ without?: string }) {
   const polarity = POLARITY_LABEL[ev.polarity]
-  if (!polarity && !ev.flags.length) return null
+  const flags = ev.flags.filter((flag) => flag !== without)
+  if (!polarity && !flags.length) return null
   return (
     <div className="grid justify-items-start gap-0.5 text-sm">
       {polarity && <Caution className="text-sm">{polarity}</Caution>}
-      {ev.flags.map((flag) => (
+      {flags.map((flag) => (
         <Explained key={flag} about={FLAG_LABEL[flag]} info={FLAG_HELP[flag]} className="text-left underline decoration-current/30 decoration-dotted underline-offset-4 hover:decoration-current">
           <Caution className="text-sm" render="span">{FLAG_LABEL[flag]}</Caution>
         </Explained>
@@ -31,10 +32,10 @@ export function ProjectCodes({ ev }: { ev: Schemas["EvidenceItem"] }) {
   return codes.length > 0 && <p className="text-sm text-muted-foreground wrap-anywhere">{/^\p{Lu}+[-_]/u.test(codes[0]) ? "Project" : "Procurement"} {codes.join(", ")}</p>
 }
 
-/** On every source that is the council's word about itself, above a link that covers the whole. */
+/** On every source that is the council's word about itself. */
 export function OwnReport() {
   return (
-    <Explained about={OWN_REPORT} info="The council about its own work." className="relative z-1 inline-flex w-fit items-center gap-1.5 text-start text-sm">
+    <Explained about={OWN_REPORT} info="The council about its own work." className="inline-flex w-fit items-center gap-1.5 text-start text-sm">
       <LandmarkIcon className="size-4 shrink-0 text-info" aria-hidden="true" />{OWN_REPORT}
     </Explained>
   )

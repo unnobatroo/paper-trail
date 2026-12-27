@@ -11,7 +11,7 @@ import { CouncilLetter } from "@/components/promise/council-letter"
 import { History } from "@/components/promise/history"
 import { MoreAbout } from "@/components/promise/more-about"
 import { ReaderMessage } from "@/components/promise/reader-message"
-import { SourceClipping } from "@/components/promise/source-clipping"
+import { SourceList } from "@/components/promise/source-list"
 import { CopyButton } from "@/components/site/copy-button"
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
@@ -60,7 +60,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
       <StoryCard order={0}>
         {/* always in the same corner, for whoever clicks through; the title runs beside them */}
         <nav aria-label="Previous and next promise" className="mb-3 flex items-center justify-between gap-3 text-base xl:float-right xl:mb-1 xl:ml-4 print:hidden">
-          <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 text-muted-foreground hover:text-foreground xl:hidden"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
+          <SiteLink back to={list} className="flex min-h-11 items-center gap-1.75 text-muted-foreground hover:text-foreground xl:hidden"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
           <span className="ml-auto flex gap-2">
             {canReview && <a href={reviewPath(row)} aria-label="Review this promise" title="Review this promise" className={buttonVariants({ variant: "secondary", size: "icon-lg" })}><ScaleIcon aria-hidden="true" /></a>}
             <Step to={previous} label="Previous promise"><ArrowLeftIcon aria-hidden="true" /></Step>
@@ -104,10 +104,13 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
           </div>
         </div>
         {row.contract_changed && <ContractNote className="mt-4" />}
-        <div className="mt-3.5 grid divide-y empty:hidden">
-          {shown.map((source) => <SourceClipping key={source.ev.id} source={source} />)}
-          {findings.map((finding) => <p key={finding} className="text-destructive">{finding}</p>)}
-        </div>
+        {findings.map((finding) => <p key={finding} className="mt-4 text-destructive">{finding}</p>)}
+        {shown.length > 0 && (
+          <div className="mt-7 mb-2 grid gap-3">
+            <h3 className="type-head">{counted(shown.length, "source")}</h3>
+            <SourceList sources={shown} contractSaid={row.contract_changed} />
+          </div>
+        )}
         {others.length > 0 && <OtherPages sources={others} />}
         <History promiseId={promise.id} />
       </StoryCard>

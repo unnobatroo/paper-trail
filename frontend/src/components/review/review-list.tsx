@@ -1,3 +1,4 @@
+import { useMemo } from "react"
 import { SearchIcon } from "lucide-react"
 
 import { BulkActions } from "@/components/review/bulk-actions"
@@ -8,6 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Progress } from "@/components/ui/progress"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
+import { keptPlace } from "@/lib/places"
 import { useCanChangePromises } from "@/lib/can-review"
 import { counted } from "@/lib/labels"
 
@@ -18,6 +20,7 @@ export function ReviewList({ address, work }: Props) {
   const { stage, unplaced, kinds, q, headings } = address
   const { ws, rows, judging, checkedIds, left, bulk } = work
   const canSearch = useCanChangePromises()
+  const place = useMemo(() => keptPlace(`review ${stage}`), [stage])
   const tickable = work.selectable && rows.length > 0
   const ticked = rows.filter((r) => bulk.selected.has(r.id) && r.stage === "search")
 
@@ -59,7 +62,7 @@ export function ReviewList({ address, work }: Props) {
       )}
 
       {/* keyed: another stage starts at its top */}
-      <div key={stage} data-tour="list" className="pane -mx-2 flex-1 px-2 scroll-py-2 overscroll-contain pt-1 pb-10">
+      <div key={stage} ref={place} data-tour="list" className="pane -mx-2 flex-1 px-2 scroll-py-2 overscroll-contain pt-1 pb-10">
         {work.listing || unplaced ? (
           <p role="status" className="p-2.5 text-muted-foreground">Loading…</p>
         ) : work.nothingRead ? (

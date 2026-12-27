@@ -5,7 +5,7 @@ import { useMeta } from "@/api/hooks"
 import { InfoTip } from "@/components/tips"
 import { useCanReview } from "@/lib/can-review"
 
-/** What can't be changed in this step, and why. It stands at the end of the footer's line, where it moves nothing. */
+/** What can't be changed in this step, and why. It stands under the list, where it moves nothing. */
 export function ReadOnly({ stage }: { stage: string }) {
   const canReview = useCanReview()
   const { data: known } = useMeta()

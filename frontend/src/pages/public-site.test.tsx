@@ -250,7 +250,7 @@ describe("a promise's page", () => {
     expect(await heading("Fasor telepítése")).toBeInTheDocument()
     expect(screen.getByText("Fasor telepítése 2025-ig")).toBeInTheDocument()
     expect(screen.getByText("Evidence found")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
+    expect(screen.getByRole("link", { name: /: Hír: Fasor telepítése/ })).toHaveAttribute("href", "https://example.org/news")
     expect(document.title).toBe("Fasor telepítése · Paper Trail")
   })
 
@@ -276,7 +276,7 @@ describe("a promise's page", () => {
     stubApi(undefined, [own])
     renderSite("/promises/5")
     expect(await screen.findByText("Council reports progress")).toBeInTheDocument()
-    expect(screen.getByRole("link", { name: /^Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("Council’s own progress report")
+    expect(screen.getByRole("link", { name: /: Hír: Fasor telepítése/ }).closest("article")).toHaveTextContent("Council’s own progress report")
     expect(screen.queryByText(/other page/)).toBeNull()
     await userEvent.click(screen.getByRole("button", { name: "Council’s own progress report" }))
     expect(await screen.findByText("The council about its own work.")).toBeInTheDocument()

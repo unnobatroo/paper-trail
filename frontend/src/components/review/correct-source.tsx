@@ -41,15 +41,14 @@ export function CorrectSource({ linkId, relationship, open, onOpenChange, button
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      {/* under the source, which stays in sight and is marked */}
-      <NoteCard sheet title="Correct this source" anchor={() => button.current?.closest("article") ?? null} align="start" finalFocus={button}>
+      <NoteCard paper title="Correct this source" anchor={button} finalFocus={button}>
         <div className="grid gap-2.5">
           <h3 id={`${id}-relates`} className="font-semibold">How does it relate?</h3>
           <RelationshipChoice slim value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
         </div>
         {published && <PublicReason value={reason} onChange={setReason} />}
         <div className="flex flex-wrap gap-2.5">
-          <Button size="lg" variant="glass" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
+          <Button size="lg" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
           {published && <Button size="lg" variant="ghost" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>}
         </div>
       </NoteCard>

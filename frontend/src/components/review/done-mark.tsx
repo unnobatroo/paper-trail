@@ -44,9 +44,9 @@ export function DoneMark({ promiseId, title, marked }: Props) {
       <PopoverTrigger render={<Button variant={marked ? "link" : "ghost"} size="sm" className={marked ? "px-0" : "-mr-3"} />}>
         {marked ? TAKE_BACK : MARK}
       </PopoverTrigger>
-      <NoteCard sheet title={done ? "Is the whole promise done?" : "Take back that it’s done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
+      <NoteCard paper title={done ? "Is the whole promise done?" : "Take back that it’s done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
         {done ? <p className="text-sm"><PublicNote /></p> : <PublicReason value={reason} onChange={setReason} />}
-        <Button size="lg" variant="glass" className="justify-self-start" disabled={setDone.isPending} onClick={save}>{done ? MARK : TAKE_BACK}</Button>
+        <Button size="lg" className="justify-self-start" disabled={setDone.isPending} onClick={save}>{done ? MARK : TAKE_BACK}</Button>
       </NoteCard>
     </Popover>
   )

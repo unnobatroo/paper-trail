@@ -1,4 +1,4 @@
-import { Suspense, lazy, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { Suspense, lazy, useCallback, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, LayoutGroup, motion } from "motion/react"
 import { useLocation, useMatch, useOutlet } from "react-router"
 
@@ -73,11 +73,11 @@ export function PublicSite() {
   const promise = promises && promiseOf(promises, id)
   const picked = useMeta().data?.place === WRITTEN_FOR && promises ? promises : []
   // before the way back, which looks where things are on the page returned to
-  usePageScroll()
+  const holdPlace = usePageScroll(view, !!promises || failed, promise?.id)
   // kept here, so that Back finds the wall as it was left
   const [arrangement, setArrangement] = useState<Arrangement>("pages")
   const { leave, flight, landed } = useWayBack(view, promise)
-  const { go, lifted, typing } = useSiteNavigation(view, leave)
+  const { go, lifted, typing } = useSiteNavigation(view, useCallback(() => { holdPlace(); leave() }, [holdPlace, leave]))
   const cameFrom = useCameFrom(pathname, view)
   const settled = cameFrom === "promise"
   // the menu bar and the desk stay where they are: only the page slides in, from the side it has in the bar
@@ -180,7 +180,7 @@ export function PublicSite() {
           <div className={cn("group/site flex min-h-dvh flex-col overflow-clip", fills && "roomy:h-dvh")} style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
             {/* the address stays as it is, so the link moves the focus itself */}
             <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
-            <SiteHeader place={view === "front" ? "absolute" : "fixed"} view={view} />
+            <SiteHeader place="fixed" view={view} />
             <AnimatePresence mode="popLayout">
               <motion.main key={view} id="content" data-view={view} className={cn("grid grow grid-cols-[minmax(0,1fr)]", fills && "roomy:min-h-0 roomy:grid-rows-[minmax(0,1fr)]")} initial={comesFrom ? { opacity: 0, x: comesFrom === "back" ? -32 : 32 } : false} animate={{ opacity: 1, x: 0 }} transition={SLIDE} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                 {pages[view]()}

@@ -19,13 +19,13 @@ export function AppHeader({ ingesting, steps, onIngest, ...help }: Props) {
   const canIngest = useCanChangePromises()
   return (
     <SiteHeader
-      place="relative"
+      place="sticky"
       view="review"
       steps={steps}
       tools={
         <>
           {canIngest && (
-            <Button variant="ghost" title="Read a strategy" onClick={onIngest} disabled={ingesting}>
+            <Button variant="ghost" title="Read a strategy" data-ingest="" onClick={onIngest} disabled={ingesting}>
               <UploadIcon />
               <span className="max-xl:sr-only">{ingesting ? "Reading…" : "Ingest"}</span>
             </Button>

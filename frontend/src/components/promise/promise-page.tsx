@@ -48,7 +48,7 @@ export function PromisePage({ promise, found, groups, list, addressOf, text, onT
   if (turn.at !== at) setTurn({ at, back: at < turn.at })
   useShortcut("left", () => go(previous!), !!previous)
   useShortcut("right", () => go(next!), !!next)
-  useShortcut("esc", () => go(list))
+  useShortcut("esc", () => go(list, { back: true }))
 
   return (
     <div className="mx-auto grid w-full max-w-[118rem] grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)] items-start gap-7 px-4.5 pt-24 pb-7 roomy:h-full roomy:grid-rows-[minmax(0,1fr)] roomy:items-stretch roomy:gap-5 roomy:pt-19 roomy:pb-4.5 xl:grid-cols-[minmax(16rem,21rem)_minmax(0,1.25fr)_minmax(24rem,1fr)] narrow:block narrow:p-0 print:block">

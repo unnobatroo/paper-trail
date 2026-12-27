@@ -37,7 +37,7 @@ export function PillTrigger({ className, children, ...props }: ComponentProps<ty
   )
 }
 
-const UNDER_PILL = { align: "end", sideOffset: 12, className: "max-w-[min(26rem,calc(100vw-2rem))]" } as const
+const UNDER_PILL = { align: "end", className: "max-w-[min(26rem,calc(100vw-2rem))]" } as const
 
 /** The menu under a pill, its end in line with the pill's. */
 export const PillMenu = ({ children }: { children: ReactNode }) => <SelectContent {...UNDER_PILL}>{children}</SelectContent>

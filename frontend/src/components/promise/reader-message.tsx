@@ -74,12 +74,12 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
         <Icon strokeWidth={2.2} aria-hidden="true" />
         {title}
       </PopoverTrigger>
-      <NoteCard sheet side="top" title={sent ? "Thank you." : title} text={sent ? "A person will check it." : text}>
+      <NoteCard paper side="top" title={sent ? "Thank you." : title} text={sent ? "A person will check it." : text}>
         {sent ? (
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={SLIDE} className="grid justify-items-center gap-5">
             <Mascot size={96} mood="wave" />
             {/* the form with the focus is gone, so this takes it */}
-            <PopoverClose render={<Button autoFocus variant="glass" size="pill" />}>Back to the promise</PopoverClose>
+            <PopoverClose render={<Button autoFocus size="pill" />}>Back to the promise</PopoverClose>
           </motion.div>
         ) : (
           <form
@@ -92,7 +92,7 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
               {kind === "source" ? <>{link}{words}</> : <>{words}{link}</>}
               <p className="text-pretty text-muted-foreground">Only reviewers see your note. Please leave out personal details.</p>
               <div ref={(row) => { if (sending.isError) row?.scrollIntoView?.({ block: "nearest" }) }} className="flex scroll-my-6 items-center gap-4 narrow:flex-col-reverse narrow:items-stretch narrow:gap-3">
-                <Button type="submit" variant="glass" size="pill" aria-disabled={sending.isPending}><SendIcon aria-hidden="true" />{sending.isPending ? "Sending…" : "Send"}</Button>
+                <Button type="submit" size="pill" aria-disabled={sending.isPending}><SendIcon aria-hidden="true" />{sending.isPending ? "Sending…" : "Send"}</Button>
                 {sending.isError && <Caution role="alert">{(sending.error instanceof NotSent && REFUSED[sending.error.status]) || "Not sent. Check your connection and try again."}</Caution>}
               </div>
             </FieldGroup>

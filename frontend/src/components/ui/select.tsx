@@ -78,7 +78,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
-  sideOffset = 8,
+  sideOffset = 10,
   align = "center",
   alignOffset = 0,
   ...props
@@ -101,7 +101,7 @@ function SelectContent({
       >
         <SelectPrimitive.Popup
           data-slot="select-content"
-          className={cn("relative isolate z-50 max-h-(--available-height) max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) flex flex-col layer-overlay text-popover-foreground duration-150 data-open:animate-in data-open:zoom-in-90 data-[side=bottom]:data-open:slide-in-from-top-1 data-closed:animate-out data-closed:fade-out-0", className )}
+          className={cn("relative isolate z-50 max-h-(--available-height) max-w-(--available-width) min-w-[max(9rem,var(--anchor-width))] origin-(--transform-origin) flex flex-col layer-overlay text-popover-foreground pops", className )}
           {...props}
         >
           <Glass radius={28} frosted />

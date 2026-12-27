@@ -134,15 +134,14 @@ export function isSentence(text: string): boolean {
   return /[.!?…]["'“”„’»«]*$/.test(text.trim())
 }
 
-/** How many letters a line such as "Last updated: 10 May" has at most. */
-const A_LINE = 40
-
-/** Whether a passage says anything its source's title doesn't: some are the title, once or twice, and the day of the last update. */
+/** Whether a passage says anything its source's title doesn't: some are the title again, or the title twice and the day of the last update. */
 export function saysMore(quote: string, title: string | null | undefined): boolean {
-  const plain = (text: string) => text.toLocaleLowerCase().replace(/[^\p{L}]+/gu, " ").trim()
-  const name = plain(title ?? "")
-  const words = plain(readableQuote(quote))
-  return !name || !words.includes(name) || words.replaceAll(name, "").replaceAll(" ", "").length > A_LINE
+  const wordsOf = (text: string) => text.toLocaleLowerCase().match(/\p{L}+/gu) ?? []
+  const name = new Set(wordsOf(title ?? ""))
+  const words = wordsOf(readableQuote(quote))
+  const fresh = new Set(words.filter((word) => !name.has(word)))
+  const twice = words.length - fresh.size >= 1.5 * wordsOf(title ?? "").length
+  return !name.size || fresh.size > (twice ? 5 : 0)
 }
 
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */

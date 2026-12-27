@@ -8,6 +8,8 @@ type How = {
   lifted?: Lifted
   /** The visitor is typing a search, and goes on typing there. */
   typing?: boolean
+  /** To the list, as it was left. */
+  back?: boolean
 }
 
 /** Go to another public page. */

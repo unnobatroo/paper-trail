@@ -1,4 +1,3 @@
-import type { ReactNode } from "react"
 import { useMeta } from "@/api/hooks"
 import { DownloadCsv } from "@/components/list/download-csv"
 import { Mascot } from "@/components/site/mascot"
@@ -44,23 +43,5 @@ export function SiteFooter({ promises }: { promises?: CityPromise[] }) {
         </div>
       </div>
     </footer>
-  )
-}
-
-/** The same in one line, for the review: it fits one screen and has no room below. Where it scrolls it has the whole footer. */
-export function SlimFooter({ children }: { /** What the review has to say, after what is always there. */ children?: ReactNode }) {
-  const deployment = useMeta().data?.deployment
-  return (
-    <>
-      <div className="flex h-8 shrink-0 items-center gap-x-5 px-4.5 pb-1.5 narrow:px-2.5 text-sm text-muted-foreground print:hidden">
-        <footer className="flex gap-x-5 compact:hidden">
-          <p>Independent and open source.</p>
-          {deployment && <p>{deployment}</p>}
-        </footer>
-        {children}
-        <a href={SOURCE_CODE} className="ml-auto flex min-h-6 items-center underline-offset-4 hover:text-foreground hover:underline compact:hidden">Source code</a>
-      </div>
-      <div className="mt-4 hidden compact:block"><SiteFooter /></div>
-    </>
   )
 }
