@@ -2,6 +2,8 @@
 const KEY = "paper-trail.places"
 
 const read = (): [string, unknown][] => {
+  // a page opened anew starts at its top
+  if ((performance.getEntriesByType?.("navigation")[0] as PerformanceNavigationTiming | undefined)?.type === "navigate") return []
   try {
     return JSON.parse(sessionStorage.getItem(KEY) ?? "[]") as [string, unknown][]
   } catch {

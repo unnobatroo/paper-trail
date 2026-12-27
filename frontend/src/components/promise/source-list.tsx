@@ -48,14 +48,15 @@ function SourceCard({ source: { ev, relationship, confirmedAt, linkId, savedCopy
   const { label, icon: Icon, color } = ANSWERS[relationship ?? "supporting"]
   const { number, name } = nameOf(ev)
   const quote = desk ? ev.snippet || ev.status_excerpt : ev.status_excerpt && isSentence(ev.status_excerpt) ? ev.status_excerpt : null
+  // said above the list, or at the source's head
   const changed = !said && ev.flags.includes(CHANGED)
   const [correcting, setCorrecting] = useState(false)
   const correct = useRef<HTMLButtonElement>(null)
   const title = useUnfolding(open)
   return (
-    <AccordionItem value={linkId} render={<article />} className="relative scroll-my-3 rounded-2xl bg-soft/45 px-4 py-3.5 not-last:border-b-0 hover:bg-soft/70 data-open:bg-soft/70 transition-colors duration-280 print:border">
+    <AccordionItem value={linkId} render={<article />} className="relative scroll-my-3 rounded-2xl bg-background px-4 py-3.5 not-last:border-b-0 hover:bg-soft transition-colors duration-280 print:border">
       <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 pr-7 text-sm text-muted-foreground">
-        <span style={{ "--note": color } as CSSProperties} className="flex h-7 items-center gap-1.5 rounded-full note-tint px-2.5 font-semibold text-foreground">
+        <span style={{ "--note": color } as CSSProperties} className="flex h-7 items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--note)_80%,var(--card))] px-2.5 font-semibold text-foreground dark:note-tint">
           <Icon className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />{label}
         </span>
         {ev.published_on ? <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time> : desk && confirmedAt && <span>Confirmed {longDay(confirmedAt)}</span>}
@@ -70,7 +71,7 @@ function SourceCard({ source: { ev, relationship, confirmedAt, linkId, savedCopy
       </AccordionTrigger>
       <AccordionContent className="grid justify-items-start gap-3.5 pt-3 pb-0 text-base [&_a]:no-underline [&_a]:hover:underline">
         {quote && saysMore(quote, ev.title) && <Quote className="text-lg leading-[1.55]">{quote}</Quote>}
-        <EvidenceWarnings ev={ev} without={said ? CHANGED : undefined} />
+        <EvidenceWarnings ev={ev} without={CHANGED} />
         <ProjectCodes ev={ev} />
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <SourceLink url={ev.url} title={ev.title} />

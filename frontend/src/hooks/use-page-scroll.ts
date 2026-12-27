@@ -13,7 +13,9 @@ const LIST = "all promises"
  * is drawn. `there`: what the page shows has arrived. The function it gives is called before a move that scrolls.
  */
 export function usePageScroll(view: View, there: boolean, promise: number | undefined) {
-  const { key, state } = useLocation()
+  const { key: visit, pathname, state } = useLocation()
+  // the first visit of every tab has the same key
+  const key = `${visit} ${pathname}`
   const arrivedBy = useNavigationType()
   const back = !!(state as { back?: boolean } | null)?.back
   const leaving = useRef(false)

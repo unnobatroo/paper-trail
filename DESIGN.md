@@ -43,7 +43,7 @@ names (`bg-mark`, `text-success`), not a new colour.
 
 Mona Sans for the site, Newsreader for words quoted from a source, handwriting only for notes by hand.
 Use the title and type classes in `@frontend/src/index.css` (`page-title`, `section-title`,
-`type-source`).
+`type-source`) and Tailwind's text sizes. No size of your own.
 
 ## Layout
 
@@ -63,9 +63,15 @@ What floats over a page (header, tabs, search, pills, menus) is glass: `Glass` i
 solid. So is a button on them; one that lies over the desk, a board, scrolling words or a yellow
 note is the `glass` variant. Glass must stay readable without the bend, which only Chrome shows.
 
-Every page has the same header, `SiteHeader`, with its name and links at the same place. The page
-you are on is `chosen`, a pill, as in the tabs. The review adds its
-tools and its notice between them, and has the footer in one line where it fits one screen.
+Every page has the same header, `SiteHeader`, with its name and links at the same place, to the pixel,
+and it stays there while the page scrolls. The page you are on is `chosen`, a pill, as in the tabs. The
+review adds its steps and tools between them. Promise pages and the review have no footer: they stay
+still, and their columns scroll.
+
+A page that scrolls as a whole has no fade: it passes under the glass. A column, a list or a card that
+scrolls has one at each end, `scroll-fade` or `scroll-fade-x`, and no scroll bar. It is a mask on what
+scrolls, never a layer painted over it. Under a group's name that stays, it starts below the name
+(`under-header`), and the name is solid.
 
 A page's headline is `PageHeading`: one size, one place, in the middle, with its short line and
 button under it. What follows reads from the left. Rows of controls start and end at the edges of
@@ -88,6 +94,10 @@ nothing else. Each kind of page and pop-up has its own place for it, and it stay
 
 - One calm pace, from `@frontend/src/lib/motion.ts`. No times of your own, no bounce, no wiggle.
 - What follows the scrolling goes through `@frontend/src/hooks/use-scrolled.ts`.
+- What unfolds does it at the place one pressed: the open one closes as the next one opens, the order
+  stays, and what was pressed stays in sight. `Accordion` does all of it, so use it for every fold.
+- Back, and a link back to a list, return to where one was, with the search, the filter and the folded
+  groups (`@frontend/src/lib/places.ts`). From the menu a page starts at its top.
 - Movement never holds up a click or hides words. Everything can be read without it, and with Reduce
   Motion on.
 
@@ -103,7 +113,39 @@ nothing else. Each kind of page and pop-up has its own place for it, and it stay
 - Names of results come from `@frontend/src/lib/results.ts`, other labels from
   `@frontend/src/lib/labels.ts`.
 
+## What opens
+
+Choose by what it is for. Each has one component, and they share `ui/popover.tsx`.
+
+| What for | Looks like | Component |
+| --- | --- | --- |
+| Pick something, or go somewhere: menu, help, filter | Glass, with `menu-line` rows | `DropdownMenu`, `Select`, `PopoverContent look="glass"` |
+| A hint, or something small to fill in: login, settings, the "i" | Yellow note | `Explained`; with a title and a clip `NoteCard` |
+| Longer work beside what it is about: correct, suggest, report, write | White paper with a clip | `NoteCard paper` |
+| Confirm what can't be undone | A window in the middle that blocks the page | `ConfirmDialog`, and nothing else |
+
+All but the last:
+
+- open by a click, never by hovering. Hovering may show the name of a button, no more.
+- open right below their button, with the same gap and along its edge, inside the window. The button
+  shows that it is open.
+- close with Escape, a click beside them and a second click. The focus goes in, and back to the button.
+- keep what was typed, and leave the page behind visible and still. One is open at a time.
+- come up from the lower edge on a phone, if they are notes or paper. Menus stay menus.
+
+In a menu every row has an icon or none has, all are equally high, a straight line parts the groups,
+and the page one is on is `chosen`. `popover.test.ts` fails when something opens with a look of its own.
+
 ## Components
+
+- **Buttons:** one yellow button (`default`) for the main thing to do, on white or on the desk; on a
+  yellow note it is `glass`. `ghost` for the rest in a row, `destructive` for what takes away.
+- **Sources:** `SourceList`, wherever they are shown: the result, then how many there are, then a card
+  for each with what it is to the promise, its date and its name. A passage that only repeats the name
+  stays away.
+- **Warnings:** `Caution`, an amber sign and plain words, without a box. Said once: above the list if
+  it is true of every source, otherwise at the ones it is true of.
+- **Topics:** `TopicTag`, with the topic's colour. Marked words have the soft colour of their topic.
 
 Look here before you make one:
 
@@ -112,7 +154,7 @@ Look here before you make one:
 - **The desk:** `frontend/src/components/site/`, such as `@frontend/src/components/site/clip.tsx` and
   `@frontend/src/components/site/section-heading.tsx`. The surfaces (`paper`, `panel`, `note-paper`,
   `slip`) are classes in `@frontend/src/index.css`.
-- **Explanations:** `@frontend/src/components/tips.tsx`, which opens by hover, tap and keyboard.
+- **Explanations:** `@frontend/src/components/tips.tsx`, which open by a click, a tap and the keyboard.
 - **Quotes and pages of the strategy:** `@frontend/src/components/quote.tsx` and
   `@frontend/src/components/paper/paper.tsx`.
 - **Loading, broken, empty:** `@frontend/src/components/site/moment.tsx` and

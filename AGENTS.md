@@ -1,7 +1,8 @@
 # Agent rules
 
 What to know before you change code here. How it should look and sound is in [DESIGN.md](DESIGN.md):
-read it before you touch `frontend/`. How everything works is in the
+read it before you touch `frontend/`, and
+its table "What opens" before you add a menu, a hint, a card or a dialog. How everything works is in the
 [wiki](https://github.com/unnobatroo/paper-trail/wiki); start with its
 [Project Layout](https://github.com/unnobatroo/paper-trail/wiki/Project-Layout) page.
 
