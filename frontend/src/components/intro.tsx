@@ -30,7 +30,7 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
   }
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent>
+      <DialogContent clipAt={38}>
         <DialogHeader>
           <DialogTitle className="narrow:pt-3">Is the strategy being delivered?</DialogTitle>
           <DialogDescription className="text-pretty">

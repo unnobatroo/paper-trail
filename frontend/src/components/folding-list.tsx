@@ -43,7 +43,8 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
       onValueChange={(open) => setFolded(keys.filter((key) => !open.includes(key)))}
     >
       {groups.map(({ key, label, icon: Icon, color, count, children }) => (
-        <AccordionItem key={key} value={key} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1">
+        // the desk goes on behind a header, so no row shows over it or beside its round ends while it stays
+        <AccordionItem key={key} value={key} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1 *:[h2]:before:absolute *:[h2]:before:-inset-x-1 *:[h2]:before:-top-2 *:[h2]:before:bottom-0 *:[h2]:before:-z-1 *:[h2]:before:bg-background">
           <AccordionTrigger
             heading="h2"
             style={{ "--note": color } as CSSProperties}

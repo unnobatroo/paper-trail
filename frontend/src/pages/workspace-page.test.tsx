@@ -75,6 +75,8 @@ describe("WorkspacePage", () => {
     expect(posts()).toEqual([decision])
     expect(screen.queryByRole("heading", { name: "Fasor" })).toBeNull()
     for (const chosen of screen.queryAllByRole("radio", { name: "Direct evidence" })) expect(chosen).not.toBeChecked()
+    // a moment later, when it can have been seen, it takes them again
+    await new Promise((seen) => setTimeout(seen, 400))
     await userEvent.keyboard("r")
     await waitFor(() => expect(posts()).toHaveLength(2))
   })
@@ -131,6 +133,51 @@ describe("WorkspacePage", () => {
       expect(screen.getByRole("heading", { name: "Fasor" })).toHaveFocus()
       await userEvent.keyboard("j")
       expect(await screen.findByRole("heading", { name: "Second source" })).toBeInTheDocument()
+    })
+
+    it("goes on at once with a click while the last is being stamped", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.click(document.body)
+      expect(screen.getByRole("heading", { name: "Third source" })).toBeInTheDocument()
+    })
+
+    it("leaves whoever goes to the search during a stamp there", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      const box = screen.getByRole("searchbox", { name: "Search promises" })
+      await userEvent.click(box)
+      expect(screen.getByRole("heading", { name: "Third source" })).toBeInTheDocument()
+      expect(box).toHaveFocus()
+    })
+
+    it("leaves whoever goes to the search with a key there when the stamp is gone", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.keyboard("/")
+      expect(await screen.findByRole("heading", { name: "Third source" })).toBeInTheDocument()
+      expect(screen.getByRole("searchbox", { name: "Search promises" })).toHaveFocus()
+    })
+
+    it("leaves the focus in what was opened with a key during a stamp", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.keyboard("?")
+      const dialog = await screen.findByRole("dialog")
+      await screen.findByRole("heading", { name: "Third source", hidden: true })
+      expect(dialog).toContainElement(document.activeElement as HTMLElement)
     })
 
     it("counts nothing until the matches are there", async () => {

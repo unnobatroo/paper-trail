@@ -22,7 +22,7 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent clipAt={26}>
         <DialogHeader>
           <DialogTitle>Read a strategy</DialogTitle>
           <DialogDescription>

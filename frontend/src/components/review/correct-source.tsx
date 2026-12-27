@@ -41,7 +41,7 @@ export function CorrectSource({ linkId, title, relationship, open, onOpenChange,
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent finalFocus={button} className="w-[min(52rem,100vw-1.75rem)]">
+      <DialogContent clipAt={22} finalFocus={button} className="w-[min(52rem,100vw-1.75rem)]">
         <DialogHeader>
           <DialogTitle>Correct this source</DialogTitle>
           <DialogDescription className="line-clamp-2">{title}</DialogDescription>

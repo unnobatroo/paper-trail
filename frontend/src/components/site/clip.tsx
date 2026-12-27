@@ -1,7 +1,15 @@
 import { Thing } from "@/components/site/thing"
 import { cn } from "@/lib/utils"
 
-/** A binder clip on the upper edge of a sheet, in its middle unless placed elsewhere. Only the lower part of its body lies on the sheet, so it covers little of it. The small one holds a page of the strategy, clear of what stands over it. */
-export function Clip({ small = false, className }: { small?: boolean; className?: string }) {
-  return <Thing name="clip" className={cn("absolute top-0 left-1/2 z-4 -translate-x-1/2 -translate-y-[78%] drop-shadow-near dark:brightness-150", small && "left-1/3 [--mm:1.1px]", className)} />
+type Props = {
+  /** How far along the edge it sits, in percent from the left. */
+  at?: number
+  /** Holds a page of the strategy, clear of what stands over it. */
+  small?: boolean
+  className?: string
+}
+
+/** A binder clip on the upper edge of a sheet. Only the lower part of its body lies on the sheet, so it covers little of it. */
+export function Clip({ at = 50, small = false, className }: Props) {
+  return <Thing name="clip" style={{ left: `${at}%` }} className={cn("absolute top-0 z-4 -translate-x-1/2 -translate-y-[78%] [--mm:1.5px] narrow:[--mm:1.15px] drop-shadow-near dark:brightness-150", small && "[--mm:1.3px]", className)} />
 }

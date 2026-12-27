@@ -17,7 +17,7 @@ const SHORTCUTS: [string, string][] = [
 export function ShortcutsDialog({ open, onOpenChange }: DialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent clipAt={74}>
         <DialogHeader>
           <DialogTitle>Keyboard shortcuts</DialogTitle>
           <DialogDescription>Not while you type or a dialog is open.</DialogDescription>

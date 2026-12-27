@@ -457,9 +457,10 @@ html.dark {
   print-color-adjust: exact;
 }
 
-/* a pane that scrolls on its own where there is room, and is part of the page where there is not */
+/* a pane that scrolls on its own where there is room, and is part of the page where there is not.
+   relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 @utility pane {
-  @apply min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
+  @apply relative min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
 }
 
 /* handwriting, with a stand-in of the same size while it loads */

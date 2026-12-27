@@ -59,7 +59,7 @@ Leave room for them: a box that moves or clips can cut them off.
 
 ## Shapes
 
-Paper has nearly square corners, cards round ones, buttons, tabs, menu options and labels
+Sheets and notes have nearly square corners, cards and pop-ups round ones, buttons, tabs, menu options and labels
 are pills of one shape (`rounded-pill`, `rounded-full`). Every menu is built from `menu-line`.
 Several can be picked where a menu narrows a list, and only there it has ticks. A menu opens below
 its button, shorter where there is less room, and above it only where there is hardly any.
@@ -67,7 +67,7 @@ A field one types in shows it with a slightly darker, thin edge; the strong ring
 An entry that opens something is pressed anywhere on it, not on a small icon. Things have their real
 proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
 `@frontend/src/components/site/thing.tsx` draws them. A binder clip grips the top edge of a sheet and
-nothing else.
+nothing else. Each kind of page and pop-up has its own place for it, and it stays there from one promise to the next.
 
 ## Motion
 

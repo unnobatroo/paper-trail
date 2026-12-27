@@ -42,8 +42,11 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  clipAt,
   ...props
 }: DialogPrimitive.Popup.Props & {
+  /** Where its clip sits, in percent from the left. */
+  clipAt?: number
   showCloseButton?: boolean
 }) {
   return (
@@ -54,13 +57,13 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           // a sheet of paper held by a clip. what is on it scrolls, not the clip
-          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-5.5rem)] w-[min(30rem,100vw-1.75rem)] -translate-1/2 flex-col rounded-[4px] bg-popover text-base text-popover-foreground shadow-[var(--paper-drop),0_40px_80px_-24px_#0006] outline-none transition-[opacity,translate] duration-280 ease-settle [--pad:2.125rem] narrow:[--pad:1.25rem] data-ending-style:-translate-y-[calc(50%-3.75rem)] data-ending-style:opacity-0 data-starting-style:-translate-y-[calc(50%-3.75rem)] data-starting-style:opacity-0",
+          "fixed top-1/2 left-1/2 z-50 flex max-h-[calc(100dvh-5.5rem)] w-[min(30rem,100vw-1.75rem)] -translate-1/2 flex-col rounded-2xl bg-popover text-base text-popover-foreground shadow-[var(--paper-drop),0_40px_80px_-24px_#0006] outline-none transition-[opacity,translate] duration-280 ease-settle [--pad:2.125rem] narrow:[--pad:1.25rem] data-ending-style:-translate-y-[calc(50%-3.75rem)] data-ending-style:opacity-0 data-starting-style:-translate-y-[calc(50%-3.75rem)] data-starting-style:opacity-0",
           className
         )}
         {...props}
       >
-        <Clip />
-        <div className="grid min-h-0 gap-4 overflow-y-auto overscroll-contain p-(--pad)">{children}</div>
+        <Clip at={clipAt} />
+        <div className="relative grid min-h-0 gap-4 overflow-y-auto rounded-[inherit] overscroll-contain p-(--pad)">{children}</div>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
@@ -107,7 +110,7 @@ function DialogFooter({
         // stays in sight while a tall dialog scrolls; also, a button that has focus on opening doesn't
         // scroll the dialog to its end. not in a dialog with fields, which it would cover, nor where the
         // window has room for little else
-        "-mx-(--pad) -mb-(--pad) flex flex-col-reverse gap-2.5 rounded-b-[4px] bg-popover px-(--pad) pt-2 pb-(--pad) sm:flex-row sm:justify-end [@media(height>=20rem)]:sticky [@media(height>=20rem)]:-bottom-(--pad) [[data-slot=dialog-content]:has(input)_&]:static",
+        "-mx-(--pad) -mb-(--pad) flex flex-col-reverse gap-2.5 rounded-b-2xl bg-popover px-(--pad) pt-2 pb-(--pad) sm:flex-row sm:justify-end [@media(height>=20rem)]:sticky [@media(height>=20rem)]:-bottom-(--pad) [[data-slot=dialog-content]:has(input)_&]:static",
         className
       )}
       {...props}
