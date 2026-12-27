@@ -39,7 +39,6 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, actions, fact
   const href = pageLink(pdfUrl, mention.source_page)
   return (
     <Half
-     
       labelledBy="desk-promise"
       stamped={stamped}
       picture={pictured && (

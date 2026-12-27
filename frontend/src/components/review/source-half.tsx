@@ -44,7 +44,6 @@ export function SourceHalf({ row, view, waiting, onOpenMatch }: Props) {
   )
   return (
     <Half
-     
       className="self-start max-h-full @max-[44rem]:self-stretch"
       stamped
       labelledBy="desk-source"

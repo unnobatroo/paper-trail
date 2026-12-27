@@ -26,13 +26,13 @@ export function NoteCard({ title, headline = false, text, paper = false, crowded
       look={paper ? "paper" : "note"}
       align="end"
       // above, there has to be room for the clip too
-      collisionPadding={{ top: 44, right: 10, bottom: 10, left: 10 }}
+      collisionPadding={{ top: 76, right: 10, bottom: 10, left: 10 }}
       positioner="narrow:fixed! narrow:inset-x-0! narrow:top-auto! narrow:bottom-0! narrow:transform-none!"
       className={cn("note-card w-[min(27rem,100vw-1.25rem)] narrow:w-full", className)}
       {...props}
     >
-      {paper ? <Clip at={12} /> : <PaperClip className={crowded ? "max-[88rem]:hidden" : undefined} />}
-      <div className="grid max-h-(--available-height) gap-4 overflow-y-auto scroll-fade scrollbar-none overscroll-contain p-6 narrow:max-h-[80dvh] narrow:p-5 narrow:pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+      {paper ? <Clip at={12} /> : <PaperClip className={crowded ? "[--mm:0.15rem] max-[88rem]:hidden" : undefined} />}
+      <div className={cn("grid max-h-(--available-height) gap-4 overflow-y-auto scroll-fade scrollbar-none overscroll-contain p-6 narrow:max-h-[80dvh] narrow:p-5 narrow:pb-[calc(1.25rem+env(safe-area-inset-bottom))]", !paper && "pt-10 narrow:pt-10")}>
         <div className={cn("grid gap-1", !headline && !text && "sr-only")}>
           <PopoverTitle className={headline ? "type-title" : "sr-only"}>{title}</PopoverTitle>
           {text && <PopoverDescription className="text-muted-foreground">{text}</PopoverDescription>}

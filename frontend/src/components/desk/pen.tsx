@@ -7,7 +7,7 @@ import { PEN } from "@/lib/pen"
 import { LAND, LIFT } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
-const SPOT = { "--x": 6, "--y": 37, "--phone-x": 36, "--phone-y": 1318, width: PEN.width, height: PEN.height } as CSSProperties
+const SPOT = { "--x": 6, "--y": 37, "--phone-x": 36, "--phone-y": 1318, width: `calc(${PEN.width} * var(--mm))`, height: `calc(${PEN.height} * var(--mm))` } as CSSProperties
 
 /** A pen that draws when it is picked up. A plaything: it has no name for a screen reader, and on a phone it only lies there. */
 export function Pen({ desk }: { desk: RefObject<HTMLElement | null> }) {
@@ -49,9 +49,8 @@ export function Pen({ desk }: { desk: RefObject<HTMLElement | null> }) {
         onDrag={draw}
         onDragEnd={() => setHeld(false)}
       >
-        <i ref={tip} className="absolute" style={{ left: PEN.tip.x, top: PEN.tip.y }} />
-        {/* on a phone a millimetre is smaller */}
-        <img {...picture} src={PEN.picture} alt="" width={PEN.width} height={PEN.height} draggable={false} className={cn("pointer-events-none block size-full narrow:scale-77 transition-opacity duration-350", !loaded && "opacity-0")} />
+        <i ref={tip} className="absolute" style={{ left: `${PEN.tip.x}%`, top: `${PEN.tip.y}%` }} />
+        <img {...picture} src={PEN.picture} alt="" draggable={false} className={cn("pointer-events-none block size-full transition-opacity duration-350", !loaded && "opacity-0")} />
       </motion.div>
     </>
   )

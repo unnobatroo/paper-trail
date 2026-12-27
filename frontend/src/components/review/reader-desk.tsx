@@ -19,6 +19,7 @@ import { ReaderLink } from "@/components/review/reader-link"
 import { RelationshipChoice, RelationshipHelp } from "@/components/review/relationship-choice"
 import { Notice } from "@/components/site/notice"
 import { Explained, InfoTip } from "@/components/tips"
+import { PaperClip } from "@/components/site/paper-clip"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { RadioGroup } from "@/components/ui/radio-group"
 import { useIsMobile } from "@/hooks/use-mobile"
@@ -170,7 +171,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
             </>
           }
         >
-          <RelationshipChoice slim value={relationship} onChange={setRelationship} answers={SHOWS_SOMETHING} labelledBy="desk-question" disabled={busy} />
+          <RelationshipChoice value={relationship} onChange={setRelationship} answers={SHOWS_SOMETHING} labelledBy="desk-question" disabled={busy} />
         </ActionCard>
       ) : isMobile && <ActionCard aria-label="Decision" buttons={steps} question={about} />}
     >
@@ -184,23 +185,30 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
           </Half>
         )}
 
-      <Half stamped labelledBy="desk-source" bar={page && { title: siteOf(page.url), href: page.url }}>
-        {/* their own words, on their own paper: nobody has checked them */}
-        <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 grid-cols-[minmax(0,1fr)] -rotate-[0.6deg] justify-items-start gap-2 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
-          <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-semibold">
-            <Kind className="size-4" strokeWidth={2.2} aria-hidden="true" />{label}
-            <time dateTime={created_at} className="ml-auto font-normal">{longDay(created_at)}</time>
-          </figcaption>
-          {note && <blockquote className="font-hand text-xl leading-snug whitespace-pre-wrap wrap-anywhere">{note}</blockquote>}
-          {/* the link is theirs too, and so is what is wrong with it */}
-          {url && !page && (
-            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-1">
-              <ReaderLink url={url} />
-              {read.isError && <Caution role="alert" className="text-sm">{said(read.error)}</Caution>}
-            </div>
-          )}
-        </figure>
-
+      <Half
+        stamped
+        labelledBy="desk-source"
+        bar={page && { title: siteOf(page.url), href: page.url }}
+        // their own words, on their own paper: nobody has checked them
+        head={(
+          <figure style={{ "--note": color } as CSSProperties} className="light relative grid shrink-0 compact:mt-7 grid-cols-[minmax(0,1fr)] -rotate-[0.6deg] justify-items-start gap-2 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
+            {/* between its name and its date */}
+            <PaperClip className="left-1/2" />
+            <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-semibold">
+              <Kind className="size-4" strokeWidth={2.2} aria-hidden="true" />{label}
+              <time dateTime={created_at} className="ml-auto font-normal">{longDay(created_at)}</time>
+            </figcaption>
+            {note && <blockquote tabIndex={0} className="max-h-32 w-full overflow-y-auto compact:max-h-none font-hand text-xl leading-snug whitespace-pre-wrap wrap-anywhere">{note}</blockquote>}
+            {/* the link is theirs too, and so is what is wrong with it */}
+            {url && !page && (
+              <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-1">
+                <ReaderLink url={url} />
+                {read.isError && <Caution role="alert" className="text-sm">{said(read.error)}</Caution>}
+              </div>
+            )}
+          </figure>
+        )}
+      >
         <p role="status" className="sr-only">
           {read.isFetching ? "Reading the page. This can take up to 20 seconds." : known ? "This page is already known." : page && `The page is open. ${counted(page.passages.length, "passage")} to pick from.`}
         </p>

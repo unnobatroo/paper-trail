@@ -1,4 +1,4 @@
-import { useId, useState, type RefObject } from "react"
+import { useId, useState, type KeyboardEvent, type RefObject } from "react"
 import { Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 
@@ -8,7 +8,7 @@ import { PublicReason, PublicRow } from "@/components/review/public-reason"
 import { RelationshipChoice } from "@/components/review/relationship-choice"
 import { Button } from "@/components/ui/button"
 import { Popover } from "@/components/ui/popover"
-import type { Relationship } from "@/lib/labels"
+import { RELATIONSHIPS, type Relationship } from "@/lib/labels"
 
 type Props = {
   linkId: number
@@ -39,12 +39,20 @@ export function CorrectSource({ linkId, relationship, open, onOpenChange, button
       },
     )
 
+  // the page's own keys rest while a card is open
+  const pickByKey = (e: KeyboardEvent) => {
+    const answer = RELATIONSHIPS[Number(e.key) - 1]
+    if (answer && !decideLink.isPending && !e.ctrlKey && !e.metaKey && !e.altKey && !(e.target instanceof HTMLTextAreaElement)) setPicked(answer)
+  }
+
   const correct = <Button variant="ink" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard title="Correct this source" anchor={button} finalFocus={button} className="w-[min(31rem,100vw-1.25rem)]">
+      <NoteCard title="Correct this source" anchor={button} finalFocus={button} className="w-[min(44rem,100vw-1.25rem)]" onKeyDown={pickByKey}>
         <span id={`${id}-relates`} hidden>How does it relate?</span>
-        <RelationshipChoice slim value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
+        <div className="@container">
+          <RelationshipChoice inCard keys value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
+        </div>
         {published ? (
           <PublicReason id={`${id}-public`} value={reason} onChange={setReason}>
             <Button variant="ghost" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>

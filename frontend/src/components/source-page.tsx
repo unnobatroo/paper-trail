@@ -52,7 +52,7 @@ export function SourcePage({ candidateId, pdfUrl, page, topic, peep = false, fre
         ref={scroller}
         aria-label={`Source page ${page}`}
         tabIndex={0}
-        className={cn("light relative flex-1 overflow-x-clip overflow-y-auto scroll-fade scrollbar-none bg-white focus-visible:-outline-offset-3", peep ? "min-h-0" : "min-h-60 compact:max-h-[60svh]")}
+        className={cn("light relative flex-1 overflow-x-clip overflow-y-auto scroll-fade scrollbar-none bg-[color-mix(in_srgb,#fff_calc(var(--paper-light)*100%),#000)] focus-visible:-outline-offset-3", peep ? "min-h-0" : "min-h-60 compact:max-h-[60svh]")}
       >
         <div className={cn("relative", peep && "-left-[9%] w-[118%]")}>
           <img

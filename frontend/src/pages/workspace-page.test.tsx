@@ -494,13 +494,14 @@ describe("WorkspacePage", () => {
     await userEvent.click(await screen.findByRole("button", { name: /^Correct: / }))
     const dialog = within(await screen.findByRole("dialog", { name: "Correct this source" }))
     expect(dialog.getByRole("button", { name: "Save correction" })).toBeDisabled()
-    await userEvent.click(dialog.getByRole("radio", { name: "Supporting" }))
+    await userEvent.keyboard("2")
+    expect(dialog.getByRole("radio", { name: "Supporting" })).toBeChecked()
     const reason = dialog.getByRole("textbox", { name: /^Why/ })
     expect(reason).toHaveAccessibleDescription(/^Public on the site/)
-    await userEvent.type(reason, "It only announces the work.")
+    await userEvent.type(reason, "It only announces 1 work.") // not an answer here
     await userEvent.click(dialog.getByRole("button", { name: "Save correction" }))
     await waitFor(() => expect(calls.find((c) => c.method === "POST")).toMatchObject({
-      path: "/api/links/2005/decide", body: { decision: "accept", relationship: "supporting", reason: "It only announces the work." },
+      path: "/api/links/2005/decide", body: { decision: "accept", relationship: "supporting", reason: "It only announces 1 work." },
     }))
   })
 

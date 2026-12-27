@@ -4,10 +4,10 @@ import highlighter from "@/assets/objects/highlighter.webp"
 
 export const PEN = {
   picture: highlighter,
-  /** How large it lies there, and where its tip is, from the picture's top left corner. In pixels. */
-  width: 124,
-  height: 118,
-  tip: { x: 3, y: 114 },
+  /** How large it lies there, in millimetres, and where its tip is, in percent from the picture's top left corner. */
+  width: 95,
+  height: 91,
+  tip: { x: 2.4, y: 96.6 },
   ink: "var(--mark)",
   /** In pixels. */
   strokeWidth: 20,

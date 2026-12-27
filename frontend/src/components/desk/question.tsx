@@ -30,7 +30,7 @@ export function Question({ text, onText, onSearch, filter, total }: Props) {
       <motion.div className="mb-3" initial={still ? false : { y: 50 }} animate={{ y: 0 }} transition={{ ...LAND, delay: 0.3 }}>
         <Mascot size={118} className="w-29.5 narrow:w-22" />
       </motion.div>
-      <h1 tabIndex={-1} className="text-[clamp(2.5rem,5vw,4.5rem)] leading-none font-bold tracking-[-0.06em] outline-none narrow:text-[clamp(1.75rem,9.4vw,3.75rem)]">
+      <h1 tabIndex={-1} className="text-[clamp(2.5rem,4.4vw,4.25rem)] leading-none font-bold tracking-[-0.06em] outline-none narrow:text-[clamp(1.75rem,9.4vw,3.75rem)]">
         <Rising order={0}>Did the council keep</Rising>{" "}
         <Rising order={1}>
           its{" "}

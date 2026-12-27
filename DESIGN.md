@@ -54,7 +54,8 @@ Use the title and type classes in `@frontend/src/index.css` (`page-title`, `sect
 - Fill the space with something useful, or make the section smaller.
 - One width for the whole site, `site-edges`: the header, the columns and the footer start and end there,
   and beyond it there is only desk. Up to 2560 pixels everything grows a little, by the text size of
-  `html`, so sizes are in `rem`, not in pixels.
+  `html`, so sizes are in `rem`, not in pixels. Beside a mouse all of it is a tenth smaller than on a phone or a
+  tablet: that is `--scale` in `index.css`, one number for the whole site.
 - Promise pages and every step of the review have the same columns: the list, the page of the strategy in
   the middle, and the cards about it on the right (`review/desk.tsx`). A card is as high as what is on it, and
   what to do about it stands right under it. Judging keeps the promise's words under its page, since the
@@ -99,10 +100,11 @@ its button, shorter where there is less room, and above it only where there is h
 A field one types in shows it with a slightly darker, thin edge; the strong ring is for buttons and links.
 An entry that opens something is pressed anywhere on it, not on a small icon. Things have their real
 proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
-`@frontend/src/components/site/thing.tsx` draws them, all at the one scale `--mm` in `index.css`. A clip is never made
-larger or smaller than that to suit its place. The black binder clip grips the top edge
+`@frontend/src/components/site/thing.tsx` draws them, all at the one scale `--mm` in `index.css`. Only the paper clip on a
+note is larger: a note is a sticky note seen from close by. The black binder clip grips the top edge
 of a white or blue sheet, but not of a page of the strategy beside its cards: there the room is for the words. The silver
-paper clip, a quarter as wide, holds a yellow note, always in the same margin, and is left out where it would lie on something to press. A result's stamp lies over the gap between two cards, above both, and never on words.
+paper clip holds a yellow note. It stands mostly above the edge, nothing shows through the paper, and it is left out
+where it would lie on something to press. A result's stamp lies over the gap between two cards, above both, and never on words.
 
 ## Motion
 
@@ -144,7 +146,7 @@ Choose by what it is for. Each has one component, and they share `ui/popover.tsx
 | The letter to the council, and nothing else: it is a sheet of paper itself | White paper with a binder clip | `NoteCard paper` |
 | Confirm what can't be undone | A window in the middle that blocks the page | `ConfirmDialog`, and nothing else |
 
-Answers to pick from on a note are white, each with its colour behind its icon, so none is lost on the yellow.
+What a source is to a promise is always picked from the same five small sticky notes, on a yellow note too.
 
 All but the last:
 
@@ -165,8 +167,8 @@ and the page one is on is `chosen`. `popover.test.ts` fails when something opens
 - **Buttons:** one yellow button (`default`) for the main thing to do, on white or on the desk; on a
   yellow note it is dark (`ink`). One of them for each card. `ghost` for the rest in a row, `destructive` for what takes away.
 - **Sources:** `SourceList`, wherever they are shown: the result, then how many there are, then a card
-  for each with what it is to the promise, its date and its name. What it is and why it is there come
-  before the passage. A passage that only repeats the name
+  for each with what it is to the promise, its date, its name, and what to be careful about. What it is and why it is there come
+  before the passage, a project number after it. A passage that only repeats the name
   stays away.
 - **Warnings:** `Caution`, an amber sign and plain words, without a box. Said once: above the list if
   it is true of every source, otherwise at the ones it is true of.

@@ -27,7 +27,6 @@ export function Desk({ page, children, action }: Props) {
           <div data-slot="desk-pair" className={cn(pair, "@min-[44rem]:contents")}>
             <div className="flex flex-col gap-3 @min-[44rem]:pane @min-[44rem]:col-start-2 @min-[44rem]:row-start-1 @min-[44rem]:-mx-3 @min-[44rem]:-mt-1 @min-[44rem]:px-3 @min-[44rem]:pt-1 @min-[44rem]:pb-4 @min-[44rem]:*:shrink-0">{children}</div>
             <Half
-             
               labelledBy="desk-page"
               className="@min-[44rem]:col-start-1 @min-[44rem]:row-span-3 @min-[44rem]:row-start-1"
               picture={

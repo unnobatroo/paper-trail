@@ -48,19 +48,18 @@ function SourceCard({ source: { ev, relationship, confirmedAt, linkId, savedCopy
   const { label, icon: Icon, color } = ANSWERS[relationship ?? "supporting"]
   const { number, name } = nameOf(ev)
   const quote = desk ? ev.snippet || ev.status_excerpt : ev.status_excerpt && isSentence(ev.status_excerpt) ? ev.status_excerpt : null
-  // said above the list, or at the source's head
+  // said above the list, or under the source's title
   const changed = !said && ev.flags.includes(CHANGED)
   const [correcting, setCorrecting] = useState(false)
   const correct = useRef<HTMLButtonElement>(null)
   const title = useUnfolding(open)
   return (
     <AccordionItem value={linkId} render={<article />} className="relative scroll-my-3 rounded-2xl bg-background px-4 py-3.5 not-last:border-b-0 has-[[data-slot=accordion-trigger]:hover]:shadow-[0_0_0_1.5px_var(--foreground)] has-[[data-slot=accordion-trigger]:active]:scale-[0.99] transition-[box-shadow,scale] duration-200 print:border">
-      <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 pr-7 text-sm text-muted-foreground">
+      <div className="mb-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 pr-7 text-sm text-muted-foreground">
         <span style={{ "--note": color } as CSSProperties} className="flex h-7 items-center gap-1.5 rounded-full bg-[color-mix(in_oklab,var(--note)_80%,var(--card))] px-2.5 font-semibold text-foreground dark:note-tint">
           <Icon className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" />{label}
         </span>
         {ev.published_on ? <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time> : desk && confirmedAt && <span>Confirmed {longDay(confirmedAt)}</span>}
-        {changed && <Caution render="span" className="items-center text-sm">{FLAG_LABEL[CHANGED]}</Caution>}
       </div>
       {/* pressed anywhere on what shows of it, it opens; its arrow stands in the corner */}
       <AccordionTrigger className={cn("static border-0 p-0 text-lg leading-normal font-semibold tracking-[-0.018em] hover:no-underline after:absolute after:inset-x-0 after:top-0 after:rounded-2xl focus-visible:ring-0 focus-visible:after:outline-3 focus-visible:after:outline-ring **:data-[slot=accordion-trigger-icon]:absolute **:data-[slot=accordion-trigger-icon]:top-5 **:data-[slot=accordion-trigger-icon]:right-4", open ? "after:h-14" : "after:bottom-0")}>
@@ -69,11 +68,12 @@ function SourceCard({ source: { ev, relationship, confirmedAt, linkId, savedCopy
           <SourceText className={number ? "font-medium" : undefined}>{open ? titleOf(ev).slice(number.length).trim() : name}</SourceText>
         </span>
       </AccordionTrigger>
-      <AccordionContent className="grid justify-items-start gap-3.5 pt-3 pb-0 text-base [&_a]:no-underline [&_a]:hover:underline">
+      {changed && <Caution className="mt-2.5 text-sm text-muted-foreground">{FLAG_LABEL[CHANGED]}</Caution>}
+      <AccordionContent className="grid justify-items-start gap-2.5 pt-2.5 pb-0 text-base [&_a]:no-underline [&_a]:hover:underline">
         <EvidenceWarnings ev={ev} without={CHANGED} />
-        <ProjectCodes ev={ev} />
         {ev.progress_report && <OwnReport />}
         {quote && saysMore(quote, ev.title) && <Quote className="text-lg leading-[1.55]">{quote}</Quote>}
+        <ProjectCodes ev={ev} />
         <div className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">
           <SourceLink url={ev.url} title={ev.title} />
           {savedCopy?.has_quote && <SavedCopy copy={savedCopy} />}

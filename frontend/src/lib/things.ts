@@ -23,7 +23,7 @@ export const THINGS = {
   /** 82 mm across, and the handle. */
   mug: { picture: mug, mm: 95, width: 372, height: 329 },
   /** The common kind, 33 mm long and 8 to 9 mm wide, in a picture with room for its shadow. */
-  paperclip: { picture: paperclip, mm: 10.8, width: 86, height: 280 },
+  paperclip: { picture: paperclip, mm: 12.2, width: 171, height: 480 },
   /** Used for a while: 160 mm long. */
   pencil: { picture: pencil, mm: 113, width: 441, height: 443 },
   /** A pot of 130 mm. */

@@ -155,6 +155,16 @@
   --card-drop: 0 0 0 1px var(--sand-6), 0 8px 18px -12px #0009;
 }
 :root {
+  /* how large everything is: text, buttons, cards and gaps. Smaller beside a mouse, where more has to fit on the screen */
+  --scale: 1;
+  @media (width > 56.25rem) and (pointer: fine) {
+    --scale: 0.9;
+    /* what is read shrinks less than that */
+    --text-xs: 0.85rem;
+    --text-sm: 0.9rem;
+    --text-base: 0.975rem;
+    --text-lg: 1.085rem;
+  }
   /* a millimetre of the things on the desk, and of the clips on every sheet and note */
   --mm: 0.08125rem;
   @variant narrow {
@@ -251,7 +261,7 @@ html.dark {
   }
   html {
     /* on a big screen everything grows a little, up to 2560 px; the site itself ends at `site-edges` */
-    font-size: clamp(100%, 58.75% + 0.375vw, 118.75%);
+    font-size: calc(var(--scale) * clamp(100%, 58.75% + 0.375vw, 118.75%));
   }
   html {
     @apply font-sans antialiased;
@@ -293,14 +303,14 @@ html.dark {
 
 /* Titles: of a page, and of a part of one. */
 @utility page-title {
-  font-size: clamp(2.375rem, 4.4vw, 4rem);
+  font-size: clamp(2.375rem, 3.8vw, 3.75rem);
   line-height: 1;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.06em;
   outline: none;
 }
 @utility section-title {
-  font-size: clamp(1.875rem, 3vw, 2.625rem);
+  font-size: clamp(1.875rem, 2.6vw, 2.5rem);
   line-height: 1.04;
   font-weight: var(--font-weight-bold);
   letter-spacing: -0.05em;
