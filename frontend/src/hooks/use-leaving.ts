@@ -20,10 +20,12 @@ export function useLeaving() {
     const seen = setTimeout(() => setHurried(false), 350)
     return () => clearTimeout(seen)
   }, [hurried, skipped])
+  /** Nothing is leaving any more. */
+  const clear = useCallback(() => setStamp(undefined), [])
   /** A click in the list goes there at once, whatever is still leaving the desk. */
   const past = (open: (id: number) => void) => (id: number) => {
     if (stamp) skip()
     open(id)
   }
-  return { stamp, setStamp, skipped, hurried, skip, past }
+  return { stamp, setStamp, skipped, hurried, skip, clear, past }
 }
