@@ -2713,6 +2713,7 @@
           "name": {
             "type": "string",
             "maxLength": 100,
+            "pattern": "^[^\\x00]*$",
             "title": "Name"
           },
           "password": {
