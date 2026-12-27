@@ -42,7 +42,7 @@ describe("the front page", () => {
     await userEvent.click(await screen.findByRole("option", { name: /^Being checked/ }))
     await userEvent.click(await screen.findByRole("option", { name: /^No evidence found yet/ }))
     await userEvent.keyboard("{Escape}")
-    await userEvent.click(screen.getByRole("button", { name: "Look it up" }))
+    await userEvent.click(screen.getByRole("button", { name: "Search" }))
     expect(await link(/Fasor telepítése/)).toHaveAttribute("href", expect.stringMatching(/record=review&record=gap|record=gap&record=review/))
   })
 })
@@ -458,7 +458,7 @@ describe("what the front page picks out", () => {
     stubApi(undefined, [alsoAs(fasor, 646), alsoAs(road, 43)])
     renderSite("/")
     const dip = within(await screen.findByRole("region", { name: "A promise at random" }))
-    expect(dip.getByRole("link", { name: /Open it/ })).toHaveAttribute("href", "/promises/5")
+    expect(dip.getByRole("link", { name: /Open promise/ })).toHaveAttribute("href", "/promises/5")
     const due = within(screen.getByRole("region", { name: "Due by 2030" }))
     expect(due.getAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/promises/6"])
   })
@@ -502,7 +502,7 @@ describe("how it works", () => {
     const game = await screen.findByRole("region", { name: "Is this a promise?" })
     // the card before is still on its way out
     const card = () => within(game.querySelector<HTMLElement>(".panel:not([inert], [aria-hidden])")!)
-    for (const [i, said] of ["It’s a promise", "It’s a promise", "It’s a promise", "It’s not", "It’s a promise", "It’s not"].entries()) {
+    for (const [i, said] of ["It’s a promise", "It’s a promise", "It’s a promise", "Not a promise", "It’s a promise", "Not a promise"].entries()) {
       expect(card().getByText(`${i + 1} of 6`)).toBeInTheDocument()
       await userEvent.click(card().getByRole("button", { name: said }))
       // the second is a forecast
@@ -512,7 +512,7 @@ describe("how it works", () => {
       await userEvent.click(next)
     }
     expect(card().getByText("5 out of 6")).toBeInTheDocument()
-    await userEvent.click(card().getByRole("button", { name: "Again" }))
+    await userEvent.click(card().getByRole("button", { name: "Play again" }))
     expect(card().getByText("1 of 6")).toBeInTheDocument()
   })
 })

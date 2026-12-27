@@ -51,7 +51,7 @@ const open = async (messages: Message[], how?: Parameters<typeof stub>[1], addre
 
 /** With the page read, a passage marked and its relationship given. */
 async function pick(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(await screen.findByRole("button", { name: "Read this page" }))
+  await user.click(await screen.findByRole("button", { name: "Find passages" }))
   await user.click(await screen.findByRole("radio", { name: "Második." }))
   await user.click(screen.getByRole("radio", { name: /^Budget/ }))
 }
@@ -70,20 +70,20 @@ describe("the messages from readers", () => {
     const list = screen.getByRole("region", { name: /Suggests a source\s*2\s*messages/ })
     expect(within(list).getAllByRole("listitem")).toHaveLength(2)
     expect(within(list).getByText("<b>Kész</b>")).toBeInTheDocument()
-    expect(within(screen.getByRole("region", { name: /Something’s wrong\s*1\s*message/ })).getByText("Rossz évszám.")).toBeInTheDocument()
+    expect(within(screen.getByRole("region", { name: /Reports a mistake\s*1\s*message/ })).getByText("Rossz évszám.")).toBeInTheDocument()
 
-    await user.click(button("Done, delete it"))
+    await user.click(button("Delete message"))
     await waitFor(() => expect(sent).toEqual([{ method: "DELETE", path: "/api/reader-messages/7", body: undefined }]))
     // the other source, though the wrong year is newer
     await waitFor(async () => expect(await onDesk("Napelemek a tetőkön")).toHaveFocus())
-    expect(button("Read this page")).toBeEnabled()
+    expect(button("Find passages")).toBeEnabled()
     expect(screen.getByRole("radio", { name: /^Readers 2/ })).toBeChecked()
   })
 
   it("leave the step empty after the last one", async () => {
     const { user } = await open([YEAR])
-    expect(await screen.findByRole("link", { name: "Open the promise" })).toHaveAttribute("href", "/promises/6")
-    await user.click(button("Done, delete it"))
+    expect(await screen.findByRole("link", { name: "Open promise" })).toHaveAttribute("href", "/promises/6")
+    await user.click(button("Delete message"))
     expect(await screen.findByRole("heading", { name: "Nothing is waiting." })).toBeInTheDocument()
   })
 
@@ -91,7 +91,7 @@ describe("the messages from readers", () => {
     const { user } = await open([TREES, SOLAR, YEAR])
     await onDesk("Fasor telepítése")
     const kind = button(/Suggests a source/)
-    const wrong = button(/Something’s wrong/)
+    const wrong = button(/Reports a mistake/)
     await user.click(kind)
     await user.click(wrong)
     expect(kind).toHaveAttribute("aria-expanded", "false")
@@ -101,7 +101,7 @@ describe("the messages from readers", () => {
     expect(wrong).toHaveAttribute("aria-expanded", "false")
     await user.keyboard("j")
     await waitFor(() => expect(wrong).toHaveAttribute("aria-expanded", "true"))
-    expect(screen.queryByRole("button", { name: "Read this page" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Find passages" })).toBeNull()
     await user.keyboard("kk")
     await onDesk("Fasor telepítése")
   })
@@ -162,16 +162,16 @@ describe("the messages from readers", () => {
     await open([{ ...TREES, promise_id: null }])
     await onDesk("Fasor telepítése")
     expect(screen.getByText(/no longer on the site/)).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Read this page" })).toBeNull()
-    expect(screen.queryByRole("link", { name: "Open the promise" })).toBeNull()
-    expect(button("Done, delete it")).toBeEnabled()
+    expect(screen.queryByRole("button", { name: "Find passages" })).toBeNull()
+    expect(screen.queryByRole("link", { name: "Open promise" })).toBeNull()
+    expect(button("Delete message")).toBeEnabled()
   })
 })
 
 describe("a reader's link", () => {
   it("is read, marked, related to the promise and added", async () => {
     const { user, sent } = await open([TREES])
-    ;(await screen.findByRole("button", { name: "Read this page" })).focus()
+    ;(await screen.findByRole("button", { name: "Find passages" })).focus()
     await user.keyboard("{Enter}")
     const title = await onDesk("Új fák")
     await waitFor(() => expect(title.parentElement).toHaveFocus())
@@ -193,14 +193,14 @@ describe("a reader's link", () => {
     await waitFor(() => expect(sent[1]).toEqual({ method: "POST", path: "/api/reader-messages/7/add", body: { passage: PASSAGES[0], relationship: "supporting" } }))
     expect(await screen.findByRole("heading", { name: "Nothing is waiting." })).toBeInTheDocument()
     // with the keyboard: the toast drags with the pointer, which jsdom doesn't know
-    ;(await screen.findByRole("button", { name: "Open the promise" })).focus()
+    ;(await screen.findByRole("button", { name: "Open promise" })).focus()
     await user.keyboard("{Enter}")
     expect(await screen.findByRole("heading", { level: 1, name: /Fasor telepítése/ })).toBeInTheDocument()
   })
 
   it("shows a few passages at a time", async () => {
     const { user } = await open([TREES])
-    await user.click(await screen.findByRole("button", { name: "Read this page" }))
+    await user.click(await screen.findByRole("button", { name: "Find passages" }))
     await user.click(await screen.findByRole("button", { name: "Show more" }))
     const next = screen.getByRole("radio", { name: "Hatodik." })
     expect(next).toHaveFocus()
@@ -212,7 +212,7 @@ describe("a reader's link", () => {
   it("says that it is being read, once, and why it can't be", async () => {
     const reading = later()
     const { user, sent } = await open([TREES], { read: () => reading.promise })
-    await user.click(await screen.findByRole("button", { name: "Read this page" }))
+    await user.click(await screen.findByRole("button", { name: "Find passages" }))
     await user.click(await screen.findByRole("button", { name: "Reading…" }))
     expect(screen.getByText("This can take up to 20 seconds.")).toBeInTheDocument()
     expect(sent).toHaveLength(1)
@@ -225,7 +225,7 @@ describe("a reader's link", () => {
   it("moves nothing when it arrives after the reviewer went on, and is still there on the way back", async () => {
     const reading = later()
     const { user, sent } = await open([TREES, YEAR], { read: () => reading.promise })
-    await user.click(await screen.findByRole("button", { name: "Read this page" }))
+    await user.click(await screen.findByRole("button", { name: "Find passages" }))
     await user.keyboard("j")
     await onDesk("Napelemek a tetőkön")
     const at = document.activeElement
@@ -239,14 +239,14 @@ describe("a reader's link", () => {
   })
 
   it.each([
-    ["unreviewed", false, /waiting to be judged/, "Judge it", "/review?stage=review&match=3"],
-    ["accepted", true, /Already a source/, "Open the promise", "/promises/5"],
+    ["unreviewed", false, /waiting to be judged/, "Judge match", "/review?stage=review&match=3"],
+    ["accepted", true, /Already a source/, "Open promise", "/promises/5"],
     // confirmed as unrelated
-    ["accepted", false, /turned down/, "Open the promise", "/promises/5"],
-    ["rejected", false, /turned down/, "Open the promise", "/promises/5"],
+    ["accepted", false, /turned down/, "Open promise", "/promises/5"],
+    ["rejected", false, /turned down/, "Open promise", "/promises/5"],
   ] as const)("goes to a page that is known already (%s, a source: %s)", async (review_status, is_source, says, name, href) => {
     const { user } = await open([TREES], { read: () => json({ ...PAGE, already: { link_id: 3, review_status, is_source } }) })
-    await user.click(await screen.findByRole("button", { name: "Read this page" }))
+    await user.click(await screen.findByRole("button", { name: "Find passages" }))
     expect(await screen.findByRole("link", { name })).toHaveAttribute("href", href)
     expect(screen.getByText(says)).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Add source" })).toBeNull()
@@ -258,11 +258,11 @@ describe("a reader's link", () => {
     await pick(user)
     await user.click(button("Add source"))
     await user.click(await screen.findByRole("button", { name: "Adding…" }))
-    await user.click(button("Delete it"))
+    await user.click(button("Delete message"))
     expect(sent).toHaveLength(2) // read, and added once
     adding.answer(new Response(null, { status: 504, headers: { "Content-Length": "0" } }))
     expect(await screen.findByRole("alert")).toHaveTextContent("Something went wrong")
-    expect(button("Delete it")).toBeEnabled()
+    expect(button("Delete message")).toBeEnabled()
     expect(screen.getByRole("radio", { name: "Második." })).toBeChecked()
   })
 
@@ -288,7 +288,7 @@ describe("a reader's link", () => {
     await user.keyboard("k")
     await onDesk("Fasor telepítése")
     expect(button("Adding…")).toHaveAttribute("aria-disabled", "true")
-    expect(button("Delete it")).toHaveAttribute("aria-disabled", "true")
+    expect(button("Delete message")).toHaveAttribute("aria-disabled", "true")
     adding.answer(json({ link_id: 9 }, 201))
     await onDesk("Napelemek a tetőkön")
   })
@@ -301,7 +301,7 @@ describe("a reader's link", () => {
     })
     await pick(user)
     await user.click(button("Add source"))
-    await user.click(await screen.findByRole("button", { name: "Read it again" }))
+    await user.click(await screen.findByRole("button", { name: "Find passages again" }))
     expect(await screen.findByText("Someone already dealt with this message.")).toBeInTheDocument()
     expect(screen.queryByRole("radio", { name: "Második." })).not.toBeInTheDocument()
     expect(button("Try again")).toBeInTheDocument()
@@ -317,9 +317,9 @@ describe("a reader's link", () => {
     await user.click(button("Add source"))
     const alert = within(await screen.findByRole("alert"))
     expect(alert.getByText(new RegExp(says))).toBeInTheDocument()
-    if (status === 409) expect(alert.getByRole("link", { name: "Open the promise" })).toHaveAttribute("href", "/promises/5")
+    if (status === 409) expect(alert.getByRole("link", { name: "Open promise" })).toHaveAttribute("href", "/promises/5")
     if (status === 422) {
-      await user.click(alert.getByRole("button", { name: "Read it again" }))
+      await user.click(alert.getByRole("button", { name: "Find passages again" }))
       await waitFor(() => expect(sent.filter((s) => s.path.endsWith("/read"))).toHaveLength(2))
       for (const passage of await screen.findAllByRole("radio", { name: /\.$/ })) expect(passage).not.toBeChecked()
     }

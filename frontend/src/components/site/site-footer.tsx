@@ -14,26 +14,27 @@ const LINKS = [
   { to: SOURCE_CODE, label: "Source code" },
   { to: `${SOURCE_CODE}/issues/new`, label: "Report a problem" },
   { to: FEED, label: "Follow the feed" },
-  { to: `${SOURCE_CODE}/blob/main/LICENSE`, label: "Licence" },
+  // a phone has room for four: the licence is with the source code too
+  { to: `${SOURCE_CODE}/blob/main/LICENSE`, label: "Licence", roomy: true },
 ]
 
-/** The bottom of the public pages: who this is, what the menu bar has no place for, and how the site looks. Its edges are those of the menu bar, its links in the middle. On a phone, a page that fits one screen only gets the first. */
+/** The bottom of the public pages: who this is, what the menu bar has no place for, and how the site looks. Its edges are those of the menu bar, its links in the middle. On a phone everything stands under the name. On a phone, a page that fits one screen only gets the first. */
 export function SiteFooter({ promises }: { promises?: CityPromise[] }) {
   const topics = useMeta().data?.topics ?? []
   return (
     <footer className="relative z-6 border-t bg-background group-has-data-loading/site:hidden print:hidden">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-1.5 site-edges py-2 max-[58rem]:grid-cols-[1fr_auto]">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-1.5 site-edges py-2 max-[58rem]:grid-cols-[1fr_auto] max-sm:grid-cols-1 max-sm:gap-y-3 max-sm:px-5 max-sm:py-4.5">
         <p className="text-base leading-tight font-bold tracking-[-0.03em]">
           Paper Trail
-          <small className="block max-lg:hidden text-sm font-medium tracking-[-0.01em] text-muted-foreground">Independent and open source.</small>
+          <small className={cn("block sm:max-lg:hidden max-sm:mt-1 text-sm font-medium tracking-[-0.01em] text-muted-foreground", ROOMY)}>Independent and open source.</small>
         </p>
-        <nav aria-label="Footer" className={cn("max-[58rem]:order-last max-[58rem]:col-span-2", ROOMY)}>
-          <ul className="flex flex-wrap justify-center gap-x-5">
-            {LINKS.map(({ to, label }) => <li key={to}><a href={to} className={LINK}>{label}</a></li>)}
+        <nav aria-label="Footer" className={cn("max-[58rem]:order-last max-[58rem]:col-span-2 max-sm:col-span-1", ROOMY)}>
+          <ul className="flex flex-wrap justify-center gap-x-5 max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-2 max-sm:whitespace-nowrap">
+            {LINKS.map(({ to, label, roomy }) => <li key={to} className={cn(roomy && "max-sm:hidden")}><a href={to} className={LINK}>{label}</a></li>)}
             {!!promises?.length && <li><DownloadCsv promises={promises} topics={topics} link={LINK} /></li>}
           </ul>
         </nav>
-        <div role="group" aria-label="Display" className={cn("flex justify-end gap-2", ROOMY)}>
+        <div role="group" aria-label="Display" className={cn("flex justify-end gap-2 max-sm:order-last max-sm:justify-between max-sm:border-t max-sm:pt-4", ROOMY)}>
           <ThemeChoice />
           <MovementChoice />
         </div>

@@ -1,7 +1,8 @@
 import { useCallback, useMemo } from "react"
-import { useSearchParams } from "react-router"
+import { useLocation, useNavigate, useSearchParams } from "react-router"
 
 import type { WorkspaceRow } from "@/api/client"
+import { useIsMobile } from "@/hooks/use-mobile"
 import { useSearchText } from "@/hooks/use-search-text"
 import { bestFirst } from "@/lib/rows"
 
@@ -10,6 +11,11 @@ import { bestFirst } from "@/lib/rows"
  */
 export function useWorkspaceAddress() {
   const [params, setParams] = useSearchParams()
+  const navigate = useNavigate()
+  const isMobile = useIsMobile()
+  const { state } = useLocation()
+  /** It lies over the list it was opened from, which is one step back. */
+  const overList = !!(state as { overList?: boolean } | null)?.overList
   const { q, text, setText } = useSearchText()
   // an address to a row without a stage (an older link) looks in every stage, so the row opens
   const stage = params.get("stage") ?? (params.has("row") || params.has("match") ? "all" : "confirm")
@@ -39,19 +45,24 @@ export function useWorkspaceAddress() {
   const setKinds = (k: string[]) => setParam("type", k)
   const setAbout = (k: string[]) => setParam("about", k)
   const showHeadings = (on: boolean) => setParam("headings", on ? "1" : null)
-  const openMatch = useCallback((id: number | null) => setParam("match", id === null ? null : String(id)), [setParam])
-  // the stage goes into the address with the row, so a row address without one stays an old link
-  const openRow = useCallback(
-    (id: number | null) =>
+  /** On a phone what opens covers the list, so the phone's own Back closes it. One after the other takes its place. */
+  const open = useCallback(
+    (key: "row" | "match" | "message", id: number | null) => {
+      if (id === null && overList) return void navigate(-1)
+      const covers = isMobile && id !== null && !params.has(key)
       setParams((p) => {
+        // the stage goes into the address with it, so a row address without one stays an old link
         if (!p.has("stage")) p.set("stage", stage)
-        if (id === null) p.delete("row")
-        else p.set("row", String(id))
+        if (id === null) p.delete(key)
+        else p.set(key, String(id))
         return p
-      }, { replace: true }),
-    [setParams, stage],
+      }, { replace: !covers, state: covers || overList ? { overList: true } : null })
+    },
+    [params, setParams, navigate, isMobile, overList, stage],
   )
-  const openMessage = useCallback((id: number | null) => setParam("message", id === null ? null : String(id)), [setParam])
+  const openMatch = useCallback((id: number | null) => open("match", id), [open])
+  const openRow = useCallback((id: number | null) => open("row", id), [open])
+  const openMessage = useCallback((id: number | null) => open("message", id), [open])
   /** From a commitment to its first match in the review. */
   const reviewMatches = (row: WorkspaceRow) =>
     setParams((p) => {

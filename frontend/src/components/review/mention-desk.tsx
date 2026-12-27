@@ -45,7 +45,7 @@ export function MentionDesk({ row, mention: c, picker, commitments, pdfUrl, posi
 
   return (
     <Desk
-      page={{ candidateId: c.id!, page: c.source_page, pdfUrl, topic: row.topic }}
+      page={{ documentId: c.document_id, candidateId: c.id!, page: c.source_page, pdfUrl, topic: row.topic }}
       action={open ? (
         <ActionCard
           aria-label="Decision"

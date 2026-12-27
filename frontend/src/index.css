@@ -89,6 +89,13 @@
   }
 }
 
+/* a window with hardly any height: a phone on its side */
+@custom-variant low {
+  @media (height < 31.25rem) {
+    @slot;
+  }
+}
+
 /*
  * A desk with paper on it: ink on a warm ground, white sheets, and one marker.
  *   mark (yellow)      the marker: the promise itself, and the button to press. what is chosen is grey
@@ -169,6 +176,13 @@
   --mm: 0.08125rem;
   @variant narrow {
     --mm: 0.0625rem;
+  }
+  /* how much of the window's lower end the phone's keyboard covers: lib/keyboard.ts */
+  --keyboard: 0px;
+  /* how much of a list the bar over it covers: where the window is the list, group names stop below the bar */
+  --under: 0px;
+  @variant compact {
+    --under: 3.75rem;
   }
   --radius: 0.75rem;
   /* ink on the marker and on coloured paper, whatever the theme: sand-12 as it is in light */
@@ -533,7 +547,7 @@ body:has([data-slot="popover-content"], [data-slot="select-content"]) [data-slot
 }
 /* one line, which grows with what is written in it */
 @utility writing-line {
-  @apply field w-full resize-y rounded-lg px-3.5 py-2.25 text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10) supports-[field-sizing:content]:resize-none supports-[field-sizing:content]:field-sizing-content pointer-coarse:min-h-11;
+  @apply field w-full resize-y rounded-lg px-3.5 py-2.25 text-base pointer-coarse:text-[1rem] leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10) supports-[field-sizing:content]:resize-none supports-[field-sizing:content]:field-sizing-content pointer-coarse:min-h-11;
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {
@@ -665,7 +679,7 @@ body:has([data-slot="popover-content"], [data-slot="select-content"]) [data-slot
   @supports (animation-timeline: view()) {
     mask: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + var(--melt)));
     animation: cut 1ms linear both, melt 1ms linear both;
-    animation-timeline: view(block 2.5rem 0px);
+    animation-timeline: view(block calc(2.5rem + var(--under)) 0px);
     animation-range: exit-crossing 0% exit-crossing 100%, exit-crossing 0% exit-crossing 1rem;
   }
 }
@@ -675,7 +689,7 @@ body:has([data-slot="popover-content"], [data-slot="select-content"]) [data-slot
   box-shadow: 0 0 0 1px #00000014, 0 -2px 14px #00000040, 0 -6px 26px -4px #00000033;
   @supports (animation-timeline: view()) {
     animation: lands 1ms linear both;
-    animation-timeline: view(block 3rem 0px);
+    animation-timeline: view(block calc(3rem + var(--under)) 0px);
     animation-range: exit-crossing 0% exit-crossing 120%;
   }
 }

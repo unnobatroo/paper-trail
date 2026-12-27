@@ -74,7 +74,7 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
       </div>
       {topics.length > 0 && <FilterTabs label="Topic" choices={topics.map((t) => ({ ...t, ...topicLook(t.code) }))} picked={filter.topics.map((t) => t.code)} onPick={onTopics} className="narrow:-mx-2.5 narrow:px-2.5" />}
 
-      <div className="mt-6 mb-2 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-base text-muted-foreground">
+      <div className="mt-6 mb-2 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 narrow:gap-x-1 text-base text-muted-foreground">
         {/* whoever is logged in reads the whole number in the steps */}
         <div className={cn("flex items-center gap-x-3", canReview && (found.length < promises.length || others ? "order-last basis-full" : "sr-only"))}>
         <p role="status">

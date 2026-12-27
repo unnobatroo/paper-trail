@@ -43,7 +43,7 @@ export function Question({ text, onText, onSearch, filter, total }: Props) {
       <SearchBar value={text} onChange={onText} onSubmit={onSearch}>
         {filter}
         <Button type="submit" size="pill" className="narrow:size-11 narrow:px-0">
-          <span className="narrow:sr-only">Look it up</span>
+          <span className="narrow:sr-only">Search</span>
           <ArrowRightIcon strokeWidth={2.4} aria-hidden="true" />
         </Button>
       </SearchBar>

@@ -32,7 +32,7 @@ export function RelationshipChoice({ value, onChange, answers = RELATIONSHIPS, k
       value={value}
       onValueChange={(v) => onChange(v as Relationship)}
       aria-labelledby={labelledBy}
-      className={inCard ? "[--paper-light:1] grid-cols-5 gap-1.5 @max-[38rem]:grid-cols-3" : "auto-cols-fr grid-flow-col gap-2.5 @max-[44rem]:-mx-3.5 @max-[44rem]:w-auto @max-[44rem]:auto-cols-[minmax(8.25rem,1fr)] @max-[44rem]:grid-flow-col @max-[44rem]:grid-cols-none @max-[44rem]:scrollbar-none @max-[44rem]:scroll-fade-x @max-[44rem]:overflow-x-auto @max-[44rem]:px-3.5 @max-[44rem]:-mt-1 @max-[44rem]:-mb-3.5 @max-[44rem]:pt-3 @max-[44rem]:pb-5"}
+      className={inCard ? "[--paper-light:1] grid-cols-5 gap-1.5 @max-[38rem]:grid-cols-3" : "grid-cols-5 gap-2.5 @max-[44rem]:gap-1.5 @max-[32rem]:grid-cols-3"}
     >
       {answers.map((r, i) => {
         const { label, help, icon: Icon, color } = ANSWERS[r]
@@ -43,7 +43,7 @@ export function RelationshipChoice({ value, onChange, answers = RELATIONSHIPS, k
             aria-labelledby={`${id}-${r}`}
             aria-describedby={`${id}-${r}-help`}
             style={{ "--note": color } as CSSProperties}
-            className={cn(NOTE, "grid min-h-16 grid-cols-[1fr_auto] content-center items-center gap-x-1 gap-y-1.5 px-3 py-2.5 @max-5xl:px-2.5")}
+            className={cn(NOTE, "grid min-h-16 grid-cols-[1fr_auto] content-center items-center gap-x-1 gap-y-1.5 px-3 py-2.5 @max-5xl:px-2.5 @max-[20rem]:px-1.5!", !inCard && "@max-[32rem]:min-h-11 @max-[32rem]:px-2 @max-[32rem]:py-1 @max-[32rem]:[&_svg]:hidden")}
           >
             {/* in a narrow note the icon and the key share the first line, and the title has the next one */}
             <span className="col-span-full flex items-center gap-1.75 leading-tight @max-5xl:contents">

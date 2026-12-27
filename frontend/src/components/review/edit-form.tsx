@@ -57,7 +57,7 @@ export function EditForm({ mention, commitments, confirmable, onSave }: Props) {
           />
         </Field>
       </FieldGroup>
-      <Button type="submit" disabled={!confirmable || !title.trim()}>Save as promise</Button>
+      <Button type="submit" disabled={!confirmable || !title.trim()}>Save and confirm</Button>
     </form>
   )
 }

@@ -34,7 +34,8 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
   if (shorter === MENU) {
     // none is on where the address names none
     const count = on?.count
-    return (
+    const On = on?.icon
+    const menu = (
       <SimpleSelect
         label={on ? `${label}: ${on.label}${count === undefined ? "" : ` ${count}`}` : label}
         value={value}
@@ -42,10 +43,11 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
         options={choices.map(({ key, label, icon: Icon, count }) => ({
           value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
         }))}
-        short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-bold">{count}</b>}</>}
-        className={cn(slim ? "glass" : BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "data-[size=default]:h-11 max-[25rem]:[&_b]:hidden" : "data-[size=default]:h-13.5")}
+        short={<>{On && <On className={cn("mr-2 inline size-4.25 align-[-0.18em]", slim && "max-[21rem]:hidden")} strokeWidth={2.2} aria-hidden="true" />}{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-bold">{count}</b>}</>}
+        className={cn(!slim && BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "data-[size=default]:h-11 narrow:pr-3 narrow:pl-3.5 max-[25rem]:[&_b]:hidden" : "data-[size=default]:h-13.5")}
       />
     )
+    return slim ? <div className="relative isolate w-fit max-w-full rounded-full"><Glass radius={22} frosted />{menu}</div> : menu
   }
   return (
     <div className={cn("relative isolate max-w-full rounded-full", !slim && "shadow-[0_12px_26px_-18px_#0000004d]")}>
@@ -62,7 +64,7 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
         <TooltipTrigger delay={500} render={<Radio.Root
           value={key}
           aria-description={hint}
-          className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-base" : "h-11 px-4.5 text-base")}
+          className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-base pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:-inset-y-1.25" : "h-11 px-4.5 text-base")}
         />}>
           {value === key && <Marker of={marker} at={value} />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}

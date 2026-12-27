@@ -7,7 +7,7 @@ type Message = Schemas["ReaderMessageView"]
 /** What a reader's message is for, in the order they are listed, each on its own paper. */
 export const MESSAGE_KINDS: Record<Message["kind"], { label: string; short: string; icon: LucideIcon; color: string }> = {
   source: { label: "Suggests a source", short: "Sources", icon: LinkIcon, color: "var(--amber-5)" },
-  problem: { label: "Something’s wrong", short: "Problems", icon: FlagIcon, color: "var(--ruby-5)" },
+  problem: { label: "Reports a mistake", short: "Mistakes", icon: FlagIcon, color: "var(--ruby-5)" },
 }
 
 export const KINDS = Object.keys(MESSAGE_KINDS) as Message["kind"][]

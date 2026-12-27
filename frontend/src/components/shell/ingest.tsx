@@ -23,7 +23,7 @@ export function Ingest({ open, onOpenChange }: Props) {
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard anchor={() => document.querySelector("[data-ingest]")} title="Read a strategy" text="It proposes promises, you confirm them.">
+      <NoteCard anchor={() => document.querySelector("[data-ingest]")} title="Add a strategy" text="It proposes promises, you confirm them.">
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {

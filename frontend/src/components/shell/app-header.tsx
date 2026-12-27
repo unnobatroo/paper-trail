@@ -24,9 +24,9 @@ export function AppHeader({ ingesting, steps, onIngest, ...help }: Props) {
       tools={
         <>
           {canIngest && (
-            <Button variant="ghost" title="Read a strategy" data-ingest="" onClick={onIngest} disabled={ingesting}>
+            <Button variant="ghost" title="Add a strategy" data-ingest="" onClick={onIngest} disabled={ingesting}>
               <UploadIcon />
-              <span className="max-xl:sr-only">{ingesting ? "Reading…" : "Ingest"}</span>
+              <span className="max-xl:sr-only">{ingesting ? "Reading…" : "Add strategy"}</span>
             </Button>
           )}
           <ReviewTools {...help} />

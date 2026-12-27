@@ -3,11 +3,12 @@ import type { ReactNode } from "react"
 import { Half } from "@/components/review/half"
 import { PageNumber } from "@/components/page-number"
 import { SourcePage } from "@/components/source-page"
+import { pageImage } from "@/lib/pages"
 import { cn } from "@/lib/utils"
 
 type Props = {
   /** The page of the strategy it is about: in the middle of the window, as on the promise's own page. */
-  page?: { candidateId: number; page: number; pdfUrl?: string; topic?: string | null }
+  page?: { documentId: number; candidateId: number; page: number; pdfUrl?: string; topic?: string | null }
   children: ReactNode
   action?: ReactNode
 }
@@ -33,7 +34,7 @@ export function Desk({ page, children, action }: Props) {
                 <div className="relative flex min-h-0 flex-1 flex-col overflow-clip rounded-[inherit] @max-[44rem]:min-h-[70svh]">
                   <h2 id="desk-page" className="sr-only">In the strategy</h2>
                   <SourcePage key={page.candidateId} {...page} />
-                  <PageNumber>Page {page.page}</PageNumber>
+                  <PageNumber image={pageImage(page.documentId, page.page)}>Page {page.page}</PageNumber>
                 </div>
               }
             />

@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react"
+import { act, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -394,6 +394,23 @@ describe("WorkspacePage", () => {
     expect(within(await screen.findByRole("dialog")).getByRole("button", { name: /^Confirm/ })).toBeInTheDocument()
   })
 
+  it("closes what lies over the list on a phone's Back, and keeps the list", async () => {
+    const real = window.matchMedia
+    vi.stubGlobal("matchMedia", (query: string) => ({ ...real(query), matches: query.includes("height") }))
+    stubApi()
+    const back = renderPage()
+    const row = { name: /^Fák ültetése/ }
+    await userEvent.click(await screen.findByRole("button", row))
+    await screen.findByRole("dialog")
+    act(back)
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    // its own button takes the same step, so Back never has to pass the list twice
+    await userEvent.click(screen.getByRole("button", row))
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Close" }))
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+    expect(screen.getByRole("button", row)).toBeInTheDocument()
+  })
+
   it("moves down with j", async () => {
     stubApi()
     renderPage()
@@ -467,7 +484,7 @@ describe("WorkspacePage", () => {
     renderPage("/review?stage=confirm")
     expect(await screen.findByText("Only sources can be changed here")).toBeInTheDocument()
     expect(await screen.findByRole("button", { name: "Confirm" })).toBeDisabled()
-    expect(screen.queryByRole("button", { name: "Ingest" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Add strategy" })).toBeNull()
     await userEvent.click(stage("Search 1"))
     expect(await screen.findByRole("button", { name: /^Find .*all 1$/ })).toBeDisabled()
     await userEvent.click(stage("Checked 1"))
@@ -493,6 +510,8 @@ describe("WorkspacePage", () => {
     renderPage("/review?stage=done&row=5")
     await userEvent.click(await screen.findByRole("button", { name: /^Correct: / }))
     const dialog = within(await screen.findByRole("dialog", { name: "Correct this source" }))
+    expect(dialog.getByRole("button", { name: "Cancel" })).toBeEnabled()
+    expect(dialog.queryByRole("button", { name: "Close" })).toBeNull()
     expect(dialog.getByRole("button", { name: "Save correction" })).toBeDisabled()
     await userEvent.keyboard("2")
     expect(dialog.getByRole("radio", { name: "Supporting" })).toBeChecked()
@@ -519,15 +538,15 @@ describe("WorkspacePage", () => {
     Object.assign(open, { verdict: "done", done_at: "2026-12-22T10:00:00Z" })
     await userEvent.click(asks.getByRole("button", { name: "Mark as done" }))
     await waitFor(() => expect(posted()).toMatchObject([{ path: "/api/promises/5/done", body: { done: true, reason: null } }]))
-    const takeBack = await screen.findByRole("button", { name: "Take it back" })
+    const takeBack = await screen.findByRole("button", { name: "Unmark as done" })
     expect(calls.slice(reads).some((c) => c.path === "/api/workspace")).toBe(true)
     expect(screen.getByText("22 December 2026")).toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Mark as done" })).toBeNull()
 
     await userEvent.click(takeBack)
-    const back = within(await screen.findByRole("dialog", { name: "Take back that it’s done?" }))
+    const back = within(await screen.findByRole("dialog", { name: "Unmark it as done?" }))
     await userEvent.type(back.getByRole("textbox", { name: /^Why/ }), "Only one street.")
-    await userEvent.click(back.getByRole("button", { name: "Take it back" }))
+    await userEvent.click(back.getByRole("button", { name: "Unmark as done" }))
     await waitFor(() => expect(posted()[1]).toMatchObject({ path: "/api/promises/5/done", body: { done: false, reason: "Only one street." } }))
   })
 
@@ -593,7 +612,7 @@ describe("WorkspacePage, the first time", () => {
     stubApi()
     renderPage()
     const intro = await screen.findByRole("dialog")
-    await userEvent.click(within(intro).getByRole("button", { name: "Show me around" }))
+    await userEvent.click(within(intro).getByRole("button", { name: "Start the tour" }))
     // the step is a dialog named by its own heading, so it reads on its own. (hidden: jsdom never
     // finishes the intro's closing animation, so the page behind it stays marked hidden here)
     const heading = await screen.findByRole("heading", { name: "One record for everyone", hidden: true })

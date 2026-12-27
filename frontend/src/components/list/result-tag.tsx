@@ -24,10 +24,12 @@ export function ResultTag({ result, contractChanged, className }: Props) {
   const says = (
     <>
       {resultWording(result).label}
+      {/* the space lets it break here on a small phone */}
+      {contractChanged && " "}
       {contractChanged && (
         <Tooltip>
           {/* no stop of its own for the keyboard: it stands in a link, whose name says it */}
-          <TooltipTrigger render={<span />} className={cn("relative z-1 text-[0.92em] whitespace-nowrap", result !== "done" && "ml-1.5")}>
+          <TooltipTrigger render={<span />} className={cn("relative z-1 text-[0.92em] whitespace-nowrap", result !== "done" && "ml-0.75")}>
             <TriangleAlertIcon className={cn("inline size-[1.15em] align-[-0.18em]", result !== "done" && "text-warning")} aria-hidden="true" />
             {/* in short for everyone who sees it, in full for a pointer and a screen reader */}
             <span aria-hidden="true"> contract changed</span>

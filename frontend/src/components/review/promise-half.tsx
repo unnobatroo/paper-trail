@@ -12,6 +12,7 @@ import { SourcePage } from "@/components/source-page"
 import { TopicTag } from "@/components/topic-tag"
 import { pageLink } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
+import { cn } from "@/lib/utils"
 
 type Props = {
   row: WorkspaceRow
@@ -48,7 +49,8 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, actions, fact
         </div>
       )}
     >
-      <div className="-my-1 flex min-h-9.5 flex-wrap items-center justify-between gap-x-4 gap-y-2 text-base text-muted-foreground">
+      {/* on a phone the X lies at the end of this line */}
+      <div className={cn("-my-1 flex min-h-9.5 flex-wrap items-center justify-between gap-x-4 gap-y-2 text-base text-muted-foreground", !pictured && "compact:pr-11")}>
         <h2 id="desk-promise" className="sr-only">The promise, page {mention.source_page}</h2>
         {picker ? (
           <span className="flex min-w-0 items-center">

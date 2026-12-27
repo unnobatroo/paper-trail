@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 type Props = {
   /** Of its corners, in pixels: what it lies in has the same. */
   radius: number
-  /** A menu lies over lists of words, which must not be read through it. */
+  /** A menu lies over lists of words, which must not be read through it: on a phone, where it often does, it lets less through. */
   frosted?: boolean
   className?: string
 }
@@ -19,7 +19,7 @@ type Props = {
 export const Glass = ({ radius, frosted = false, className }: Props) => (
   <refractive.span
     aria-hidden="true"
-    className={cn("pointer-events-none absolute inset-0 -z-1 glass", className)}
+    className={cn("pointer-events-none absolute inset-0 -z-1 glass", frosted && "pointer-coarse:[--clear:88%]", className)}
     refraction={{ radius, blur: frosted ? 9 : 5, bezelWidth: Math.min(radius, 22), glassThickness: 220, refractiveIndex: 1.6, specularOpacity: 0.85 }}
   />
 )

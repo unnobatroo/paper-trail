@@ -4,7 +4,7 @@ import { Clip } from "@/components/site/clip"
 import { cn } from "@/lib/utils"
 
 import { Button } from "@/components/ui/button"
-import { XIcon } from "lucide-react"
+import { CloseButton } from "@/components/ui/close-button"
 
 function Dialog({ ...props }: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -65,20 +65,7 @@ function DialogContent({
         <Clip at={clipAt} />
         <div className="relative grid min-h-0 gap-4 overflow-y-auto scroll-fade rounded-[inherit] overscroll-contain p-(--pad)">{children}</div>
         {showCloseButton && (
-          <DialogPrimitive.Close
-            data-slot="dialog-close"
-            render={
-              <Button
-                variant="glass"
-                className="absolute top-[calc(var(--pad)-0.375rem)] right-(--pad)"
-                size="icon-lg"
-              />
-            }
-          >
-            <XIcon
-            />
-            <span className="sr-only">Close</span>
-          </DialogPrimitive.Close>
+          <DialogPrimitive.Close data-slot="dialog-close" render={<CloseButton />} />
         )}
       </DialogPrimitive.Popup>
     </DialogPortal>

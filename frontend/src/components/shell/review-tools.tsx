@@ -19,11 +19,14 @@ export type HelpActions = { onTour: () => void; /** The card that is open. */ ca
 /** Where each card opens: at its own button. */
 export const helpButton = (card: Card) => () => document.querySelector(`[data-help=${card}]`)
 
+/** A fingertip needs more room than a pointer. */
+const TOUCH = "pointer-coarse:h-11 pointer-coarse:w-10"
+
 /** A button that is only an icon, and says its name to whoever points at it. */
 function Tool({ name, className, ...props }: { name: string } & ComponentProps<typeof Button>) {
   return (
     <Tooltip>
-      <TooltipTrigger delay={300} render={<Button variant="ghost" size="icon" aria-label={name} className={className} {...props} />} />
+      <TooltipTrigger delay={300} render={<Button variant="ghost" size="icon" aria-label={name} className={cn(TOUCH, className)} {...props} />} />
       <TooltipContent>{name}</TooltipContent>
     </Tooltip>
   )
@@ -42,14 +45,15 @@ export function ReviewTools({ onTour, card, onCard }: HelpActions) {
   const opens = (name: Card) => ({ "data-help": name, "aria-haspopup": "dialog", "aria-expanded": card === name, onClick: () => onCard(name) } as const)
   return (
     <div ref={place} data-tour="help" className="rounded-full flex items-center gap-0.5">
-      <Tool name="Show me around" onClick={onTour}><CompassIcon /></Tool>
+      {/* the smallest phones have one row for it all: there the next card offers it */}
+      <Tool name="Start the tour" onClick={onTour} className="max-[23.4rem]:hidden"><CompassIcon /></Tool>
       <Tool name="What Paper Trail does" {...opens("intro")}><InfoIcon /></Tool>
       {!!meta.data?.glossary.length && <Tool name="Glossary" {...opens("glossary")}><BookOpenIcon /></Tool>}
       <Tool name="Keyboard shortcuts" {...opens("shortcuts")} className="max-md:hidden"><KeyboardIcon /></Tool>
       <Settings trigger={<PopoverTrigger render={<Tool name="Settings" />}><SlidersHorizontalIcon /></PopoverTrigger>} />
       {account
         ? <Tool name={`Log out ${account}`} aria-label="Log out" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => void leave()}><LogOutIcon /></Tool>
-        : <Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} title={NAMES.login} aria-label={NAMES.login} className={cn(buttonVariants({ variant: "ghost", size: "icon" }))}><LogInIcon aria-hidden="true" /></Link>}
+        : <Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} title={NAMES.login} aria-label={NAMES.login} className={cn(buttonVariants({ variant: "ghost", size: "icon" }), TOUCH)}><LogInIcon aria-hidden="true" /></Link>}
     </div>
   )
 }

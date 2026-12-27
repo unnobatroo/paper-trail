@@ -89,7 +89,7 @@ shadow on it (`lands`): no name is pushed away or cut in half.
 A page's headline is `PageHeading`: one size, one place, in the middle, with its short line and
 button under it. What follows reads from the left. Rows of controls start and end at the edges of
 what they belong to. The footer spans the window, with its links in the middle: only what the menu
-bar doesn't have.
+bar doesn't have. On a phone they stand under the name, two by two, and the switches under them.
 
 ## Shapes
 
@@ -114,6 +114,7 @@ where it would lie on something to press. A note of the tour has it at the side,
   stays, and what was pressed stays in sight. `Accordion` does all of it, so use it for every fold.
 - Back, and a link back to a list, return to where one was, with the search, the filter and the folded
   groups (`@frontend/src/lib/places.ts`). From the menu a page starts at its top.
+  On a phone Back closes what lies over the review’s list.
 - Movement never holds up a click or hides words. Everything can be read without it, and with Reduce
   Motion on.
 
@@ -142,7 +143,7 @@ Choose by what it is for. Each has one component, and they share `ui/popover.tsx
 | --- | --- | --- |
 | Pick something, or go somewhere: menu, filter | Glass, with `menu-line` rows | `Select`, `PopoverContent look="glass"` |
 | A hint: the "i", glossary, shortcuts, what Paper Trail does | Yellow note | `Explained`, `NoteCard` |
-| Every form: login, settings, correct a source, suggest a source, something's wrong, mark as done, read a strategy | Yellow note, its main button dark (`ink`) | `NoteCard` |
+| Every form: login, settings, correct a source, suggest a source, report a mistake, mark as done, add a strategy | Yellow note, its main button dark (`ink`) | `NoteCard` |
 | The letter to the council, and nothing else: it is a sheet of paper itself | White paper with a binder clip | `NoteCard paper` |
 | Confirm what can't be undone | A window in the middle that blocks the page | `ConfirmDialog`, and nothing else |
 
@@ -153,9 +154,10 @@ All but the last:
 - open by a click, never by hovering. Hovering may show the name of a button, no more.
 - open right below their button, 8 pixels from it and along its edge, inside the window. The button
   shows that it is open.
-- close with Escape, a click beside them and a second click. The focus goes in, and back to the button.
+- close with their X (`CloseButton`, half over the upper right corner, or in the first line of the card in the review’s sheet, so it takes no room), Escape, a click beside them and a second click.
+  Correct, Mark as done, Suggest a source and Report a mistake have Cancel in their last row instead of the X. The focus goes in, and back to the button.
 - keep what was typed, and leave the page behind visible and still. One is open at a time.
-- come up from the lower edge on a phone, if they are notes or paper. Menus stay menus.
+- come up from the lower edge on a phone, if they are notes or paper, and stay above its keyboard. Menus stay menus.
 - never open another one. An answer of one sentence, as for a forgotten password, appears in its place.
 - have a headline only where the button didn't already say it (`headline`).
 

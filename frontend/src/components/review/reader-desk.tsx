@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react"
-import { BookOpenIcon, CheckIcon, HighlighterIcon, PlusIcon, Trash2Icon } from "lucide-react"
+import { BookOpenIcon, HighlighterIcon, PlusIcon, Trash2Icon } from "lucide-react"
 import { flushSync } from "react-dom"
 import { Radio } from "@base-ui/react/radio"
 import { Link, useNavigate } from "react-router"
@@ -104,7 +104,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
     if (!page || passage === null || !relationship) return
     add.mutateAsync({ passage: page.passages[passage], relationship }).then(
       () => {
-        toast.success("Added as a source.", { action: { label: "Open the promise", onClick: () => void navigate(promisePath(promise_id!)) } })
+        toast.success("Added as a source.", { action: { label: "Open promise", onClick: () => void navigate(promisePath(promise_id!)) } })
         onDone(answered(relationship))
       },
       (error: Error) => {
@@ -118,22 +118,22 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
 
   const done = (
     <Button size="lg" variant="secondary" disabled={busy} focusableWhenDisabled onClick={deleteIt}>
-      {picking ? <Trash2Icon aria-hidden="true" /> : <CheckIcon strokeWidth={2.4} aria-hidden="true" />}
-      {picking ? "Delete it" : "Done, delete it"}
+      <Trash2Icon aria-hidden="true" />
+      Delete message
     </Button>
   )
-  const openPromise = promise_id !== null && <Link to={promisePath(promise_id)} className={buttonVariants({ size: "lg" })}>Open the promise</Link>
+  const openPromise = promise_id !== null && <Link to={promisePath(promise_id)} className={buttonVariants({ size: "lg" })}>Open promise</Link>
 
   // while there is nothing to decide yet, what to do with the message: beside it, or within reach of the thumb
   const steps = (
     <>
       {known?.review_status === "unreviewed"
-        ? <Link to={`${REVIEW}?${new URLSearchParams({ stage: "review", match: String(known.link_id) })}`} className={buttonVariants({ size: "lg" })}>Judge it</Link>
+        ? <Link to={`${REVIEW}?${new URLSearchParams({ stage: "review", match: String(known.link_id) })}`} className={buttonVariants({ size: "lg" })}>Judge match</Link>
         : url && promise_id !== null && !known
           ? (
             <Button size="lg" disabled={read.isFetching || busy} focusableWhenDisabled onClick={readPage}>
               <BookOpenIcon aria-hidden="true" />
-              {read.isFetching ? "Reading…" : read.isError ? "Try again" : "Read this page"}
+              {read.isFetching ? "Reading…" : read.isError ? "Try again" : "Find passages"}
             </Button>
           )
           : openPromise}
@@ -147,7 +147,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
 
   return (
     <Desk
-      page={mention && { candidateId: mention.id!, page: mention.source_page, pdfUrl: documents[String(mention.document_id)], topic: row.topic }}
+      page={mention && { documentId: mention.document_id, candidateId: mention.id!, page: mention.source_page, pdfUrl: documents[String(mention.document_id)], topic: row.topic }}
       action={picking ? (
         <ActionCard
           aria-label="Decision"
@@ -284,8 +284,8 @@ function NotAdded({ error, promiseId, onReadAgain }: { error: Error; promiseId: 
     <Caution role="alert">
       <span>
         {status === 409 ? "Someone already added this page." : said(error)}{" "}
-        {status === 409 && <Link to={promisePath(promiseId)} className="underline underline-offset-3">Open the promise</Link>}
-        {status === 422 && <button type="button" className="underline underline-offset-3" onClick={onReadAgain}>Read it again</button>}
+        {status === 409 && <Link to={promisePath(promiseId)} className="underline underline-offset-3">Open promise</Link>}
+        {status === 422 && <button type="button" className="underline underline-offset-3" onClick={onReadAgain}>Find passages again</button>}
       </span>
     </Caution>
   )

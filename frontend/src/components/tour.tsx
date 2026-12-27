@@ -1,9 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
-import { XIcon } from "lucide-react"
 import { toast } from "sonner"
 
 import { PaperClip } from "@/components/site/paper-clip"
 import { Button } from "@/components/ui/button"
+import { CloseButton } from "@/components/ui/close-button"
 import { Popover, PopoverContent, PopoverDescription, PopoverHeader, PopoverTitle } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
@@ -158,7 +158,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         anchor={target}
         side="bottom"
         align="start"
-        collisionPadding={8}
+        collisionPadding={{ top: 28, right: 8, bottom: 8, left: 8 }}
         collisionAvoidance={{ side: cramped ? "shift" : "flip" }}
         sideOffset={8}
         initialFocus={nextRef}
@@ -167,17 +167,10 @@ export function Tour({ onClose }: { onClose: () => void }) {
       >
         {/* on a phone there is no room beside the note */}
         <PaperClip side={step.clip} className="[--mm:0.15rem] narrow:hidden" />
-        <div className={cn("grid max-h-[calc(100dvh-1rem)] gap-3 overflow-y-auto scrollbar-none p-4 narrow:px-4", step.clip === "right" ? "pr-10" : "pl-10")}>
-          <div className="flex items-center justify-between gap-3">
-            <PopoverHeader>
-              <PopoverTitle render={<h2 />} className="font-semibold">
-                {step.title}
-              </PopoverTitle>
-            </PopoverHeader>
-            <Button variant="ghost" size="icon-sm" aria-label="End the tour" onClick={finish}>
-              <XIcon />
-            </Button>
-          </div>
+        <div className={cn("grid max-h-[calc(100dvh-2.25rem)] gap-3 overflow-y-auto scrollbar-none p-4 narrow:px-4", step.clip === "right" ? "pr-10" : "pl-10")}>
+          <PopoverHeader>
+            <PopoverTitle render={<h2 />} className="font-semibold">{step.title}</PopoverTitle>
+          </PopoverHeader>
           <PopoverDescription>{step.body}</PopoverDescription>
           <div className="flex items-center justify-between gap-3">
             <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">
@@ -195,6 +188,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
             </div>
           </div>
         </div>
+        <CloseButton aria-label="End the tour" onClick={finish} />
       </PopoverContent>
     </Popover>
   )

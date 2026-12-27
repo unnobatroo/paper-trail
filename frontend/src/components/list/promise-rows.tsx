@@ -27,7 +27,7 @@ export const PromiseRows = memo(function PromiseRows({ found, words, settled, se
       ref={list}
       // as long as all its rows from the start, for Back to return to a place far down
       style={{ minHeight: `calc(${found.length} * var(--row))` }}
-      className="-mx-0.75 grid content-start gap-1 [--row:7.875rem] narrow:[--row:8.375rem]"
+      className="-mx-0.75 grid grid-cols-1 content-start gap-1 [--row:7.875rem] narrow:[--row:8.375rem]"
     >
       <AnimatePresence mode="popLayout" initial={!settled}>
         {found.slice(0, TRAVELLING).map((p, i) => (

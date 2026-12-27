@@ -1,5 +1,7 @@
 import type { ReactNode } from "react"
 
+import { cn } from "@/lib/utils"
+
 type Props = {
   "aria-label": string
   /** The question, over the answers. */
@@ -13,7 +15,11 @@ type Props = {
 export function ActionCard({ question, children, buttons, ...props }: Props) {
   return (
     <section
-      className="relative z-3 grid shrink-0 gap-2.5 compact:sticky compact:bottom-0 compact:-mx-2 compact:bg-background compact:px-3.5 compact:pt-3 compact:pb-[calc(0.875rem+env(safe-area-inset-bottom))] compact:shadow-[0_-14px_24px_-16px_#0006]"
+      className={cn(
+        "relative z-3 grid shrink-0 gap-2.5 compact:sticky compact:bottom-0 compact:-mx-2 compact:bg-background compact:px-3.5 compact:pt-3 compact:pb-[calc(0.875rem+env(safe-area-inset-bottom))] compact:shadow-[0_-14px_24px_-16px_#0006]",
+        // one above the other in a low window, the answers would cover what they are about: there they come after it
+        children && "low:@max-[44rem]:static! low:@max-[44rem]:shadow-none!",
+      )}
       {...props}
     >
       {children ? (
