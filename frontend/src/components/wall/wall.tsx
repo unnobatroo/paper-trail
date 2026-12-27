@@ -169,7 +169,7 @@ function Marks({ ref, promises, plan, picked }: MarksProps) {
   const byId = useMemo(() => new Map(promises.map((p) => [p.id, p])), [promises])
   const onPages = plan.arrangement === "pages"
   return (
-    <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0", onPages && "invisible")}>
+    <div ref={ref} aria-hidden="true" className={"pointer-events-none absolute inset-0"}>
       {[...plan.places].map(([id, { mark }]) => (
         <i
           key={id}
@@ -177,6 +177,7 @@ function Marks({ ref, promises, plan, picked }: MarksProps) {
           data-home={onPages ? undefined : id}
           className={cn(
             "absolute top-0 left-0 origin-top-left keep-color rounded-[2px_2px_9px_2px/2px_2px_4px_2px] shadow-[0_1px_1px_#0000001a,0_6px_8px_-5px_#00000038] dark:shadow-none dark:brightness-92",
+            onPages && "bg-white opacity-0",
             plan.arrangement === "topics" && (topicLook(byId.get(id)!.topic) === OTHER ? "bg-card dark:bg-(--sand-6)" : "light bg-(--note)"),
             plan.arrangement === "results" && TILE[byId.get(id)!.result],
             !onPages && id === picked && "outline-[2.5px] outline-offset-1 outline-foreground",
