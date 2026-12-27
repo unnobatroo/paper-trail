@@ -178,7 +178,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
                 Back
               </Button>
             )}
-            <Button ref={nextRef} size="sm" onClick={() => (last ? finish() : go(at + 1))}>
+            <Button ref={nextRef} variant="glass" size="sm" onClick={() => (last ? finish() : go(at + 1))}>
               {last ? "Done" : "Next"}
             </Button>
           </div>

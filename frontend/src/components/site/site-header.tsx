@@ -118,7 +118,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
             <PopoverTrigger render={<Button variant="ghost" size="icon" title="Your account" aria-label="Your account" />} className="size-11 rounded-full"><span className="grid size-7.5 place-items-center rounded-full bg-foreground text-background"><UserRoundIcon className="size-4" /></span></PopoverTrigger>
             <PopoverContent align="end" aria-label="Your account" finalFocus={() => roomy || nav.current!.querySelector("a")} className="w-60 gap-3 p-4">
               <p>You’re logged in as <strong>{account}</strong>.</p>
-              <Button variant="secondary" data-log-out="" onClick={() => void leave()}><LogOutIcon aria-hidden="true" />Log out</Button>
+              <Button variant="glass" data-log-out="" onClick={() => void leave()}><LogOutIcon aria-hidden="true" />Log out</Button>
             </PopoverContent>
           </Popover>
         ) : (
