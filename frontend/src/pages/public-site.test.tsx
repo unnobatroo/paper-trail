@@ -397,14 +397,14 @@ describe("a promise's page", () => {
 
   it("asks the council in a letter the reader can change, which closing it doesn't lose", async () => {
     renderSite("/promises/5")
-    await userEvent.click(await screen.findByRole("button", { name: "Ask the council about it" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Ask the council" }))
     const letter = await screen.findByRole("textbox", { name: "Letter" })
     expect(letter).toHaveTextContent("Fasor telepítése 2025-ig")
     await userEvent.type(letter, " Thanks!")
     expect(decodeURIComponent(screen.getByRole("link", { name: "Open in email" }).getAttribute("href")!)).toMatch(/ Thanks!$/)
     await userEvent.click(screen.getByRole("button", { name: "Close" }))
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-    await userEvent.click(screen.getByRole("button", { name: "Ask the council about it" }))
+    await userEvent.click(screen.getByRole("button", { name: "Ask the council" }))
     expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Letter" })).value).toMatch(/ Thanks!$/)
   })
 

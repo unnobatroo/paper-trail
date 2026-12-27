@@ -112,20 +112,22 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         <Heading className="mt-0 mb-4">At a glance</Heading>
         <MoreAbout row={row} pdf={pdf} />
       </StoryCard>
-      <StoryCard order={3} className="flex flex-wrap gap-2.5 narrow:*:flex-auto print:hidden">
-        <CouncilLetter row={row} />
-        <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
-        <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
-        {takesMessages && row.commitments.length > 0 && (
-          <div className="mt-2.5 grid basis-full gap-2.5 border-t pt-3.5 narrow:basis-full">
-            <p className="text-sm text-muted-foreground">Know more?</p>
-            <div className="flex flex-wrap gap-2.5 *:flex-auto">
-              <ReaderMessage promiseId={promise.id} kind="source" />
-              <ReaderMessage promiseId={promise.id} kind="problem" />
-            </div>
-          </div>
-        )}
+      <StoryCard order={3} className="@container print:hidden">
+        <div className="flex flex-wrap gap-2.5">
+          <CouncilLetter row={row} />
+          <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
+          <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
+        </div>
       </StoryCard>
+      {takesMessages && row.commitments.length > 0 && (
+        <StoryCard order={4} className="print:hidden">
+          <Heading className="mt-0">Know more?</Heading>
+          <div className="flex flex-wrap gap-2.5 *:flex-auto">
+            <ReaderMessage promiseId={promise.id} kind="source" />
+            <ReaderMessage promiseId={promise.id} kind="problem" />
+          </div>
+        </StoryCard>
+      )}
     </motion.article>
   )
 }

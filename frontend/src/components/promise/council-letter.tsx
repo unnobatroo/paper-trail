@@ -21,9 +21,9 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
   const body = changed ?? letter.body
   return (
     <Dialog>
-      <DialogTrigger {...out.trigger} render={<Button size="pill" className="narrow:basis-full" />}>
+      <DialogTrigger {...out.trigger} render={<Button size="pill" className="@max-[28rem]:flex-1 @max-[28rem]:px-3" />}>
         <MailIcon strokeWidth={2.2} aria-hidden="true" />
-        Ask the council about it
+        Ask the council
       </DialogTrigger>
       <DialogContent clipAt={28} {...out.content} className={cn(out.content.className, "w-[min(37.5rem,100vw-1.75rem)]")}>
         <DialogHeader>
