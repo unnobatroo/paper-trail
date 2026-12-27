@@ -47,7 +47,7 @@ function DropdownMenuContent({
         >
           <Glass radius={28} frosted />
           {/* scrolls on its own, or the glass would scroll away with it */}
-          <div className="min-h-0 overflow-x-hidden overflow-y-auto p-1.5">{children}</div>
+          <div className="min-h-0 rounded-[inherit] overflow-x-hidden overflow-y-auto p-1.5">{children}</div>
         </MenuPrimitive.Popup>
       </MenuPrimitive.Positioner>
     </MenuPrimitive.Portal>
