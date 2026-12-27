@@ -40,16 +40,16 @@ export function CopyButton({ icon: Icon, label, text }: { icon: LucideIcon; labe
           setPointed(open)
         }}
       >
-        <TooltipTrigger closeOnClick={false} render={<Button ref={button} variant="secondary" size="pill" />} className="relative gap-2 px-4.5 font-[570] @max-[28rem]:w-12 @max-[28rem]:px-0" onClick={() => void copy()}>
+        <TooltipTrigger closeOnClick={false} render={<Button ref={button} variant="secondary" size="pill" />} className="relative gap-2 px-4 font-[570] @max-[27rem]:w-12 @max-[27rem]:px-0" onClick={() => void copy()}>
           <span className={cn("flex items-center gap-2", outcome === "copied" && "invisible")}>
             <Icon strokeWidth={2.2} aria-hidden="true" />
-            <span className="@max-[28rem]:sr-only">{outcome === "blocked" ? SAYS.blocked : label}</span>
+            <span className="@max-[27rem]:sr-only">{outcome === "blocked" ? SAYS.blocked : label}</span>
           </span>
           {/* over the button's own words and padding, so it keeps its width and nothing beside it moves */}
           {outcome === "copied" && (
             <span className="absolute inset-0 flex items-center justify-center gap-1.5">
               <CheckIcon strokeWidth={2.6} aria-hidden="true" className="transition-[clip-path] duration-350 ease-settle [clip-path:inset(0)] starting:[clip-path:inset(0_100%_0_0)]" />
-              <span className="@max-[28rem]:sr-only">{SAYS.copied}</span>
+              <span className="@max-[27rem]:sr-only">{SAYS.copied}</span>
             </span>
           )}
         </TooltipTrigger>

@@ -7,8 +7,8 @@ export function History({ promiseId }: { promiseId: number }) {
   const { data: changes, isError, refetch } = usePromiseChanges(promiseId)
   if (!isError && !changes?.length) return null
   return (
-    <section aria-labelledby="history">
-      <h2 id="history" className="mt-6 mb-3 text-[0.9375rem] font-[600] text-muted-foreground">History</h2>
+    <section aria-labelledby="history" className="mt-6">
+      <h2 id="history" className="sr-only">History</h2>
       {changes ? (
         <div className="grid gap-3 pl-12.5">{changes.map((change) => <ChangeEntry key={change.id} change={change} own />)}</div>
       ) : (

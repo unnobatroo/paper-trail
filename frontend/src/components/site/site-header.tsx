@@ -13,10 +13,10 @@ import { ABOUT, CHANGED, HOME, HOW, LOGIN, PROMISES, REVIEW } from "@/lib/addres
 import { useCanReview, useLogin } from "@/lib/can-review"
 import { cn } from "@/lib/utils"
 
-const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current=page]:text-foreground"
+const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
 const ITEM = "flex min-h-11 items-center rounded-md px-2.5 text-base hover:bg-ink/8 focus-visible:-outline-offset-2 aria-[current=page]:font-[680]"
 
-/** The page you are on. */
+/** The page you are on, or the one it belongs to. */
 const Here = () => <Marker of="page" className="inset-y-1.25" />
 
 type Props = {
@@ -77,7 +77,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
       )}
       <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex rounded-full px-1.25 text-[0.9375rem]">
         <Glass radius={22} />
-        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>{view === "list" && <Here />}All promises</SiteLink>
+        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>{(view === "list" || view === "promise") && <Here />}All promises</SiteLink>
         {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, wide)}>{here && <Here />}{label}</SiteLink>)}
         {toReview && <SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, wide)}>{review && <Here />}Review</SiteLink>}
         {!account && <SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={cn(LINK, wide)}>{view === "login" && <Here />}Log in</SiteLink>}
