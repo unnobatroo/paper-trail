@@ -217,6 +217,20 @@ describe("the list", () => {
     expect(nav.getByRole("link", { name: "All promises" })).toHaveAttribute("href", "/promises?q=fas")
   })
 
+  it("shows what is found beside an open promise from its start", async () => {
+    renderSite("/promises/5")
+    const search = await screen.findByRole("searchbox", { name: "Search promises" })
+    const pane = () => screen.getByRole("navigation", { name: "Promises in this list" }).querySelector(".overflow-y-auto")!
+    // the open promise comes into view in the new list
+    const scroll = vi.fn(() => { pane().scrollTop = 300 })
+    Element.prototype.scrollIntoView = scroll
+    await userEvent.click(search)
+    await userEvent.paste("fas")
+    await waitFor(() => expect(scroll).toHaveBeenCalled())
+    expect(pane().scrollTop).toBe(0)
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView")
+  })
+
   it("keeps the review's search to the review, and brings it back with Back", async () => {
     localStorage.setItem("paper-trail:intro-seen", "1")
     const back = renderSite("/review?stage=all&q=fa")

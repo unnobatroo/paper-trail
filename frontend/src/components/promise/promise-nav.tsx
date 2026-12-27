@@ -41,11 +41,11 @@ export function PromiseNav({ found, groups, openId, list, addressOf, text, onTex
   const pane = useRef<HTMLDivElement>(null)
   // what is found is read from its start, wherever the open promise stands in it: after its row has come into view.
   // whoever arrives with a search sees that row
-  const sought = useRef(text)
+  const before = useRef({ text, narrowed })
   useEffect(() => {
-    if (text && text !== sought.current) pane.current!.scrollTop = 0
-    sought.current = text
-  }, [text])
+    if (narrowed && (text !== before.current.text || !before.current.narrowed)) pane.current!.scrollTop = 0
+    before.current = { text, narrowed }
+  }, [text, narrowed])
   const byId = new Map(found.map((p) => [p.id, p]))
   return (
     <nav aria-label="Promises in this list" className="sticky top-24 hidden h-[calc(100dvh-7rem)] min-w-0 flex-col gap-1.5 xl:flex print:hidden">

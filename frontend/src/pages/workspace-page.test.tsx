@@ -145,6 +145,29 @@ describe("WorkspacePage", () => {
       expect(screen.getByRole("heading", { name: "Third source" })).toBeInTheDocument()
     })
 
+    it("leaves whoever goes to the search during a stamp there", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      const box = screen.getByRole("searchbox", { name: "Search promises" })
+      await userEvent.click(box)
+      expect(screen.getByRole("heading", { name: "Third source" })).toBeInTheDocument()
+      expect(box).toHaveFocus()
+    })
+
+    it("leaves whoever goes to the search with a key there when the stamp is gone", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.keyboard("/")
+      expect(await screen.findByRole("heading", { name: "Third source" })).toBeInTheDocument()
+      expect(screen.getByRole("searchbox", { name: "Search promises" })).toHaveFocus()
+    })
+
     it("counts nothing until the matches are there", async () => {
       stubApi(META, [], three())
       const answer = globalThis.fetch as unknown as (request: Request) => Promise<Response>
