@@ -1,7 +1,7 @@
 import type { ReactNode } from "react"
 import { UploadIcon } from "lucide-react"
 
-import { ReviewTools, type HelpActions } from "@/components/shell/review-tools"
+import { AboutTool, ReviewTools, type HelpActions } from "@/components/shell/review-tools"
 import { SiteHeader } from "@/components/site/site-header"
 import { Button } from "@/components/ui/button"
 import { useCanChangePromises } from "@/lib/can-review"
@@ -20,6 +20,7 @@ export function AppHeader({ ingesting, steps, onIngest, ...help }: Props) {
     <SiteHeader
       place="sticky"
       view="review"
+      about={<AboutTool card={help.card} onCard={help.onCard} />}
       steps={steps}
       tools={
         <>
