@@ -250,6 +250,10 @@ html.dark {
     scrollbar-color: var(--input) transparent;
   }
   html {
+    /* on a big screen everything grows a little, up to 2560 px; the site itself ends at `site-edges` */
+    font-size: clamp(100%, 58.75% + 0.375vw, 118.75%);
+  }
+  html {
     @apply font-sans antialiased;
     /* what the keyboard reaches stops below the fixed header */
     scroll-padding-top: 4.5rem;
@@ -536,6 +540,25 @@ html.dark {
 
 /* a pane that scrolls on its own where there is room, and is part of the page where there is not.
    relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
+/* where the site ends, on both sides: the top row, the columns under it and the footer have the same edges */
+@utility site-edges {
+  padding-inline: max(1.125rem, 50% - 52.875rem);
+  @variant narrow {
+    padding-inline: 0.625rem;
+  }
+}
+/* the entry that is open in a list: the colour of its group, and an edge for whoever can't tell colours apart */
+@utility picked {
+  color: var(--foreground);
+  background-color: color-mix(in oklab, var(--note, var(--sand-6)) 60%, var(--card));
+  box-shadow: 0 0 0 1.5px var(--foreground);
+  .dark & {
+    background-color: color-mix(in oklab, var(--note, var(--sand-8)) 28%, var(--card));
+  }
+  @media (forced-colors: active) {
+    outline: 2px solid Highlight;
+  }
+}
 @utility pane {
   /* long enough for a headline to go out line by line */
   --scroll-fade-t-size: min(16%, 6rem);

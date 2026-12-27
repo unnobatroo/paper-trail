@@ -47,14 +47,13 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
   const doneMark = canReview && direct && <DoneMark promiseId={row.id} title={rowCleanTitle(row, mention)} marked={!!row.done_at} />
 
   return (
-    <Desk>
+    <Desk page={{ candidateId: mention.id!, page: mention.source_page, pdfUrl, topic: row.topic }}>
       <PromiseHalf
         row={row}
         mention={mention}
         pdfUrl={pdfUrl}
         quote={mention.source_excerpt}
         picker={picker}
-        pictured
         actions={
           <>
             {waiting > 0 && (

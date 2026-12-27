@@ -67,7 +67,7 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
           </AccordionTrigger>
           <AccordionContent className="pt-0.5 pb-0 [&_a]:no-underline">
             {/* as wide as its shadows, which the mask would cut */}
-            <div className="under-header -mx-2 px-2 pt-1 pb-2">{children}</div>
+            <div style={{ "--note": color } as CSSProperties} className="under-header -mx-2 px-2 pt-1 pb-2">{children}</div>
           </AccordionContent>
         </AccordionItem>
       ))}

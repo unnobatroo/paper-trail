@@ -20,7 +20,7 @@ const CLIPPING = { shape: 0.46, left: 16, top: 30 }
 
 function clippingStyle(promise: CityPromise, spot: SheetSpot) {
   const { x, y } = sentenceBox(promise.lines)
-  return { "--page": `${spot.cutFrom}px`, "--left": x, "--top": y, "--shape": CLIPPING.shape, "--margin-left": `${CLIPPING.left}px`, "--margin-top": `${CLIPPING.top}px` }
+  return { "--page": `${spot.cutFrom! / 16}rem`, "--left": x, "--top": y, "--shape": CLIPPING.shape, "--margin-left": `${CLIPPING.left / 16}rem`, "--margin-top": `${CLIPPING.top / 16}rem` }
 }
 
 /** A page of the strategy on the desk, or only a clipping of it, with a promise marked. */
@@ -36,7 +36,7 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
       spot={spot}
       landed={landed}
       className="w-(--w) narrow:w-(--phone-w)"
-      style={{ "--w": `${spot.width}px`, "--phone-w": `${spot.phone.width}px`, ...(clipping && clippingStyle(promise, spot)) } as CSSProperties}
+      style={{ "--w": `${spot.width / 16}rem`, "--phone-w": `${spot.phone.width}px`, ...(clipping && clippingStyle(promise, spot)) } as CSSProperties}
     >
       <span className={cn("light block", clipping && "relative paper aspect-[1/var(--shape)] overflow-clip")}>
         <span

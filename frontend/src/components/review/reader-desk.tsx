@@ -146,6 +146,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
 
   return (
     <Desk
+      page={mention && { candidateId: mention.id!, page: mention.source_page, pdfUrl: documents[String(mention.document_id)], topic: row.topic }}
       action={picking ? (
         <ActionCard
           aria-label="Decision"
@@ -169,12 +170,12 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
             </>
           }
         >
-          <RelationshipChoice value={relationship} onChange={setRelationship} answers={SHOWS_SOMETHING} labelledBy="desk-question" disabled={busy} />
+          <RelationshipChoice slim value={relationship} onChange={setRelationship} answers={SHOWS_SOMETHING} labelledBy="desk-question" disabled={busy} />
         </ActionCard>
       ) : isMobile && <ActionCard aria-label="Decision" buttons={steps} question={about} />}
     >
       {row && mention
-        ? <PromiseHalf row={row} mention={mention} pdfUrl={documents[String(mention.document_id)]} quote={rowQuote(row, mention)} pictured />
+        ? <PromiseHalf row={row} mention={mention} pdfUrl={documents[String(mention.document_id)]} quote={rowQuote(row, mention)} />
         : (
           <Half side="left" labelledBy="desk-promise">
             <HalfName id="desk-promise">The promise</HalfName>
@@ -185,7 +186,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
 
       <Half side="right" stamped labelledBy="desk-source" bar={page && { title: siteOf(page.url), href: page.url }}>
         {/* their own words, on their own paper: nobody has checked them */}
-        <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 -rotate-[0.6deg] justify-items-start gap-2 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
+        <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 grid-cols-[minmax(0,1fr)] -rotate-[0.6deg] justify-items-start gap-2 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
           <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-semibold">
             <Kind className="size-4" strokeWidth={2.2} aria-hidden="true" />{label}
             <time dateTime={created_at} className="ml-auto font-normal">{longDay(created_at)}</time>
@@ -211,7 +212,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
               <h3 id="desk-on-site" className="type-head">On the site now</h3>
               <div className="mt-3"><SourceList sources={onRecord} contractSaid={row.contract_changed} /></div>
             </section>
-          ) : <Notice title="No sources yet." className="my-auto" />
+          ) : <Notice title="No sources yet." />
         )}
         {page && (
           <>

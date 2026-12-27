@@ -24,5 +24,5 @@ export const OTHER: Look = { icon: ShapesIcon, color: "var(--card)", words: "" }
 
 export const topicLook = (code: string): Look => LOOKS[code] ?? OTHER
 
-/** The marker over a promise, in its topic's colour. Without a topic it is yellow. */
-export const penOf = (code: string | null | undefined) => ({ "--pen": topicLook(code ?? "") === OTHER ? undefined : topicLook(code!).color }) as CSSProperties
+/** The marker over a promise, in its topic's colour. Without a topic it is yellow, as soft as they are. */
+export const penOf = (code: string | null | undefined) => ({ "--pen": topicLook(code ?? "") === OTHER ? "color-mix(in oklab, var(--mark) 55%, #fff)" : topicLook(code!).color }) as CSSProperties

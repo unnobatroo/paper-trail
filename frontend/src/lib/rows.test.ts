@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { byTopic, confirmed, firstPage, folio, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
+import { byTopic, confirmed, firstPage, folio, listQuote, repeatsTitle, rowCleanTitle, rowQuote } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
 describe("firstPage", () => {
@@ -56,6 +56,10 @@ describe("row titles and quotes", () => {
     const r = row({ group: [m] })
     expect(rowCleanTitle(r, m)).toBe("ESCO konstrukció")
     expect(rowQuote(r, m)).toBe("ESCO konstrukció kidolgozása, hitelek esetében.")
+    // in a list only its opening shows, and that is the title
+    expect(listQuote(r, m)).toBeUndefined()
+    const other = candidate({ normalized_title: "Lakóház zöld belső udvar", source_excerpt: "85,6% örülne, ha lakóháza zöld belső udvarral rendelkezne." })
+    expect(listQuote(row({ group: [other] }), other)).toBe(other.source_excerpt)
   })
 
   it("hides a quote that only repeats the title, plan code and accent encoding aside", () => {

@@ -57,7 +57,7 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
   return (
     <header
       className={cn(
-        "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 px-4.5 pt-2.5 *:pointer-events-auto narrow:px-2.5 print:hidden",
+        "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 site-edges pt-2.5 *:pointer-events-auto print:hidden",
         steps && "compact:flex-wrap",
         place,
       )}

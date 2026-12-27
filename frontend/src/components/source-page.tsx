@@ -35,7 +35,10 @@ export function SourcePage({ candidateId, pdfUrl, page, topic, peep = false, fre
   useLayoutEffect(() => {
     const first = highlight.data?.boxes[0]
     const el = scroller.current
-    if (drawn && first && el) el.scrollTop = first.y * el.scrollHeight - el.clientHeight / 3
+    if (!drawn || !first || !el) return
+    const top = first.y * el.scrollHeight - el.clientHeight / 3
+    // a page that would move only a little stays at its top: nothing of its heading is cut off
+    el.scrollTop = top < el.clientHeight / 4 ? 0 : top
   }, [drawn, highlight.data])
 
   // the page could not be drawn, or the drawing could not be fetched: the pdf's own viewer instead

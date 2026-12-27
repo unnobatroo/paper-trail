@@ -35,7 +35,8 @@ names (`bg-mark`, `text-success`), not a new colour.
 
 - Yellow is the marker: the promise itself, headlines, and the one button to press. A promise with a
   topic is marked in the topic's own pen (`penOf` in `lib/topics.ts`), away from the results' colours. What is chosen is a very
-  light grey with a fine edge, and its words are bolder (`chosen`).
+  light grey with a fine edge, and its words are bolder (`chosen`). The entry that is open in a list
+  has the soft colour of its group and a dark edge (`picked`): the edge for whoever can't tell the colour.
 - A colour means one thing everywhere and never stands alone: a word goes with it.
 - Paper stays white in dark mode. A sheet carries the class `light`.
 
@@ -51,7 +52,14 @@ Use the title and type classes in `@frontend/src/index.css` (`page-title`, `sect
   under them, may stand on their own.
 - One thing per section is the most important, and looks it.
 - Fill the space with something useful, or make the section smaller.
-- It works from 320 to 2560 pixels wide, in low windows, and with large text.
+- One width for the whole site, `site-edges`: the header, the columns and the footer start and end there,
+  and beyond it there is only desk. Up to 2560 pixels everything grows a little, by the text size of
+  `html`, so sizes are in `rem`, not in pixels.
+- Promise pages and every step of the review have the same columns: the list, the page of the strategy in
+  the middle, and the cards about it on the right (`review/desk.tsx`). A card is as high as what is on it, and
+  what to do about it stands right under it. Judging keeps the promise's words under its page, since the
+  source takes the right side.
+- It works from 320 to 3440 pixels wide, in low windows, and with large text.
 
 ## Elevation & Depth
 
@@ -71,7 +79,8 @@ still, and their columns scroll.
 A page that scrolls as a whole has no fade: it passes under the glass. A column, a list or a card that
 scrolls has one at each end, `scroll-fade` or `scroll-fade-x`, and no scroll bar. It is a mask on what
 scrolls, never a layer painted over it. Under a group's name that stays, it starts below the name
-(`under-header`), and the name is solid.
+(`under-header`), and the name is solid. The next group's name slides over the last one and casts a
+shadow on it (`lands`): no name is pushed away or cut in half.
 
 A page's headline is `PageHeading`: one size, one place, in the middle, with its short line and
 button under it. What follows reads from the left. Rows of controls start and end at the edges of
@@ -88,7 +97,8 @@ A field one types in shows it with a slightly darker, thin edge; the strong ring
 An entry that opens something is pressed anywhere on it, not on a small icon. Things have their real
 proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
 `@frontend/src/components/site/thing.tsx` draws them. A binder clip grips the top edge of a sheet and
-nothing else. Each kind of page and pop-up has its own place for it, and it stays there from one promise to the next.
+nothing else. It has one size and one place, at the left of the edge, and is left out where it would lie
+on something to press. A result's stamp lies over the gap between two cards, above both, and never on words.
 
 ## Motion
 
@@ -100,6 +110,11 @@ nothing else. Each kind of page and pop-up has its own place for it, and it stay
   groups (`@frontend/src/lib/places.ts`). From the menu a page starts at its top.
 - Movement never holds up a click or hides words. Everything can be read without it, and with Reduce
   Motion on.
+
+## Hover
+
+Nothing loses its background or its place when pointed at. A card or an entry of a list gets the dark edge
+(`edged`), a quiet link or button stronger words, a filled button a stronger fill.
 
 ## Voice & Content Strategy
 
@@ -127,11 +142,13 @@ Choose by what it is for. Each has one component, and they share `ui/popover.tsx
 All but the last:
 
 - open by a click, never by hovering. Hovering may show the name of a button, no more.
-- open right below their button, with the same gap and along its edge, inside the window. The button
+- open right below their button, 8 pixels from it and along its edge, inside the window. The button
   shows that it is open.
 - close with Escape, a click beside them and a second click. The focus goes in, and back to the button.
 - keep what was typed, and leave the page behind visible and still. One is open at a time.
 - come up from the lower edge on a phone, if they are notes or paper. Menus stay menus.
+- never open another one. An answer of one sentence, as for a forgotten password, appears in its place.
+- have a headline only where the button didn't already say it (`headline`).
 
 In a menu every row has an icon or none has, all are equally high, a straight line parts the groups,
 and the page one is on is `chosen`. `popover.test.ts` fails when something opens with a look of its own.
@@ -139,7 +156,7 @@ and the page one is on is `chosen`. `popover.test.ts` fails when something opens
 ## Components
 
 - **Buttons:** one yellow button (`default`) for the main thing to do, on white or on the desk; on a
-  yellow note it is `glass`. `ghost` for the rest in a row, `destructive` for what takes away.
+  yellow note it is dark (`ink`). One of them for each card. `ghost` for the rest in a row, `destructive` for what takes away.
 - **Sources:** `SourceList`, wherever they are shown: the result, then how many there are, then a card
   for each with what it is to the promise, its date and its name. What it is and why it is there come
   before the passage. A passage that only repeats the name
@@ -165,6 +182,8 @@ Look here before you make one:
   `@frontend/src/components/paper/paper.tsx`.
 - **Loading, broken, empty:** `@frontend/src/components/site/moment.tsx` and
   `@frontend/src/components/site/notice.tsx`.
+- **The character:** `Mascot`, only in the logo, on the front page, where nothing was found, on a page that
+  doesn't exist, when everything is checked, and at the end of the game. Anywhere else it wears off.
 - **Icons:** Lucide. Use plenty, each beside a word or with a label.
 
 ## Do's and Don'ts

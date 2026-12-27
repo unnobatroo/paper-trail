@@ -22,7 +22,7 @@ export function SiteFooter({ promises }: { promises?: CityPromise[] }) {
   const topics = useMeta().data?.topics ?? []
   return (
     <footer className="relative z-6 border-t bg-background group-has-data-loading/site:hidden print:hidden">
-      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-1.5 px-4.5 py-2 max-[58rem]:grid-cols-[1fr_auto] narrow:px-2.5">
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-1.5 site-edges py-2 max-[58rem]:grid-cols-[1fr_auto]">
         <p className="text-base leading-tight font-bold tracking-[-0.03em]">
           Paper Trail
           <small className="block max-lg:hidden text-sm font-medium tracking-[-0.01em] text-muted-foreground">Independent and open source.</small>

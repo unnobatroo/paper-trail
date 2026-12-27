@@ -151,7 +151,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
 
   return (
     // its edges are those of the header
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip p-4.5 pt-6 roomy:max-[88rem]:pt-9.5 outline-none narrow:px-2.5 narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip site-edges pt-2.5 pb-4.5 roomy:max-[88rem]:pt-9.5 outline-none narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
       {/* the marked step in the header says it for the eye */}
       <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
       {reading && inbox.refused ? (
@@ -188,7 +188,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
           </Sheet>
         </>
       ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] gap-7">
+        <div className="grid min-h-0 flex-1 grid-cols-[minmax(17rem,22rem)_minmax(0,1fr)] gap-5">
           {list}
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
             {finished ? <Notice title={notice.title} mood="glad"><p>{notice.text}</p></Notice> : pile}

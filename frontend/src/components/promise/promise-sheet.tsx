@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
 import { animate, motion, useMotionValue, useReducedMotionConfig } from "motion/react"
 
-import { Glass } from "@/components/glass"
+import { PageNumber } from "@/components/page-number"
 import { Paper } from "@/components/paper/paper"
 import { Clip } from "@/components/site/clip"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -53,7 +53,7 @@ export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }:
       style={flight}
       className="sticky top-24 z-2 h-[calc(100dvh-7rem)] roomy:relative roomy:top-0 roomy:h-auto narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
-      <Clip at={72} className="narrow:hidden" />
+      <Clip at={34} className="narrow:hidden" />
       <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card narrow:rounded-none">
         {/* the paper goes on under a page that is shorter than its card */}
         <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />
@@ -74,10 +74,7 @@ export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }:
           </motion.div>
         )}
         </div>
-        <span className="absolute bottom-3.5 left-3.5 isolate z-2 rounded-full px-3.5 py-1.5 text-xs font-semibold">
-          <Glass radius={16} />
-          Page {promise.page}{pages && ` of ${pages}`}
-        </span>
+        <PageNumber>Page {promise.page}{pages && ` of ${pages}`}</PageNumber>
       </div>
     </motion.div>
   )
