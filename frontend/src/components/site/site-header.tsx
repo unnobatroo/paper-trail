@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { HistoryIcon, IdCardIcon, LayoutListIcon, MenuIcon, RouteIcon } from "lucide-react"
+import { HistoryIcon, IdCardIcon, MenuIcon, RouteIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
 import { Marker } from "@/components/site/marker"
@@ -15,7 +15,7 @@ import { ABOUT, CHANGED, HOME, HOW, PROMISES } from "@/lib/address"
 import { cn } from "@/lib/utils"
 import { NAMES } from "@/lib/view"
 
-const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center gap-1.75 [&_svg]:size-4 max-md:[&_svg]:hidden px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
+const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
 const ITEM = "flex w-full menu-line items-center gap-2.5 [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-foreground/5 focus-visible:-outline-offset-2 aria-[current]:chosen aria-[current]:font-semibold"
 
 /** The page you are on, or the one it belongs to. */
@@ -79,8 +79,8 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
       {!tools && (
         <nav ref={nav} aria-label="Main" className="relative isolate flex rounded-full px-1.25 text-base">
           <Glass radius={22} frosted />
-          <SiteLink to={PROMISES} aria-current={listed} className={LINK}>{listed && <Here />}<LayoutListIcon aria-hidden="true" />{NAMES.list}</SiteLink>
-          {links.map(({ to, label, icon, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, "max-md:hidden")}>{marked(here)}{icon}{label}</SiteLink>)}
+          <SiteLink to={PROMISES} aria-current={listed} className={LINK}>{listed && <Here />}{NAMES.list}</SiteLink>
+          {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, "max-md:hidden")}>{marked(here)}{label}</SiteLink>)}
           <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
             <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className="h-11 px-2 text-base font-medium text-foreground/80 md:hidden">
               <MenuIcon aria-hidden="true" />
