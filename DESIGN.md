@@ -59,7 +59,8 @@ Leave room for them: a box that moves or clips can cut them off.
 
 What floats over a page (header, tabs, search, pills, menus) is glass: `Glass` in
 `components/glass.tsx`, `frosted` for a menu, as it lies over words. Paper, cards and notes stay
-solid. Glass must stay readable without the bend, which only Chrome shows.
+solid. So is a button on them; one that lies over the desk, a board or scrolling words is the
+`glass` variant. Glass must stay readable without the bend, which only Chrome shows.
 
 Every page has the same header, `SiteHeader`, with its name and links at the same place. The page
 you are on is `chosen`, a pill, as in the tabs. The review adds its

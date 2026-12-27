@@ -74,7 +74,7 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
 
   return (
     <Dialog onOpenChangeComplete={(open) => !open && sent && startOver()}>
-      <DialogTrigger {...out.trigger} render={<Button variant="secondary" size="pill" className="gap-2 px-4.5 font-[570]" />}>
+      <DialogTrigger {...out.trigger} render={<Button variant="glass" size="pill" className="gap-2 px-4.5 font-[570]" />}>
         <Icon strokeWidth={2.2} aria-hidden="true" />
         {title}
       </DialogTrigger>
