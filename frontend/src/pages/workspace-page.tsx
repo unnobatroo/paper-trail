@@ -58,10 +58,19 @@ export function WorkspacePage() {
       ? { ids: items.map((it) => it.match.link.id!), openId: matchId, open: address.openMatch }
       : { ids: rows.map((r) => r.id), openId: rowId, open: address.openRow }
   const { stamp, skip } = work.leaving
+  const focusedBefore = useRef<Element>(null)
+  useEffect(() => {
+    if (stamp !== undefined) focusedBefore.current = document.activeElement
+  }, [stamp])
+  /** Whoever went to the search or another control since they decided stays there. */
+  const moveOn = useCallback(() => {
+    const at = document.activeElement as HTMLElement
+    if (at === focusedBefore.current || at.tabIndex < 0) focusNextDetail()
+  }, [])
   const goOn = useCallback(() => {
     flushSync(skip)
-    focusNextDetail()
-  }, [skip])
+    moveOn()
+  }, [skip, moveOn])
   // whoever knows what they decided doesn't wait for the stamp: a click or a deciding key brings the next one, and decides nothing yet
   useShortcut("c,r,1,2,3,4,5", goOn, !!stamp)
   useEffect(() => {
@@ -110,7 +119,7 @@ export function WorkspacePage() {
           onSettings={() => setDialog("settings")}
         />
 
-        <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={focusNextDetail} />
+        <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn} />
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
         <SettingsDialog {...dialogProps("settings")} />
