@@ -26,8 +26,6 @@ type Props = {
   place: "fixed" | "sticky"
   /** The page it stands on. */
   view: string
-  /** A button beside the name that says what this is. */
-  about?: ReactNode
   /** What the review has instead of the links: the way to the other pages is its way back to the list. */
   tools?: ReactNode
   /** The review's steps, before the tools; on a phone in a second row. */
@@ -35,7 +33,7 @@ type Props = {
 }
 
 /** The top of every page. A phone has room for the first link; a button opens the rest there. */
-export function SiteHeader({ place, view, about, tools, steps }: Props) {
+export function SiteHeader({ place, view, tools, steps }: Props) {
   const { key, pathname } = useLocation()
   /** The visit each was opened on. */
   const [open, setOpen] = useState<string | null>(null)
@@ -62,15 +60,12 @@ export function SiteHeader({ place, view, about, tools, steps }: Props) {
         place,
       )}
     >
-      <div className="relative isolate mr-auto flex items-center rounded-full">
+      <SiteLink to={HOME} className="relative isolate mr-auto flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
         <Glass radius={22} frosted />
-        <SiteLink to={HOME} className={cn("flex min-h-11 items-center gap-2.25 rounded-full pl-3 text-lg narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]", about ? "pr-1.5" : "pr-4.5 narrow:pr-3.5")}>
-          <Mascot size={26} />
-          {/* the smallest phones have room for the character only */}
-          <span className={tools ? "max-[24.4rem]:sr-only" : "max-[23.4rem]:sr-only"}>Paper Trail</span>
-        </SiteLink>
-        {about && <div className="flex pr-1">{about}</div>}
-      </div>
+        <Mascot size={26} />
+        {/* the smallest phones have room for the character only */}
+        <span className={tools ? "max-[24.4rem]:sr-only" : "max-[23.4rem]:sr-only"}>Paper Trail</span>
+      </SiteLink>
       {steps && <div className="flex min-w-0 flex-1 justify-end compact:order-last compact:basis-3/5 compact:justify-start">{steps}</div>}
       {tools && (
         <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5">

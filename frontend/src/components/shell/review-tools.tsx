@@ -29,15 +29,6 @@ function Tool({ name, className, ...props }: { name: string } & ComponentProps<t
   )
 }
 
-/** What makes a button open its card, and close it again. */
-const opener = ({ card, onCard }: Pick<HelpActions, "card" | "onCard">) => (name: Card) =>
-  ({ "data-help": name, "aria-haspopup": "dialog", "aria-expanded": card === name, onClick: () => onCard(name) }) as const
-
-/** What Paper Trail does, beside its name. */
-export const AboutTool = (props: Pick<HelpActions, "card" | "onCard">) => (
-  <Tool name="What Paper Trail does" {...opener(props)("intro")}><InfoIcon /></Tool>
-)
-
 /** What the review has beside its steps: help, settings and the way out, each one press away. */
 export function ReviewTools({ onTour, card, onCard }: HelpActions) {
   const meta = useMeta()
@@ -48,10 +39,11 @@ export function ReviewTools({ onTour, card, onCard }: HelpActions) {
     // the button goes away with the account: the focus goes to what takes its place
     if (await logOut()) requestAnimationFrame(() => place.current?.querySelector<HTMLElement>(":scope > :last-child")?.focus())
   }
-  const opens = opener({ card, onCard })
+  const opens = (name: Card) => ({ "data-help": name, "aria-haspopup": "dialog", "aria-expanded": card === name, onClick: () => onCard(name) } as const)
   return (
     <div ref={place} data-tour="help" className="flex items-center gap-0.5">
       <Tool name="Show me around" onClick={onTour}><CompassIcon /></Tool>
+      <Tool name="What Paper Trail does" {...opens("intro")}><InfoIcon /></Tool>
       {!!meta.data?.glossary.length && <Tool name="Glossary" {...opens("glossary")}><BookOpenIcon /></Tool>}
       <Tool name="Keyboard shortcuts" {...opens("shortcuts")} className="max-md:hidden"><KeyboardIcon /></Tool>
       <Settings trigger={<PopoverTrigger render={<Tool name="Settings" />}><SlidersHorizontalIcon /></PopoverTrigger>} />

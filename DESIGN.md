@@ -74,7 +74,7 @@ note is the `glass` variant. Glass must stay readable without the bend, which on
 Every page but a promise's own has the same header, `SiteHeader`, with its name and links at the same place, to the pixel,
 and it stays there while the page scrolls. A promise has the whole window: its way back is over the list,
 or in its card where there is no room for the list. The page you are on is `chosen`, a pill, as in the tabs. The
-review has its steps and one group of tools instead of the links, what Paper Trail does beside its name, and the same way back over its list.
+review has its steps and one group of tools instead of the links, and the same way back over its list.
 A button that is only an icon says its name when pointed at, but never over something that is open. Promise pages and the review have no footer: they stay
 still, and their columns scroll.
 
