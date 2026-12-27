@@ -25,7 +25,7 @@ export function ReadOnly({ stage }: { stage: string }) {
 /** Unseen, it only keeps its room. */
 function Locked({ label, about, unseen = false, children }: { label: string; about: string; unseen?: boolean; children: ReactNode }) {
   return (
-    <p role="note" inert={unseen} className={cn("light flex h-10 items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink", unseen && "invisible")}>
+    <p role="note" inert={unseen} className={cn("light flex min-h-10 w-fit items-center gap-2 rounded-full bg-(--amber-5) pr-1.5 pl-4 text-base font-[600] text-ink", unseen && "invisible")}>
       <LockIcon className="size-4 shrink-0" strokeWidth={2.3} aria-hidden="true" />
       {label}
       <InfoTip about={about}>{children}</InfoTip>
