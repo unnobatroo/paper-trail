@@ -61,7 +61,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         {/* the smallest phones have room for the character only */}
         <span className="max-[23.4rem]:sr-only">Paper Trail</span>
       </SiteLink>
-      {notice && <div className="flex min-h-11 items-center gap-3 narrow:order-last narrow:min-h-0 narrow:basis-full narrow:empty:hidden">{notice}</div>}
+      {notice && <div className="flex min-h-11 flex-wrap items-center gap-3 narrow:order-last narrow:min-h-0 narrow:basis-full narrow:empty:hidden">{notice}</div>}
       {tools && (
         <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5">
           <Glass radius={22} />
