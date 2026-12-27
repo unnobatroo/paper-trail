@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
 import { RotateCwIcon } from "lucide-react"
+import { Link } from "react-router"
 
 import { DeskStack } from "@/components/review/half"
 import { FilterPill } from "@/components/filter-pill"
@@ -13,12 +14,14 @@ import { RowDesk } from "@/components/review/row-desk"
 import { StageTabs } from "@/components/review/stage-tabs"
 import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
 import { useIsMobile } from "@/hooks/use-mobile"
 import type { Inbox } from "@/hooks/use-inbox"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
+import { LOGIN } from "@/lib/address"
+import { useLogin } from "@/lib/can-review"
 import { counted, type Stage } from "@/lib/labels"
 import { usePrefs } from "@/lib/prefs"
 import { rowCleanTitle } from "@/lib/rows"
@@ -41,6 +44,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
   const { reviewKey } = usePrefs()
+  const { logOut } = useLogin()
   const { reading, message } = inbox
 
   // what is on the desk by the time the server has answered
@@ -156,7 +160,9 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
       </div>
       {reading && inbox.refused ? (
         <Notice title="This needs the review key." thing="mug" lost>
-          <p>{reviewKey ? "This key doesn’t work. Check it in Settings." : "Have a key? Add it in Settings."}</p>
+          {reviewKey
+            ? <><p>Yours doesn’t work any more.</p><Button size="pill" onClick={logOut}>Log out</Button></>
+            : <Link to={LOGIN} className={buttonVariants({ size: "pill" })}>Log in</Link>}
         </Notice>
       ) : failed ? (
         <div role="alert">

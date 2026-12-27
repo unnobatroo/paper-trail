@@ -35,9 +35,9 @@ def has_review_key(request: Request, key: str) -> bool:
 
 def key_refused(request: Request) -> HTTPException:
     """says which of the two is the matter: no key, or a wrong one"""
-    return HTTPException(403, "This review key is wrong. Check it in Settings."
+    return HTTPException(403, "This review key is wrong. Log out, then log in with the right one."
                          if request.headers.get("x-review-key")
-                         else "This needs the review key. Add it in Settings.")
+                         else "This needs the review key. Log in first.")
 
 
 def require_review_key(request: Request, state: AppState = Depends(get_state)) -> None:

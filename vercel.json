@@ -6,6 +6,7 @@
     { "source": "/what-changed", "destination": "/index.html" },
     { "source": "/how-it-works", "destination": "/index.html" },
     { "source": "/about", "destination": "/index.html" },
+    { "source": "/login", "destination": "/index.html" },
     { "source": "/review", "destination": "/index.html" }
   ],
   "headers": [

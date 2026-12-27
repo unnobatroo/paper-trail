@@ -45,6 +45,7 @@ def router_for(index: Path) -> APIRouter:
     @router.api_route("/what-changed", methods=["GET", "HEAD"])
     @router.api_route("/how-it-works", methods=["GET", "HEAD"])
     @router.api_route("/about", methods=["GET", "HEAD"])
+    @router.api_route("/login", methods=["GET", "HEAD"])
     @router.api_route("/review", methods=["GET", "HEAD"])
     def page() -> HTMLResponse:
         return HTMLResponse(html())

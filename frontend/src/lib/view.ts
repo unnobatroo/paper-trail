@@ -1,13 +1,13 @@
-import { ABOUT, CHANGED, HOME, HOW, PROMISES } from "@/lib/address"
+import { ABOUT, CHANGED, HOME, HOW, LOGIN, PROMISES } from "@/lib/address"
 
 /** The public pages, by what they show. */
-export type View = "front" | "list" | "promise" | "changed" | "how" | "about" | "lost"
+export type View = "front" | "list" | "promise" | "changed" | "how" | "about" | "login" | "lost"
 
-const VIEWS: Record<string, View> = { [HOME]: "front", [PROMISES]: "list", [CHANGED]: "changed", [HOW]: "how", [ABOUT]: "about" }
+const VIEWS: Record<string, View> = { [HOME]: "front", [PROMISES]: "list", [CHANGED]: "changed", [HOW]: "how", [ABOUT]: "about", [LOGIN]: "login" }
 
 /** The pages from left to right, as the header has them. */
-const ORDER: View[] = ["front", "list", "promise", "changed", "how", "about", "lost"]
-const SLIDES: View[] = ["changed", "how", "about"]
+const ORDER: View[] = ["front", "list", "promise", "changed", "how", "about", "login", "lost"]
+const SLIDES: View[] = ["changed", "how", "about", "login"]
 
 /** Whether the whole page slides away for the next one. Between the others the pages of the strategy fly, one by one. */
 export const slides = (from: View, to: View): boolean => from !== to && (SLIDES.includes(from) || SLIDES.includes(to))

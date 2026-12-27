@@ -36,7 +36,7 @@ import type { Arrangement } from "@/lib/wall/arrange"
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
 
-const TITLES = { front: "Did the council keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", lost: "Page not found" }
+const TITLES = { front: "Did the council keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", login: "Log in", lost: "Page not found" }
 
 /** The address of the list, looking for these words and these results. */
 const looksFor = (q: string, results: string[]) => {
@@ -156,6 +156,7 @@ export function PublicSite() {
       ) : <Lost />,
     changed: () => loaded,
     about: () => loaded,
+    login: () => loaded,
     how: () => (promises ? loaded : waiting),
     lost: () => <Lost coming={mapComing || (!promises && !failed)} />,
   }
@@ -175,7 +176,7 @@ export function PublicSite() {
             </AnimatePresence>
             {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
             <MovementNote />
-            {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter />}
+            {(promises || failed || view === "lost" || view === "changed" || view === "about" || view === "login") && <SiteFooter />}
           </div>
         </LayoutGroup>
       </StrategyMapContext>
