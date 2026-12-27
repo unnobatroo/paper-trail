@@ -168,6 +168,18 @@ describe("WorkspacePage", () => {
       expect(screen.getByRole("searchbox", { name: "Search promises" })).toHaveFocus()
     })
 
+    it("leaves the focus in what was opened with a key during a stamp", async () => {
+      stubApi(META, [], three())
+      renderPage("/review?stage=review")
+      await screen.findByRole("heading", { name: "First source" })
+      await userEvent.keyboard("r")
+      await waitFor(() => expect(listed()[1]).toBe("Fasor"))
+      await userEvent.keyboard("?")
+      const dialog = await screen.findByRole("dialog")
+      await screen.findByRole("heading", { name: "Third source", hidden: true })
+      expect(dialog).toContainElement(document.activeElement as HTMLElement)
+    })
+
     it("counts nothing until the matches are there", async () => {
       stubApi(META, [], three())
       const answer = globalThis.fetch as unknown as (request: Request) => Promise<Response>

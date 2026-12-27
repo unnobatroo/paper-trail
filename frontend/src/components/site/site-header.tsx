@@ -55,7 +55,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         notice && "narrow:flex-wrap",
         place,
         // words that pass between the pieces of glass fade out
-        place === "fixed" && "before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-22 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0",
+        place === "fixed" && "before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-16 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0",
       )}
     >
       <SiteLink to={HOME} className="relative isolate mr-auto flex min-h-11 items-center gap-2.25 rounded-full pr-4.5 pl-3 text-lg narrow:pr-3.5 narrow:pl-2.5 font-bold whitespace-nowrap tracking-[-0.035em]">
@@ -64,7 +64,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         {/* the smallest phones have room for the character only */}
         <span className="max-[23.4rem]:sr-only">Paper Trail</span>
       </SiteLink>
-      {notice && <div className="flex min-h-11 items-center gap-3 narrow:order-last narrow:min-h-0 narrow:basis-full narrow:empty:hidden">{notice}</div>}
+      {notice && <div className="flex min-h-11 flex-wrap items-center gap-3 narrow:order-last narrow:min-h-0 narrow:basis-full narrow:empty:hidden">{notice}</div>}
       {tools && (
         <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5">
           <Glass radius={22} />

@@ -129,7 +129,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
     leaving.setStamp(undefined)
     onMovedOn()
   }
-  const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone}>{desk}</DeskStack>
+  const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone} onCleared={leaving.clear}>{desk}</DeskStack>
 
   const list = (
     <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">

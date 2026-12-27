@@ -112,15 +112,17 @@ export function Tour({ onClose }: { onClose: () => void }) {
   }, [waiting])
 
   const finish = () => {
-    // back to what the last step pointed at: its first control, or the target itself
-    let back = target?.matches(FOCUSABLE) ? target : target?.querySelector<HTMLElement>(FOCUSABLE)
-    if (!back && target) {
-      target.setAttribute("tabindex", "-1")
-      back = target
-    }
     setFound(null)
     onClose()
-    back?.focus({ preventScroll: true })
+    if (!target) return
+    // back to what the last step pointed at: the target, or the first control in it that shows
+    // (a hidden one doesn't take focus)
+    for (const el of [target, ...target.querySelectorAll<HTMLElement>(FOCUSABLE)]) {
+      el.focus({ preventScroll: true })
+      if (document.activeElement === el) return
+    }
+    target.tabIndex = -1
+    target.focus({ preventScroll: true })
   }
 
   useLayoutEffect(() => {
