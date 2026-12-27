@@ -14,8 +14,6 @@ type Choice<T extends string> = {
   key: T
   label: string
   icon?: LucideIcon
-  /** Only in the menu, where each has one. */
-  menuIcon?: LucideIcon
   count?: number
   /** Says more about it to someone who points at it. */
   hint?: string
@@ -41,11 +39,11 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
         label={on ? `${label}: ${on.label}${count === undefined ? "" : ` ${count}`}` : label}
         value={value}
         onChange={(v) => onChange(v as T)}
-        options={choices.map(({ key, label, icon, menuIcon: Icon = icon, count }) => ({
+        options={choices.map(({ key, label, icon: Icon, count }) => ({
           value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
         }))}
         short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-bold">{count}</b>}</>}
-        className={cn(slim ? "glass" : BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "data-[size=default]:h-11 max-[24rem]:[&_b]:hidden" : "data-[size=default]:h-13.5")}
+        className={cn(slim ? "glass" : BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "data-[size=default]:h-11 max-[25rem]:[&_b]:hidden" : "data-[size=default]:h-13.5")}
       />
     )
   }

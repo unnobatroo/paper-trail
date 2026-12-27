@@ -34,7 +34,7 @@ export function DoneMark({ promiseId, title, marked }: Props) {
       },
     )
 
-  const confirm = <Button disabled={setDone.isPending} onClick={save}>{done ? MARK : TAKE_BACK}</Button>
+  const confirm = <Button variant="ink" disabled={setDone.isPending} onClick={save}>{done ? MARK : TAKE_BACK}</Button>
   return (
     <Popover
       open={open}
@@ -46,7 +46,7 @@ export function DoneMark({ promiseId, title, marked }: Props) {
       <PopoverTrigger render={<Button variant={marked ? "link" : "ghost"} size="sm" className={marked ? "px-0" : "-mr-3"} />}>
         {marked ? TAKE_BACK : MARK}
       </PopoverTrigger>
-      <NoteCard paper headline title={done ? "Is the whole promise done?" : "Take back that it’s done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
+      <NoteCard headline title={done ? "Is the whole promise done?" : "Take back that it’s done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
         {done ? <PublicRow>{confirm}</PublicRow> : <PublicReason id={id} value={reason} onChange={setReason}>{confirm}</PublicReason>}
       </NoteCard>
     </Popover>

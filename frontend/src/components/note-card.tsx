@@ -9,7 +9,7 @@ type Props = Omit<ComponentProps<typeof PopoverContent>, "title" | "look"> & {
   title: string
   headline?: boolean
   text?: ReactNode
-  /** White instead of yellow: for a longer piece of work beside what it is about. */
+  /** White instead of yellow: only for a letter, which is a sheet of paper itself. */
   paper?: boolean
   /** Without its clip, which would lie on what one presses: under a bar full of buttons. */
   bare?: boolean

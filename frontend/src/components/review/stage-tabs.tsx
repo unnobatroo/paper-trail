@@ -19,9 +19,9 @@ export function StageTabs({ stage, counts, inbox, onStage }: Props) {
     <div data-tour="stages" className="max-w-full min-w-0 rounded-full">
       <Switch slim label="Review stages" choices={[
         // over the desk the way back to the list stands beside it
-        ...(stage === "all" ? [{ key: "all", label: "All", menuIcon: LayoutListIcon, count: counts.all, hint: NAMES.list }] : []),
+        ...(stage === "all" ? [{ key: "all", label: "All", icon: LayoutListIcon, count: counts.all, hint: NAMES.list }] : []),
         ...(inbox.shown ? [{ key: "readers", label: "Readers", icon: MailIcon, count: inbox.count, hint: "What readers sent about the promises" }] : []),
-        ...stages.map((s) => ({ key: s, label: STAGE_INFO[s].tab, menuIcon: ICONS[s], count: counts[s] ?? 0, hint: STAGE_INFO[s].hint })),
+        ...stages.map((s) => ({ key: s, label: STAGE_INFO[s].tab, icon: ICONS[s], count: counts[s] ?? 0, hint: STAGE_INFO[s].hint })),
       ]} value={stage} onChange={onStage} />
     </div>
   )

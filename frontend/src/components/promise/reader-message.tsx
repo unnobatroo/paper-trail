@@ -60,11 +60,11 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
         <Icon strokeWidth={2.2} aria-hidden="true" />
         {title}
       </PopoverTrigger>
-      <NoteCard paper side="top" headline={sent} title={sent ? "Thank you." : title} text={sent && "A person will check it."}>
+      <NoteCard side="top" headline={sent} title={sent ? "Thank you." : title} text={sent && "A person will check it."}>
         {sent ? (
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={SLIDE} className="grid justify-items-start">
             {/* the form with the focus is gone, so this takes it */}
-            <PopoverClose render={<Button autoFocus size="pill" />}>Back to the promise</PopoverClose>
+            <PopoverClose render={<Button autoFocus variant="ink" size="pill" />}>Back to the promise</PopoverClose>
           </motion.div>
         ) : (
           <form
@@ -78,7 +78,7 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
             {sending.isError && <Caution role="alert">{(sending.error instanceof NotSent && REFUSED[sending.error.status]) || "Not sent. Check your connection and try again."}</Caution>}
             <div className="flex items-center justify-between gap-4">
               <p className="text-sm text-pretty text-muted-foreground">Only reviewers see it. Please leave out personal details.</p>
-              <Button type="submit" size="lg" aria-disabled={sending.isPending}><SendIcon aria-hidden="true" />{sending.isPending ? "Sending…" : "Send"}</Button>
+              <Button type="submit" variant="ink" size="lg" aria-disabled={sending.isPending}><SendIcon aria-hidden="true" />{sending.isPending ? "Sending…" : "Send"}</Button>
             </div>
           </form>
         )}

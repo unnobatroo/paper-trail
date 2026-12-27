@@ -138,9 +138,12 @@ Choose by what it is for. Each has one component, and they share `ui/popover.tsx
 | What for | Looks like | Component |
 | --- | --- | --- |
 | Pick something, or go somewhere: menu, filter | Glass, with `menu-line` rows | `Select`, `PopoverContent look="glass"` |
-| A hint, or something small to fill in: login, settings, the "i" | Yellow note | `Explained`; with a title and a clip `NoteCard` |
-| Longer work beside what it is about: correct, suggest, report, write | White paper with a clip | `NoteCard paper` |
+| A hint: the "i", glossary, shortcuts, what Paper Trail does | Yellow note | `Explained`, `NoteCard` |
+| Every form: login, settings, correct a source, suggest a source, something's wrong, mark as done, read a strategy | Yellow note, its main button dark (`ink`) | `NoteCard` |
+| The letter to the council, and nothing else: it is a sheet of paper itself | White paper with a clip | `NoteCard paper` |
 | Confirm what can't be undone | A window in the middle that blocks the page | `ConfirmDialog`, and nothing else |
+
+Answers to pick from on a note are white, each with its colour behind its icon, so none is lost on the yellow.
 
 All but the last:
 

@@ -15,9 +15,9 @@ function PopoverTrigger({ ...props }: PopoverPrimitive.Trigger.Props) {
 const LOOKS = {
   /** A list to pick from or to go somewhere with. */
   glass: "isolate layer-overlay p-1.5 text-popover-foreground",
-  /** A hint, or something small to fill in. */
+  /** A hint, or anything to fill in. */
   note: "light slip",
-  /** A longer piece of work beside what it is about. */
+  /** A letter to read and change. */
   paper: "light rounded-xl bg-card text-foreground shadow-paper",
 }
 

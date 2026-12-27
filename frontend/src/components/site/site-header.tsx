@@ -69,9 +69,9 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
         </SiteLink>
       )}
       {/* where they don’t fit beside the tools, the tools go under them */}
-      {steps && <div className="flex min-w-0 flex-1 compact:min-w-34 max-[24rem]:min-w-30">{steps}</div>}
+      {steps && <div className="flex min-w-0 flex-1 compact:min-w-34 max-[25rem]:min-w-30">{steps}</div>}
       {tools && (
-        <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5 max-[24rem]:px-0.5 max-[24rem]:*:gap-0">
+        <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5 max-[25rem]:px-0.5 max-[25rem]:*:gap-0">
           <Glass radius={22} frosted />
           {tools}
         </div>

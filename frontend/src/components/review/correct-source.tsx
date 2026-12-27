@@ -39,10 +39,10 @@ export function CorrectSource({ linkId, relationship, open, onOpenChange, button
       },
     )
 
-  const correct = <Button disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
+  const correct = <Button variant="ink" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard paper title="Correct this source" anchor={button} finalFocus={button} className="w-[min(31rem,100vw-1.25rem)]">
+      <NoteCard title="Correct this source" anchor={button} finalFocus={button} className="w-[min(31rem,100vw-1.25rem)]">
         <span id={`${id}-relates`} hidden>How does it relate?</span>
         <RelationshipChoice slim value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
         {published ? (

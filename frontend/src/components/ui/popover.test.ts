@@ -9,6 +9,10 @@ it("lets nothing that opens pick a look of its own", () => {
   expect(using(/<DialogContent/)).toEqual(["dialogs/confirm-dialog.tsx"])
 })
 
+it("keeps white for the letter", () => {
+  expect(using(/<NoteCard paper/)).toEqual(["promise/council-letter.tsx"])
+})
+
 it("puts no yellow button on yellow paper", () => {
   const notes = files.filter(([, code]) => /<NoteCard(?! paper)/.test(code))
   expect(notes.length).toBeGreaterThan(3)

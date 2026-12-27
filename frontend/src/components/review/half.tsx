@@ -89,7 +89,7 @@ export function Half({ side, labelledBy, bar, picture, head, stamped = false, cl
       className={cn("relative flex min-h-0 min-w-0 flex-col layer-card", className)}
     >
       {/* the size it has on the promise's own page */}
-      {side === "left" && picture && <Clip at={72} className="@max-[44rem]:hidden compact:hidden" />}
+      {side === "left" && picture && <Clip at={84} className="@max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {head && <div className="flex shrink-0 flex-col gap-2.5 px-6.5 pt-5 pb-1 compact:px-4.5 compact:pt-4">{head}</div>}

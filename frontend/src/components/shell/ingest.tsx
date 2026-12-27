@@ -23,7 +23,7 @@ export function Ingest({ open, onOpenChange }: Props) {
 
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard paper anchor={() => document.querySelector("[data-ingest]")} title="Read a strategy" text="It proposes promises, you confirm them.">
+      <NoteCard anchor={() => document.querySelector("[data-ingest]")} title="Read a strategy" text="It proposes promises, you confirm them.">
         <form
           className="flex flex-col gap-3"
           onSubmit={(e) => {
@@ -61,7 +61,7 @@ export function Ingest({ open, onOpenChange }: Props) {
               <Input id="doc-url" name="url" type="url" placeholder="https://example.com/plan.pdf" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} />
             </Field>
           </FieldGroup>
-            <Button type="submit" size="lg" className="mt-2 justify-self-start self-start" disabled={ingest.isPending || !name || !title.trim()}>
+            <Button type="submit" variant="ink" size="lg" className="mt-2 justify-self-start self-start" disabled={ingest.isPending || !name || !title.trim()}>
               Start reading
             </Button>
         </form>
