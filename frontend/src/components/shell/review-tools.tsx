@@ -41,7 +41,7 @@ export function ReviewTools({ onTour, card, onCard }: HelpActions) {
   }
   const opens = (name: Card) => ({ "data-help": name, "aria-haspopup": "dialog", "aria-expanded": card === name, onClick: () => onCard(name) } as const)
   return (
-    <div ref={place} data-tour="help" className="flex items-center gap-0.5">
+    <div ref={place} data-tour="help" className="rounded-full flex items-center gap-0.5">
       <Tool name="Show me around" onClick={onTour}><CompassIcon /></Tool>
       <Tool name="What Paper Trail does" {...opens("intro")}><InfoIcon /></Tool>
       {!!meta.data?.glossary.length && <Tool name="Glossary" {...opens("glossary")}><BookOpenIcon /></Tool>}

@@ -103,8 +103,8 @@ proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
 `@frontend/src/components/site/thing.tsx` draws them, all at the one scale `--mm` in `index.css`. Only the paper clip on a
 note is larger: a note is a sticky note seen from close by. The black binder clip grips the top edge
 of a white or blue sheet, but not of a page of the strategy beside its cards: there the room is for the words. The silver
-paper clip holds a yellow note. It stands mostly above the edge, nothing shows through the paper, and it is left out
-where it would lie on something to press. A result's stamp lies over the gap between two cards, above both, and never on words.
+paper clip holds a yellow note. It stands mostly outside the edge, nothing shows through the paper, and it is left out
+where it would lie on something to press. A note of the tour has it at the side, `side` of `PaperClip`, where nothing is to press. A result's stamp lies over the gap between two cards, above both, and never on words.
 
 ## Motion
 

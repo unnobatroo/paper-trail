@@ -4,6 +4,7 @@ import { RssIcon } from "lucide-react"
 
 import { LATEST_CHANGES, useChanges } from "@/api/hooks"
 import { ChangeEntry } from "@/components/changes/change-entry"
+import { Clip } from "@/components/site/clip"
 import { Highlight } from "@/components/site/highlight"
 import { Failed } from "@/components/site/moment"
 import { PageHeading } from "@/components/site/page-heading"
@@ -58,8 +59,9 @@ function Stream({ changes }: { changes: Change[] }) {
               whileInView={{ opacity: 1, x: 0 }}
               viewport={IN_SIGHT}
               transition={LAND}
-              className="print:break-inside-avoid print:transform-none! print:opacity-100!"
+              className="relative print:break-inside-avoid print:transform-none! print:opacity-100!"
             >
+              {change === changes[0] && <Clip at={88} />}
               <ChangeEntry change={change} />
             </motion.div>
           ))}

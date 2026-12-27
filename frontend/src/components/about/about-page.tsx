@@ -37,6 +37,7 @@ export function AboutPage() {
       <section aria-labelledby="line" className="mb-27.5 narrow:mb-16">
         <SectionHeading id="line" title="Where it works" />
         <div className="panel relative grid grid-cols-3 gap-6 px-10 pt-31 pb-9 narrow:grid-cols-1 narrow:gap-8 narrow:py-8 narrow:pr-6 narrow:pl-27">
+          <Clip at={88} />
           <Track className="absolute inset-x-10 top-21 h-5 w-[calc(100%-5rem)] narrow:hidden" width={960} height={20} line={[[0, 10], [960, 10]]} />
           <Track className="absolute top-8 bottom-8 left-13 hidden h-[calc(100%-4rem)] w-5 narrow:block" width={20} height={400} line={[[10, 0], [10, 400]]} />
           <RollingTram />
