@@ -1,5 +1,6 @@
 import { Button as ButtonPrimitive } from "@base-ui/react/button"
 import { cva, type VariantProps } from "class-variance-authority"
+import { Glass } from "@/components/glass"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
@@ -10,6 +11,8 @@ const buttonVariants = cva(
         default: "gel font-[650]",
         outline: "edged bg-card text-foreground aria-expanded:bg-soft",
         secondary: "edged bg-card text-foreground active:scale-[0.97] aria-expanded:bg-soft",
+        // over something that shows through. Button lays the glass itself, a link brings its own `Glass`
+        glass: "relative isolate edged text-foreground active:scale-[0.97]",
         ghost:
           "text-muted-foreground transition-colors hover:bg-soft hover:text-foreground aria-expanded:bg-soft aria-expanded:text-foreground",
         destructive:
@@ -43,6 +46,7 @@ function Button({
   className,
   variant = "default",
   size = "default",
+  children,
   ...props
 }: ButtonPrimitive.Props & VariantProps<typeof buttonVariants>) {
   return (
@@ -50,7 +54,10 @@ function Button({
       data-slot="button"
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
-    />
+    >
+      {variant === "glass" && <Glass radius={size === "pill" ? 24 : 22} />}
+      {children}
+    </ButtonPrimitive>
   )
 }
 

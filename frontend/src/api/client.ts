@@ -13,7 +13,10 @@ export type LinkView = Schemas["LinkView"]
 export type TrailRow = Schemas["TrailRow"]
 export type Job = Schemas["JobOut"]
 
-export const REVIEW_KEY = "paper-trail.review-key"
+/** Where the name of whoever is logged in is saved. The login itself is a cookie no script can read. */
+export const ACCOUNT = "paper-trail.account"
+/** Told to the page when the server no longer knows this browser. */
+export const LOGGED_OUT = "paper-trail:logged-out"
 
 /** A typed client for the REST API, generated from its OpenAPI schema. */
 export const api = createClient<paths>({
@@ -22,13 +25,15 @@ export const api = createClient<paths>({
   fetch: (request) => globalThis.fetch(request),
 })
 
-// Writes need the shared review key when the deployment sets one.
 api.use({
   onRequest({ request }) {
-    const key = readSaved(REVIEW_KEY)
-    // a key that is only being tried comes with the request
-    if (key && !request.headers.has("x-review-key")) request.headers.set("x-review-key", key)
+    // a cache in between keeps nothing for whoever may decide
+    if (readSaved(ACCOUNT)) request.headers.set("x-logged-in", "1")
     return request
+  },
+  onResponse({ response, schemaPath }) {
+    // the login ran out, or the account is gone
+    if (response.status === 401 && schemaPath !== "/api/login") window.dispatchEvent(new Event(LOGGED_OUT))
   },
 })
 
@@ -44,17 +49,4 @@ export function errorMessage(error: unknown): string {
 export function unwrap<T>(result: { data?: T; error?: unknown }): T {
   if (result.error !== undefined || result.data === undefined) throw new Error(errorMessage(result.error))
   return result.data
-}
-
-/** What is wrong with a review key, asked before it is saved. Nothing when it works. */
-export async function checkReviewKey(key: string): Promise<string | undefined> {
-  // the dots Vercel shows in place of a secret, for one, can't even be sent
-  if (!/^[ -~]+$/.test(key)) return "That isn’t the key itself. Copy it again."
-  try {
-    const { response } = await api.POST("/api/review-key/check", { headers: { "x-review-key": key } })
-    if (response.ok) return undefined
-    return response.status === 403 ? "That’s not the right key." : "Couldn’t check the key. Try again."
-  } catch {
-    return "Couldn’t check the key. Try again."
-  }
 }

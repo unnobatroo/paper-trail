@@ -13,7 +13,7 @@ import { useWallMotion } from "@/hooks/use-wall-motion"
 import { promisePath } from "@/lib/address"
 import { counted } from "@/lib/labels"
 import { smallPage } from "@/lib/pages"
-import type { CityPromise, StrategyMap } from "@/lib/promises"
+import { sentenceBox, type CityPromise, type StrategyMap } from "@/lib/promises"
 import type { Result } from "@/lib/results"
 import { useGo } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
@@ -115,7 +115,7 @@ export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
       >
         {plan && !free && (
           <>
-            {map && plan.page && <Pages ref={pages} map={map} page={plan.page} hidden={arrangement !== "pages"} />}
+            {map && plan.page && <Pages ref={pages} promises={promises} map={map} page={plan.page} hidden={arrangement !== "pages"} />}
             <Marks ref={marks} promises={promises} plan={plan} picked={picked} />
             <GroupNames plan={plan} linked={byGroup} />
             {byGroup ? <GroupLinks plan={plan} /> : <WallLinks promises={promises} plan={plan} onPick={setPicked} onOpen={open} />}
@@ -129,15 +129,25 @@ export function Wall({ promises, mapComing, wanted, onArrange }: Props) {
   )
 }
 
-type PagesProps = { ref: Ref<HTMLDivElement>; map: StrategyMap; page: NonNullable<Plan["page"]>; hidden: boolean }
+type PagesProps = { ref: Ref<HTMLDivElement>; promises: CityPromise[]; map: StrategyMap; page: NonNullable<Plan["page"]>; hidden: boolean }
 
-/** Every page of the strategy. */
-const Pages = memo(function Pages({ ref, map, page, hidden }: PagesProps) {
+/** Every page of the strategy, with its sentences marked on it: page and marks move as one. */
+const Pages = memo(function Pages({ ref, promises, map, page, hidden }: PagesProps) {
+  const marked = useMemo(() => {
+    const byPage = new Map<number, CityPromise[]>()
+    for (const p of promises) if (p.lines.length) byPage.set(p.page, [...(byPage.get(p.page) ?? []), p])
+    return byPage
+  }, [promises])
   return (
     <div ref={ref} aria-hidden="true" className={cn("pointer-events-none absolute inset-0 transition-opacity duration-500", hidden && "overflow-clip opacity-0")}>
       {Array.from({ length: map.pages }, (_, i) => {
         const { x, y, width, height } = page(i + 1)
-        return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }} />
+        return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }}>
+            {marked.get(i + 1)?.map((p) => {
+              const { x, y, w, h } = sentenceBox(p.lines)
+              return <i key={p.id} data-mark={p.id} className="absolute rounded-[1px] bg-mark mix-blend-multiply keep-color" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
+            })}
+          </i>
       })}
     </div>
   )
@@ -154,22 +164,20 @@ const TILE: Record<Result, string> = {
 
 type MarksProps = { ref: Ref<HTMLDivElement>; promises: CityPromise[]; plan: Plan; picked: number | null }
 
-/** What is drawn for each promise: its sentence on the page, or a slip of paper in the colour of its topic or its result. */
+/** What is drawn for each promise by topic and by result: a slip of paper in its colour. Among the pages they wait unseen over their sentences, which they come from. */
 function Marks({ ref, promises, plan, picked }: MarksProps) {
   const byId = useMemo(() => new Map(promises.map((p) => [p.id, p])), [promises])
   const onPages = plan.arrangement === "pages"
   return (
-    <div ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0">
+    <div ref={ref} aria-hidden="true" className={"pointer-events-none absolute inset-0"}>
       {[...plan.places].map(([id, { mark }]) => (
         <i
           key={id}
           // a promise's page comes back to its tile, or to its place among the pages
           data-home={onPages ? undefined : id}
           className={cn(
-            "absolute top-0 left-0 origin-top-left keep-color",
-            onPages
-              ? "rounded-[1px] bg-mark mix-blend-multiply"
-              : "rounded-[2px_2px_9px_2px/2px_2px_4px_2px] shadow-[0_1px_1px_#0000001a,0_6px_8px_-5px_#00000038] dark:shadow-none dark:brightness-92",
+            "absolute top-0 left-0 origin-top-left keep-color rounded-[2px_2px_9px_2px/2px_2px_4px_2px] shadow-[0_1px_1px_#0000001a,0_6px_8px_-5px_#00000038] dark:shadow-none dark:brightness-92",
+            onPages && "bg-white opacity-0",
             plan.arrangement === "topics" && (topicLook(byId.get(id)!.topic) === OTHER ? "bg-card dark:bg-(--sand-6)" : "light bg-(--note)"),
             plan.arrangement === "results" && TILE[byId.get(id)!.result],
             !onPages && id === picked && "outline-[2.5px] outline-offset-1 outline-foreground",

@@ -69,7 +69,7 @@ function DialogContent({
             data-slot="dialog-close"
             render={
               <Button
-                variant="secondary"
+                variant="glass"
                 className="absolute top-[calc(var(--pad)-0.375rem)] right-(--pad)"
                 size="icon-lg"
               />

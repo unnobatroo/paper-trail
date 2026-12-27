@@ -13,8 +13,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 
 from ..settings import load
-from .deps import has_review_key
 from .routers import (
+    accounts,
     candidates,
     changes,
     commitments,
@@ -69,9 +69,9 @@ def create_app() -> FastAPI:
 
     @app.middleware("http")
     async def cache_reads(request, call_next):
-        """let a cdn cache successful GET responses of the api and the promises' pages. whoever has
-        the review key sees what they just decided instead: the key is part of what the cdn tells
-        answers apart by, and theirs isn't kept"""
+        """let a cdn cache successful GET responses of the api and the promises' pages. whoever is
+        logged in sees what they just decided instead: their browser says so with a header, because
+        a cdn that tells answers apart by their cookies keeps none"""
         response = await call_next(request)
         # a route that set its own caching (the page images) knows better than this default
         if (settings.api_cache_seconds and request.method == "GET"
@@ -80,9 +80,9 @@ def create_app() -> FastAPI:
                 and "cache-control" not in response.headers):
             ttl = settings.api_cache_seconds
             response.headers["cache-control"] = (
-                "no-store" if has_review_key(request, settings.review_key)
+                "no-store" if request.headers.get("x-logged-in")
                 else f"public, s-maxage={ttl}, stale-while-revalidate={ttl * 10}")
-            response.headers.add_vary_header("X-Review-Key")
+            response.headers.add_vary_header("X-Logged-In")
         return response
 
     # X-Request-ID in and out, added last so it wraps the log middleware
@@ -98,7 +98,7 @@ def create_app() -> FastAPI:
     for r in (meta.router, documents.router, candidates.router,
               commitments.router, links.router, trail.router,
               jobs.router, workspace.router, changes.router, promises.router,
-              reader_messages.router):
+              reader_messages.router, accounts.router):
         app.include_router(r)
     # The old app's bookmarks still land in the right stage.
     for old_path, stage in (("commitments", "confirm"), ("evidence", "review"), ("trail", "done")):

@@ -12,7 +12,7 @@ from ...sources import pdf_page
 from ..deps import (
     get_jobs,
     get_state,
-    require_review_key,
+    require_login,
     source_page_errors,
     strategy_with_url,
 )
@@ -91,7 +91,7 @@ def available(state: AppState = Depends(get_state)) -> list[str]:
 
 
 @router.post("/ingest", status_code=202,
-             dependencies=[Depends(require_review_key)])
+             dependencies=[Depends(require_login)])
 def ingest(req: IngestRequest,
            state: AppState = Depends(get_state),
            jobs: JobQueue = Depends(get_jobs)) -> JobOut:

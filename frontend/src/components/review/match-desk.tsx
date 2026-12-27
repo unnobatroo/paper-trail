@@ -67,7 +67,7 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
                 <h2 id="desk-question" className="font-[600]">How does it relate?</h2>
                 <InfoTip about="What each answer means"><RelationshipHelp /></InfoTip>
               </span>
-              <span>Match {Math.round(link.score * 100)}%</span>
+              <span>Suggested: {ANSWERS[link.suggested_relationship].label}, {Math.round(link.score * 100)}% match</span>
               {link.review_status !== "unreviewed" && <span>{link.review_status === "accepted" ? `Confirmed as: ${ANSWERS[link.relationship ?? link.suggested_relationship].label}` : "Rejected"}</span>}
             </>
           }
@@ -87,7 +87,7 @@ export function MatchDesk({ item, documents, onOpenMatch, onDecided }: Props) {
           }
         >
           {/* there from the start, so nothing moves when the quote arrives */}
-          <RelationshipChoice keys value={relationship} onChange={setPicked} suggested={link.suggested_relationship} labelledBy="desk-question" disabled={waiting || !canReview} />
+          <RelationshipChoice keys value={relationship} onChange={setPicked} labelledBy="desk-question" disabled={waiting || !canReview} />
         </ActionCard>
       }
     >

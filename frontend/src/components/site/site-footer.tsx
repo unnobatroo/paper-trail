@@ -1,5 +1,3 @@
-import { useId, type ReactNode } from "react"
-
 import { useMeta } from "@/api/hooks"
 import { Mascot } from "@/components/site/mascot"
 import { MovementChoice } from "@/components/site/movement-choice"
@@ -7,36 +5,39 @@ import { SiteLink } from "@/components/site/site-link"
 import { ThemeChoice } from "@/components/site/theme-choice"
 import { ABOUT, CHANGED, HOW, PROMISES, REVIEW } from "@/lib/address"
 import { cn } from "@/lib/utils"
+import { NAMES } from "@/lib/view"
 
 const SOURCE_CODE = "https://github.com/unnobatroo/paper-trail"
-const LINK = "flex min-h-9 w-fit items-center text-foreground/80 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
+const LINK = "flex min-h-8 w-fit items-center text-foreground/80 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
 const ROOMY = "narrow:group-has-data-one-screen/site:hidden"
-const NAME = "text-[0.9375rem] leading-none font-[650] text-muted-foreground"
+
+const LINKS = [
+  { to: PROMISES, label: NAMES.list },
+  { to: CHANGED, label: NAMES.changed },
+  { to: HOW, label: NAMES.how },
+  { to: ABOUT, label: NAMES.about },
+  { to: REVIEW, label: NAMES.review },
+]
 
 /** The bottom of the public pages: who this is, where to go, and how the site looks. On a phone, a page that fits one screen only gets the first. */
 export function SiteFooter() {
   return (
     <footer className="relative z-6 border-t bg-background group-has-data-loading/site:hidden print:hidden">
-      <div className="mx-auto grid max-w-[75rem] grid-cols-[1fr_auto_auto_auto] items-start gap-x-16 gap-y-9 px-6 pt-11 pb-10 text-[1.0625rem] max-lg:grid-cols-[1fr_1fr_auto] max-lg:gap-x-10 max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:px-4.5 max-sm:py-8.5 narrow:group-has-data-one-screen/site:py-4.5">
-        <div className="flex items-center gap-4 max-lg:col-span-full">
-          <Mascot size={54} />
-          <p className="text-xl leading-[1.2] font-[680] tracking-[-0.04em]">
+      <div className="mx-auto flex max-w-[75rem] flex-wrap items-center justify-between gap-x-4 gap-y-1.5 px-6 py-3 narrow:px-4.5">
+        <div className="flex items-center gap-3">
+          <Mascot size={36} />
+          <p className="text-lg leading-[1.15] font-[680] tracking-[-0.04em]">
             Paper Trail
-            <small className="mt-1 block text-[0.9375rem] font-medium tracking-[-0.01em] text-muted-foreground">Independent and open source.</small>
+            <small className="block max-lg:hidden text-sm font-medium tracking-[-0.01em] text-muted-foreground">Independent and open source.</small>
           </p>
         </div>
-        <Links name="Promises">
-          <li><SiteLink to={PROMISES} className={LINK}>All promises</SiteLink></li>
-          <li><SiteLink to={CHANGED} className={LINK}>What changed</SiteLink></li>
-          <li><a href={REVIEW} className={LINK}>Review</a></li>
-        </Links>
-        <Links name="Project">
-          <li><SiteLink to={HOW} className={LINK}>How it works</SiteLink></li>
-          <li><SiteLink to={ABOUT} className={LINK}>About</SiteLink></li>
-          <li><a href={SOURCE_CODE} className={LINK}>Source code</a></li>
-        </Links>
-        <div className={cn("grid gap-2.5 max-sm:col-span-full", ROOMY)}>
-          <h2 className={NAME}>Display</h2>
+        <nav aria-label="Footer" className={cn("max-[58rem]:order-last max-[58rem]:basis-full", ROOMY)}>
+          <ul className="flex flex-wrap gap-x-5">
+            {LINKS.map(({ to, label }) => <li key={to}><SiteLink to={to} className={LINK}>{label}</SiteLink></li>)}
+            <li><a href={SOURCE_CODE} className={LINK}>Source code</a></li>
+          </ul>
+        </nav>
+        <div role="group" aria-label="Display" className={cn("flex gap-2", ROOMY)}>
           <ThemeChoice />
           <MovementChoice />
         </div>
@@ -57,15 +58,5 @@ export function SlimFooter() {
       </footer>
       <div className="mt-8 hidden compact:block"><SiteFooter /></div>
     </>
-  )
-}
-
-function Links({ name, children }: { name: string; children: ReactNode }) {
-  const id = useId()
-  return (
-    <nav aria-labelledby={id} className={ROOMY}>
-      <h2 id={id} className={cn(NAME, "mb-1.5")}>{name}</h2>
-      <ul>{children}</ul>
-    </nav>
   )
 }

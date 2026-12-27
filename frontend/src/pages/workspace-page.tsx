@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
-import { useNavigate } from "react-router"
+import { useNavigate, useNavigationType } from "react-router"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
@@ -46,6 +46,13 @@ export function WorkspacePage() {
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
   const dialogProps = (name: OpenDialog) => ({ open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
   const [touring, setTouring] = useState(false)
+  // whoever came from another page of the site starts at the top; on a first visit the welcome has the focus
+  const arrivedBy = useRef(useNavigationType())
+  useEffect(() => {
+    if (arrivedBy.current === "POP") return
+    window.scrollTo(0, 0)
+    if (introSeen()) document.getElementById("main")?.focus({ preventScroll: true })
+  }, [])
   const searchRef = useRef<HTMLInputElement>(null)
 
   // the tab, the history and a screen reader tell the pages apart by their title

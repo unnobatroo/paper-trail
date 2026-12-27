@@ -16,7 +16,7 @@ fixes land there.
 
 These problems matter most:
 
-- Leaked secrets. Database passwords, the review key, and model or API tokens
+- Leaked secrets. Database passwords, reviewers' passwords, and model or API tokens
   (including `TYPESAFE_API_KEY`) must never reach the browser, the logs, or git.
   Any path that could leak them is reportable.
 - Escaped fetching. The app fetches only domains in its official source
@@ -27,10 +27,8 @@ These problems matter most:
   reportable.
 - Skipped review. Any route that lets pipeline output enter the record without
   a person's approval breaks the project's core promise.
-- Write-gate bypass. When `REVIEW_KEY` is set, every endpoint that changes data
-  must require the `X-Review-Key` header; a route that skips the check is
-  reportable. The key is a shared secret, not authentication. With the variable
-  unset, open review is the documented default, not a bug.
+- Write-gate bypass. Every endpoint that changes the record needs a login; a
+  route that skips the check is reportable. Anyone may send a reader's message.
 
 ## What isn't a security issue
 

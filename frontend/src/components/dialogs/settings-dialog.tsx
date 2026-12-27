@@ -1,14 +1,6 @@
-import { useState } from "react"
-import { useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
-
-import { checkReviewKey } from "@/api/client"
-import { refreshRecord, useMeta } from "@/api/hooks"
-import { InfoTip } from "@/components/tips"
-import { Button } from "@/components/ui/button"
+import { useMeta } from "@/api/hooks"
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Field, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { Field, FieldGroup, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { usePrefs } from "@/lib/prefs"
 
@@ -23,9 +15,7 @@ function Choice({ value, id, children }: { value: string; id: string; children: 
   )
 }
 
-const REVIEW_KEY_HELP = "Only needed to decide, not to read."
-
-/** Review key and reading language, both kept in this browser. */
+/** The reading language, kept in this browser. */
 export function SettingsDialog({ open, onOpenChange }: DialogProps) {
   const { lang, setLang } = usePrefs()
   const meta = useMeta()
@@ -35,12 +25,10 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
       <DialogContent clipAt={68}>
         <DialogHeader>
           <DialogTitle>Settings</DialogTitle>
-          <DialogDescription>These stay in this browser only.</DialogDescription>
+          <DialogDescription>This stays in this browser only.</DialogDescription>
         </DialogHeader>
 
         <FieldGroup>
-          {meta.data?.review_required && <ReviewKey />}
-
           <FieldSet>
             <FieldLegend variant="label">Reading language</FieldLegend>
             <RadioGroup value={lang} onValueChange={(v) => setLang(v === "orig" ? "orig" : "en")}>
@@ -53,63 +41,5 @@ export function SettingsDialog({ open, onOpenChange }: DialogProps) {
         <DialogFooter showCloseButton />
       </DialogContent>
     </Dialog>
-  )
-}
-
-/** On its own, so that a refused key is gone when the dialog closes. */
-function ReviewKey() {
-  const { reviewKey, setReviewKey } = usePrefs()
-  const qc = useQueryClient()
-  const [key, setKey] = useState(reviewKey)
-  const [problem, setProblem] = useState<string>()
-  const [checking, setChecking] = useState(false)
-
-  /** Only a key that opens something is saved. */
-  const saveKey = async (next: string) => {
-    setProblem(undefined)
-    if (next) {
-      setChecking(true)
-      const found = await checkReviewKey(next)
-      setChecking(false)
-      setProblem(found)
-      if (found) return
-    }
-    setReviewKey(next)
-    refreshRecord(qc) // what was loaded without the key can be some minutes old
-    toast.success(next ? "The key works. It’s saved in this browser." : "Review key cleared")
-  }
-
-  return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault()
-        void saveKey(key.trim())
-      }}
-    >
-      <Field>
-        <div className="flex items-center gap-1">
-          <FieldLabel htmlFor="review-key">Review key</FieldLabel>
-          <InfoTip about="Review key">{REVIEW_KEY_HELP}</InfoTip>
-        </div>
-        <span id="review-key-hint" className="sr-only">{REVIEW_KEY_HELP}</span>
-        <div className="flex gap-2">
-          <Input
-            id="review-key"
-            type="password"
-            readOnly={checking}
-            autoComplete="off"
-            aria-describedby={problem ? "review-key-problem review-key-hint" : "review-key-hint"}
-            aria-invalid={!!problem}
-            value={key}
-            onChange={(e) => {
-              setKey(e.target.value)
-              setProblem(undefined)
-            }}
-          />
-          <Button type="submit" disabled={checking}>Save</Button>
-        </div>
-        {problem && <FieldError id="review-key-problem">{problem}</FieldError>}
-      </Field>
-    </form>
   )
 }

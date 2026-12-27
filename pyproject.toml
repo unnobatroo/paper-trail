@@ -35,6 +35,7 @@ dependencies = [
     "savepagenow>=1.3.1",
     "altcha>=2.6.0",
     "requests-hardened>=1.3.0",
+    "pwdlib[argon2]>=0.3",
 ]
 
 [project.optional-dependencies]

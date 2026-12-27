@@ -21,9 +21,9 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
   const body = changed ?? letter.body
   return (
     <Dialog>
-      <DialogTrigger {...out.trigger} render={<Button size="pill" className="narrow:basis-full" />}>
+      <DialogTrigger {...out.trigger} render={<Button size="pill" className="@max-[27rem]:flex-1 @max-[27rem]:px-3" />}>
         <MailIcon strokeWidth={2.2} aria-hidden="true" />
-        Ask the council about it
+        Ask the council
       </DialogTrigger>
       <DialogContent clipAt={28} {...out.content} className={cn(out.content.className, "w-[min(37.5rem,100vw-1.75rem)]")}>
         <DialogHeader>
@@ -32,6 +32,7 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
         </DialogHeader>
         <textarea
           aria-label="Letter"
+          placeholder="Your letter"
           lang={(theirs && meta?.language_code) || undefined}
           value={body}
           onChange={(e) => setChanged(e.target.value)}

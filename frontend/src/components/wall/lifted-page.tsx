@@ -3,6 +3,7 @@ import { motion, useSpring } from "motion/react"
 
 import { SourceText } from "@/components/bilingual"
 import { ContractNote } from "@/components/evidence-bits"
+import { Glass } from "@/components/glass"
 import { Paper } from "@/components/paper/paper"
 import { Stamp } from "@/components/site/stamp"
 import type { CityPromise } from "@/lib/promises"
@@ -26,7 +27,7 @@ function placeFor(promise: CityPromise, plan: Plan, wallWidth: number, width: nu
   }
 }
 
-/** On the ink of its label, whatever the theme. */
+/** On the dark glass of its label, whatever the theme. */
 const RESULT_COLOR = { progress: "text-success", reported: "text-(--sky-11)", review: "text-mark", gap: "text-muted-foreground", unsearched: "text-muted-foreground" }
 
 type Props = { promise: CityPromise; plan: Plan; wallWidth: number; sheetRef: Ref<HTMLDivElement> }
@@ -55,7 +56,8 @@ export function LiftedPage({ promise, plan, wallWidth, sheetRef }: Props) {
       <div ref={sheetRef} className="relative paper page-shape shadow-[0_0_0_1px_#0002,0_30px_50px_-14px_#00000080,0_8px_16px_#0000002e]">
         <Paper key={promise.id} promise={promise} large stroke={{ drawn: true, fresh: true, delay: 0.2, duration: 0.8 }} />
       </div>
-      <div className="dark absolute inset-[auto_0.5rem_0.5rem] grid gap-0.75 rounded-lg bg-ink px-3 py-2.25 text-sm leading-tight text-white">
+      <div className="dark absolute isolate inset-[auto_0.5rem_0.5rem] grid gap-0.75 rounded-lg px-3 py-2.25 text-sm leading-tight text-white">
+        <Glass radius={12} frosted className="[--tint:var(--ink)]" />
         <SourceText className="line-clamp-2 font-[620]">{promise.title}</SourceText>
         {promise.result === "done"
           ? <Stamp small done className="m-0.75 justify-self-start">{resultWording("done").label}</Stamp>

@@ -55,15 +55,15 @@ export function IngestDialog({ open, onOpenChange }: DialogProps) {
             </Field>
             <Field>
               <FieldLabel htmlFor="doc-title">Title</FieldLabel>
-              <Input id="doc-title" name="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+              <Input id="doc-title" name="title" placeholder="Climate strategy 2030" value={title} onChange={(e) => setTitle(e.target.value)} required />
             </Field>
             <Field>
               <FieldLabel htmlFor="doc-publisher">Publisher</FieldLabel>
-              <Input id="doc-publisher" name="publisher" autoComplete="organization" value={publisher} onChange={(e) => setPublisher(e.target.value)} />
+              <Input id="doc-publisher" name="publisher" placeholder="City council" autoComplete="organization" value={publisher} onChange={(e) => setPublisher(e.target.value)} />
             </Field>
             <Field>
               <FieldLabel htmlFor="doc-url">Official address (optional)</FieldLabel>
-              <Input id="doc-url" name="url" type="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} />
+              <Input id="doc-url" name="url" type="url" placeholder="https://example.com/plan.pdf" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} />
             </Field>
           </FieldGroup>
           <DialogFooter>

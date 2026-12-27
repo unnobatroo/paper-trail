@@ -8,7 +8,7 @@ from ...bootstrap import AppState
 from ...services.changes_service import PublicChange
 from ...services.preview.image import draw_preview
 from ...services.review_service import NothingConfirmed, UnknownPromise
-from ..deps import found, get_state, require_review_key
+from ..deps import found, get_state, require_login
 from ..schemas import DoneOut, DoneRequest
 from ..views import promise_preview
 
@@ -22,7 +22,7 @@ def changes(promise_id: int, limit: int = Query(50, ge=1, le=500),
     return found(state.changes.of_promise(promise_id, limit), f"promise {promise_id}")
 
 
-@router.post("/{promise_id}/done", dependencies=[Depends(require_review_key)])
+@router.post("/{promise_id}/done", dependencies=[Depends(require_login)])
 def set_done(promise_id: int, req: DoneRequest, state: AppState = Depends(get_state)) -> DoneOut:
     """a reviewer says the whole promise is done, or takes that back"""
     try:

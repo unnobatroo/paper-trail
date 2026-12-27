@@ -393,7 +393,7 @@ html.dark {
 }
 /* where one writes on a sheet of paper: the desk shows through */
 @utility writing {
-  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
+  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {
@@ -403,11 +403,11 @@ html.dark {
     box-shadow: 0 0 0 1.5px var(--foreground);
   }
 }
-/* the one button to press: a glossy marker */
+/* the one button to press */
 @utility gel {
   color: var(--ink);
-  background: linear-gradient(var(--yellow-4), var(--yellow-9) 46%, var(--yellow-10) 52%, var(--yellow-9));
-  box-shadow: inset 0 0 0 1.5px var(--ink), inset 0 3px 1px 1px #ffffffd9, inset 0 -7px 10px -4px color-mix(in srgb, var(--orange-9) 35%, transparent), 0 5px 10px -4px #0000004d;
+  background: linear-gradient(color-mix(in srgb, var(--yellow-9) 72%, white), var(--yellow-9));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent), inset 0 2px 1px #ffffff80, 0 3px 8px -4px #0000004d;
   transition: translate 0.15s, scale 0.15s, filter 0.3s;
   &:hover {
     filter: brightness(1.05) saturate(1.1);
@@ -587,55 +587,6 @@ html.dark {
 }
 ::view-transition-old(root), ::view-transition-new(root) {
   animation-duration: 0.35s;
-}
-
-/* another page: the old one is gone before the new one slides in from the side it is on, and the character walks over to its new place */
-:root[data-going] {
-  &::view-transition-old(root) {
-    animation: page-out 0.2s ease-in both;
-  }
-  &::view-transition-new(root) {
-    animation: page-in 0.8s 0.15s var(--ease-settle) both;
-  }
-  &::view-transition-group(character) {
-    animation-duration: 0.9s;
-    animation-timing-function: var(--ease-settle);
-  }
-}
-:root[data-going="back"] {
-  --side: -1;
-}
-/* where nothing should move, the next page only fades in */
-:root[data-still][data-going] {
-  --side: 0;
-  &::view-transition-old(root) {
-    animation-duration: 0.12s;
-  }
-  &::view-transition-new(root) {
-    animation-duration: 0.3s;
-  }
-}
-:root[data-going="at-once"] {
-  &::view-transition-old(*) {
-    display: none;
-  }
-  /* by its name too: * counts for less than the root of the rules above */
-  &::view-transition-new(*),
-  &::view-transition-new(root) {
-    animation: none;
-  }
-}
-@keyframes page-out {
-  to {
-    opacity: 0;
-    transform: translateX(calc(var(--side, 1) * -1rem));
-  }
-}
-@keyframes page-in {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--side, 1) * 2rem));
-  }
 }
 
 /* the design's own movements stop where asked; Motion's are stopped by MotionConfig */

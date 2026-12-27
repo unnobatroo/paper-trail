@@ -7,14 +7,16 @@ import { usePrefs } from "@/lib/prefs"
 export function MovementChoice() {
   const { moves, setMoves } = usePrefs()
   const Icon = moves ? PauseIcon : PlayIcon
+  const label = moves ? "Stop animations" : "Play animations"
   return (
     <button
       type="button"
+      aria-label={label}
+      title={label}
       onClick={() => setMoves(!moves)}
-      className="flex h-12 cursor-pointer items-center justify-center gap-2 whitespace-nowrap pointer-coarse:h-13 rounded-full bg-soft px-4.5 text-[0.9375rem] font-[600] text-muted-foreground inset-ring inset-ring-border outline-offset-2 transition-colors hover:text-foreground focus-visible:outline-3 focus-visible:outline-ring"
+      className="grid size-12 cursor-pointer place-items-center pointer-coarse:size-13 rounded-full bg-soft text-muted-foreground inset-ring inset-ring-border outline-offset-2 transition-colors hover:text-foreground focus-visible:outline-3 focus-visible:outline-ring"
     >
-      <Icon className="size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" />
-      {moves ? "Stop animations" : "Play animations"}
+      <Icon className="size-4.5" strokeWidth={2.4} aria-hidden="true" />
     </button>
   )
 }

@@ -34,7 +34,7 @@ export function MoreAbout({ row, pdf }: { row: WorkspaceRow; pdf: string | undef
 
 const Part = ({ title, children }: { title: string; children: ReactNode }) => (
   <div className="grid gap-1.5 border-t pt-3.5">
-    <h3 className="text-sm text-muted-foreground">{title}</h3>
+    <h3 className="sr-only">{title}</h3>
     {children}
   </div>
 )

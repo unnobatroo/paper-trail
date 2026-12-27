@@ -16,11 +16,12 @@ export function PublicReason({ value, onChange }: Props) {
       <label htmlFor={id} className="font-[600]">Why? <span className="font-normal text-muted-foreground">Optional</span></label>
       <textarea
         id={id}
+        placeholder="The page is about another district."
         aria-describedby={`${id}-public`}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         maxLength={LONGEST_REASON}
-        className="field-sizing-content min-h-22 w-full resize-none rounded-lg bg-background px-4 py-3 focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10)"
+        className="field-sizing-content min-h-22 w-full resize-none rounded-lg placeholder:text-muted-foreground bg-background px-4 py-3 focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10)"
       />
       <p id={`${id}-public`} className="flex justify-between gap-4 text-sm">
         <PublicNote />

@@ -14,8 +14,6 @@ from paper_trail.services.evidence.finding import Sources
 from paper_trail.sources.fetch import FetchedPage
 from paper_trail.sources.public_link import LinkUnreadable
 
-KEY = "the review key"
-REVIEWER = {"X-Review-Key": KEY}
 LINK, FOUND_AT = "https://short.example/x", "https://news.example/fak"
 QUOTE = "Folytatódik a fák ültetése, 120 új fa van a téren."
 TEXT = f"# Időjárás\nHolnap eső várható.\n# Hírek\n{QUOTE}\n# Sport\nDöntetlen."
@@ -24,7 +22,6 @@ TEXT = f"# Időjárás\nHolnap eső várható.\n# Hírek\n{QUOTE}\n# Sport\nDön
 @pytest.fixture
 def page(state, monkeypatch):
     """what the reader's link leads to, without the network"""
-    monkeypatch.setattr(state.settings, "review_key", KEY)
     monkeypatch.setattr(state.settings, "save_copies", False)
     page = FetchedPage(url=FOUND_AT, title="Új fák", text=TEXT)
     monkeypatch.setattr(state.reader_links, "_fetch", lambda url, strategies: page)
@@ -49,8 +46,8 @@ def sent(dsn, state, match):
 
 @pytest.fixture
 def post(client, page):
-    def call(message: int, action: str, headers=REVIEWER, **body):
-        return client.post(f"/api/reader-messages/{message}/{action}", json=body, headers=headers)
+    def call(message: int, action: str, **body):
+        return client.post(f"/api/reader-messages/{message}/{action}", json=body)
     return call
 
 
@@ -104,15 +101,6 @@ def test_what_is_not_on_the_page_or_says_nothing_is_refused(state, add, sent, bo
     assert _waiting(state) == 1 and state.evidence.changes() == []
 
 
-@pytest.mark.parametrize("server_key", [KEY, ""])
-def test_nobody_reads_or_adds_without_the_key(state, post, sent, server_key):
-    state.settings.review_key = server_key
-    for headers in ({}, {"X-Review-Key": "wrong"}, {"X-Review-Key": ""}):
-        for action in ("read", "add"):
-            assert post(sent(), action, headers, passage=QUOTE,
-                        relationship="supporting").status_code == 403
-
-
 def test_a_page_that_cannot_be_read_says_why(state, post, add, sent, monkeypatch):
     def fail(url, strategies):
         raise LinkUnreadable("The site can't be reached.")
@@ -149,8 +137,7 @@ def test_only_a_site_and_what_is_under_it_are_the_publishers(url, publisher):
 def test_a_decided_page_is_never_overwritten(state, page, post, add, decide, sent, found_at):
     page.url = found_at
     link = add(sent()).json()["link_id"]
-    assert decide(link, decision="reject").status_code == 403
-    state.review.reject_link(link)
+    assert decide(link, decision="reject").status_code == 200
     message = sent()
     assert post(message, "read").json()["already"] == {
         "link_id": link, "review_status": "rejected", "is_source": False}
@@ -275,7 +262,7 @@ def live_login(dsn, state, read_only_dsn):
         conn.execute(f"ALTER DATABASE {conn.info.dbname} SET default_transaction_read_only = on")
     live = engine(read_only_dsn)
     for repo in (state.policy, state.evidence, state.reader_messages._messages,
-                 state.evidence_svc.recorder._places._store):
+                 state.accounts._accounts, state.evidence_svc.recorder._places._store):
         repo._engine = live
     yield read_only_dsn
     live.dispose()
@@ -284,7 +271,7 @@ def live_login(dsn, state, read_only_dsn):
 def test_with_the_live_sites_rights_a_reviewer_can_decide(
         client, state, match, live_login, post, add, sent):
     def call(url, **body):
-        return client.post(url, json=body, headers=REVIEWER)
+        return client.post(url, json=body)
     with psycopg.connect(state.settings.database_url, autocommit=True) as conn:
         conn.execute("SET default_transaction_read_only = off")
         row = conn.execute("INSERT INTO reader_messages(commitment_id, kind, url) SELECT id, "
@@ -317,7 +304,7 @@ def test_with_the_live_sites_rights_nothing_else_can_change(client, state, undec
                       (f"/api/candidates/{undecided}/reject", {}),
                       (f"/api/commitments/{commitment.id}/jurisdiction", {"jurisdiction": owner})):
         with pytest.raises(DBAPIError) as error:
-            client.post(url, json=body, headers=REVIEWER)
+            client.post(url, json=body)
         assert isinstance(error.value.orig, refused)
     # also in a transaction that may write: the rights alone refuse it
     with psycopg.connect(live_login) as conn:

@@ -7,7 +7,7 @@ from paper_trail.settings import Settings
 def config(**overrides):
     values = dict(_env_file=None, APP_ENV="production",
         DATABASE_URL="postgresql://user:pass@db/paper_trail",
-        JOB_MODE="external", REVIEW_KEY="x" * 32,
+        JOB_MODE="external",
         EMBED_MODEL="openai:Qwen/Qwen3-Embedding-0.6B",
         EMBED_BASE_URL="https://goethe:8443/v1",
         RERANKER="none")
@@ -16,7 +16,7 @@ def config(**overrides):
 
 
 @pytest.mark.parametrize("bad", [
-    {"REVIEW_KEY": ""}, {"JOB_MODE": "internal"},
+    {"JOB_MODE": "internal"},
     {"DATABASE_URL": "mysql://x/y"},
     {"EMBED_BASE_URL": "file:///tmp/model"},
     {"RERANKER": "goethe"},  # no rerank url
@@ -43,15 +43,7 @@ def test_errors_do_not_show_secrets(bad, monkeypatch):
     assert "secret" not in str(error.value)
 
 
-def test_readers_messages_need_a_long_secret_and_a_review_key():
+def test_readers_messages_need_a_long_secret():
     assert config(ALTCHA_SECRET="s" * 32).altcha_secret == "s" * 32
     with pytest.raises(ValidationError, match="32 characters"):
         config(ALTCHA_SECRET="short")
-    with pytest.raises(ValidationError, match="review key"):
-        config(APP_ENV="development", ALTCHA_SECRET="s" * 32, REVIEW_KEY="")
-
-
-def test_the_review_key_loses_a_pasted_line_break():
-    assert config(REVIEW_KEY="x" * 32 + " \n").review_key == "x" * 32
-    with pytest.raises(ValidationError, match="only spaces"):
-        config(APP_ENV="development", REVIEW_KEY="  ")

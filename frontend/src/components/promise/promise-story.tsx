@@ -36,14 +36,12 @@ type Props = {
   next: string | undefined
   /** The strategy itself, when it has an address. */
   pdf: string | undefined
-  /** The visitor points at the quote, or at the link to its page. */
-  onQuote: () => void
   /** What the mascot looks at instead of the visitor's pointer. */
   lookAt?: () => { x: number; y: number } | undefined
 }
 
 /** What the council promised and what happened next, told from top to bottom. */
-export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
+export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Props) {
   const still = useReducedMotionConfig()
   const takesMessages = useMeta().data?.reader_messages
   const { row, result, page } = promise
@@ -57,8 +55,8 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
   return (
     <motion.article key={promise.id} initial="hidden" animate="shown" className="grid min-w-0 gap-4 narrow:relative narrow:z-2 narrow:px-3.5 narrow:pt-3.5 narrow:pb-15">
       <StoryCard order={0}>
-        <nav aria-label="Previous and next promise" className="mb-4 flex items-center justify-between gap-3 text-[0.9375rem] print:hidden">
-          <TopicTag code={promise.topic} className="max-xl:hidden" />
+        {/* always in the same corner, for whoever clicks through; the title runs beside them */}
+        <nav aria-label="Previous and next promise" className="mb-4 flex items-center justify-between gap-3 text-[0.9375rem] xl:float-right xl:mb-1 xl:ml-4 print:hidden">
           <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 text-muted-foreground hover:text-foreground xl:hidden"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
           <span className="ml-auto flex gap-2">
             <Step to={previous} label="Previous promise"><ArrowLeftIcon aria-hidden="true" /></Step>
@@ -68,20 +66,21 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         <h1 tabIndex={-1} className="text-[clamp(1.625rem,2.1vw,2.375rem)] leading-[1.08] font-[660] tracking-[-0.045em] text-balance outline-none">
           <Bilingual text={promise.title} en={promise.mention.note?.title_en} />
         </h1>
-        <div onPointerEnter={onQuote} onFocus={onQuote}>
-          <Heading className="mt-6">What the council promised</Heading>
+        <div className="mt-5">
+          <Heading>What the council promised</Heading>
           <blockquote className="font-source text-[1.3125rem] leading-[1.42] font-normal tracking-[-0.005em]">
             <SourceText className="marked">{promise.quote}</SourceText>
           </blockquote>
-          <p className="mt-3 text-[0.9375rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+            <p className="text-[0.9375rem] text-muted-foreground">Climate strategy, <PageLink url={pdf} page={page} lower /></p>
+            <TopicTag code={promise.topic} />
+          </div>
         </div>
       </StoryCard>
       <StoryCard order={1}>
-        <div className="mb-3 flex min-h-8 items-center gap-0.5">
-          <Heading className="m-0 whitespace-nowrap">What happened next</Heading>
-          <InfoTip about="How we decide">{resultWording(result).why}</InfoTip>
-        </div>
-        <div className="flex items-center gap-4.5">
+        <Heading>What happened next</Heading>
+        <div className="absolute top-5 right-3.5 narrow:top-3.5 narrow:right-1"><InfoTip about="How we decide">{resultWording(result).why}</InfoTip></div>
+        <div className="flex items-center gap-4.5 pr-6 narrow:gap-3 narrow:pr-7">
           <Mascot size={78} lookAt={lookAt} mood={proven && shown.length ? "glad" : "calm"} />
           <div className="grid min-w-0 gap-1.5">
             {proven && shown.length > 0 ? (
@@ -109,23 +108,22 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         <History promiseId={promise.id} />
       </StoryCard>
       <StoryCard order={2}>
-        <Heading className="mt-0 mb-4">At a glance</Heading>
+        <Heading>At a glance</Heading>
         <MoreAbout row={row} pdf={pdf} />
       </StoryCard>
-      <StoryCard order={3} className="flex flex-wrap gap-2.5 narrow:*:flex-auto print:hidden">
-        <CouncilLetter row={row} />
-        <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
-        <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
-        {takesMessages && row.commitments.length > 0 && (
-          <div className="mt-2.5 grid basis-full gap-2.5 border-t pt-3.5 narrow:basis-full">
-            <p className="text-sm text-muted-foreground">Know more?</p>
-            <div className="flex flex-wrap gap-2.5 *:flex-auto">
-              <ReaderMessage promiseId={promise.id} kind="source" />
-              <ReaderMessage promiseId={promise.id} kind="problem" />
-            </div>
-          </div>
-        )}
+      <StoryCard order={3} className="@container print:hidden">
+        <div className="flex flex-wrap gap-2">
+          <CouncilLetter row={row} />
+          <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
+          <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
+        </div>
       </StoryCard>
+      {takesMessages && row.commitments.length > 0 && (
+        <motion.div custom={4} variants={RISE} className="flex flex-wrap gap-2 *:flex-auto print:hidden">
+          <ReaderMessage promiseId={promise.id} kind="source" />
+          <ReaderMessage promiseId={promise.id} kind="problem" />
+        </motion.div>
+      )}
     </motion.article>
   )
 }
@@ -145,9 +143,10 @@ const RISE = {
   shown: (order: number) => ({ opacity: 1, y: 0, transition: { ...SLIDE, delay: order * NEXT } }),
 }
 
-const StoryCard = ({ order, className, ...props }: { order: number } & HTMLMotionProps<"div">) => <motion.div custom={order} variants={RISE} className={cn("layer-card min-w-0 p-6 narrow:p-4.5", className)} {...props} />
+const StoryCard = ({ order, className, ...props }: { order: number } & HTMLMotionProps<"div">) => <motion.div custom={order} variants={RISE} className={cn("relative layer-card min-w-0 p-6 narrow:p-4.5", className)} {...props} />
 
-const Heading = ({ children, className }: { children: ReactNode; className?: string }) => <h2 className={cn("mb-3 text-[0.9375rem] font-[600] text-muted-foreground", className)}>{children}</h2>
+/** For a screen reader, which goes from one to the next: a card says for itself what it is. */
+const Heading = ({ children }: { children: ReactNode }) => <h2 className="sr-only">{children}</h2>
 
 /** The topic it belongs to, in a breath of its colour. Nothing where the API knows no topics. */
 function TopicTag({ code, className }: { code: string; className?: string }) {

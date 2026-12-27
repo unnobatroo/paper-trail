@@ -19,9 +19,9 @@ type Kind = ReaderMessage["kind"]
 const LONGEST_NOTE = 500
 const LONGEST_LINK = 2000
 
-const FORMS: Record<Kind, { icon: LucideIcon; title: string; text: string; note: string }> = {
-  source: { icon: LinkIcon, title: "Suggest a source", text: "Send us a page that shows what happened.", note: "What does it show?" },
-  problem: { icon: FlagIcon, title: "Something’s wrong", text: "Tell us, and we’ll check.", note: "What’s wrong?" },
+const FORMS: Record<Kind, { icon: LucideIcon; title: string; text: string; note: string; example: string }> = {
+  source: { icon: LinkIcon, title: "Suggest a source", text: "Send us a page that shows what happened.", note: "What does it show?", example: "The new trees are planted, with a photo." },
+  problem: { icon: FlagIcon, title: "Something’s wrong", text: "Tell us, and we’ll check.", note: "What’s wrong?", example: "The link is about another street." },
 }
 
 const LABEL = "text-base font-[600]"
@@ -37,7 +37,7 @@ const REFUSED: Record<number, string> = {
 
 /** One short form to tell the reviewers something about a promise. What is typed stays when it is closed. */
 export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Kind }) {
-  const { icon: Icon, title, text, note: question } = FORMS[kind]
+  const { icon: Icon, title, text, note: question, example } = FORMS[kind]
   const id = useId()
   const out = useOutOfButton()
   const [url, setUrl] = useState("")
@@ -62,19 +62,19 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
   const link = (
     <Field>
       <FieldLabel htmlFor={`${id}-url`} className={LABEL}>Link {kind === "problem" && <Optional />}</FieldLabel>
-      <input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="A link that starts with https:// or http://" required={kind === "source"} maxLength={LONGEST_LINK} readOnly={sending.isPending} value={url} onChange={(e) => edit(() => setUrl(e.target.value))} className={WRITING} />
+      <input id={`${id}-url`} type="url" inputMode="url" autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="https://example.com/news" pattern="[Hh][Tt][Tt][Pp][Ss]?://.+" title="A link that starts with https:// or http://" required={kind === "source"} maxLength={LONGEST_LINK} readOnly={sending.isPending} value={url} onChange={(e) => edit(() => setUrl(e.target.value))} className={WRITING} />
     </Field>
   )
   const words = (
     <Field>
       <FieldLabel htmlFor={`${id}-note`} className={LABEL}>{question} {kind === "source" && <Optional />}</FieldLabel>
-      <textarea id={`${id}-note`} required={kind === "problem"} maxLength={LONGEST_NOTE} readOnly={sending.isPending} value={note} onChange={(e) => edit(() => setNote(e.target.value.trimStart()))} className={cn(WRITING, "field-sizing-content min-h-30 resize-y supports-[field-sizing:content]:resize-none")} />
+      <textarea id={`${id}-note`} placeholder={example} required={kind === "problem"} maxLength={LONGEST_NOTE} readOnly={sending.isPending} value={note} onChange={(e) => edit(() => setNote(e.target.value.trimStart()))} className={cn(WRITING, "field-sizing-content min-h-30 resize-y supports-[field-sizing:content]:resize-none")} />
     </Field>
   )
 
   return (
     <Dialog onOpenChangeComplete={(open) => !open && sent && startOver()}>
-      <DialogTrigger {...out.trigger} render={<Button variant="secondary" size="pill" className="gap-2 px-4.5 font-[570]" />}>
+      <DialogTrigger {...out.trigger} render={<Button variant="glass" size="pill" className="gap-2 px-4.5 font-[570]" />}>
         <Icon strokeWidth={2.2} aria-hidden="true" />
         {title}
       </DialogTrigger>
