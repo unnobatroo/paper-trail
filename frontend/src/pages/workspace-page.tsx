@@ -64,8 +64,8 @@ export function WorkspacePage() {
   }, [stamp])
   /** Whoever went to the search or another control since they decided stays there. */
   const moveOn = useCallback(() => {
-    const at = document.activeElement as HTMLElement
-    if (at === focusedBefore.current || at.tabIndex < 0) focusNextDetail()
+    const at = document.activeElement
+    if (at === focusedBefore.current || at?.matches("body, main")) focusNextDetail()
   }, [])
   const goOn = useCallback(() => {
     flushSync(skip)
