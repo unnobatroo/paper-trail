@@ -17,13 +17,14 @@ export function ActionCard({ question, children, buttons, ...props }: Props) {
       {...props}
     >
       {children ? (
-        <>
-          <div className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">{question}</div>
-          <div className="grid grid-cols-[minmax(0,1fr)_10.5rem] items-stretch gap-4 @max-[44rem]:grid-cols-[minmax(0,1fr)] @max-[44rem]:gap-2.5">
+        // the buttons stand beside the question too, so that they are as high as it and the answers
+        <div className="grid grid-cols-[minmax(0,1fr)_10.5rem] gap-4 @max-5xl:grid-cols-[minmax(0,1fr)_9rem] @max-[44rem]:grid-cols-[minmax(0,1fr)] @max-[44rem]:gap-2.5">
+          <div className="grid gap-2.5">
+            <div className="flex min-h-6 flex-wrap items-center gap-x-4 gap-y-1 text-sm text-muted-foreground">{question}</div>
             {children}
-            <div className="grid content-stretch gap-2.5 *:h-auto *:min-h-11 @max-[44rem]:grid-cols-2">{buttons}</div>
           </div>
-        </>
+          <div className="grid content-stretch gap-2.5 *:h-auto *:min-h-11 @max-[44rem]:grid-cols-2">{buttons}</div>
+        </div>
       ) : (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5 text-sm text-muted-foreground"><span className="flex flex-wrap gap-2.5 empty:hidden">{buttons}</span>{question}</div>
       )}
