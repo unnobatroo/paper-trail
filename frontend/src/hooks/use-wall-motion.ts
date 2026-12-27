@@ -8,7 +8,7 @@ const EASING = `cubic-bezier(${SETTLE})`
 const DEAL = { duration: 1100, easing: EASING, fill: "backwards" } as const
 const TRAVEL = { duration: 900, easing: EASING, fill: "backwards" } as const
 
-/** The pages are dealt out once a visit, not every time someone comes back to the front page. */
+/** Coming back to the front page deals them no second time. */
 let dealt = false
 
 type Refs = {
@@ -20,9 +20,9 @@ type Refs = {
 }
 
 /**
- * How the wall moves: the pages are dealt out onto it when it is first seen, and when it is
- * arranged by something else only the marks travel. Back on their pages they come up in their
- * place: hundreds of them flying in from everywhere can't be followed. Returns whether the wall still waits to be dealt.
+ * How the wall moves: the pages are dealt out onto it when it is first seen, and each time they
+ * take the place of the slips. A promise's slip travels from its page to its group, and on to the
+ * next. Returns whether the wall still waits to be dealt.
  */
 export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: Refs): boolean {
   const still = useReducedMotionConfig()
@@ -31,33 +31,17 @@ export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: R
   useEffect(() => {
     if (!plan || !seen || still || dealt) return
     dealt = true
-    if ((field.current?.clientWidth ?? 0) < NARROW) {
-      // hundreds of pages in flight are too much for a phone: there the wall comes up as one
-      field.current?.animate([{ opacity: 0, transform: "translateY(40px)" }, {}], DEAL)
-      return
-    }
-    const middle = (field.current?.clientWidth ?? 0) / 2
-    const sheets = [...(pages.current?.children ?? [])] as HTMLElement[]
-    sheets.forEach((sheet, i) => {
-      const from = `translate(${(middle - sheet.offsetLeft) * 0.35}px, ${-sheet.offsetTop - 200}px) scale(1.3)`
-      sheet.animate([{ opacity: 0, transform: from }, {}], { ...DEAL, delay: i * 5 })
-    })
-    const places = [...plan.places.values()]
-    ;[...(marks.current?.children ?? [])].forEach((mark, i) => {
-      mark.animate([{ opacity: 0 }, {}], { duration: 350, fill: "backwards", delay: 900 + places[i].target.y * 1.6 })
-    })
-  }, [plan, seen, still, field, pages, marks])
+    deal(field.current, pages.current)
+  }, [plan, seen, still, field, pages])
 
   const last = useRef(plan)
   useLayoutEffect(() => {
     const before = last.current
     last.current = plan
     if (!plan || !before || before.arrangement === plan.arrangement || still) return
-    if (plan.arrangement === "pages") {
-      // once the pages have come up
-      for (const mark of marks.current?.children ?? []) mark.animate([{ opacity: 0 }, {}], { duration: 350, fill: "backwards", delay: 250 })
-      return
-    }
+    // whoever changes their mind halfway sees only what they picked last
+    for (const thing of [...(pages.current?.children ?? []), ...(marks.current?.children ?? [])]) thing.getAnimations().forEach((a) => a.cancel())
+    if (plan.arrangement === "pages") return deal(field.current, pages.current)
     const width = field.current?.clientWidth || 1
     ;[...plan.places].forEach(([id, { mark: to }], i) => {
       const from = before.places.get(id)?.mark
@@ -70,7 +54,23 @@ export function useWallMotion(plan: Plan | undefined, { field, pages, marks }: R
         { ...TRAVEL, delay: (to.x / width) * 180 },
       )
     })
-  }, [plan, still, field, marks])
+  }, [plan, still, field, pages, marks])
 
   return !seen && !still && !dealt
+}
+
+function deal(field: HTMLElement | null, pages: HTMLElement | null) {
+  const width = field?.clientWidth ?? 0
+  if (width < NARROW) {
+    // hundreds of pages in flight are too much for a phone: there the wall comes up as one
+    field?.animate([{ opacity: 0, transform: "translateY(40px)" }, {}], DEAL)
+    return
+  }
+  const sheets = [...(pages?.children ?? [])] as HTMLElement[]
+  // read before the first one moves, or each would have the browser lay out the page again
+  const places = sheets.map((sheet) => ({ x: sheet.offsetLeft, y: sheet.offsetTop }))
+  sheets.forEach((sheet, i) => {
+    const from = `translate(${(width / 2 - places[i].x) * 0.35}px, ${-places[i].y - 200}px) scale(1.3)`
+    sheet.animate([{ opacity: 0, transform: from }, {}], { ...DEAL, delay: i * 5 })
+  })
 }
