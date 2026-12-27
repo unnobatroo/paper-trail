@@ -27,7 +27,7 @@ export function ListSteps({ counts }: { counts: Record<string, number> }) {
       {account ? (
         <>
           <StageTabs stage="all" counts={counts} inbox={{ shown: on !== false || !!messages?.length, count: messages?.length }} onStage={(stage) => go(`${REVIEW}?stage=${stage}`)} />
-          <Button variant="ghost" size="icon-lg" title={`Log out ${account}`} aria-label="Log out" onClick={() => void leave()}><LogOutIcon aria-hidden="true" /></Button>
+          <Button variant="ghost" size="icon-lg" title={`Log out ${account}`} aria-label="Log out" className="text-destructive hover:bg-destructive/10 hover:text-destructive" onClick={() => void leave()}><LogOutIcon aria-hidden="true" /></Button>
         </>
       ) : (
         <LoginCard />

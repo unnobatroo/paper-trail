@@ -1,6 +1,6 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { MenuIcon } from "lucide-react"
+import { HistoryIcon, IdCardIcon, LayoutListIcon, LogInIcon, LogOutIcon, MenuIcon, RouteIcon } from "lucide-react"
 import { Link, useLocation } from "react-router"
 
 import { Marker } from "@/components/site/marker"
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils"
 import { NAMES } from "@/lib/view"
 
 const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
-const ITEM = "flex w-full menu-line items-center hover:bg-foreground/5 focus-visible:-outline-offset-2 aria-[current]:chosen aria-[current]:font-semibold"
+const ITEM = "flex w-full menu-line items-center gap-2.5 [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-foreground/5 focus-visible:-outline-offset-2 aria-[current]:chosen aria-[current]:font-semibold"
 
 /** The page you are on, or the one it belongs to. */
 const Here = () => <Marker of="page" className="inset-y-1.25" />
@@ -50,9 +50,9 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
   /** Its pill has a place only where the links have one. */
   const marked = (here: boolean) => here && spread && <Here />
   const links = [
-    { to: CHANGED, label: NAMES.changed, here: view === "changed" },
-    { to: HOW, label: NAMES.how, here: view === "how" },
-    { to: ABOUT, label: NAMES.about, here: view === "about" },
+    { to: CHANGED, label: NAMES.changed, icon: <HistoryIcon aria-hidden="true" />, here: view === "changed" },
+    { to: HOW, label: NAMES.how, icon: <RouteIcon aria-hidden="true" />, here: view === "how" },
+    { to: ABOUT, label: NAMES.about, icon: <IdCardIcon aria-hidden="true" />, here: view === "about" },
   ]
   return (
     <header
@@ -92,14 +92,14 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
           {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
           <PopoverContent look="glass" render={<nav />} role="navigation" aria-label="More pages" align="end" className={tools ? "w-52" : "w-60"} finalFocus={() => (spread ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
             <ul className="grid gap-0.5">
-              {tools && <li><SiteLink to={PROMISES} aria-current={listed} className={ITEM}>{NAMES.list}</SiteLink></li>}
-              {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
+              {tools && <li><SiteLink to={PROMISES} aria-current={listed} className={ITEM}><LayoutListIcon aria-hidden="true" />{NAMES.list}</SiteLink></li>}
+              {links.map(({ to, label, icon, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{icon}{label}</SiteLink></li>)}
               {/* the public pages have these with the list of promises */}
-              {tools && !account && <li><Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} className={ITEM}>{NAMES.login}</Link></li>}
+              {tools && !account && <li><Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} className={ITEM}><LogInIcon aria-hidden="true" />{NAMES.login}</Link></li>}
               {tools && account && (
                 <>
                   <li role="separator" className="mx-3.5 my-1 h-px bg-border" />
-                  <li><button type="button" onClick={() => void logOut().then((out) => out && setOpen(null))} className={ITEM}>Log out {account}</button></li>
+                  <li><button type="button" onClick={() => void logOut().then((out) => out && setOpen(null))} className={cn(ITEM, "text-destructive hover:bg-destructive/10")}><LogOutIcon aria-hidden="true" />Log out {account}</button></li>
                 </>
               )}
             </ul>
