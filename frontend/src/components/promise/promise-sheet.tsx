@@ -1,6 +1,7 @@
 import { useLayoutEffect, useState, type CSSProperties, type RefObject } from "react"
 import { animate, motion, useMotionValue, useReducedMotionConfig } from "motion/react"
 
+import { Glass } from "@/components/glass"
 import { Paper } from "@/components/paper/paper"
 import { Clip } from "@/components/site/clip"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -63,7 +64,8 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
             <Paper promise={promise} large onShape={(tall) => setShape({ page: promise.page, tall })} stroke={{ drawn: true, fresh: !still, again: asked, ...(asked ? AGAIN : READING) }} />
           </motion.div>
         )}
-        <span className="absolute bottom-3.5 left-3.5 z-2 rounded-xl bg-ink px-3 py-0.75 text-[0.8438rem] text-white">
+        <span className="absolute bottom-3.5 left-3.5 isolate z-2 rounded-full px-3.5 py-1.5 text-[0.8438rem] font-[600]">
+          <Glass radius={16} />
           Page {promise.page}{pages && ` of ${pages}`}
         </span>
       </div>
