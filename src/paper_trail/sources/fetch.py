@@ -71,7 +71,7 @@ class Download(NamedTuple):
     """what came back for a url"""
     url: str  # the final one, after redirects
     content_type: str
-    charset: str | None  # as declared, which may be wrong or missing
+    charset: str | None  # as requests has it: latin-1 for text whose header names none
     content: bytes
 
 
@@ -113,7 +113,9 @@ def read(url: str, got: Download, parser,
     if fmt := office_format(got.url, got.content_type):
         name = urlsplit(got.url).path.rsplit("/", 1)[-1]
         return FetchedPage(url=url, title=unquote(name), text=read_office(got.content, fmt))
-    markup = _decode(got.content, got.charset)
+    # a page whose header names no charset says it itself, or its bytes do
+    declared = got.charset if "charset" in got.content_type.lower() else None
+    markup = _decode(got.content, declared)
     # its links are relative to where it was found, after any redirect
     page = _read_html(url, markup, got.url)
     if page is not None and len(page.text) >= _COVER_CHARS:
@@ -181,10 +183,7 @@ def _download(url: str, allowed_domains: Collection[str],
 
 
 def received(resp: requests.Response, content: bytes) -> Download:
-    content_type = resp.headers.get("content-type", "")
-    # for text without a declared charset, requests answers latin-1 whatever the page is in
-    charset = resp.encoding if "charset" in content_type.lower() else None
-    return Download(resp.url, content_type, charset, content)
+    return Download(resp.url, resp.headers.get("content-type", ""), resp.encoding, content)
 
 
 def _decode(content: bytes, declared: str | None) -> str:

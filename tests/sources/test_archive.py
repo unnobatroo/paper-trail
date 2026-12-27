@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
 import pytest
+from requests.utils import get_encoding_from_headers
 from savepagenow.exceptions import BlockedByRobots, TooManyRequests, WaybackRuntimeError
 from wayback import CdxRecord
 from wayback.exceptions import MementoPlaybackError, RateLimitError
@@ -41,8 +42,9 @@ class FakeClient:
         if url not in self.pages:
             raise MementoPlaybackError("not here")
         kind, content = self.pages[url]
-        return SimpleNamespace(url=url, status_code=200, headers={"content-type": kind},
-                               encoding="utf-8", content=content)
+        headers = {"content-type": kind}
+        return SimpleNamespace(url=url, status_code=200, headers=headers, content=content,
+                               encoding=get_encoding_from_headers(headers))  # as wayback has it
 
 
 def _capture_answers(monkeypatch, answer):
@@ -64,6 +66,13 @@ def test_a_copy_is_read_with_the_document_its_page_shows():
     client = FakeClient(pages={URL: ("text/html", cover), "https://x.hu/files/dontes.pdf": (
         "application/pdf", make_pdf(["Plant 200 trees by 2030."]))})
     assert "Plant 200 trees" in WaybackArchive(client=client).read(_address(1)).text
+
+
+def test_a_copy_whose_header_names_no_charset_keeps_its_letters():
+    page = ('<head><meta charset="utf-8"><title>Közérthető költségvetés</title></head>'
+            f"<article><p>{'Száz új fát ültettek a kerületben. ' * 5}</p></article>").encode()
+    copy = WaybackArchive(client=FakeClient(pages={URL: ("text/html", page)})).read(_address(1))
+    assert copy.title == "Közérthető költségvetés" and "Száz új fát ültettek" in copy.text
 
 
 def test_an_answer_without_a_date_counts_only_with_a_new_copy_in_the_index(monkeypatch):
