@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
+import { Suspense, lazy, useDeferredValue, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, LayoutGroup, motion } from "motion/react"
 import { useLocation, useMatch, useOutlet } from "react-router"
 
@@ -19,6 +19,7 @@ import { SiteHeader } from "@/components/site/site-header"
 import { SkipLink } from "@/components/skip-link"
 import { Wall } from "@/components/wall/wall"
 import { useMeta } from "@/api/hooks"
+import { useCanReview } from "@/lib/can-review"
 import { useListFilters } from "@/hooks/use-list-filters"
 import { useWayBack } from "@/hooks/use-way-back"
 import { usePageScroll } from "@/hooks/use-page-scroll"
@@ -33,6 +34,9 @@ import { StrategyMapContext } from "@/lib/strategy-map"
 import { NAMES, sideOf, slides, viewOf, type View } from "@/lib/view"
 import { SLIDE } from "@/lib/motion"
 import type { Arrangement } from "@/lib/wall/arrange"
+
+/** Says when logging out failed. Visitors have nothing it could tell them, so it isn’t loaded for them. */
+const Toaster = lazy(async () => ({ default: (await import("@/components/ui/sonner")).Toaster }))
 
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
@@ -58,6 +62,7 @@ const searchFor = (search: string, q: string) => {
 export function PublicSite() {
   const { pathname, search } = useLocation()
   const view = viewOf(pathname)
+  const canReview = useCanReview()
   const id = Number(useMatch(`${PROMISES}/:id`)?.params.id)
 
   const { promises, map, mapComing, documents, failed, retry } = useStrategy()
@@ -167,7 +172,8 @@ export function PublicSite() {
     <SiteNavigation value={go}>
       <StrategyMapContext value={map}>
         <LayoutGroup>
-          <div className="group/site flex min-h-dvh flex-col overflow-x-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
+          {/* nothing in flight makes the page longer than its footer, or wider than the window */}
+          <div className="group/site flex min-h-dvh flex-col overflow-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
             {/* the address stays as it is, so the link moves the focus itself */}
             <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
             <SiteHeader place={view === "front" ? "absolute" : "fixed"} view={view} />
@@ -178,6 +184,7 @@ export function PublicSite() {
             </AnimatePresence>
             {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
             <MovementNote />
+            {canReview && <Suspense><Toaster position="top-center" /></Suspense>}
             {(promises || failed || view === "lost" || view === "changed" || view === "about" || view === "login") && <SiteFooter />}
           </div>
         </LayoutGroup>

@@ -41,7 +41,7 @@ export function EditForm({ mention, commitments, confirmable, onSave }: Props) {
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-title`}>Title</FieldLabel>
-          <Input id={`${id}-title`} name="title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+          <Input id={`${id}-title`} name="title" placeholder="Plant 500 trees" value={title} onChange={(e) => setTitle(e.target.value)} required />
         </Field>
         <Field>
           <FieldLabel htmlFor={`${id}-parent`}>Part of</FieldLabel>

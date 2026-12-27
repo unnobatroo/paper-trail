@@ -20,21 +20,21 @@ def _hashed(token: str) -> str:
 
 
 def _plain(name: str) -> str:
-    return name.strip().lower()
+    return " ".join(name.split()).lower()
 
 
 class AccountService:
     def __init__(self, accounts: AccountRepository):
         self._accounts = accounts
 
-    def add(self, name: str) -> str | None:
-        """the new account's password, shown only now. None = the name is taken"""
-        password = secrets.token_urlsafe(15)
+    def add(self, name: str, password: str | None = None) -> str | None:
+        """its password: the one given, or a new one, shown only now. None = the name is taken"""
+        password = password or secrets.token_urlsafe(15)
         return password if self._accounts.add(_plain(name), _hasher.hash(password)) else None
 
-    def new_password(self, name: str) -> str | None:
+    def new_password(self, name: str, password: str | None = None) -> str | None:
         """None = no such account"""
-        password = secrets.token_urlsafe(15)
+        password = password or secrets.token_urlsafe(15)
         done = self._accounts.set_password(_plain(name), _hasher.hash(password))
         return password if done else None
 

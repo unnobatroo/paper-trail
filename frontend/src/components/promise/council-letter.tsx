@@ -32,6 +32,7 @@ export function CouncilLetter({ row }: { row: WorkspaceRow }) {
         </DialogHeader>
         <textarea
           aria-label="Letter"
+          placeholder="Your letter"
           lang={(theirs && meta?.language_code) || undefined}
           value={body}
           onChange={(e) => setChanged(e.target.value)}

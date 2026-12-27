@@ -1,5 +1,4 @@
 import { useQueryClient } from "@tanstack/react-query"
-import { toast } from "sonner"
 
 import { api, errorMessage } from "@/api/client"
 import { refreshRecord, useMeta } from "@/api/hooks"
@@ -37,11 +36,13 @@ export function useLogin() {
       }
       keep(name.trim())
     },
-    logOut: async () => {
+    /** Whether it worked. */
+    logOut: async (): Promise<boolean> => {
       // the server has to forget this browser: without it, nobody is told they are logged out
       const done = await api.POST("/api/logout").catch(() => null)
       if (done?.response.ok) keep("")
-      else toast.error("Couldn’t log out. Try again.")
+      else (await import("sonner")).toast.error("Couldn’t log out. Try again.")
+      return !!done?.response.ok
     },
   }
 }

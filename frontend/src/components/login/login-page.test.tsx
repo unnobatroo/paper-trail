@@ -10,13 +10,16 @@ beforeEach(() => {
   working = true
   localStorage.clear()
   localStorage.setItem("paper-trail:intro-seen", "1")
+  // a window with room for the whole menu bar
+  const small = window.matchMedia
+  vi.stubGlobal("matchMedia", (query: string) => ({ ...small(query), matches: query.includes("min-width") }))
   stubApi()
   const api = globalThis.fetch
   vi.stubGlobal("fetch", async (input: Request) => {
     if (input.url.endsWith("/api/logout")) return new Response(null, { status: working ? 204 : 500 })
     if (!input.url.endsWith("/api/login")) return api(input)
     const { name, password } = await input.json()
-    return name === "anna" && password === "right" ? new Response(null, { status: 204 }) : json({ detail: "That doesn’t match." }, 401)
+    return name === "Anna Kis" && password === "right" ? new Response(null, { status: 204 }) : json({ detail: "That doesn’t match." }, 401)
   })
 })
 
@@ -26,7 +29,12 @@ it("logs in only when the server says so, goes on to the review, and logs out ag
   await user.click(await screen.findByRole("button", { name: "Forgot password?" }))
   expect(await screen.findByText("Ask Jalol for a new one.")).toBeInTheDocument()
   await user.keyboard("{Escape}")
-  await user.type(await screen.findByLabelText("Name"), "anna")
+  await user.type(await screen.findByLabelText("Name"), "Anna")
+  await user.type(screen.getByLabelText("Surname"), "Kis")
+  await user.click(screen.getByRole("button", { name: "Show password" }))
+  expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text")
+  await user.click(screen.getByRole("button", { name: "Hide password" }))
+  expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password")
   await user.type(screen.getByLabelText("Password"), "wrong{Enter}")
   expect(await screen.findByRole("alert")).toHaveTextContent("That doesn’t match.")
   expect(localStorage.getItem(ACCOUNT)).toBeNull()
@@ -35,7 +43,7 @@ it("logs in only when the server says so, goes on to the review, and logs out ag
   expect(screen.queryByRole("alert")).toBeNull()
   await user.type(screen.getByLabelText("Password"), "right{Enter}")
   expect(await screen.findByRole("radiogroup", { name: "Review stages" })).toBeInTheDocument()
-  expect(localStorage.getItem(ACCOUNT)).toBe("anna")
+  expect(localStorage.getItem(ACCOUNT)).toBe("Anna Kis")
 
   const logOut = async () => {
     await user.click(screen.getByRole("button", { name: "Your account" }))
@@ -44,10 +52,21 @@ it("logs in only when the server says so, goes on to the review, and logs out ag
   // nobody is told they are out while the server still lets them in
   working = false
   await logOut()
-  expect(localStorage.getItem(ACCOUNT)).toBe("anna")
+  expect(localStorage.getItem(ACCOUNT)).toBe("Anna Kis")
   await user.keyboard("{Escape}")
   working = true
   await logOut()
   await waitFor(() => expect(localStorage.getItem(ACCOUNT)).toBeNull())
   expect(await screen.findByText(/^Read-only until you log in/)).toBeInTheDocument()
+})
+
+it("says on a public page too that logging out failed", async () => {
+  localStorage.setItem(ACCOUNT, "anna")
+  working = false
+  const user = userEvent.setup()
+  renderSite("/about")
+  await user.click(await screen.findByRole("button", { name: "Your account" }))
+  await user.click(await screen.findByRole("button", { name: "Log out" }))
+  expect(await screen.findByText("Couldn’t log out. Try again.")).toBeInTheDocument()
+  expect(localStorage.getItem(ACCOUNT)).toBe("anna")
 })

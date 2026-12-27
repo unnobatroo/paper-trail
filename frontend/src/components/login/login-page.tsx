@@ -1,5 +1,6 @@
 import { useState } from "react"
-import { Navigate, useNavigate } from "react-router"
+import { EyeIcon, EyeOffIcon } from "lucide-react"
+import { Navigate } from "react-router"
 
 import { Clip } from "@/components/site/clip"
 import { Highlight } from "@/components/site/highlight"
@@ -13,19 +14,23 @@ import { useLogin } from "@/lib/can-review"
 /** Where a reviewer logs in. Whoever is logged in goes on to the review. */
 export function LoginPage() {
   const { account, logIn } = useLogin()
-  const navigate = useNavigate()
   const [problem, setProblem] = useState<string>()
   const [checking, setChecking] = useState(false)
+  const [shown, setShown] = useState(false)
+  const [name, setName] = useState({ given: "", family: "" })
 
   const submit = async (form: FormData) => {
     setChecking(true)
-    const wrong = await logIn(String(form.get("username")), String(form.get("password")))
+    const wrong = await logIn(`${name.given} ${name.family}`, String(form.get("password")))
     setChecking(false)
     setProblem(wrong)
-    if (!wrong) void navigate(REVIEW, { replace: true })
   }
 
   if (account) return <Navigate to={REVIEW} replace />
+  const edit = (part: Partial<typeof name>) => {
+    setProblem(undefined)
+    setName({ ...name, ...part })
+  }
   const field = { required: true, readOnly: checking, "aria-describedby": problem && "login-problem", onChange: () => setProblem(undefined) }
   return (
     <div data-one-screen="" className="mx-auto grid w-full max-w-[31rem] content-center gap-8 px-6 pt-21 pb-9 narrow:px-4.5 narrow:pt-19 narrow:pb-7">
@@ -38,13 +43,27 @@ export function LoginPage() {
         }}
       >
         <Clip at={85} />
-        <Field>
-          <FieldLabel htmlFor="login-name">Name</FieldLabel>
-          <Input {...field} id="login-name" name="username" autoComplete="username" autoCapitalize="none" spellCheck={false} maxLength={100} />
-        </Field>
+        {/* a password manager keeps one name, so it gets one: what it fills in here goes into the two below */}
+        <input name="username" autoComplete="username" tabIndex={-1} aria-hidden="true" value={`${name.given} ${name.family}`.trim()} onChange={(e) => { const [given, ...family] = e.target.value.trim().split(/\s+/); setName({ given, family: family.join(" ") }) }} className="sr-only" />
+        <div className="grid grid-cols-2 gap-4 max-[23.4rem]:grid-cols-1 max-[23.4rem]:gap-5">
+          <Field>
+            <FieldLabel htmlFor="login-given">Name</FieldLabel>
+            <Input {...field} id="login-given" value={name.given} onChange={(e) => edit({ given: e.target.value })} autoComplete="given-name" autoCapitalize="words" spellCheck={false} maxLength={60} placeholder="Jane" />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="login-family">Surname</FieldLabel>
+            {/* not everyone has one */}
+            <Input {...field} required={false} id="login-family" value={name.family} onChange={(e) => edit({ family: e.target.value })} autoComplete="family-name" autoCapitalize="words" spellCheck={false} maxLength={39} placeholder="Doe" />
+          </Field>
+        </div>
         <Field>
           <FieldLabel htmlFor="login-password">Password</FieldLabel>
-          <Input {...field} id="login-password" name="password" type="password" autoComplete="current-password" maxLength={200} />
+          <div className="relative">
+            <Input {...field} id="login-password" name="password" type={shown ? "text" : "password"} autoComplete="current-password" autoCapitalize="none" spellCheck={false} maxLength={200} placeholder="Your password" className="pr-11" />
+            <Button variant="ghost" size="icon" aria-label={shown ? "Hide password" : "Show password"} title={shown ? "Hide password" : "Show password"} onClick={() => setShown(!shown)} className="absolute inset-y-0 right-0 my-auto size-9 text-muted-foreground pointer-coarse:size-11">
+              {shown ? <EyeOffIcon aria-hidden="true" /> : <EyeIcon aria-hidden="true" />}
+            </Button>
+          </div>
         </Field>
         {problem && <FieldError id="login-problem">{problem}</FieldError>}
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">

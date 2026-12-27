@@ -169,22 +169,34 @@ def _accounts() -> AccountService:
     return AccountService(AccountRepository(_owner_dsn()))
 
 
+Choose = Annotated[bool, typer.Option("--choose", help="type the password yourself")]
+
+
+def _chosen() -> str:
+    """typed twice, and never shown"""
+    password = typer.prompt("password", hide_input=True, confirmation_prompt=True)
+    # as long as the api takes, and long enough that nobody guesses it
+    if not 12 <= len(password) <= 200:
+        raise typer.BadParameter("a password has 12 to 200 characters")
+    return password
+
+
 @account_app.command("add")
-def account_add(name: str) -> None:
-    """let someone log in, and print their password. it isn't shown again"""
-    password = _accounts().add(name)
+def account_add(name: str, choose: Choose = False) -> None:
+    """let someone log in ("Jane Doe"), and print their password. it isn't shown again"""
+    password = _accounts().add(name, _chosen() if choose else None)
     if password is None:
         raise typer.BadParameter(f"there is already an account {name!r}")
-    print(password)
+    print(f"added {name}" if choose else password)
 
 
 @account_app.command("password")
-def account_password(name: str) -> None:
+def account_password(name: str, choose: Choose = False) -> None:
     """give an account a new password and log it out everywhere"""
-    password = _accounts().new_password(name)
+    password = _accounts().new_password(name, _chosen() if choose else None)
     if password is None:
         raise typer.BadParameter(f"there is no account {name!r}")
-    print(password)
+    print(f"changed {name}" if choose else password)
 
 
 @account_app.command("remove")

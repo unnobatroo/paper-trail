@@ -393,7 +393,7 @@ html.dark {
 }
 /* where one writes on a sheet of paper: the desk shows through */
 @utility writing {
-  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
+  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {

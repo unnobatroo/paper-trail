@@ -226,7 +226,7 @@ class CouncilLetter(DomainModel):
 
 class LoginRequest(BaseModel):
     # bounded, because checking a password costs time that grows with it
-    name: str = Field(max_length=100)
+    name: str = Field(max_length=100, pattern=r"^[^\x00]*$")
     password: str = Field(max_length=200)
 
 

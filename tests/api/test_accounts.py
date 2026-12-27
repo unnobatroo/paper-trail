@@ -34,12 +34,14 @@ def test_every_change_needs_a_login(visitor):
 
 
 def test_a_name_and_password_open_it_until_logging_out(visitor, state):
-    password = state.accounts.add(" Anna ")
-    wrong, unknown = _log_in(visitor, "guess"), _log_in(visitor, password, "bela")
+    password = state.accounts.add(" Anna  Kis ")
+    wrong, unknown = _log_in(visitor, "guess", "anna kis"), _log_in(visitor, password, "bela")
     assert wrong.status_code == unknown.status_code == 401 and wrong.json() == unknown.json()
     assert not _may_change(visitor)
+    # postgres can't look for this one
+    assert _log_in(visitor, password, "anna\0kis").status_code == 422
 
-    cookie = _log_in(visitor, password, "ANNA").headers["set-cookie"].lower()
+    cookie = _log_in(visitor, password, "ANNA KIS ").headers["set-cookie"].lower()
     assert "httponly" in cookie and "samesite=lax" in cookie and "secure" not in cookie
     assert _may_change(visitor)
 
@@ -77,7 +79,7 @@ def test_a_login_ends_after_a_while(client, dsn):
     assert not _may_change(client)
 
 
-def test_accounts_are_given_and_taken_on_the_command_line(visitor, state, capsys):
+def test_accounts_are_given_and_taken_on_the_command_line(visitor, state, capsys, monkeypatch):
     def run(*args) -> list[str]:
         assert main(["account", *args]) == 0
         return capsys.readouterr().out.split()
@@ -88,6 +90,10 @@ def test_accounts_are_given_and_taken_on_the_command_line(visitor, state, capsys
     [second] = run("password", "anna")
     assert not _may_change(visitor) and _log_in(visitor, first).status_code == 401
     assert _log_in(visitor, second).status_code == 204
+    # one they typed themselves is not printed
+    monkeypatch.setattr("typer.prompt", lambda *_, **__: "a long enough one")
+    assert "enough" not in run("password", "anna", "--choose")
+    assert _log_in(visitor, "a long enough one").status_code == 204
     run("remove", "anna")
     assert not _may_change(visitor) and run("list") == []
 
