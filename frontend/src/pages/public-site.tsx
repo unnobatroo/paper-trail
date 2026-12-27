@@ -30,14 +30,14 @@ import { WRITTEN_FOR, countResults, findPromises, promiseOf, searchIndex, wordsF
 import { byTopic } from "@/lib/rows"
 import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
-import { sideOf, slides, viewOf, type View } from "@/lib/view"
+import { NAMES, sideOf, slides, viewOf, type View } from "@/lib/view"
 import { SLIDE } from "@/lib/motion"
 import type { Arrangement } from "@/lib/wall/arrange"
 
 /** A4, until the map says how tall the strategy's pages are. */
 const PAGE_TALL = 1.4167
 
-const TITLES = { front: "Did the council keep its promises?", list: "All promises", changed: "What changed", how: "How it works", about: "About", login: "Log in", lost: "Page not found" }
+const TITLES = { ...NAMES, front: "Did the council keep its promises?", lost: "Page not found" }
 
 /** The address of the list, looking for these words and these results. */
 const looksFor = (q: string, results: string[]) => {

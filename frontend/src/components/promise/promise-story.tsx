@@ -36,14 +36,12 @@ type Props = {
   next: string | undefined
   /** The strategy itself, when it has an address. */
   pdf: string | undefined
-  /** The visitor points at the quote, or at the link to its page. */
-  onQuote: () => void
   /** What the mascot looks at instead of the visitor's pointer. */
   lookAt?: () => { x: number; y: number } | undefined
 }
 
 /** What the council promised and what happened next, told from top to bottom. */
-export function PromiseStory({ promise, list, previous, next, pdf, onQuote, lookAt }: Props) {
+export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Props) {
   const still = useReducedMotionConfig()
   const takesMessages = useMeta().data?.reader_messages
   const { row, result, page } = promise
@@ -68,7 +66,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, onQuote, look
         <h1 tabIndex={-1} className="text-[clamp(1.625rem,2.1vw,2.375rem)] leading-[1.08] font-[660] tracking-[-0.045em] text-balance outline-none">
           <Bilingual text={promise.title} en={promise.mention.note?.title_en} />
         </h1>
-        <div onPointerEnter={onQuote} onFocus={onQuote} className="mt-5">
+        <div className="mt-5">
           <Heading>What the council promised</Heading>
           <blockquote className="font-source text-[1.3125rem] leading-[1.42] font-normal tracking-[-0.005em]">
             <SourceText className="marked">{promise.quote}</SourceText>

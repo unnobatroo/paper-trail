@@ -5,6 +5,9 @@ export type View = "front" | "list" | "promise" | "changed" | "how" | "about" | 
 
 const VIEWS: Record<string, View> = { [HOME]: "front", [PROMISES]: "list", [CHANGED]: "changed", [HOW]: "how", [ABOUT]: "about", [LOGIN]: "login" }
 
+/** What a page is called: in the menu bar, at the bottom and in the tab. */
+export const NAMES = { list: "All promises", changed: "What changed", how: "How it works", about: "About", login: "Log in", review: "Review" } as const
+
 /** The pages from left to right, as the header has them. */
 const ORDER: View[] = ["front", "list", "promise", "changed", "how", "about", "login", "lost"]
 const SLIDES: View[] = ["changed", "how", "about", "login"]

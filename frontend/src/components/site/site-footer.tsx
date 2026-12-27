@@ -7,6 +7,7 @@ import { SiteLink } from "@/components/site/site-link"
 import { ThemeChoice } from "@/components/site/theme-choice"
 import { ABOUT, CHANGED, HOW, PROMISES, REVIEW } from "@/lib/address"
 import { cn } from "@/lib/utils"
+import { NAMES } from "@/lib/view"
 
 const SOURCE_CODE = "https://github.com/unnobatroo/paper-trail"
 const LINK = "flex min-h-9 w-fit items-center text-foreground/80 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
@@ -26,13 +27,13 @@ export function SiteFooter() {
           </p>
         </div>
         <Links name="Promises">
-          <li><SiteLink to={PROMISES} className={LINK}>All promises</SiteLink></li>
-          <li><SiteLink to={CHANGED} className={LINK}>What changed</SiteLink></li>
-          <li><SiteLink to={REVIEW} className={LINK}>Review</SiteLink></li>
+          <li><SiteLink to={PROMISES} className={LINK}>{NAMES.list}</SiteLink></li>
+          <li><SiteLink to={CHANGED} className={LINK}>{NAMES.changed}</SiteLink></li>
+          <li><SiteLink to={REVIEW} className={LINK}>{NAMES.review}</SiteLink></li>
         </Links>
         <Links name="Project">
-          <li><SiteLink to={HOW} className={LINK}>How it works</SiteLink></li>
-          <li><SiteLink to={ABOUT} className={LINK}>About</SiteLink></li>
+          <li><SiteLink to={HOW} className={LINK}>{NAMES.how}</SiteLink></li>
+          <li><SiteLink to={ABOUT} className={LINK}>{NAMES.about}</SiteLink></li>
           <li><a href={SOURCE_CODE} className={LINK}>Source code</a></li>
         </Links>
         <div className={cn("grid gap-2.5 max-sm:col-span-full", ROOMY)}>

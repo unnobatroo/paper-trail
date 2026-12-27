@@ -46,7 +46,6 @@ export function PromisePage({ promise, found, groups, list, addressOf, text, onT
   // back in the list, the page comes from the other side
   const [turn, setTurn] = useState({ at, back: false })
   if (turn.at !== at) setTurn({ at, back: at < turn.at })
-  const [asked, setAsked] = useState(0)
   useShortcut("left", () => go(previous!), !!previous)
   useShortcut("right", () => go(next!), !!next)
   useShortcut("esc", () => go(list))
@@ -59,11 +58,10 @@ export function PromisePage({ promise, found, groups, list, addressOf, text, onT
         lifted={lifted}
         coming={mapComing}
         back={turn.back}
-        asked={asked}
         pages={map?.document_id === documentId ? map.pages : undefined}
         sheetRef={sheet}
       />
-      <PromiseStory promise={promise} list={list} previous={previous} next={next} pdf={documents[documentId]} onQuote={() => setAsked((n) => n + 1)} lookAt={still ? undefined : reading} />
+      <PromiseStory promise={promise} list={list} previous={previous} next={next} pdf={documents[documentId]} lookAt={still ? undefined : reading} />
     </div>
   )
 }

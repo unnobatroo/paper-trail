@@ -12,6 +12,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ABOUT, CHANGED, HOME, HOW, LOGIN, PROMISES, REVIEW } from "@/lib/address"
 import { useCanReview, useLogin } from "@/lib/can-review"
 import { cn } from "@/lib/utils"
+import { NAMES } from "@/lib/view"
 
 const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
 const ITEM = "flex min-h-11 items-center rounded-md px-2.5 text-base hover:bg-ink/8 focus-visible:-outline-offset-2 aria-[current=page]:font-[680]"
@@ -48,9 +49,9 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
   /** For whoever may decide, and on the page itself, which everyone can read. */
   const toReview = canReview || review
   const links = [
-    { to: CHANGED, label: "What changed", here: view === "changed" },
-    { to: HOW, label: "How it works", here: view === "how" },
-    { to: ABOUT, label: "About", here: view === "about" },
+    { to: CHANGED, label: NAMES.changed, here: view === "changed" },
+    { to: HOW, label: NAMES.how, here: view === "how" },
+    { to: ABOUT, label: NAMES.about, here: view === "about" },
   ]
   return (
     <header
@@ -77,10 +78,10 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
       )}
       <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex rounded-full px-1.25 text-[0.9375rem]">
         <Glass radius={22} />
-        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>{(view === "list" || view === "promise") && <Here />}All promises</SiteLink>
+        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>{(view === "list" || view === "promise") && <Here />}{NAMES.list}</SiteLink>
         {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, wide)}>{here && <Here />}{label}</SiteLink>)}
-        {toReview && <SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, wide)}>{review && <Here />}Review</SiteLink>}
-        {!account && <SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={cn(LINK, wide)}>{view === "login" && <Here />}Log in</SiteLink>}
+        {toReview && <SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, wide)}>{review && <Here />}{NAMES.review}</SiteLink>}
+        {!account && <SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={cn(LINK, wide)}>{view === "login" && <Here />}{NAMES.login}</SiteLink>}
         {account && (
           <Popover>
             <PopoverTrigger render={<Button variant="ghost" size="icon" title="Your account" aria-label="Your account" />} className={cn("my-0.75", wide)}><UserRoundIcon /></PopoverTrigger>
@@ -99,10 +100,10 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
           {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
           <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => (roomy ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
             <ul>
-              {tools && <li className="sm:hidden"><SiteLink to={PROMISES} className={ITEM}>All promises</SiteLink></li>}
+              {tools && <li className="sm:hidden"><SiteLink to={PROMISES} className={ITEM}>{NAMES.list}</SiteLink></li>}
               {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
-              {toReview && <li><SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={ITEM}>Review</SiteLink></li>}
-              {!account && <li><SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={ITEM}>Log in</SiteLink></li>}
+              {toReview && <li><SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={ITEM}>{NAMES.review}</SiteLink></li>}
+              {!account && <li><SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={ITEM}>{NAMES.login}</SiteLink></li>}
               {account && <li><button type="button" onClick={() => void logOut()} className={cn(ITEM, "w-full gap-2 border-t")}><LogOutIcon className="size-4" aria-hidden="true" />Log out {account}</button></li>}
             </ul>
           </PopoverContent>

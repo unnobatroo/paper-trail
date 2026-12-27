@@ -10,9 +10,6 @@ import { sentenceBox, type CityPromise } from "@/lib/promises"
 import type { Lifted } from "@/lib/site-navigation"
 import { READING } from "@/lib/reading"
 
-/** The marker once more, for a visitor who points at the words it marks. */
-const AGAIN = { delay: 0, duration: 0.8 }
-
 type Props = {
   promise: CityPromise
   /** Where the page was picked up, when it was. */
@@ -21,15 +18,13 @@ type Props = {
   coming: boolean
   /** The visitor goes back in the list. */
   back: boolean
-  /** How often the visitor asked to see the sentence again. */
-  asked: number
   /** How many pages the strategy has, when that is known. */
   pages: number | undefined
   sheetRef: RefObject<HTMLDivElement | null>
 }
 
 /** The page the promise stands on, as wide as its card, with a marker running along the sentence. */
-export function PromiseSheet({ promise, lifted, coming, back, asked, pages, sheetRef }: Props) {
+export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }: Props) {
   const still = useReducedMotionConfig()
   const [start] = useState({ id: promise.id, coming, lifted: coming ? undefined : lifted })
   // the first one is brought here or simply lies here; from then on they slide
@@ -61,7 +56,7 @@ export function PromiseSheet({ promise, lifted, coming, back, asked, pages, shee
             animate={{ opacity: 1, x: 0 }}
             transition={SLIDE}
           >
-            <Paper promise={promise} large onShape={(tall) => setShape({ page: promise.page, tall })} stroke={{ drawn: true, fresh: !still, again: asked, ...(asked ? AGAIN : READING) }} />
+            <Paper promise={promise} large onShape={(tall) => setShape({ page: promise.page, tall })} stroke={{ drawn: true, fresh: !still, ...READING }} />
           </motion.div>
         )}
         <span className="absolute bottom-3.5 left-3.5 isolate z-2 rounded-full px-3.5 py-1.5 text-[0.8438rem] font-[600]">
