@@ -10,6 +10,7 @@ import { Limits } from "@/components/how/limits"
 import { PromiseGame } from "@/components/how/promise-game"
 import { Questions } from "@/components/how/questions"
 import { Highlight } from "@/components/site/highlight"
+import { PageHeading } from "@/components/site/page-heading"
 import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
 import { Thing } from "@/components/site/thing"
@@ -28,16 +29,14 @@ export function HowItWorks() {
   const followed = written && promiseOf(promises, FOLLOWED)
 
   return (
-    <div className="mx-auto w-full max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
-      <div className="mb-14 grid justify-items-center gap-4.5 text-center narrow:mb-9.5">
+    <div className="mx-auto w-full max-w-[67.5rem] px-6 pb-27.5 narrow:px-4.5 narrow:pb-17.5">
+      <PageHeading title={<>How it <Highlight>works</Highlight></>} text="Paper Trail copies the promises out of a climate plan, then looks for evidence that something was done.">
         <div aria-hidden="true" className="flex items-end gap-6.5 [--mm:0.95px] *:[img]:drop-shadow-lying narrow:gap-4 narrow:[--mm:0.72px]">
           <Thing name="plant" className="-rotate-12" />
           <Mascot travels size={112} className="mb-4" />
           <Thing name="mug" />
         </div>
-        <h1 tabIndex={-1} className="page-title">How it <Highlight>works</Highlight></h1>
-        <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Paper Trail copies the promises out of a climate plan, then looks for evidence that something was done.</p>
-      </div>
+      </PageHeading>
 
       {followed && <CaseFile promise={followed} />}
       <Blueprint />

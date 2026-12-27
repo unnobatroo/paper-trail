@@ -33,7 +33,8 @@ there, in light and dark, on a phone, and while loading, empty or broken.
 Radix Colors, by the names in `@frontend/src/index.css`; its comment says what each one means. Use the
 names (`bg-mark`, `text-success`), not a new colour.
 
-- Yellow is the marker: the promise itself, and the one button to press. What is chosen is a very
+- Yellow is the marker: the promise itself, headlines, and the one button to press. A promise with a
+  topic is marked in the topic's own pen (`penOf` in `lib/topics.ts`), away from the results' colours. What is chosen is a very
   light grey with a fine edge, and its words are bolder (`chosen`).
 - A colour means one thing everywhere and never stands alone: a word goes with it.
 - Paper stays white in dark mode. A sheet carries the class `light`.
@@ -65,6 +66,11 @@ note is the `glass` variant. Glass must stay readable without the bend, which on
 Every page has the same header, `SiteHeader`, with its name and links at the same place. The page
 you are on is `chosen`, a pill, as in the tabs. The review adds its
 tools and its notice between them, and has the footer in one line where it fits one screen.
+
+A page's headline is `PageHeading`: one size, one place, in the middle, with its short line and
+button under it. What follows reads from the left. Rows of controls start and end at the edges of
+what they belong to. The footer spans the window, with its links in the middle: only what the menu
+bar doesn't have.
 
 ## Shapes
 

@@ -1,4 +1,4 @@
-import { useRef } from "react"
+import { useRef, type ReactNode } from "react"
 import { XIcon } from "lucide-react"
 
 import { useMeta } from "@/api/hooks"
@@ -7,9 +7,11 @@ import { PromiseRows } from "@/components/list/promise-rows"
 import { ResultFilter } from "@/components/list/result-filter"
 import { FilterTabs } from "@/components/list/filter-tabs"
 import { Highlight } from "@/components/site/highlight"
+import { PageHeading } from "@/components/site/page-heading"
 import { Notice } from "@/components/site/notice"
 import { BIG, SearchBar } from "@/components/site/search-bar"
 import { Button } from "@/components/ui/button"
+import { useCanReview } from "@/lib/can-review"
 import { narrowedTo, type ListFilter } from "@/lib/filters"
 import { counted } from "@/lib/labels"
 import type { CityPromise } from "@/lib/promises"
@@ -36,20 +38,23 @@ type Props = {
   /** This search and these filters as they stand in the address, to come back to from a promise. */
   search: string
   onOpenFirst: () => void
+  /** The way to what needs work, or to log in. */
+  steps?: ReactNode
 }
 
 /** Every promise, or the ones a visitor looks for. */
-export function PromiseList({ promises, found, words, settled, text, onText, filter, onTopics, onResults, counts, onShowAll, search, onOpenFirst }: Props) {
+export function PromiseList({ promises, found, words, settled, text, onText, filter, onTopics, onResults, counts, onShowAll, search, onOpenFirst, steps }: Props) {
   const input = useRef<HTMLInputElement>(null)
+  const canReview = useCanReview()
   const { data: meta } = useMeta()
   const topics = meta?.topics ?? []
   // the search, the topics and the results show in their own places; the rest only here
   const others = narrowedTo({ ...filter, results: [], topics: filter.topics.filter((f) => !topics.some((t) => t.code === f.code)) }, "")
 
   return (
-    <div className={cn("mx-auto w-full max-w-[67.5rem] px-6 pt-21 narrow:px-3.5 narrow:pt-18", found.length ? "pb-25 narrow:pb-20" : "pb-4")}>
-      <h1 tabIndex={-1} className="mt-6.5 mb-7.5 text-center text-[clamp(2.375rem,4.4vw,4rem)] leading-none font-[660] tracking-[-0.06em] outline-none narrow:mt-4 narrow:mb-5">Every <Highlight>promise</Highlight></h1>
-      <div className="sticky top-16 z-15 mx-auto max-w-180">
+    <div className={cn("mx-auto w-full max-w-[67.5rem] px-4.5 narrow:px-2.5", found.length ? "pb-25 narrow:pb-20" : "pb-4")}>
+      <PageHeading title={<>Every <Highlight>promise</Highlight></>} />
+      <div className="sticky top-16 z-15 mx-auto -mt-6.5 max-w-180 narrow:-mt-4.5">
         <SearchBar value={text} onChange={onText} onSubmit={onOpenFirst} inputRef={input}>
           {text && (
             <Button
@@ -67,14 +72,18 @@ export function PromiseList({ promises, found, words, settled, text, onText, fil
           <ResultFilter counts={counts} results={filter.results.map((r) => r.key)} onResults={onResults} className={BIG} />
         </SearchBar>
       </div>
-      <FilterTabs label="Topic" choices={topics.map((t) => ({ ...t, ...topicLook(t.code) }))} picked={filter.topics.map((t) => t.code)} onPick={onTopics} />
+      {topics.length > 0 && <FilterTabs label="Topic" choices={topics.map((t) => ({ ...t, ...topicLook(t.code) }))} picked={filter.topics.map((t) => t.code)} onPick={onTopics} className="narrow:-mx-2.5 narrow:px-2.5" />}
 
-      <div className="mx-1 mt-6 mb-0.5 flex min-h-11 flex-wrap items-center gap-x-3 text-[0.9375rem] text-muted-foreground">
+      <div className="mt-6 mb-2 flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 text-[0.9375rem] text-muted-foreground">
+        {/* whoever is logged in reads the whole number in the steps */}
+        <div className={cn("flex items-center gap-x-3", canReview && (found.length < promises.length || others ? "order-last basis-full" : "sr-only"))}>
         <p role="status">
           {found.length === promises.length ? `All ${promises.length} promises` : counted(found.length, "promise")}
           {others && ` · ${others}`}
         </p>
         {others && <Button variant="link" className="px-0 text-[0.9375rem]" onClick={onShowAll}>Show all</Button>}
+        </div>
+        {steps}
         {found.length > 0 && <DownloadCsv promises={found} topics={topics} />}
       </div>
 

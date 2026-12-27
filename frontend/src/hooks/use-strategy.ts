@@ -26,6 +26,8 @@ export function useStrategy() {
     map: map.data,
     mapComing: map.isLoading,
     documents: workspace.data?.documents,
+    /** How many are in each step of the review. */
+    counts: workspace.data?.stage_counts,
     failed: (workspace.isError && !workspace.data) || (meta.isError && !meta.data),
     retry: () => {
       void workspace.refetch()

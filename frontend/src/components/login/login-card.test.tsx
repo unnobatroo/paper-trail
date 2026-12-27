@@ -23,12 +23,14 @@ beforeEach(() => {
   })
 })
 
-it("logs in only when the server says so, goes on to the review, and logs out again", async () => {
+it("logs in only when the server says so, goes on to every promise, and logs out again", async () => {
   const user = userEvent.setup()
   renderSite("/login")
-  await user.click(await screen.findByRole("button", { name: "Forgot password?" }))
+  // the address opens the card over the list
+  expect(await screen.findByRole("dialog", { name: "Log in" })).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByLabelText("Name")).toHaveFocus())
+  await user.click(screen.getByRole("button", { name: "Forgot password?" }))
   expect(await screen.findByText("Ask Jalol for a new one.")).toBeInTheDocument()
-  await user.keyboard("{Escape}")
   await user.type(await screen.findByLabelText("Name"), "Anna")
   await user.type(screen.getByLabelText("Surname"), "Kis")
   await user.click(screen.getByRole("button", { name: "Show password" }))
@@ -46,26 +48,35 @@ it("logs in only when the server says so, goes on to the review, and logs out ag
   expect(localStorage.getItem(ACCOUNT)).toBe("Anna Kis")
 
   const logOut = async () => {
-    await user.click(screen.getByRole("button", { name: "Your account" }))
     await user.click(await screen.findByRole("button", { name: "Log out" }))
   }
   // nobody is told they are out while the server still lets them in
   working = false
   await logOut()
   expect(localStorage.getItem(ACCOUNT)).toBe("Anna Kis")
-  await user.keyboard("{Escape}")
   working = true
   await logOut()
   await waitFor(() => expect(localStorage.getItem(ACCOUNT)).toBeNull())
-  expect(await screen.findByText(/^Read-only until you log in/)).toBeInTheDocument()
+  await waitFor(() => expect(screen.getByRole("button", { name: "Log in to review" })).toHaveFocus())
+  expect(screen.queryByRole("radiogroup", { name: "Review stages" })).toBeNull()
 })
 
-it("says on a public page too that logging out failed", async () => {
+it("goes on to where the login was asked for", async () => {
+  const user = userEvent.setup()
+  renderSite("/review?stage=done")
+  await user.click(await screen.findByRole("button", { name: "Menu" }))
+  await user.click(await screen.findByRole("link", { name: "Log in" }))
+  await user.type(await screen.findByLabelText("Name"), "Anna")
+  await user.type(screen.getByLabelText("Surname"), "Kis")
+  await user.type(screen.getByLabelText("Password"), "right{Enter}")
+  expect(await screen.findByRole("radio", { name: /^Checked/, checked: true })).toBeInTheDocument()
+})
+
+it("says that logging out failed", async () => {
   localStorage.setItem(ACCOUNT, "anna")
   working = false
   const user = userEvent.setup()
-  renderSite("/about")
-  await user.click(await screen.findByRole("button", { name: "Your account" }))
+  renderSite("/promises")
   await user.click(await screen.findByRole("button", { name: "Log out" }))
   expect(await screen.findByText("Couldn’t log out. Try again.")).toBeInTheDocument()
   expect(localStorage.getItem(ACCOUNT)).toBe("anna")

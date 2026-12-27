@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from "react"
+import type { ReactNode } from "react"
 import { motion, useReducedMotionConfig, type HTMLMotionProps } from "motion/react"
 import { ArrowLeftIcon, ArrowRightIcon, ArrowUpRightIcon, CheckIcon, Link2Icon, QuoteIcon } from "lucide-react"
 
@@ -17,14 +17,14 @@ import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
 import { Stamp } from "@/components/site/stamp"
 import { InfoTip } from "@/components/tips"
+import { TopicTag } from "@/components/topic-tag"
 import { buttonVariants } from "@/components/ui/button"
-import { NO_TOPIC, topicOf } from "@/lib/filters"
 import { counted, longDay } from "@/lib/labels"
 import { LIFT, NEXT, SLIDE } from "@/lib/motion"
 import type { CityPromise } from "@/lib/promises"
 import { isChecked, isProven, resultWording } from "@/lib/results"
 import { citation, promiseUrl } from "@/lib/reuse"
-import { topicLook } from "@/lib/topics"
+import { penOf } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 import { lastSearched, sourcesOf, type Recorded } from "@/lib/trail"
 
@@ -68,7 +68,7 @@ export function PromiseStory({ promise, list, previous, next, pdf, lookAt }: Pro
         </h1>
         <div className="mt-5">
           <Heading>What the council promised</Heading>
-          <blockquote className="font-source text-[1.3125rem] leading-[1.42] font-normal tracking-[-0.005em]">
+          <blockquote style={penOf(promise.topic)} className="font-source text-[1.3125rem] leading-[1.42] font-normal tracking-[-0.005em]">
             <SourceText className="marked">{promise.quote}</SourceText>
           </blockquote>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -147,19 +147,6 @@ const StoryCard = ({ order, className, ...props }: { order: number } & HTMLMotio
 
 /** For a screen reader, which goes from one to the next: a card says for itself what it is. */
 const Heading = ({ children }: { children: ReactNode }) => <h2 className="sr-only">{children}</h2>
-
-/** The topic it belongs to, in a breath of its colour. Nothing where the API knows no topics. */
-function TopicTag({ code, className }: { code: string; className?: string }) {
-  const topic = topicOf(code, useMeta().data?.topics ?? [])
-  if (!topic) return null
-  const { icon: Icon, color } = topicLook(code)
-  return (
-    <span style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-full px-3 text-sm font-[580]", code === NO_TOPIC.code ? "bg-soft" : "note-tint", className)}>
-      <Icon className="size-4" aria-hidden="true" />
-      {topic.label}
-    </span>
-  )
-}
 
 /** To the promise before or after; at the end of the list it stays, faint, so the other one keeps its place. */
 function Step({ to, label, children }: { to: string | undefined; label: string; children: ReactNode }) {

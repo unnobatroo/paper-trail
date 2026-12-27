@@ -1,4 +1,4 @@
-import { useEffect, type ReactNode } from "react"
+import { useEffect, type CSSProperties, type ReactNode } from "react"
 import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotionConfig } from "motion/react"
 import { ArrowUpRightIcon } from "lucide-react"
 
@@ -74,16 +74,18 @@ type HalfProps = {
   /** The stamp comes down on this half. */
   stamped?: boolean
   className?: string
+  style?: CSSProperties
   children?: ReactNode
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
+export function Half({ side, labelledBy, bar, picture, stamped = false, className, style, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
       aria-labelledby={labelledBy}
       exit={stamp ? LEAVES : undefined}
+      style={style}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
       {/* it has only the gap under the menu bar */}

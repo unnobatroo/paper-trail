@@ -17,7 +17,7 @@ import { sentenceBox, type CityPromise, type StrategyMap } from "@/lib/promises"
 import type { Result } from "@/lib/results"
 import { useGo } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
-import { OTHER, topicLook } from "@/lib/topics"
+import { OTHER, penOf, topicLook } from "@/lib/topics"
 import { cn } from "@/lib/utils"
 import { arrange, type Arrangement, type Plan } from "@/lib/wall/arrange"
 
@@ -145,7 +145,7 @@ const Pages = memo(function Pages({ ref, promises, map, page, hidden }: PagesPro
         return <i key={i} data-home-page={hidden ? undefined : i + 1} className="absolute rounded-xs bg-white shadow-[0_0_0_1px_#0000000f,0_1px_2px_#0000001f,0_7px_10px_-6px_#00000040] dark:brightness-88" style={{ left: x, top: y, width, height, ...smallPage(map, i + 1) }}>
             {marked.get(i + 1)?.map((p) => {
               const { x, y, w, h } = sentenceBox(p.lines)
-              return <i key={p.id} data-mark={p.id} className="absolute rounded-[1px] bg-mark mix-blend-multiply keep-color" style={{ left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
+              return <i key={p.id} data-mark={p.id} className="absolute rounded-[1px] bg-[var(--pen,var(--mark))] mix-blend-multiply keep-color" style={{ ...penOf(p.topic), left: `${x * 100}%`, top: `${y * 100}%`, width: `${w * 100}%`, height: `${h * 100}%` }} />
             })}
           </i>
       })}

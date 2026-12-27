@@ -265,8 +265,8 @@ html.dark {
 
 /* Titles: of a page, and of a part of one. */
 @utility page-title {
-  font-size: clamp(2.75rem, 6vw, 5.25rem);
-  line-height: 1.04;
+  font-size: clamp(2.375rem, 4.4vw, 4rem);
+  line-height: 1;
   font-weight: 660;
   letter-spacing: -0.06em;
   outline: none;
@@ -458,7 +458,7 @@ html.dark {
 
 /* the marker, as a pen would leave it */
 @utility marked {
-  background: var(--mark);
+  background: var(--pen, var(--mark));
   color: var(--ink);
   padding: 0.08em 0.12em;
   margin-inline: -0.12em;
@@ -476,6 +476,15 @@ html.dark {
    relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 @utility pane {
   @apply relative min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
+}
+
+/* as wide as the search over it, also where a scroll bar takes room: that stands in the gap beside it. the padding is room for a focus outline */
+@utility list-pane {
+  margin-inline: -0.5rem -1.5rem;
+  padding-inline: 0.5rem 0;
+  > :not(.sr-only) {
+    width: 100cqw;
+  }
 }
 
 /* handwriting, with a stand-in of the same size while it loads */

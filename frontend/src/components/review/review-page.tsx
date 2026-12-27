@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, type Ref } from "react"
 import { RotateCwIcon } from "lucide-react"
-import { Link } from "react-router"
+import { Link, useLocation } from "react-router"
 
 import { DeskStack } from "@/components/review/half"
 import { FilterPill } from "@/components/filter-pill"
@@ -18,7 +18,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import type { Inbox } from "@/hooks/use-inbox"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { LOGIN } from "@/lib/address"
+import { LOGIN, type LoginState } from "@/lib/address"
 import { counted, type Stage } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
 import type { VerdictStamp } from "@/lib/verdict-stamp"
@@ -39,6 +39,7 @@ type Props = {
 export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props) {
   const { ws, rows, items, toJudge, judging, current, currentItem, leaving } = work
   const isMobile = useIsMobile()
+  const { pathname, search } = useLocation()
   const { reading, message } = inbox
 
   // what is on the desk by the time the server has answered
@@ -126,7 +127,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone} onCleared={leaving.clear}>{desk}</DeskStack>
 
   const list = (
-    <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
+    <div className="@container/list flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
       <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
         {reading
           ? <FilterPill label="Filter by message" noun="kinds" choices={inbox.kinds.map((k) => ({ ...k, icon: <k.icon aria-hidden="true" /> }))} picked={address.about} onPick={address.setAbout} />
@@ -145,12 +146,13 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip px-4 pt-6 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5 compact:pt-1">
+    // its edges are those of the header and the footer
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip px-4.5 pt-6 pb-4 outline-none narrow:px-2.5 compact:gap-3.5 compact:pt-1">
       {/* the marked step in the header says it for the eye */}
       <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
       {reading && inbox.refused ? (
         <Notice title="Log in to read this." thing="mug" lost>
-          <Link to={LOGIN} className={buttonVariants({ size: "pill" })}>Log in</Link>
+          <Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} className={buttonVariants({ size: "pill" })}>Log in</Link>
         </Notice>
       ) : failed ? (
         <div role="alert">

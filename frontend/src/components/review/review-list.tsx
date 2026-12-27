@@ -26,7 +26,7 @@ export function ReviewList({ address, work }: Props) {
       {/* a search or a filter changes the list without moving focus: say what it left */}
       <p role="status" className="sr-only">{!work.listing && !ws.isPlaceholderData && (judging ? `${left} left to judge` : `${counted(rows.length, "promise")} listed`)}</p>
       {judging ? (
-        <div className="grid gap-2 px-1 pb-1.5">
+        <div className="grid gap-2 pb-1.5">
           <div className="flex min-h-5.5 justify-between text-sm text-muted-foreground tabular-nums">
             {!work.listing && <><p>{checkedIds.size} checked</p><p>{counted(left, "promise")} left</p></>}
           </div>
@@ -58,8 +58,8 @@ export function ReviewList({ address, work }: Props) {
         </div>
       )}
 
-      {/* keyed: another stage starts at its top. the padding is room for a focus outline */}
-      <div key={stage} data-tour="list" className="pane -mx-2 flex-1 scroll-py-2 overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
+      {/* keyed: another stage starts at its top */}
+      <div key={stage} data-tour="list" className="pane list-pane flex-1 scroll-py-2 overscroll-contain pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
         {work.listing || unplaced ? (
           <p role="status" className="p-2.5 text-muted-foreground">Loading…</p>
         ) : work.nothingRead ? (

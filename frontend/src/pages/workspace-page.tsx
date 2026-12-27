@@ -24,6 +24,7 @@ import { useReviewShortcuts } from "@/hooks/use-review-shortcuts"
 import { useReviewWork } from "@/hooks/use-review-work"
 import { useShortcut } from "@/hooks/use-shortcut"
 import { useWorkspaceAddress } from "@/hooks/use-workspace-address"
+import { PROMISES } from "@/lib/address"
 import { useCanChangePromises } from "@/lib/can-review"
 import { introSeen } from "@/lib/intro"
 import { STAGE_INFO, counted, type Stage } from "@/lib/labels"
@@ -125,7 +126,7 @@ export function WorkspacePage() {
           ingesting={ingestJobs.length > 0}
           notice={<ReadOnly stage={stage} />}
           // nothing is known of the stages until the rows are there: no zeros then
-          steps={!(work.ws.isError && !work.ws.data) && <StageTabs stage={stage} counts={work.counts} inbox={inbox} onStage={address.setStage} />}
+          steps={!(work.ws.isError && !work.ws.data) && <StageTabs stage={stage} counts={work.counts} inbox={inbox} onStage={(to) => to === "all" ? void navigate(PROMISES) : address.setStage(to)} />}
           onIngest={() => setDialog("ingest")}
           onIntro={() => setDialog("intro")}
           onTour={() => setTouring(true)}
@@ -134,7 +135,7 @@ export function WorkspacePage() {
           onSettings={() => setDialog("settings")}
         />
 
-        <div className="mx-auto flex min-h-0 w-full max-w-[97.5rem] flex-1 flex-col px-3 compact:px-3.5 print:block print:p-0">
+        <div className="flex min-h-0 w-full flex-1 flex-col print:block">
           <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn} />
         </div>
         <SlimFooter />

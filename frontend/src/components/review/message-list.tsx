@@ -22,7 +22,7 @@ type Props = {
 export function MessageList({ messages, loading, rows, cursor, onOpen }: Props) {
   const map = useStrategyMap(rows[0]?.group[0].document_id).data
   return (
-    <div data-tour="list" className="pane -mx-2 flex-1 scroll-pt-14 scroll-pb-20 overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
+    <div data-tour="list" className="pane list-pane flex-1 scroll-pt-14 scroll-pb-20 overscroll-contain pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
       <p role="status" className={loading ? "p-2.5 text-muted-foreground" : "sr-only"}>{loading ? "Loading…" : `${counted(messages.length, "message")} listed`}</p>
       {!loading && !messages.length && <p className="p-2.5 text-muted-foreground">No message matches your search.</p>}
       {!loading && messages.length > 0 && (
@@ -46,7 +46,7 @@ export function MessageList({ messages, loading, rows, cursor, onOpen }: Props) 
                         open={cursor === id}
                         onOpen={() => onOpen(id)}
                         title={<SourceText>{promise_title}</SourceText>}
-                        page={mention && { mention, page: mention.source_page, lines: map?.marks.find((m) => m.candidate_id === mention.id)?.boxes ?? [] }}
+                        page={mention && { mention, page: mention.source_page, topic: row.topic, lines: map?.marks.find((m) => m.candidate_id === mention.id)?.boxes ?? [] }}
                       >
                         <time dateTime={created_at} className="text-sm text-muted-foreground">{longDay(created_at)}</time>
                         {note && <p className="line-clamp-2 text-sm leading-snug text-muted-foreground wrap-anywhere">{note}</p>}

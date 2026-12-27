@@ -4,6 +4,7 @@ import { motion } from "motion/react"
 import { pageImage, smallPage } from "@/lib/pages"
 import type { CityPromise, QuoteLine } from "@/lib/promises"
 import { StrategyMapContext } from "@/lib/strategy-map"
+import { penOf } from "@/lib/topics"
 
 /** A marker being drawn along the sentence, the way a hand would do it. */
 export type Stroke = {
@@ -17,7 +18,7 @@ export type Stroke = {
 }
 
 /** What a page is drawn from. */
-export type MarkedPage = Pick<CityPromise, "mention" | "page" | "lines">
+export type MarkedPage = Pick<CityPromise, "mention" | "page" | "lines"> & { topic?: string | null }
 
 type Props = {
   promise: MarkedPage
@@ -37,7 +38,7 @@ export function Paper({ promise, large = false, onShape, stroke, children }: Pro
     <>
       {map?.document_id === promise.mention.document_id && <span aria-hidden="true" className="absolute inset-0 rounded-[inherit] brightness-(--paper-light)" style={smallPage(map, promise.page)} />}
       {large && <LargePage key={promise.page} promise={promise} onShape={onShape} />}
-      {stroke ? <Strokes lines={promise.lines} stroke={stroke} /> : promise.lines.map((line, i) => <i key={i} className={INK} style={inkOver(line)} />)}
+      {stroke ? <Strokes lines={promise.lines} stroke={stroke} topic={promise.topic} /> : promise.lines.map((line, i) => <i key={i} className={INK} style={{ ...inkOver(line), ...penOf(promise.topic) }} />)}
       {children}
     </>
   )
@@ -60,7 +61,7 @@ function LargePage({ promise, onShape }: Pick<Props, "promise" | "onShape">) {
   )
 }
 
-const INK = "absolute origin-left bg-mark mix-blend-multiply keep-color rounded-[0.2em_0.5em_0.3em_0.4em]"
+const INK = "absolute origin-left bg-[var(--pen,var(--mark))] mix-blend-multiply keep-color rounded-[0.2em_0.5em_0.3em_0.4em]"
 
 /** A marker covers a little more than the letters. */
 const inkOver = ({ x, y, w, h }: QuoteLine) => ({
@@ -73,7 +74,7 @@ const inkOver = ({ x, y, w, h }: QuoteLine) => ({
 const SHORTEST_LINE = 0.09 // seconds
 
 /** The lines of a sentence, marked one after the other. They lie on whatever is shaped like the page. */
-export function Strokes({ lines, stroke }: { lines: QuoteLine[]; stroke: Stroke }) {
+export function Strokes({ lines, stroke, topic }: { lines: QuoteLine[]; stroke: Stroke; topic?: string | null }) {
   const total = lines.reduce((sum, line) => sum + line.w, 0)
   return lines.map((line, i) => {
     // one line after the other, each for as long as it is wide
@@ -84,7 +85,7 @@ export function Strokes({ lines, stroke }: { lines: QuoteLine[]; stroke: Stroke 
         key={i}
         data-slot="highlight"
         className={INK}
-        style={inkOver(line)}
+        style={{ ...inkOver(line), ...penOf(topic) }}
         initial={stroke.fresh ? { scaleX: 0 } : false}
         animate={{ scaleX: stroke.drawn ? 1 : 0 }}
         transition={stroke.drawn ? drawing : { duration: 0 }}

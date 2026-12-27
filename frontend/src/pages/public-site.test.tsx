@@ -433,7 +433,7 @@ describe("what changed", () => {
     // a promise that is no longer there has no page to go to
     expect(screen.getByRole("heading", { name: "Gone" })).toBeInTheDocument()
     expect(screen.queryByRole("link", { name: "Gone" })).toBeNull()
-    expect(await link("Follow the feed")).toHaveAttribute("href", "/api/feed.xml")
+    expect(within(screen.getByRole("main")).getByRole("link", { name: "Follow the feed" })).toHaveAttribute("href", "/api/feed.xml")
   })
 
   it("says so when nothing changed yet, and leaves the history out of a promise", async () => {

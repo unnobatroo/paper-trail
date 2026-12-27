@@ -8,6 +8,7 @@ import { LuckyDip } from "@/components/front/lucky-dip"
 import { Shelf } from "@/components/front/shelf"
 import { PromiseList } from "@/components/list/promise-list"
 import { ResultFilter } from "@/components/list/result-filter"
+import { ListSteps } from "@/components/review/list-steps"
 import { PromisePage } from "@/components/promise/promise-page"
 import { ReturningPage } from "@/components/paper/returning-page"
 import { Lost } from "@/components/site/lost"
@@ -65,7 +66,7 @@ export function PublicSite() {
   const canReview = useCanReview()
   const id = Number(useMatch(`${PROMISES}/:id`)?.params.id)
 
-  const { promises, map, mapComing, documents, failed, retry } = useStrategy()
+  const { promises, map, mapComing, documents, counts: stages, failed, retry } = useStrategy()
   const { text, setText } = useSearchText(view === "list" || view === "promise")
   const { filter, setTopics, setResults, showAll } = useListFilters()
   const promise = promises && promiseOf(promises, id)
@@ -141,6 +142,7 @@ export function PublicSite() {
             const [first] = findPromises(promises, index, filter, text)
             if (first) go(addressOf(first.id))
           }}
+          steps={stages && <ListSteps counts={{ ...stages, all: promises.length }} />}
         />
       ) : waiting,
     promise: () =>
@@ -163,7 +165,6 @@ export function PublicSite() {
       ) : <Lost />,
     changed: () => loaded,
     about: () => loaded,
-    login: () => loaded,
     how: () => (promises ? loaded : waiting),
     lost: () => <Lost coming={mapComing || (!promises && !failed)} />,
   }
@@ -185,7 +186,7 @@ export function PublicSite() {
             {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
             <MovementNote />
             {canReview && <Suspense><Toaster position="top-center" /></Suspense>}
-            {(promises || failed || view === "lost" || view === "changed" || view === "about" || view === "login") && <SiteFooter />}
+            {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter promises={promises} />}
           </div>
         </LayoutGroup>
       </StrategyMapContext>

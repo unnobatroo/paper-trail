@@ -4,7 +4,7 @@ import { sideOf, slides, viewOf } from "@/lib/view"
 
 describe("viewOf", () => {
   it("knows every page by its address", () => {
-    expect(["/", "/promises", "/promises/5", "/what-changed", "/how-it-works", "/about", "/login", "/abouts"].map(viewOf)).toEqual(["front", "list", "promise", "changed", "how", "about", "login", "lost"])
+    expect(["/", "/promises", "/promises/5", "/what-changed", "/how-it-works", "/about", "/abouts"].map(viewOf)).toEqual(["front", "list", "promise", "changed", "how", "about", "lost"])
   })
 })
 

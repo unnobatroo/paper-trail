@@ -8,6 +8,10 @@ export const REVIEW = "/review"
 export const HOW = "/how-it-works"
 export const ABOUT = "/about"
 export const LOGIN = "/login"
+export const FEED = "/api/feed.xml"
+
+/** What a move to the list brings along to open the login there, and where it goes on to. */
+export type LoginState = { login?: boolean; to?: string }
 
 /** The address of a promise's own page. A row is found by any of its mentions, so it stays valid. */
 export const promisePath = (rowId: number | string) => `${PROMISES}/${rowId}`

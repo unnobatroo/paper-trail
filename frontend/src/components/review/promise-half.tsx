@@ -8,7 +8,9 @@ import { PageLink } from "@/components/page-link"
 import { Quote } from "@/components/quote"
 import { Half, HalfName, HalfTitle } from "@/components/review/half"
 import { SourcePage } from "@/components/source-page"
+import { TopicTag } from "@/components/topic-tag"
 import { rowCleanTitle } from "@/lib/rows"
+import { penOf } from "@/lib/topics"
 
 type Props = {
   row: WorkspaceRow
@@ -35,6 +37,7 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, actions, pict
     <Half
       side="left"
       labelledBy="desk-promise"
+      style={penOf(row.topic)}
       stamped={stamped}
       picture={pictured && (
         // it fills what the words leave, and shrinks before they have to scroll
@@ -43,7 +46,7 @@ export function PromiseHalf({ row, mention, pdfUrl, quote, picker, actions, pict
         </div>
       )}
     >
-      <HalfName id="desk-promise" aside={<><KindLabel kind={row.kind} />{actions}</>}>The promise, <PageLink url={pdfUrl} page={mention.source_page} lower /></HalfName>
+      <HalfName id="desk-promise" aside={<><KindLabel kind={row.kind} />{row.topic && <TopicTag code={row.topic} small="always" className="-my-1 text-foreground" />}{actions}</>}>The promise, <PageLink url={pdfUrl} page={mention.source_page} lower /></HalfName>
       {picker}
       <HalfTitle takesFocus><Bilingual text={rowCleanTitle(row, mention)} en={mention.note?.title_en} /></HalfTitle>
       {quote && <Quote marked>{quote}</Quote>}

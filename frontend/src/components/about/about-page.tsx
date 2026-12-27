@@ -6,6 +6,7 @@ import { Belongings } from "@/components/about/belongings"
 import { Postcard } from "@/components/about/postcard"
 import { Receipt } from "@/components/about/receipt"
 import { Highlight } from "@/components/site/highlight"
+import { PageHeading } from "@/components/site/page-heading"
 import { SectionHeading } from "@/components/site/section-heading"
 import { Sketch } from "@/components/site/sketch"
 import { Clip } from "@/components/site/clip"
@@ -16,11 +17,11 @@ import { DRAW } from "@/lib/motion"
 /** Who makes this, why, and what it is made of. */
 export function AboutPage() {
   return (
-    <div className="mx-auto max-w-[67.5rem] px-6 pt-30 pb-27.5 narrow:px-4.5 narrow:pt-23 narrow:pb-17.5">
+    <div className="mx-auto max-w-[67.5rem] px-6 pb-27.5 narrow:px-4.5 narrow:pb-17.5">
+      <PageHeading title={<>I’m <Highlight>Jalol</Highlight></>} />
       <section className="mb-27.5 grid grid-cols-[23rem_1fr] items-center gap-16 narrow:mb-16 narrow:grid-cols-1 narrow:gap-9">
         <Portrait />
         <div>
-          <h1 tabIndex={-1} className="mb-8 page-title narrow:mb-6 narrow:text-center">I’m <Highlight>Jalol</Highlight></h1>
           <div className="panel relative p-8.5 text-[1.1875rem] leading-[1.5] text-pretty *:not-last:mb-4 narrow:p-5.5 narrow:text-[1.0625rem]">
             <Clip at={82} />
             <p>I went to SB64, the UN climate talks in Bonn, and I was shocked by how much information there is and that none of it has a clean structure. When you write code, you open a Git repository and see what changed, when it changed and who changed it. Climate plans have nothing like that.</p>

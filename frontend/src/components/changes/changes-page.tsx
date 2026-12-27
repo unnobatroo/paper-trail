@@ -6,10 +6,12 @@ import { LATEST_CHANGES, useChanges } from "@/api/hooks"
 import { ChangeEntry } from "@/components/changes/change-entry"
 import { Highlight } from "@/components/site/highlight"
 import { Failed } from "@/components/site/moment"
+import { PageHeading } from "@/components/site/page-heading"
 import { Thing } from "@/components/site/thing"
 import { Notice } from "@/components/site/notice"
 import { buttonVariants } from "@/components/ui/button"
 import { Skeleton } from "@/components/ui/skeleton"
+import { FEED } from "@/lib/address"
 import { byDay, type Change } from "@/lib/changes"
 import { FOLLOW, IN_SIGHT, LAND } from "@/lib/motion"
 import { cn } from "@/lib/utils"
@@ -19,20 +21,16 @@ export function ChangesPage() {
   const { data: changes, isError, refetch } = useChanges()
   if (!changes && isError) return <Failed onRetry={() => void refetch()} />
   return (
-    <div className={cn("mx-auto w-full max-w-[55rem] px-6 pt-30 narrow:px-4.5 narrow:pt-23", changes?.length === 0 ? "pb-4" : "pb-25 narrow:pb-17.5", !changes && "min-h-dvh")}>
-      <div className="mb-14 grid justify-items-start gap-4.5 narrow:mb-9.5">
-        <h1 tabIndex={-1} className="page-title">What <Highlight>changed</Highlight></h1>
-        <p className="max-w-[32em] text-xl leading-[1.4] text-balance text-foreground/80">Everything we add, correct or take back.</p>
+    <div className={cn("mx-auto w-full max-w-[55rem] px-6 narrow:px-4.5", changes?.length === 0 ? "pb-4" : "pb-25 narrow:pb-17.5", !changes && "min-h-dvh")}>
+      <PageHeading title={<>What <Highlight>changed</Highlight></>} text="Everything we add, correct or take back.">
         <a href={FEED} className={buttonVariants({ variant: "secondary", size: "pill" })}><RssIcon aria-hidden="true" />Follow the feed</a>
-      </div>
+      </PageHeading>
       {/* the heading is there from the start, and keeps the focus it got. the footer waits out of sight, so nothing pushes it */}
       {!changes ? <Skeleton data-loading role="status" aria-label="Loading what changed" className="h-80 rounded-2xl" /> : changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet." thing="mug"><p>Sources we add, correct or take back show up here.</p></Notice>}
       {changes?.length === LATEST_CHANGES && <p className="mt-8 text-muted-foreground">These are the latest {LATEST_CHANGES}. <a href={FEED} className="underline underline-offset-3">The feed</a> has the older ones.</p>}
     </div>
   )
 }
-
-const FEED = "/api/feed.xml"
 
 /** The days along a marker line, which a tram draws as the reader goes down. */
 function Stream({ changes }: { changes: Change[] }) {
