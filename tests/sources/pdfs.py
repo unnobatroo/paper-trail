@@ -5,7 +5,7 @@ def make_pdf(lines: list[str], rotate: int = 0, crop: str = "", drawn: str = "")
     """a one-page pdf, each line of text on its own line, in Helvetica 12 from 72 pt in;
     `rotate` sets /Rotate, `crop` a /CropBox such as 0 392 612 792, `drawn` adds operators of
     the page's own that show text"""
-    text = " ".join(f"({line}) Tj T*" for line in lines) + drawn
+    text = " ".join([*(f"({line}) Tj T*" for line in lines), drawn])
     stream = f"BT /F1 12 Tf 72 720 Td 14 TL {text} ET"
     objects = [
         "<< /Type /Catalog /Pages 2 0 R >>",
