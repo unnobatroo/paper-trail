@@ -19,7 +19,7 @@ const INKING = { before: { clipPath: "inset(0 100% 0 0)" }, after: { clipPath: "
 
 type Props = {
   change: Change
-  /** On the promise's own page: smaller, dated, and without the promise. */
+  /** On the promise's own sheet: dated, without the promise and without a card of its own. */
   own?: boolean
 }
 
@@ -28,20 +28,21 @@ export function ChangeEntry({ change: c, own = false }: Props) {
   const still = useReducedMotionConfig()
   const { label, icon: Icon, color } = CHANGES[c.kind]
   const title = <SourceText>{c.promise_title}</SourceText>
+  const mark = (
+    <span
+      aria-hidden="true"
+      style={{ "--note": color } as CSSProperties}
+      className={cn("light grid place-items-center rounded-full bg-(--note) text-ink", own ? "size-8" : "absolute top-2 -left-16 size-12 narrow:top-2.5 narrow:-left-11.5 narrow:size-8.5")}
+    >
+      <Icon className={own ? "size-4" : "size-4.5"} strokeWidth={2.3} />
+    </span>
+  )
   return (
     <article className="relative">
-      <span
-        aria-hidden="true"
-        style={{ "--note": color } as CSSProperties}
-        className={cn(
-          "light absolute top-3.5 -left-16 grid size-12 place-items-center rounded-full bg-(--note) text-ink narrow:top-3 narrow:-left-11.5 narrow:size-8.5",
-          own && "top-3 -left-12.5 size-9 narrow:-left-12.5 narrow:size-9",
-        )}
-      >
-        <Icon className="size-4.5" strokeWidth={2.3} />
-      </span>
-      <div className={cn("grid justify-items-start gap-2 rounded-2xl bg-card px-6 py-5 shadow-card narrow:px-4.5 narrow:py-4", own && "rounded-xl px-4.5 py-3.5 narrow:py-3.5")}>
-        <p className="flex flex-wrap gap-x-2.5 text-base font-semibold text-muted-foreground">
+      {!own && mark}
+      <div className={cn("grid justify-items-start gap-2", !own && "rounded-2xl bg-card px-6 py-5 shadow-card narrow:px-4.5 narrow:py-4")}>
+        <p className="flex flex-wrap items-center gap-x-2.5 text-base font-semibold text-muted-foreground">
+          {own && mark}
           {label}
           {own && <time dateTime={c.happened_at} className="font-medium">{longDay(c.happened_at)}</time>}
         </p>
@@ -68,7 +69,7 @@ export function ChangeEntry({ change: c, own = false }: Props) {
         {c.contract_changed && <ContractNote />}
         {c.reason && <p className="max-w-[36em] break-words text-foreground/80">{c.reason}</p>}
         {c.source_url && (
-          <a href={c.source_url} target="_blank" rel="noreferrer" className="mt-1 flex w-full flex-wrap items-baseline gap-x-3.5 gap-y-1 border-t pt-3 text-base leading-snug hover:underline">
+          <a href={c.source_url} target="_blank" rel="noreferrer" className={cn("flex w-full flex-wrap items-baseline gap-x-3.5 gap-y-1 text-base leading-snug hover:underline", !own && "mt-1 border-t pt-3")}>
             <SourceText>{c.source_title || c.source_url}</SourceText>
             <small className="inline-flex items-center gap-0.75 text-sm text-muted-foreground">{siteOf(c.source_url)}<ArrowUpRightIcon className="size-3.5" aria-hidden="true" /></small>
             <span className="sr-only">(opens in a new tab)</span>
