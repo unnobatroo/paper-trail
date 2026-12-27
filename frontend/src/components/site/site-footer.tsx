@@ -10,7 +10,7 @@ import { cn } from "@/lib/utils"
 import { NAMES } from "@/lib/view"
 
 const SOURCE_CODE = "https://github.com/unnobatroo/paper-trail"
-const LINK = "flex min-h-9 w-fit items-center text-foreground/80 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
+const LINK = "flex min-h-8 w-fit items-center text-foreground/80 underline-offset-4 hover:text-foreground hover:underline pointer-coarse:min-h-11"
 const ROOMY = "narrow:group-has-data-one-screen/site:hidden"
 const NAME = "text-[0.9375rem] leading-none font-[650] text-muted-foreground"
 
@@ -18,9 +18,9 @@ const NAME = "text-[0.9375rem] leading-none font-[650] text-muted-foreground"
 export function SiteFooter() {
   return (
     <footer className="relative z-6 border-t bg-background group-has-data-loading/site:hidden print:hidden">
-      <div className="mx-auto grid max-w-[75rem] grid-cols-[1fr_auto_auto_auto] items-start gap-x-16 gap-y-9 px-6 pt-11 pb-10 text-[1.0625rem] max-lg:grid-cols-[1fr_1fr_auto] max-lg:gap-x-10 max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:px-4.5 max-sm:py-8.5 narrow:group-has-data-one-screen/site:py-4.5">
-        <div className="flex items-center gap-4 max-lg:col-span-full">
-          <Mascot size={54} />
+      <div className="mx-auto grid max-w-[75rem] grid-cols-[1fr_auto_auto_auto] items-start gap-x-16 gap-y-6 px-6 pt-6.5 pb-5 text-base max-lg:gap-x-10 max-[61rem]:grid-cols-[1fr_1fr_auto] max-sm:grid-cols-2 max-sm:gap-x-6 max-sm:px-4.5 max-sm:py-6 narrow:group-has-data-one-screen/site:py-4.5">
+        <div className="flex items-center gap-4 max-[61rem]:col-span-full">
+          <Mascot size={46} />
           <p className="text-xl leading-[1.2] font-[680] tracking-[-0.04em]">
             Paper Trail
             <small className="mt-1 block text-[0.9375rem] font-medium tracking-[-0.01em] text-muted-foreground">Independent and open source.</small>
@@ -38,8 +38,10 @@ export function SiteFooter() {
         </Links>
         <div className={cn("grid gap-2.5 max-sm:col-span-full", ROOMY)}>
           <h2 className={NAME}>Display</h2>
-          <ThemeChoice />
-          <MovementChoice />
+          <div className="flex flex-wrap gap-2">
+            <ThemeChoice />
+            <MovementChoice />
+          </div>
         </div>
       </div>
     </footer>
@@ -65,7 +67,7 @@ function Links({ name, children }: { name: string; children: ReactNode }) {
   const id = useId()
   return (
     <nav aria-labelledby={id} className={ROOMY}>
-      <h2 id={id} className={cn(NAME, "mb-1.5")}>{name}</h2>
+      <h2 id={id} className={cn(NAME, "mb-1")}>{name}</h2>
       <ul>{children}</ul>
     </nav>
   )

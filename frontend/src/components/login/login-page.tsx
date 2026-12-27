@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router"
 
 import { Clip } from "@/components/site/clip"
 import { Highlight } from "@/components/site/highlight"
+import { Explained } from "@/components/tips"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -27,10 +28,10 @@ export function LoginPage() {
   if (account) return <Navigate to={REVIEW} replace />
   const field = { required: true, readOnly: checking, "aria-describedby": problem && "login-problem", onChange: () => setProblem(undefined) }
   return (
-    <div className="mx-auto grid w-full max-w-[31rem] content-center gap-11 px-6 pt-30 pb-17.5 narrow:gap-9 narrow:px-4.5 narrow:pt-23">
+    <div data-one-screen="" className="mx-auto grid w-full max-w-[31rem] content-center gap-8 px-6 pt-21 pb-9 narrow:px-4.5 narrow:pt-19 narrow:pb-7">
       <h1 tabIndex={-1} className="page-title text-center"><Highlight>Log in</Highlight></h1>
       <form
-        className="panel relative grid gap-6 p-8.5 narrow:p-5.5"
+        className="panel relative grid gap-5 p-7.5 narrow:p-5.5"
         onSubmit={(e) => {
           e.preventDefault()
           void submit(new FormData(e.currentTarget))
@@ -46,8 +47,12 @@ export function LoginPage() {
           <Input {...field} id="login-password" name="password" type="password" autoComplete="current-password" maxLength={200} />
         </Field>
         {problem && <FieldError id="login-problem">{problem}</FieldError>}
-        <Button type="submit" size="pill" disabled={checking}>Log in</Button>
-        <p className="text-sm text-muted-foreground">For reviewers, who decide what counts. Every promise can be read without an account.</p>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+          <Button type="submit" size="pill" className="px-7" disabled={checking}>Log in</Button>
+          {/* accounts hold no address to send a new one to */}
+          <Explained about="Forgot password" info="Ask Jalol for a new one." className="text-[0.9375rem] text-muted-foreground underline decoration-current/30 underline-offset-3 hover:text-foreground">Forgot password?</Explained>
+        </div>
+        <p className="text-sm text-muted-foreground">Only reviewers need an account.</p>
       </form>
     </div>
   )

@@ -23,6 +23,9 @@ beforeEach(() => {
 it("logs in only when the server says so, goes on to the review, and logs out again", async () => {
   const user = userEvent.setup()
   renderSite("/login")
+  await user.click(await screen.findByRole("button", { name: "Forgot password?" }))
+  expect(await screen.findByText("Ask Jalol for a new one.")).toBeInTheDocument()
+  await user.keyboard("{Escape}")
   await user.type(await screen.findByLabelText("Name"), "anna")
   await user.type(screen.getByLabelText("Password"), "wrong{Enter}")
   expect(await screen.findByRole("alert")).toHaveTextContent("That doesn’t match.")
