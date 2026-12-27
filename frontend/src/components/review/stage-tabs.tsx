@@ -15,9 +15,8 @@ const ICONS: Record<Stage, LucideIcon> = { confirm: ListChecksIcon, search: Sear
 export function StageTabs({ stage, counts, inbox, onStage }: Props) {
   const stages = counts.rejected ? [...WORK_STAGES, "rejected" as const] : WORK_STAGES
   return (
-    // over the clip of the sheet below, which reaches up to here
-    <div data-tour="stages" className="relative z-5 max-w-full rounded-full">
-      <Switch label="Review stages" choices={[
+    <div data-tour="stages" className="max-w-full min-w-0 rounded-full">
+      <Switch slim label="Review stages" choices={[
         ...(inbox.shown ? [{ key: "readers", label: "From readers", icon: MailIcon, count: inbox.count, hint: "What readers sent about the promises" }] : []),
         ...stages.map((s) => ({ key: s, label: STAGE_INFO[s].tab, menuIcon: ICONS[s], count: counts[s] ?? 0, hint: STAGE_INFO[s].hint })),
       ]} value={stage} onChange={onStage} />

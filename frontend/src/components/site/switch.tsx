@@ -20,7 +20,7 @@ type Choice<T extends string> = {
   hint?: string
 }
 
-type Props<T extends string> = { label: string; choices: Choice<T>[]; value: T; onChange: (value: T) => void }
+type Props<T extends string> = { label: string; choices: Choice<T>[]; value: T; onChange: (value: T) => void; /** As high as the menu bar it stands in. */ slim?: boolean }
 
 const BAR = "rounded-full bg-card shadow-[0_0_0_1px_var(--border),0_12px_26px_-18px_#0000004d]"
 
@@ -28,7 +28,7 @@ const BAR = "rounded-full bg-card shadow-[0_0_0_1px_var(--border),0_12px_26px_-1
 const MENU = 2
 
 /** One of a few, with the marker sliding to the one that is on. Where they don't all fit, the others lose their numbers, and where even that is too long it is a menu. */
-export function Switch<T extends string>({ label, choices, value, onChange }: Props<T>) {
+export function Switch<T extends string>({ label, choices, value, onChange, slim }: Props<T>) {
   const marker = useId()
   const { row, shorter } = useShorter(MENU, choices.length)
   const on = choices.find((c) => c.key === value)
@@ -44,13 +44,13 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
           value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
         }))}
         short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-[680]">{count}</b>}</>}
-        className={cn(BAR, "h-13.5 border-0 pr-4 pl-5 text-base font-[600] text-foreground pointer-coarse:h-13.5")}
+        className={cn(BAR, "border-0 pr-4 pl-5 text-base font-[600] text-foreground", slim ? "min-h-11" : "h-13.5 pointer-coarse:h-13.5")}
       />
     )
   }
   return (
     <div className="relative isolate max-w-full rounded-full shadow-[0_12px_26px_-18px_#0000004d]">
-    <Glass radius={27} />
+    <Glass radius={slim ? 22 : 27} />
     <RadioGroup
       ref={row}
       aria-label={label}
@@ -63,7 +63,7 @@ export function Switch<T extends string>({ label, choices, value, onChange }: Pr
           key={key}
           value={key}
           title={hint}
-          className="relative flex h-11 shrink-0 cursor-pointer items-center gap-2 rounded-full px-4.5 text-base font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3"
+          className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-[0.9375rem] pointer-coarse:h-11" : "h-11 px-4.5 text-base")}
         >
           {value === key && <Marker of={marker} at={value} />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}

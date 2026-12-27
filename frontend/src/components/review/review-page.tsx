@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, type ReactNode, type Ref } from "react"
+import { useLayoutEffect, useRef, type Ref } from "react"
 import { RotateCwIcon } from "lucide-react"
 import { Link } from "react-router"
 
@@ -11,8 +11,6 @@ import { MessageList } from "@/components/review/message-list"
 import { ReaderDesk } from "@/components/review/reader-desk"
 import { ReviewList } from "@/components/review/review-list"
 import { RowDesk } from "@/components/review/row-desk"
-import { StageTabs } from "@/components/review/stage-tabs"
-import { Highlight } from "@/components/site/highlight"
 import { Notice } from "@/components/site/notice"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -147,13 +145,9 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn }: Props
   }
 
   return (
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col gap-11.5 overflow-x-clip px-4 pt-2 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5">
-      {/* the title has the room of the longest one, so the steps beside it stay where they are and only their marker moves */}
-      <div className="flex items-end justify-between gap-x-4.5 gap-y-3 *:first:shrink-0 *:first:basis-[11em] narrow:gap-x-3 compact:flex-wrap compact:*:first:shrink compact:*:first:grow compact:*:first:basis-36">
-        <h1 className="text-[clamp(1.875rem,3.2vw,2.75rem)] leading-none font-[660] tracking-[-0.06em]">{reading ? <>What readers <Highlight>sent us</Highlight></> : QUESTIONS[address.stage as Stage] ?? <>All <Highlight>promises</Highlight></>}</h1>
-        {/* nothing is known of the stages until the rows are there: no zeros then */}
-        {!(ws.isError && !ws.data) && <StageTabs stage={address.stage} counts={work.counts} inbox={inbox} onStage={address.setStage} />}
-      </div>
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip px-4 pt-6 pb-4 outline-none compact:-mx-3.5 compact:gap-3.5 compact:px-3.5 compact:pt-1">
+      {/* the marked step in the header says it for the eye */}
+      <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
       {reading && inbox.refused ? (
         <Notice title="Log in to read this." thing="mug" lost>
           <Link to={LOGIN} className={buttonVariants({ size: "pill" })}>Log in</Link>
@@ -203,12 +197,12 @@ type Kind = "match" | "entry" | "message"
 const keyOf = (kind: Kind, id: number) => `${kind} ${id}`
 
 /** What a person answers in each stage. */
-const QUESTIONS: Record<Stage, ReactNode> = {
-  confirm: <>Is this <Highlight>a promise?</Highlight></>,
-  search: <>Look for <Highlight>what happened</Highlight></>,
-  review: <>Does this source <Highlight>show it?</Highlight></>,
-  done: <>Already <Highlight>decided</Highlight></>,
-  rejected: <>Not <Highlight>promises</Highlight></>,
+const QUESTIONS: Record<Stage, string> = {
+  confirm: "Is this a promise?",
+  search: "Look for what happened",
+  review: "Does this source show it?",
+  done: "Already decided",
+  rejected: "Not promises",
 }
 
 const EMPTY: Record<Stage, { title: string; text: string }> = {

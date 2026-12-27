@@ -11,6 +11,7 @@ import { ShortcutsDialog } from "@/components/dialogs/shortcuts-dialog"
 import { Intro } from "@/components/intro"
 import { ReadOnly } from "@/components/review/read-only"
 import { ReviewPage } from "@/components/review/review-page"
+import { StageTabs } from "@/components/review/stage-tabs"
 import { AppHeader } from "@/components/shell/app-header"
 import { JobsWatcher } from "@/components/shell/jobs-watcher"
 import { SlimFooter } from "@/components/site/site-footer"
@@ -123,6 +124,8 @@ export function WorkspacePage() {
           progress={progress}
           ingesting={ingestJobs.length > 0}
           notice={<ReadOnly stage={stage} />}
+          // nothing is known of the stages until the rows are there: no zeros then
+          steps={!(work.ws.isError && !work.ws.data) && <StageTabs stage={stage} counts={work.counts} inbox={inbox} onStage={address.setStage} />}
           onIngest={() => setDialog("ingest")}
           onIntro={() => setDialog("intro")}
           onTour={() => setTouring(true)}

@@ -25,14 +25,16 @@ type Props = {
   place: "fixed" | "absolute" | "relative"
   /** The page it stands on. */
   view: string
-  /** What the review adds beside the links, whose other pages are in the menu until there is room for all. */
+  /** What the review adds. It needs the room, so every page is in the menu there. */
   tools?: ReactNode
+  /** The review's steps, in the middle; on a phone in a second row. */
+  steps?: ReactNode
   /** What it says between the name and the links. */
   notice?: ReactNode
 }
 
 /** The top of every page. A phone has room for the first link; a button opens the rest there. */
-export function SiteHeader({ place, view, tools, notice }: Props) {
+export function SiteHeader({ place, view, tools, steps, notice }: Props) {
   const canReview = useCanReview()
   const { account, logOut } = useLogin()
   const { key, pathname } = useLocation()
@@ -41,23 +43,23 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
   const [asked, setAsked] = useState<string | null>(null)
   const openedOn = useRef(pathname)
   const nav = useRef<HTMLElement>(null)
-  const roomy = useMediaQuery(tools ? "(min-width: 80rem)" : "(min-width: 48rem)")
+  /** For the person icon, and for every link where no tools need the room. */
+  const roomy = useMediaQuery("(min-width: 48rem)")
+  const spread = roomy && !tools
   // the visitor went on, or every link has its place again and the button is gone
-  if (open !== null && (open !== key || roomy)) setOpen(null)
+  if (open !== null && (open !== key || spread)) setOpen(null)
   if (asked !== null && (asked !== key || !roomy)) setAsked(null)
-  /** Links that are in the menu where there is no room. */
-  const wide = tools ? "max-xl:hidden" : "max-md:hidden"
   const review = view === "review"
   /** For whoever may decide, and on the page itself, which everyone can read. */
   const toReview = canReview || review
   /** Its pill has a place only where the links have one. */
-  const marked = (here: boolean) => here && roomy && <Here />
+  const marked = (here: boolean) => here && spread && <Here />
   const leave = async () => {
     if (!(await logOut())) return
     // what had the focus goes away with the account
     const stayed = document.activeElement?.matches("body, [data-log-out]")
     setOpen(null)
-    if (roomy && stayed) nav.current?.querySelector("a")?.focus()
+    if (roomy && stayed) nav.current?.querySelector<HTMLElement>("a, button")?.focus()
   }
   const links = [
     { to: CHANGED, label: NAMES.changed, here: view === "changed" },
@@ -68,7 +70,7 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
     <header
       className={cn(
         "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 px-4.5 pt-2.5 *:pointer-events-auto narrow:px-2.5 print:hidden",
-        notice && "narrow:flex-wrap",
+        steps && "compact:flex-wrap",
         place,
         // words that pass between the pieces of glass fade out
         place === "fixed" && "before:absolute before:inset-x-0 before:top-0 before:-z-1 before:h-16 before:bg-linear-to-b before:from-background/90 before:from-45% before:to-background/0",
@@ -80,7 +82,8 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         {/* the smallest phones have room for the character only */}
         <span className="max-[23.4rem]:sr-only">Paper Trail</span>
       </SiteLink>
-      {notice && <div className="flex min-h-11 flex-wrap items-center gap-3 narrow:order-last narrow:min-h-0 narrow:basis-full narrow:empty:hidden">{notice}</div>}
+      {steps && <div className="flex min-w-0 flex-1 justify-center compact:order-last compact:basis-3/5 compact:justify-start">{steps}</div>}
+      {notice && <div className="flex min-h-11 items-center gap-3 empty:hidden compact:order-last">{notice}</div>}
       {tools && (
         <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5">
           <Glass radius={22} />
@@ -89,34 +92,39 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
       )}
       <nav ref={nav} aria-label="Main" data-tour="views" className="relative isolate flex rounded-full px-1.25 text-[0.9375rem]">
         <Glass radius={22} />
-        <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={cn(LINK, tools && "max-sm:hidden")}>{(view === "list" || view === "promise") && <Here />}{NAMES.list}</SiteLink>
-        {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, wide)}>{marked(here)}{label}</SiteLink>)}
-        {toReview && <SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, wide)}>{marked(review)}{NAMES.review}</SiteLink>}
+        {!tools && (
+          <>
+            <SiteLink to={PROMISES} aria-current={view === "list" ? "page" : view === "promise" ? "true" : undefined} className={LINK}>{(view === "list" || view === "promise") && <Here />}{NAMES.list}</SiteLink>
+            {links.map(({ to, label, here }) => <SiteLink key={to} to={to} aria-current={here ? "page" : undefined} className={cn(LINK, "max-md:hidden")}>{marked(here)}{label}</SiteLink>)}
+            {toReview && <SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={cn(LINK, "max-md:hidden")}>{marked(review)}{NAMES.review}</SiteLink>}
+          </>
+        )}
         <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
-          <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className={cn("h-11 px-2 text-[0.9375rem] font-medium text-foreground/80", tools ? "xl:hidden" : "md:hidden")}>
+          <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className={cn("h-11 px-2 text-[0.9375rem] font-medium text-foreground/80", !tools && "md:hidden")}>
             <MenuIcon aria-hidden="true" />
             {/* a phone has no room for the word beside the tools */}
             <span className={cn(tools && "max-sm:sr-only")}>Menu</span>
           </PopoverTrigger>
           {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
-          <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => (roomy ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
+          <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => (spread ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
             <ul>
-              {tools && <li className="sm:hidden"><SiteLink to={PROMISES} className={ITEM}>{NAMES.list}</SiteLink></li>}
+              {tools && <li><SiteLink to={PROMISES} className={ITEM}>{NAMES.list}</SiteLink></li>}
               {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
               {toReview && <li><SiteLink to={REVIEW} aria-current={review ? "page" : undefined} className={ITEM}>{NAMES.review}</SiteLink></li>}
-              {!account && <li><SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={ITEM}>{NAMES.login}</SiteLink></li>}
-              {account && <li><button type="button" data-log-out="" onClick={() => void leave()} className={cn(ITEM, "w-full gap-2 border-t")}><LogOutIcon className="size-4" aria-hidden="true" />Log out {account}</button></li>}
+              {/* the person icon has these where it has room */}
+              {!account && <li className="md:hidden"><SiteLink to={LOGIN} aria-current={view === "login" ? "page" : undefined} className={ITEM}>{NAMES.login}</SiteLink></li>}
+              {account && <li className="md:hidden"><button type="button" data-log-out="" onClick={() => void leave()} className={cn(ITEM, "w-full gap-2 border-t")}><LogOutIcon className="size-4" aria-hidden="true" />Log out {account}</button></li>}
             </ul>
           </PopoverContent>
         </Popover>
       </nav>
-      <div className={cn("relative isolate rounded-full", wide)}>
+      <div className="relative isolate rounded-full max-md:hidden">
         <Glass radius={22} />
         {account ? (
           <Popover open={asked !== null} onOpenChange={(to) => setAsked(to ? key : null)}>
             {/* on ink: someone is there */}
             <PopoverTrigger render={<Button variant="ghost" size="icon" title="Your account" aria-label="Your account" />} className="size-11 rounded-full"><span className="grid size-7.5 place-items-center rounded-full bg-foreground text-background"><UserRoundIcon className="size-4" /></span></PopoverTrigger>
-            <PopoverContent align="end" aria-label="Your account" finalFocus={() => roomy || nav.current!.querySelector("a")} className="w-60 gap-3 p-4">
+            <PopoverContent align="end" aria-label="Your account" finalFocus={() => roomy || nav.current!.querySelector<HTMLElement>("a, button")} className="w-60 gap-3 p-4">
               <p>You’re logged in as <strong>{account}</strong>.</p>
               <Button variant="glass" data-log-out="" onClick={() => void leave()}><LogOutIcon aria-hidden="true" />Log out</Button>
             </PopoverContent>

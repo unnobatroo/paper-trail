@@ -86,7 +86,8 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
-      {side === "left" && <Clip small at={34} className="@max-[44rem]:hidden compact:hidden" />}
+      {/* it has only the gap under the menu bar */}
+      {side === "left" && <Clip at={34} className="[--mm:1.05px] narrow:[--mm:1.05px] @max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
