@@ -45,7 +45,14 @@ export function WorkspacePage() {
   const canSearch = useCanChangePromises()
 
   const [dialog, setDialog] = useState<OpenDialog>(() => (introSeen() ? null : "intro"))
-  const dialogProps = (name: OpenDialog) => ({ open: dialog === name, onOpenChange: (open: boolean) => setDialog(open ? name : null) })
+  const dialogProps = (name: OpenDialog) => ({
+    open: dialog === name,
+    onOpenChange: (open: boolean, by?: { reason: string; event: Event }) => {
+      // the button it hangs from closes it itself: closed here first, that click would open it again
+      if (by?.reason === "outside-press" && (by.event.target as Element).closest(`[data-help=${name}]`)) return
+      setDialog(open ? name : null)
+    },
+  })
   const [touring, setTouring] = useState(false)
   // whoever came from another page of the site starts at the top; on a first visit the welcome has the focus
   const arrivedBy = useRef(useNavigationType())
@@ -125,10 +132,9 @@ export function WorkspacePage() {
           // nothing is known of the stages until the rows are there: no zeros that turn into numbers and push the rest
           steps={work.ws.data && <StageTabs stage={stage} counts={work.counts} inbox={inbox} onStage={(to) => to === "all" ? void navigate(PROMISES) : address.setStage(to)} />}
           onIngest={() => setDialog("ingest")}
-          onIntro={() => setDialog("intro")}
           onTour={() => setTouring(true)}
-          onGlossary={() => setDialog("glossary")}
-          onShortcuts={() => setDialog("shortcuts")}
+          card={dialog}
+          onCard={(card) => setDialog(dialog === card ? null : card)}
         />
 
         <div className="flex min-h-0 w-full flex-1 flex-col print:block">

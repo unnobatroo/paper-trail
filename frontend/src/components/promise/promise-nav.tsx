@@ -1,10 +1,9 @@
 import { useEffect, useRef, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { ArrowLeftIcon } from "lucide-react"
 
 import { ListSearch } from "@/components/list/list-search"
 import { ResultMark } from "@/components/list/result-mark"
-import { SiteLink } from "@/components/site/site-link"
+import { BackToList } from "@/components/site/back-to-list"
 import { TopicList } from "@/components/topic-list"
 import { useShortcut } from "@/hooks/use-shortcut"
 import { counted } from "@/lib/labels"
@@ -50,7 +49,7 @@ export function PromiseNav({ found, groups, openId, list, addressOf, text, onTex
   return (
     <nav aria-label="Promises in this list" className="sticky top-2.5 -mt-12.5 hidden h-[calc(100dvh-1.625rem)] min-w-0 roomy:static roomy:h-auto roomy:min-h-0 flex-col gap-1.5 xl:flex print:hidden">
       <div className="flex min-h-9.5 items-center justify-between px-1 text-base text-muted-foreground">
-        <SiteLink back to={list} className="flex min-h-11 items-center gap-1.75 hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
+        <BackToList to={list} />
         <p role="status" className="text-sm tabular-nums">{counted(found.length, "promise")}</p>
       </div>
       <ListSearch label="Search promises" value={text} onChange={onText} inputRef={input}>{filter}</ListSearch>

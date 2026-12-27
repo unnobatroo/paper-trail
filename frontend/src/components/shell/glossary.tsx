@@ -1,6 +1,6 @@
 import { useMeta } from "@/api/hooks"
 import { NoteCard } from "@/components/note-card"
-import { helpButton } from "@/components/shell/help-menu"
+import { helpButton } from "@/components/shell/review-tools"
 import { Popover } from "@/components/ui/popover"
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
@@ -10,7 +10,7 @@ export function Glossary({ open, onOpenChange }: Props) {
   const meta = useMeta()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard bare anchor={helpButton} title="Glossary">
+      <NoteCard bare anchor={helpButton("glossary")} title="Glossary">
         {/* focusable, so it can be scrolled from the keyboard in every browser */}
         <section aria-label="Terms" tabIndex={0} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <dl className="grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-2">

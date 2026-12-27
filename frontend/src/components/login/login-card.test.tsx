@@ -64,7 +64,6 @@ it("logs in only when the server says so, goes on to every promise, and logs out
 it("goes on to where the login was asked for", async () => {
   const user = userEvent.setup()
   renderSite("/review?stage=done")
-  await user.click(await screen.findByRole("button", { name: "Menu" }))
   await user.click(await screen.findByRole("link", { name: "Log in" }))
   await user.type(await screen.findByLabelText("Name"), "Anna")
   await user.type(screen.getByLabelText("Surname"), "Kis")

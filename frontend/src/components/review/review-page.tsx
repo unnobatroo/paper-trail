@@ -11,6 +11,7 @@ import { MessageList } from "@/components/review/message-list"
 import { ReaderDesk } from "@/components/review/reader-desk"
 import { ReviewList } from "@/components/review/review-list"
 import { RowDesk } from "@/components/review/row-desk"
+import { BackToList } from "@/components/site/back-to-list"
 import { Notice } from "@/components/site/notice"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -18,7 +19,7 @@ import { useIsMobile } from "@/hooks/use-mobile"
 import type { Inbox } from "@/hooks/use-inbox"
 import type { ReviewWork } from "@/hooks/use-review-work"
 import type { WorkspaceAddress } from "@/hooks/use-workspace-address"
-import { LOGIN, type LoginState } from "@/lib/address"
+import { LOGIN, PROMISES, type LoginState } from "@/lib/address"
 import { counted, type Stage } from "@/lib/labels"
 import { rowCleanTitle } from "@/lib/rows"
 import type { VerdictStamp } from "@/lib/verdict-stamp"
@@ -129,8 +130,10 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
   const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone} onCleared={leaving.clear}>{desk}</DeskStack>
 
   const says = <div className="flex shrink-0 flex-wrap items-center gap-x-5 px-3 text-sm text-muted-foreground empty:hidden">{children}</div>
+  const back = <BackToList to={PROMISES} data-tour="views" className="shrink-0 px-1" />
   const list = (
-    <div className="flex min-h-0 min-w-0 flex-col gap-3 pt-1 compact:flex-1 compact:pt-0">
+    <div className="flex min-h-0 min-w-0 flex-col gap-3 compact:flex-1">
+      <div className="-mb-1.5 flex shrink-0">{back}</div>
       <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
         {reading
           ? <FilterPill label="Filter by message" noun="kinds" choices={inbox.kinds.map((k) => ({ ...k, icon: <k.icon aria-hidden="true" /> }))} picked={address.about} onPick={address.setAbout} />
@@ -143,6 +146,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
     </div>
   )
 
+  const refused = reading && inbox.refused
   const failed = (ws.isError && !ws.data) || (reading && inbox.failed)
   const retry = () => {
     if (ws.isError) void ws.refetch()
@@ -151,10 +155,11 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
 
   return (
     // its edges are those of the header
-    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip site-edges pt-2.5 pb-4.5 roomy:max-[88rem]:pt-9.5 outline-none narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
+    <main id="main" tabIndex={-1} className="flex min-h-0 min-w-0 flex-1 flex-col overflow-x-clip site-edges pt-2.5 pb-4.5 roomy:max-[90rem]:pt-9.5 outline-none narrow:pb-2.5 compact:gap-3.5 compact:pt-1">
       {/* the marked step in the header says it for the eye */}
       <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
-      {reading && inbox.refused ? (
+      {(refused || failed || empty) && back}
+      {refused ? (
         <Notice title="Log in to read this.">
           <Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} className={buttonVariants({ size: "pill" })}>Log in</Link>
         </Notice>

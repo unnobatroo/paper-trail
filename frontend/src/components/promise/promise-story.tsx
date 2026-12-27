@@ -13,6 +13,7 @@ import { PromiseFacts } from "@/components/promise/promise-facts"
 import { ReaderMessage } from "@/components/promise/reader-message"
 import { SourceList } from "@/components/promise/source-list"
 import { CopyButton } from "@/components/site/copy-button"
+import { BackToList } from "@/components/site/back-to-list"
 import { SiteLink } from "@/components/site/site-link"
 import { Stamp } from "@/components/site/stamp"
 import { Explained } from "@/components/tips"
@@ -57,7 +58,7 @@ export function PromiseStory({ promise, list, previous, next, pdf }: Props) {
       <StoryCard order={0}>
         {/* always in the same corner, for whoever clicks through; the title runs beside them */}
         <nav aria-label="Previous and next promise" className="mb-3 flex items-center justify-between gap-3 text-base xl:float-right xl:mb-1 xl:ml-4 print:hidden">
-          <SiteLink back to={list} className="flex min-h-11 items-center gap-1.75 text-muted-foreground hover:text-foreground xl:hidden"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
+          <BackToList to={list} className="xl:hidden" />
           <span className="ml-auto flex gap-2">
             {canReview && <a href={reviewPath(row)} aria-label="Review this promise" title="Review this promise" className={buttonVariants({ variant: "secondary", size: "icon-lg" })}><ScaleIcon aria-hidden="true" /></a>}
             <Step to={previous} label="Previous promise"><ArrowLeftIcon aria-hidden="true" /></Step>

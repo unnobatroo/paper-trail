@@ -1,7 +1,7 @@
 import { CompassIcon, FileSearchIcon, ScrollTextIcon, UserCheckIcon } from "lucide-react"
 
 import { NoteCard } from "@/components/note-card"
-import { helpButton } from "@/components/shell/help-menu"
+import { helpButton } from "@/components/shell/review-tools"
 import { Button } from "@/components/ui/button"
 import { Popover } from "@/components/ui/popover"
 import { markIntroSeen } from "@/lib/intro"
@@ -24,15 +24,15 @@ const STEPS = [
   },
 ]
 
-/** What Paper Trail does, in three sentences; opens on a first visit and from Help. */
-export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenChange: (open: boolean) => void; onTour: () => void }) {
-  const close = (next: boolean) => {
+/** What Paper Trail does, in three sentences; opens on a first visit and at its button. */
+export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenChange: (open: boolean, by?: { reason: string; event: Event }) => void; onTour: () => void }) {
+  const close = (next: boolean, by?: { reason: string; event: Event }) => {
     if (!next) markIntroSeen()
-    onOpenChange(next)
+    onOpenChange(next, by)
   }
   return (
     <Popover open={open} onOpenChange={close}>
-      <NoteCard bare anchor={helpButton} headline title="Is the strategy being delivered?" text="Paper Trail checks a climate strategy against the public record.">
+      <NoteCard bare anchor={helpButton("intro")} headline title="Is the strategy being delivered?" text="Paper Trail checks a climate strategy against the public record.">
         <ol className="flex flex-col gap-4">
           {STEPS.map((s) => (
             <li key={s.title} className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">

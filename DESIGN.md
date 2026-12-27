@@ -74,7 +74,8 @@ note is the `glass` variant. Glass must stay readable without the bend, which on
 Every page but a promise's own has the same header, `SiteHeader`, with its name and links at the same place, to the pixel,
 and it stays there while the page scrolls. A promise has the whole window: its way back is over the list,
 or in its card where there is no room for the list. The page you are on is `chosen`, a pill, as in the tabs. The
-review adds its steps and tools between them. Promise pages and the review have no footer: they stay
+review has its steps and one group of tools instead of the links, and the same way back over its list.
+A button that is only an icon says its name when pointed at, but never over something that is open. Promise pages and the review have no footer: they stay
 still, and their columns scroll.
 
 A page that scrolls as a whole has no fade: it passes under the glass. A column, a list or a card that
@@ -136,7 +137,7 @@ Choose by what it is for. Each has one component, and they share `ui/popover.tsx
 
 | What for | Looks like | Component |
 | --- | --- | --- |
-| Pick something, or go somewhere: menu, help, filter | Glass, with `menu-line` rows | `DropdownMenu`, `Select`, `PopoverContent look="glass"` |
+| Pick something, or go somewhere: menu, filter | Glass, with `menu-line` rows | `Select`, `PopoverContent look="glass"` |
 | A hint, or something small to fill in: login, settings, the "i" | Yellow note | `Explained`; with a title and a clip `NoteCard` |
 | Longer work beside what it is about: correct, suggest, report, write | White paper with a clip | `NoteCard paper` |
 | Confirm what can't be undone | A window in the middle that blocks the page | `ConfirmDialog`, and nothing else |

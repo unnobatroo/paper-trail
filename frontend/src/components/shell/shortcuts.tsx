@@ -1,5 +1,5 @@
 import { NoteCard } from "@/components/note-card"
-import { helpButton } from "@/components/shell/help-menu"
+import { helpButton } from "@/components/shell/review-tools"
 import { Popover } from "@/components/ui/popover"
 
 type Props = { open: boolean; onOpenChange: (open: boolean) => void }
@@ -19,7 +19,7 @@ const SHORTCUTS: [string, string][] = [
 export function Shortcuts({ open, onOpenChange }: Props) {
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard bare anchor={helpButton} title="Keyboard shortcuts" text="Not while you type or a dialog is open.">
+      <NoteCard bare anchor={helpButton("shortcuts")} title="Keyboard shortcuts" text="Not while you type or a dialog is open.">
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
           {SHORTCUTS.map(([keys, what]) => (
             <div key={keys} className="contents">

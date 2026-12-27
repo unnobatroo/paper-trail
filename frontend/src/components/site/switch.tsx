@@ -6,6 +6,7 @@ import { Glass } from "@/components/glass"
 import { Marker } from "@/components/site/marker"
 import { SimpleSelect } from "@/components/simple-select"
 import { RadioGroup } from "@/components/ui/radio-group"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 import { useShorter } from "@/hooks/use-shorter"
 import { cn } from "@/lib/utils"
 
@@ -59,17 +60,19 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
       className="relative flex w-auto max-w-full shrink-0 gap-0 p-1.25"
     >
       {choices.map(({ key, label, icon: Icon, count, hint }) => (
-        <Radio.Root
-          key={key}
+        <Tooltip key={key} disabled={!hint}>
+        <TooltipTrigger delay={500} render={<Radio.Root
           value={key}
-          title={hint}
+          aria-description={hint}
           className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-base" : "h-11 px-4.5 text-base")}
-        >
+        />}>
           {value === key && <Marker of={marker} at={value} />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}
           {label}
           {count !== undefined && <> <b className={cn("text-sm font-bold tabular-nums", shorter > 0 && "sr-only")}>{count}</b></>}
-        </Radio.Root>
+        </TooltipTrigger>
+        <TooltipContent>{hint}</TooltipContent>
+        </Tooltip>
       ))}
     </RadioGroup>
     </div>
