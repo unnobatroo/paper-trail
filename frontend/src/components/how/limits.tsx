@@ -14,7 +14,7 @@ export function Limits() {
     <section aria-labelledby="limits" className="mb-27.5 grid grid-cols-[1fr_1.35fr] items-center gap-16 narrow:mb-16 narrow:grid-cols-1 narrow:gap-0">
       <SectionHeading id="limits" title="What it can’t do" className="mb-0 text-left narrow:mb-7 narrow:text-center">Read this before you quote anything.</SectionHeading>
       <Arrive className="relative">
-        <ol className="light notebook rounded-[3px] py-9 pr-8 pl-20 font-hand text-[1.3125rem] shadow-paper narrow:pr-5 narrow:pb-22 narrow:pl-14 narrow:text-[1.1875rem]">
+        <ol className="light notebook rounded-[3px] py-9 pr-8 pl-20 font-hand text-2xl shadow-paper narrow:pr-5 narrow:pb-22 narrow:pl-14 narrow:text-xl">
           {LIMITS.map((limit, i) => (
             <li key={limit} className="relative not-last:mb-9">
               <span aria-hidden="true" className="absolute -left-10 text-(--ruby-11) narrow:-left-8">{i + 1}.</span>

@@ -27,7 +27,7 @@ const BAR = "rounded-full bg-card shadow-[0_0_0_1px_var(--border),0_12px_26px_-1
 /** In full, only the names, or a menu. */
 const MENU = 2
 
-/** One of a few, with the marker sliding to the one that is on. Where they don't all fit, the others lose their numbers, and where even that is too long it is a menu. */
+/** One of a few, with the marker sliding to the one that is on. Where they don't all fit, they lose their numbers, and where even that is too long it is a menu. */
 export function Switch<T extends string>({ label, choices, value, onChange, slim }: Props<T>) {
   const marker = useId()
   const { row, shorter } = useShorter(MENU, choices.length)
@@ -43,8 +43,8 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
         options={choices.map(({ key, label, icon, menuIcon: Icon = icon, count }) => ({
           value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
         }))}
-        short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-[680]">{count}</b>}</>}
-        className={cn(BAR, "border-0 pr-4 pl-5 text-base font-[600] text-foreground", slim ? "min-h-11" : "h-13.5 pointer-coarse:h-13.5")}
+        short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-bold">{count}</b>}</>}
+        className={cn(BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "min-h-11" : "h-13.5 pointer-coarse:h-13.5")}
       />
     )
   }
@@ -63,12 +63,12 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
           key={key}
           value={key}
           title={hint}
-          className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-[600] text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-[0.9375rem] pointer-coarse:h-11" : "h-11 px-4.5 text-base")}
+          className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-base pointer-coarse:h-11" : "h-11 px-4.5 text-base")}
         >
           {value === key && <Marker of={marker} at={value} />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}
           {label}
-          {count !== undefined && <> <b className={cn("text-sm font-[680] tabular-nums", shorter > 0 && key !== value && "sr-only")}>{count}</b></>}
+          {count !== undefined && <> <b className={cn("text-sm font-bold tabular-nums", shorter > 0 && "sr-only")}>{count}</b></>}
         </Radio.Root>
       ))}
     </RadioGroup>

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react"
 import { useMeta } from "@/api/hooks"
 import { DownloadCsv } from "@/components/list/download-csv"
 import { Mascot } from "@/components/site/mascot"
@@ -26,7 +27,7 @@ export function SiteFooter({ promises }: { promises?: CityPromise[] }) {
       <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-1.5 px-4.5 py-3 max-[58rem]:grid-cols-[1fr_auto] narrow:px-2.5">
         <div className="flex items-center gap-3">
           <Mascot size={36} />
-          <p className="text-lg leading-[1.15] font-[680] tracking-[-0.04em]">
+          <p className="text-lg leading-tight font-bold tracking-[-0.04em]">
             Paper Trail
             <small className="block max-lg:hidden text-sm font-medium tracking-[-0.01em] text-muted-foreground">Independent and open source.</small>
           </p>
@@ -47,16 +48,19 @@ export function SiteFooter({ promises }: { promises?: CityPromise[] }) {
 }
 
 /** The same in one line, for the review: it fits one screen and has no room below. Where it scrolls it has the whole footer. */
-export function SlimFooter() {
+export function SlimFooter({ children }: { /** What the review has to say, after what is always there. */ children?: ReactNode }) {
   const deployment = useMeta().data?.deployment
   return (
     <>
-      <footer className="flex shrink-0 items-center gap-x-5 px-4.5 pb-1.5 narrow:px-2.5 text-sm text-muted-foreground compact:hidden print:hidden">
-        <p>Independent and open source.</p>
-        {deployment && <p>{deployment}</p>}
-        <a href={SOURCE_CODE} className="ml-auto flex min-h-6 items-center underline-offset-4 hover:text-foreground hover:underline">Source code</a>
-      </footer>
-      <div className="mt-8 hidden compact:block"><SiteFooter /></div>
+      <div className="flex h-8 shrink-0 items-center gap-x-5 px-4.5 pb-1.5 narrow:px-2.5 text-sm text-muted-foreground print:hidden">
+        <footer className="flex gap-x-5 compact:hidden">
+          <p>Independent and open source.</p>
+          {deployment && <p>{deployment}</p>}
+        </footer>
+        {children}
+        <a href={SOURCE_CODE} className="ml-auto flex min-h-6 items-center underline-offset-4 hover:text-foreground hover:underline compact:hidden">Source code</a>
+      </div>
+      <div className="mt-4 hidden compact:block"><SiteFooter /></div>
     </>
   )
 }

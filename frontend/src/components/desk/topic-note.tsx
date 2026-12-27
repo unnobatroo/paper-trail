@@ -23,7 +23,7 @@ export function TopicNote({ topic, ...thing }: Props) {
         to={topicPath(topic.code)}
         draggable={false}
         style={{ "--note": color } as CSSProperties}
-        className="light relative isolate flex size-26 narrow:size-23 cursor-[inherit] flex-col justify-between p-3 narrow:p-2.5 text-ink text-[0.9375rem] narrow:text-[0.875rem] leading-[1.12] font-[650] tracking-[-0.03em]"
+        className="light relative isolate flex size-26 narrow:size-23 cursor-[inherit] flex-col justify-between p-3 narrow:p-2.5 text-ink text-base narrow:text-sm leading-tight font-bold tracking-[-0.03em]"
       >
         {/* the paper goes along to the topic's place over the list */}
         <motion.i layoutId={`topic ${topic.code}`} layoutDependency="desk" transition={GLIDE} style={NOTE} className="absolute inset-0 -z-1 note-paper" />

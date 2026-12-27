@@ -101,7 +101,7 @@ describe("the wall", () => {
 })
 
 describe("the footer", () => {
-  it.each(["/", "/promises", "/promises/5", "/what-changed", "/how-it-works", "/promises/999", "/nowhere"])("is at the bottom of %s", async (path) => {
+  it.each(["/", "/promises", "/what-changed", "/how-it-works", "/promises/999", "/nowhere"])("is at the bottom of %s", async (path) => {
     renderSite(path)
     expect(await screen.findByRole("contentinfo")).toHaveTextContent("Source code")
   })
@@ -220,7 +220,7 @@ describe("the list", () => {
   it("shows what is found beside an open promise from its start", async () => {
     renderSite("/promises/5")
     const search = await screen.findByRole("searchbox", { name: "Search promises" })
-    const pane = () => screen.getByRole("navigation", { name: "Promises in this list" }).querySelector(".overflow-y-auto")!
+    const pane = () => screen.getByRole("navigation", { name: "Promises in this list" }).querySelector(".pane")!
     // the open promise comes into view in the new list
     const scroll = vi.fn(() => { pane().scrollTop = 300 })
     Element.prototype.scrollIntoView = scroll
@@ -294,7 +294,7 @@ describe("a promise's page", () => {
     await userEvent.click(row)
     await heading("Fasor telepítése")
     const page = within(document.querySelector<HTMLElement>("main[data-view=promise]") ?? document.body)
-    expect(page.getByText("Evidence it’s done").parentElement?.parentElement).toHaveTextContent(said)
+    expect(page.getByText("Evidence it’s done").closest(".layer-card")).toHaveTextContent(said)
     expect(within(await screen.findByRole("region", { name: "History" })).getByText(said)).toBeInTheDocument()
   })
 
@@ -403,7 +403,7 @@ describe("a promise's page", () => {
     expect(letter).toHaveTextContent("Fasor telepítése 2025-ig")
     await userEvent.type(letter, " Thanks!")
     expect(decodeURIComponent(screen.getByRole("link", { name: "Open in email" }).getAttribute("href")!)).toMatch(/ Thanks!$/)
-    await userEvent.click(screen.getByRole("button", { name: "Close" }))
+    await userEvent.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
     await userEvent.click(screen.getByRole("button", { name: "Ask the council" }))
     expect((await screen.findByRole<HTMLTextAreaElement>("textbox", { name: "Letter" })).value).toMatch(/ Thanks!$/)

@@ -13,6 +13,8 @@ type Props = {
   page: number
   /** Only a glimpse of it, from closer by: the quote's own lines and a little around them. */
   peep?: boolean
+  /** The topic whose marker it is. */
+  topic?: string | null
   /** The marker runs along the quote as it appears. */
   fresh?: boolean
 }
@@ -22,7 +24,7 @@ type Props = {
  * where it was written, and sees at once which words are meant. If the page can't be drawn (the
  * source is down, or isn't a pdf) the strategy's own viewer takes its place.
  */
-export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = false }: Props) {
+export function SourcePage({ candidateId, pdfUrl, page, topic, peep = false, fresh = false }: Props) {
   const highlight = useCandidateHighlight(candidateId)
   const scroller = useRef<HTMLDivElement>(null)
   const [drawn, setDrawn] = useState(false)
@@ -47,7 +49,7 @@ export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = fa
         ref={scroller}
         aria-label={`Source page ${page}`}
         tabIndex={0}
-        className={cn("light relative flex-1 overflow-x-clip overflow-y-auto bg-white focus-visible:-outline-offset-3", peep ? "min-h-0" : "min-h-60 compact:max-h-[60svh]")}
+        className={cn("light relative flex-1 overflow-x-clip overflow-y-auto scroll-fade scrollbar-none bg-white focus-visible:-outline-offset-3", peep ? "min-h-0" : "min-h-60 compact:max-h-[60svh]")}
       >
         <div className={cn("relative", peep && "-left-[9%] w-[118%]")}>
           <img
@@ -59,7 +61,7 @@ export function SourcePage({ candidateId, pdfUrl, page, peep = false, fresh = fa
             onError={() => setBroken(true)}
             className={cn("block w-full brightness-(--paper-light)", !drawn && "opacity-0")}
           />
-          {drawn && <Strokes lines={highlight.data.boxes} stroke={{ drawn: true, fresh, delay: 0.2, duration: 0.8 }} />}
+          {drawn && <Strokes topic={topic} lines={highlight.data.boxes} stroke={{ drawn: true, fresh, delay: 0.2, duration: 0.8 }} />}
         </div>
       </section>
       {!highlight.data.found && (

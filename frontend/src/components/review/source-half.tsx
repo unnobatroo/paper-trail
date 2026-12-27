@@ -58,7 +58,7 @@ export function SourceHalf({ row, view, waiting, onOpenMatch }: Props) {
       )}
       {!waiting && budgets.length > 0 && (
         <div className="flex flex-col gap-1 rounded-xl bg-soft p-3.5">
-          <h4 className="text-sm font-[640] text-info">Money mentioned</h4>
+          <h4 className="text-sm font-bold text-info">Money mentioned</h4>
           {budgets.slice(0, 4).map((b, i) => <BudgetLine key={i} b={b} />)}
         </div>
       )}

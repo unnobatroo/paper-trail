@@ -347,7 +347,7 @@ describe("WorkspacePage", () => {
     await screen.findByRole("heading", { name: "Fasor" })
     await userEvent.keyboard("r")
     await userEvent.click(screen.getByRole("combobox", { name: "Which mention to show" }))
-    await userEvent.click(await screen.findByRole("option", { name: /Mention 2 of 2/ }))
+    await userEvent.click(await screen.findByRole("option", { name: /Page 9/ }))
     await userEvent.click(screen.getByRole("button", { name: "Edit" }))
     letThrough()
     await screen.findByText("Rejected.")
@@ -476,6 +476,17 @@ describe("WorkspacePage", () => {
     expect(screen.queryByText("Only sources can be changed here")).toBeNull()
     // no jobs run there, so none are asked about
     expect(calls.filter((c) => c.path === "/api/jobs" || c.method === "POST")).toEqual([])
+  })
+
+  it("has the same top on every step, so nothing in it moves", async () => {
+    stubApi({ ...META, sources_only: true }, [tracked(5, "Fasor telepítése", {})])
+    renderPage("/review?stage=done")
+    const top = () => screen.getByRole("banner").textContent
+    await screen.findByRole("button", { name: /^Correct: / })
+    const before = top()
+    await userEvent.click(stage("Search 1"))
+    expect(await screen.findByText("Only sources can be changed here")).toBeInTheDocument()
+    expect(top()).toBe(before)
   })
 
   it("corrects a confirmed source, with a reason that is said to be public", async () => {

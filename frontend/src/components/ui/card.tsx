@@ -13,7 +13,7 @@ export function Card({ className, ...props }: ComponentProps<"section">) {
 
 type CardTitleProps = {
   id?: string
-  icon: LucideIcon
+  icon?: LucideIcon
   children: ReactNode
   /** An InfoTip, when the title needs explaining. */
   info?: ReactNode
@@ -22,12 +22,12 @@ type CardTitleProps = {
   className?: string
 }
 
-/** A card's heading: its icon and its name. */
+/** A card's heading: its name, with an icon unless what is under it has some. */
 export function CardTitle({ id, icon: Icon, children, info, aside, className }: CardTitleProps) {
   return (
     <div className={cn("flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-2", className)}>
       <div className="flex min-w-0 items-center gap-2">
-        <Icon className="size-4.5 shrink-0 text-primary" aria-hidden="true" />
+        {Icon && <Icon className="size-4.5 shrink-0 text-primary" aria-hidden="true" />}
         <h2 id={id} className="type-head min-w-0">{children}</h2>
         {info}
       </div>

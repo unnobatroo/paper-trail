@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
+import { Loader2Icon } from "lucide-react"
 import { useNavigate, useNavigationType } from "react-router"
 
 import { useActiveJobs, useMeta } from "@/api/hooks"
 import { ConfirmDialog } from "@/components/dialogs/confirm-dialog"
-import { GlossaryDialog } from "@/components/dialogs/glossary-dialog"
+import { Glossary } from "@/components/shell/glossary"
 import { IngestDialog } from "@/components/dialogs/ingest-dialog"
-import { SettingsDialog } from "@/components/dialogs/settings-dialog"
-import { ShortcutsDialog } from "@/components/dialogs/shortcuts-dialog"
+import { Shortcuts } from "@/components/shell/shortcuts"
 import { Intro } from "@/components/intro"
 import { ReadOnly } from "@/components/review/read-only"
 import { ReviewPage } from "@/components/review/review-page"
@@ -30,7 +30,7 @@ import { introSeen } from "@/lib/intro"
 import { STAGE_INFO, counted, type Stage } from "@/lib/labels"
 import { SiteNavigation } from "@/lib/site-navigation"
 
-type OpenDialog = "settings" | "ingest" | "glossary" | "shortcuts" | "intro" | null
+type OpenDialog = "ingest" | "glossary" | "shortcuts" | "intro" | null
 
 /** The control that made a decision goes away with it: a keyboard or screen reader user goes on from what comes next. */
 const focusNextDetail = () => (document.querySelector<HTMLElement>("[data-detail-title]") ?? document.getElementById("main"))?.focus({ preventScroll: true })
@@ -122,29 +122,28 @@ export function WorkspacePage() {
       <div className="flex h-svh flex-col gap-3 compact:h-auto compact:min-h-svh compact:gap-2 print:block print:h-auto">
         <SkipLink href="#main" />
         <AppHeader
-          progress={progress}
           ingesting={ingestJobs.length > 0}
-          notice={<ReadOnly stage={stage} />}
-          // nothing is known of the stages until the rows are there: no zeros then
-          steps={!(work.ws.isError && !work.ws.data) && <StageTabs stage={stage} counts={work.counts} inbox={inbox} onStage={(to) => to === "all" ? void navigate(PROMISES) : address.setStage(to)} />}
+          // nothing is known of the stages until the rows are there: no zeros that turn into numbers and push the rest
+          steps={work.ws.data && <StageTabs stage={stage} counts={work.counts} inbox={inbox} onStage={(to) => to === "all" ? void navigate(PROMISES) : address.setStage(to)} />}
           onIngest={() => setDialog("ingest")}
           onIntro={() => setDialog("intro")}
           onTour={() => setTouring(true)}
           onGlossary={() => setDialog("glossary")}
           onShortcuts={() => setDialog("shortcuts")}
-          onSettings={() => setDialog("settings")}
         />
 
         <div className="flex min-h-0 w-full flex-1 flex-col print:block">
           <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn} />
         </div>
-        <SlimFooter />
+        <SlimFooter>
+          {progress && <p role="status" className="flex items-center gap-1.5 text-info"><Loader2Icon className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />{progress}</p>}
+          <ReadOnly stage={stage} />
+        </SlimFooter>
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
-        <SettingsDialog {...dialogProps("settings")} />
         <IngestDialog {...dialogProps("ingest")} />
-        <ShortcutsDialog {...dialogProps("shortcuts")} />
-        <GlossaryDialog {...dialogProps("glossary")} />
+        <Shortcuts {...dialogProps("shortcuts")} />
+        <Glossary {...dialogProps("glossary")} />
         <Intro {...dialogProps("intro")} onTour={() => setTouring(true)} />
         {touring && <Tour onClose={() => setTouring(false)} />}
         <JobsWatcher />

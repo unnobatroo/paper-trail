@@ -3,15 +3,15 @@ import { Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useReviewActions } from "@/api/hooks"
+import { NoteCard } from "@/components/note-card"
 import { PublicReason } from "@/components/review/public-reason"
 import { RelationshipChoice } from "@/components/review/relationship-choice"
 import { Button } from "@/components/ui/button"
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Popover } from "@/components/ui/popover"
 import type { Relationship } from "@/lib/labels"
 
 type Props = {
   linkId: number
-  title: string
   relationship: Relationship
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -19,8 +19,8 @@ type Props = {
   button: RefObject<HTMLButtonElement | null>
 }
 
-/** Changes how a confirmed source relates to its promise, or takes it back, and says why in public. */
-export function CorrectSource({ linkId, title, relationship, open, onOpenChange, button }: Props) {
+/** Changes how a confirmed source relates to its promise, or takes it back, and says why in public. What is typed stays when it is closed. */
+export function CorrectSource({ linkId, relationship, open, onOpenChange, button }: Props) {
   const id = useId()
   const { decideLink } = useReviewActions()
   const [picked, setPicked] = useState(relationship)
@@ -40,22 +40,19 @@ export function CorrectSource({ linkId, title, relationship, open, onOpenChange,
     )
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent clipAt={22} finalFocus={button} className="w-[min(52rem,100vw-1.75rem)]">
-        <DialogHeader>
-          <DialogTitle>Correct this source</DialogTitle>
-          <DialogDescription className="line-clamp-2">{title}</DialogDescription>
-        </DialogHeader>
-        <div className="@container grid gap-2.5">
-          <h3 id={`${id}-relates`} className="font-[600]">How does it relate?</h3>
-          <RelationshipChoice value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
+    <Popover open={open} onOpenChange={onOpenChange}>
+      {/* under the source, which stays in sight and is marked */}
+      <NoteCard sheet title="Correct this source" anchor={() => button.current?.closest("article") ?? null} align="start" finalFocus={button}>
+        <div className="grid gap-2.5">
+          <h3 id={`${id}-relates`} className="font-semibold">How does it relate?</h3>
+          <RelationshipChoice slim value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
         </div>
         {published && <PublicReason value={reason} onChange={setReason} />}
-        <div className="flex flex-wrap gap-2.5 narrow:*:flex-auto">
-          <Button size="pill" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
-          {published && <Button size="pill" variant="secondary" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>}
+        <div className="flex flex-wrap gap-2.5">
+          <Button size="lg" variant="glass" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
+          {published && <Button size="lg" variant="ghost" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>}
         </div>
-      </DialogContent>
-    </Dialog>
+      </NoteCard>
+    </Popover>
   )
 }

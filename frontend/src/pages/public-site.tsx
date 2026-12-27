@@ -34,6 +34,7 @@ import { SiteNavigation } from "@/lib/site-navigation"
 import { StrategyMapContext } from "@/lib/strategy-map"
 import { NAMES, sideOf, slides, viewOf, type View } from "@/lib/view"
 import { SLIDE } from "@/lib/motion"
+import { cn } from "@/lib/utils"
 import type { Arrangement } from "@/lib/wall/arrange"
 
 /** Says when logging out failed. Visitors have nothing it could tell them, so it isn’t loaded for them. */
@@ -96,6 +97,8 @@ export function PublicSite() {
   const topics = useMeta().data?.topics
   const groups = useMemo(() => byTopic(found.map((p) => p.row), topics ?? []), [found, topics])
 
+  // a promise fills the window, and scrolls in its columns
+  const fills = view === "promise" && !!(promise || !(promises || failed))
   const title = view === "promise" ? (promise?.title ?? (promises ? TITLES.lost : "Promise")) : TITLES[view]
   useEffect(() => {
     document.title = `${title} · Paper Trail`
@@ -174,19 +177,19 @@ export function PublicSite() {
       <StrategyMapContext value={map}>
         <LayoutGroup>
           {/* nothing in flight makes the page longer than its footer, or wider than the window */}
-          <div className="group/site flex min-h-dvh flex-col overflow-clip" style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
+          <div className={cn("group/site flex min-h-dvh flex-col overflow-clip", fills && "roomy:h-dvh")} style={{ "--page-tall": map ? map.page_height / map.page_width : PAGE_TALL } as CSSProperties}>
             {/* the address stays as it is, so the link moves the focus itself */}
             <SkipLink href="#content" onClick={(e) => { e.preventDefault(); pageHeading()?.focus() }} />
             <SiteHeader place={view === "front" ? "absolute" : "fixed"} view={view} />
             <AnimatePresence mode="popLayout">
-              <motion.main key={view} id="content" data-view={view} className="grid grow grid-cols-[minmax(0,1fr)]" initial={comesFrom ? { opacity: 0, x: comesFrom === "back" ? -32 : 32 } : false} animate={{ opacity: 1, x: 0 }} transition={SLIDE} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
+              <motion.main key={view} id="content" data-view={view} className={cn("grid grow grid-cols-[minmax(0,1fr)]", fills && "roomy:min-h-0 roomy:grid-rows-[minmax(0,1fr)]")} initial={comesFrom ? { opacity: 0, x: comesFrom === "back" ? -32 : 32 } : false} animate={{ opacity: 1, x: 0 }} transition={SLIDE} exit={{ opacity: 0, transition: { duration: 0.14 } }}>
                 {pages[view]()}
               </motion.main>
             </AnimatePresence>
             {flight && <ReturningPage key={flight.promise.id} flight={flight} onLanded={landed} />}
             <MovementNote />
             {canReview && <Suspense><Toaster position="top-center" /></Suspense>}
-            {(promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter promises={promises} />}
+            {!fills && (promises || failed || view === "lost" || view === "changed" || view === "about") && <SiteFooter promises={promises} />}
           </div>
         </LayoutGroup>
       </StrategyMapContext>

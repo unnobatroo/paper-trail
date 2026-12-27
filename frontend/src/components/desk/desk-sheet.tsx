@@ -56,7 +56,7 @@ export function DeskSheet({ promise, spot, ...thing }: Props) {
         />
       </span>
       {spot.clipped && <Clip at={34} className="[--mm:0.75px] narrow:[--mm:0.7px]" />}
-      <div aria-hidden="true" className="pointer-events-none absolute top-[calc(100%+0.5625rem)] left-1/2 w-max max-w-47.5 -translate-x-1/2 text-center text-[0.7812rem] leading-[1.3] font-[550] text-muted-foreground narrow:hidden">
+      <div aria-hidden="true" className="pointer-events-none absolute top-[calc(100%+0.5625rem)] left-1/2 w-max max-w-47.5 -translate-x-1/2 text-center text-xs leading-snug font-medium text-muted-foreground narrow:hidden">
         {lifted ? (
           <>
             <SourceText>{promise.title}</SourceText>

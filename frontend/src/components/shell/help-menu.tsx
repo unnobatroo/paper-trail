@@ -6,6 +6,9 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSepara
 
 export type HelpActions = { onTour: () => void; onIntro: () => void; onGlossary: () => void; onShortcuts: () => void }
 
+/** Where the cards it leads to open. */
+export const helpButton = () => document.querySelector("[data-tour=help]")
+
 /** Everything that explains the site, in one place. */
 export function HelpMenu({ onTour, onIntro, onGlossary, onShortcuts }: HelpActions) {
   const meta = useMeta()

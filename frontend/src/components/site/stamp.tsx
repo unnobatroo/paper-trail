@@ -24,10 +24,10 @@ export function Stamp({ color, done, small, className, children }: StampProps) {
     <span
       style={done ? undefined : { "--stamp": color ?? "var(--jade-4)", "--frame": color ? "var(--ink)" : "var(--jade-11)" } as CSSProperties}
       className={cn(
-        "light inline-flex items-center rounded-md border-(--frame) bg-(--stamp) leading-[1.02] font-[850] tracking-[-0.02em] font-stretch-[112%]",
+        "light inline-flex items-center rounded-md border-(--frame) bg-(--stamp) leading-none font-[850] tracking-[-0.02em] font-stretch-[112%]",
         small
           ? "gap-1.5 border-2 px-2 py-1 text-sm shadow-[0_0_0_2px_var(--stamp),0_0_0_3px_var(--frame)]"
-          : "gap-2 border-3 px-4.5 py-3 text-[1.5625rem] shadow-[0_0_0_4px_var(--stamp),0_0_0_5px_var(--frame),0_12px_18px_-8px_#00000059]",
+          : "gap-2 border-3 px-4.5 py-3 text-3xl shadow-[0_0_0_4px_var(--stamp),0_0_0_5px_var(--frame),0_12px_18px_-8px_#00000059]",
         done ? "stamp-done" : color ? "text-ink" : "text-(--jade-12)",
         className,
       )}

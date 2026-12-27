@@ -139,7 +139,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
       {done}
     </>
   )
-  const about = read.isFetching ? <span>This can take up to 20 seconds.</span> : read.isError && <Caution role="alert">{said(read.error)}</Caution>
+  const about = read.isFetching && <span>This can take up to 20 seconds.</span>
   const beside = !picking && !isMobile && (
     <div role="group" aria-label="What to do with it" className="flex shrink-0 flex-wrap items-center gap-x-2.5 gap-y-2 py-1 text-sm text-muted-foreground">{steps}{about}</div>
   )
@@ -152,7 +152,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
           question={
             <>
               <span className="flex items-center gap-1">
-                <h2 id="desk-question" className="font-[600]">How does it relate?</h2>
+                <h2 id="desk-question" className="font-semibold">How does it relate?</h2>
                 <InfoTip about="What each answer means"><RelationshipHelp /></InfoTip>
               </span>
               <span id="desk-next">{missing ? `First ${missing}.` : "It will be public right away."}</span>
@@ -185,30 +185,31 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
 
       <Half side="right" stamped labelledBy="desk-source" bar={page && { title: siteOf(page.url), href: page.url }}>
         {/* their own words, on their own paper: nobody has checked them */}
-        <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 -rotate-[0.6deg] justify-items-start gap-1.5 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
-          <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-[620]">
+        <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 -rotate-[0.6deg] justify-items-start gap-2 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
+          <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-semibold">
             <Kind className="size-4" strokeWidth={2.2} aria-hidden="true" />{label}
             <time dateTime={created_at} className="ml-auto font-normal">{longDay(created_at)}</time>
           </figcaption>
-          {note && <blockquote className="font-hand text-[1.1875rem] leading-snug whitespace-pre-wrap wrap-anywhere">{note}</blockquote>}
+          {note && <blockquote className="font-hand text-xl leading-snug whitespace-pre-wrap wrap-anywhere">{note}</blockquote>}
+          {/* the link is theirs too, and so is what is wrong with it */}
+          {url && !page && (
+            <div className="flex max-w-full flex-wrap items-center gap-x-4 gap-y-1">
+              <ReaderLink url={url} />
+              {read.isError && <Caution role="alert" className="text-sm">{said(read.error)}</Caution>}
+            </div>
+          )}
         </figure>
 
         <p role="status" className="sr-only">
           {read.isFetching ? "Reading the page. This can take up to 20 seconds." : known ? "This page is already known." : page && `The page is open. ${counted(page.passages.length, "passage")} to pick from.`}
         </p>
-        {url && !page && (
-          <>
-            <ReaderLink url={url} />
-            {beside}
-            {read.isFetching && <Reading />}
-          </>
-        )}
-        {!url && beside}
+        {!page && beside}
+        {read.isFetching && <Reading />}
         {row && !page && !read.isFetching && (
           onRecord.length > 0 ? (
-            <section aria-labelledby="desk-on-site" className="grid shrink-0 gap-2.5 pt-3">
-              <h3 id="desk-on-site" className="text-sm font-[620]">On the site now</h3>
-              {onRecord.map((source) => <SourceClipping key={source.linkId} source={source} />)}
+            <section aria-labelledby="desk-on-site" className="shrink-0 pt-3">
+              <h3 id="desk-on-site" className="type-head">On the site now</h3>
+              <div className="divide-y">{onRecord.map((source) => <SourceClipping key={source.linkId} source={source} />)}</div>
             </section>
           ) : <Notice title="No sources yet." thing="glass" className="my-auto" />
         )}
@@ -237,12 +238,12 @@ function Passages({ page, value, onChange, disabled }: { page: Page; value: numb
   const list = useRef<HTMLDivElement>(null)
   return (
     <>
-      <p id="desk-passages" className="sticky top-0 z-1 -mx-6.5 flex shrink-0 items-center gap-1.75 bg-card px-6.5 py-1.5 text-sm font-[600] text-muted-foreground compact:-mx-4.5 compact:px-4.5"><HighlighterIcon className="size-4 shrink-0" aria-hidden="true" />Mark what shows it</p>
+      <p id="desk-passages" className="sticky top-0 z-1 -mx-6.5 flex shrink-0 items-center gap-1.75 bg-card px-6.5 py-1.5 text-sm font-semibold text-muted-foreground compact:-mx-4.5 compact:px-4.5"><HighlighterIcon className="size-4 shrink-0" aria-hidden="true" />Mark what shows it</p>
       <RadioGroup ref={list} aria-labelledby="desk-passages" value={value} onValueChange={(v) => onChange(v as number)} disabled={disabled} className="-mx-3 w-auto shrink-0 gap-0.5">
         {page.passages.slice(0, count).map((text, i) => (
           <Radio.Root key={i} value={i} className="group/passage cursor-pointer scroll-mt-10 rounded-lg px-3 py-2 text-left hover:bg-soft focus-visible:outline-3 focus-visible:-outline-offset-3 focus-visible:outline-ring data-checked:bg-transparent data-disabled:cursor-default forced-colors:data-checked:outline-2">
             {/* a long one opens when it is marked */}
-            <span className={cn("type-source block text-[1.125rem] wrap-anywhere", value !== i && "line-clamp-4")}>
+            <span className={cn("type-source block text-lg wrap-anywhere", value !== i && "line-clamp-4")}>
               <SourceText className="bg-[linear-gradient(var(--mark),var(--mark))] bg-[length:0%_100%] bg-no-repeat py-[0.08em] transition-[background-size,color] duration-500 ease-settle group-data-checked/passage:bg-[length:100%_100%] group-data-checked/passage:text-ink">{readableQuote(text)}</SourceText>
             </span>
           </Radio.Root>

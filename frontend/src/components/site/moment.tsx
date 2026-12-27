@@ -32,7 +32,7 @@ function Moment({ title, text, thing, role, loading, children }: Props) {
         {thing && <Thrown x={104} y={58} tilt={0} order={2} className="z-2"><Thing name={thing} className="drop-shadow-lying" /></Thrown>}
       </div>
       <h1 tabIndex={-1} className="page-title">{title}</h1>
-      <p className="text-[1.1875rem] text-foreground/80">{text}</p>
+      <p className="text-xl text-foreground/80">{text}</p>
       {children}
     </div>
   )

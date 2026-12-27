@@ -134,6 +134,17 @@ export function isSentence(text: string): boolean {
   return /[.!?…]["'“”„’»«]*$/.test(text.trim())
 }
 
+/** How many letters a line such as "Last updated: 10 May" has at most. */
+const A_LINE = 40
+
+/** Whether a passage says anything its source's title doesn't: some are the title, once or twice, and the day of the last update. */
+export function saysMore(quote: string, title: string | null | undefined): boolean {
+  const plain = (text: string) => text.toLocaleLowerCase().replace(/[^\p{L}]+/gu, " ").trim()
+  const name = plain(title ?? "")
+  const words = plain(readableQuote(quote))
+  return !name || !words.includes(name) || words.replaceAll(name, "").replaceAll(" ", "").length > A_LINE
+}
+
 /** "100 fa by 2027", or a dash when the target and deadline are unknown. */
 export function goal(c: {
   target_value?: number | null

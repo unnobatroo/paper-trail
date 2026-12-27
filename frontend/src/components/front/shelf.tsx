@@ -73,8 +73,8 @@ export function Shelf({ promises, picked }: { promises: CityPromise[]; picked: C
                       )}
                   </span>
                   <span className="flex flex-1 flex-col p-5 narrow:p-3.5">
-                    <b className="flex items-baseline justify-between gap-2 text-[1.1875rem] leading-tight font-[670] tracking-[-0.035em] narrow:text-[1.0625rem]">{label}<span className="shrink-0 whitespace-nowrap font-hand text-[1.0625rem] font-normal tracking-normal text-muted-foreground"><span className="sr-only">promises: </span>{count}</span></b>
-                    {example && promiseOf(picked, example.id) && <span className="mt-2 text-[1.0625rem] leading-[1.35] text-foreground/80 narrow:text-base">{example.says}</span>}
+                    <b className="flex items-baseline justify-between gap-2 text-xl leading-tight font-bold tracking-[-0.035em] narrow:text-lg">{label}<span className="shrink-0 whitespace-nowrap font-hand text-lg font-normal tracking-normal text-muted-foreground"><span className="sr-only">promises: </span>{count}</span></b>
+                    {example && promiseOf(picked, example.id) && <span className="mt-2 text-lg leading-snug text-foreground/80 narrow:text-base">{example.says}</span>}
                   </span>
                 </SiteLink>
               </Arrive>

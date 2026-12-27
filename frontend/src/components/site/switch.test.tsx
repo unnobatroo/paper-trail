@@ -23,12 +23,12 @@ const room = (width: number, full: number, names: number) => {
 
 afterEach(() => vi.restoreAllMocks())
 
-it("leaves out the others' numbers where they don't fit, but says them", () => {
+it("leaves out the numbers where they don't fit, but says them", () => {
   room(500, 600, 450)
   render(<Steps />)
   expect(screen.getByRole("radio", { name: "Judge 121" })).toBeInTheDocument()
   expect(screen.getByText("121")).toHaveClass("sr-only")
-  expect(screen.getByText("73")).not.toHaveClass("sr-only")
+  expect(screen.getByText("73")).toHaveClass("sr-only")
 })
 
 it("is a menu where the names don't fit either", async () => {

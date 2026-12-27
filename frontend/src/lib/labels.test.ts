@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 
-import { counted, displayTitle, evidenceKind, goal, isSentence, money, pageLink } from "@/lib/labels"
+import { counted, displayTitle, evidenceKind, goal, isSentence, money, pageLink, saysMore } from "@/lib/labels"
 import { rowTitle, shown } from "@/lib/rows"
 import { candidate, row } from "@/test/fixtures"
 
@@ -77,4 +77,10 @@ describe("rows", () => {
     expect(rowTitle(r, false)).toBe("Fák ültetése")
   })
 
+})
+
+it("knows a passage that only repeats its source's title", () => {
+  expect(saysMore("Somogyi Béla utca megújítása Somogyi Béla utca megújítása Utolsó frissítés: 2022. 02. 01.", "Somogyi Béla utca megújítása")).toBe(false)
+  expect(saysMore("Somogyi Béla utca megújítása. Az utca mindkét oldalán új fákat ültettünk a tavasszal.", "Somogyi Béla utca megújítása")).toBe(true)
+  expect(saysMore("Új fák.", null)).toBe(true)
 })

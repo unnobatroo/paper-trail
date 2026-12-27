@@ -1,4 +1,4 @@
-import { useEffect, type CSSProperties, type ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotionConfig } from "motion/react"
 import { ArrowUpRightIcon } from "lucide-react"
 
@@ -74,18 +74,16 @@ type HalfProps = {
   /** The stamp comes down on this half. */
   stamped?: boolean
   className?: string
-  style?: CSSProperties
   children?: ReactNode
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, stamped = false, className, style, children }: HalfProps) {
+export function Half({ side, labelledBy, bar, picture, stamped = false, className, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
       aria-labelledby={labelledBy}
       exit={stamp ? LEAVES : undefined}
-      style={style}
       className={cn("relative flex min-h-0 min-w-0 flex-col panel", className)}
     >
       {/* it has only the gap under the menu bar */}
@@ -93,7 +91,7 @@ export function Half({ side, labelledBy, bar, picture, stamped = false, classNam
       {bar && <TitleBar {...bar} />}
       {picture}
       {/* it scrolls, so the keyboard has to reach it */}
-      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("relative flex min-h-0 flex-col gap-3 overflow-y-auto focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:overflow-visible compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
+      {children && <div role="group" aria-labelledby={labelledBy} tabIndex={0} className={cn("relative flex min-h-0 flex-col gap-3 pane focus-visible:-outline-offset-3 px-6.5 pt-5 pb-6 compact:px-4.5 compact:pt-4 compact:pb-5", !picture && "flex-1")}>{children}</div>}
       {stamped && <Verdict className="absolute inset-x-0 bottom-0 compact:hidden" />}
     </motion.section>
   )
@@ -118,7 +116,7 @@ function TitleBar({ title, aside, href, picker }: NonNullable<HalfProps["bar"]>)
 export function HalfName({ id, aside, children }: { id: string; aside?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-muted-foreground">
-      <h2 id={id} className="text-base font-[600]">{children}</h2>
+      <h2 id={id} className="text-base font-semibold">{children}</h2>
       {aside && <div className="ml-auto flex flex-wrap items-center justify-end gap-x-3.5 gap-y-3.5 text-sm">{aside}</div>}
     </div>
   )
@@ -128,7 +126,7 @@ export function HalfName({ id, aside, children }: { id: string; aside?: ReactNod
 export function HalfTitle({ takesFocus = false, children }: { takesFocus?: boolean; children: ReactNode }) {
   const present = useIsPresent()
   return (
-    <h3 data-detail-title={takesFocus && present ? "" : undefined} tabIndex={takesFocus ? -1 : undefined} className="text-[1.3125rem] leading-[1.2] font-[650] tracking-[-0.035em] outline-none">
+    <h3 data-detail-title={takesFocus && present ? "" : undefined} tabIndex={takesFocus ? -1 : undefined} className="text-2xl leading-tight font-bold tracking-[-0.035em] outline-none">
       {children}
     </h3>
   )

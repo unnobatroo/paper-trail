@@ -20,7 +20,7 @@ export function OptionLine({ label, icon, about, aside }: Omit<Option, "value">)
     <span className="flex min-w-0 flex-1 items-baseline gap-2.5 whitespace-normal">
       {icon && <span className="self-center text-muted-foreground">{icon}</span>}
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className={cn(about && "text-base leading-snug font-[600] tracking-[-0.01em]")}>{label}</span>
+        <span className={cn(about && "text-base leading-snug font-semibold tracking-[-0.01em]")}>{label}</span>
         {about && <span className="text-sm opacity-75">{about}</span>}
       </span>
       {aside !== undefined && <span className="pl-2.5 text-sm tabular-nums opacity-75">{aside}</span>}
@@ -73,7 +73,7 @@ export function SimpleSelect({
         : <SelectTrigger id={id} aria-label={id ? undefined : label} className={cn("max-w-full", className)}><SelectValue /></SelectTrigger>}
       <SelectContent {...(short && UNDER_PILL)}>
         {options.map((o) => (
-          <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5", o.value === value && "chosen font-[620] focus:bg-(--chosen)")}>
+          <SelectItem key={o.value} value={o.value} className={cn(o.about && "py-2.5", o.value === value && "chosen font-semibold focus:bg-(--chosen)")}>
             <OptionLine {...o} />
           </SelectItem>
         ))}

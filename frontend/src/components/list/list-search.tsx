@@ -32,7 +32,7 @@ export function ListSearch({ label, value, onChange, inputRef, children }: Props
         aria-label={label}
         autoComplete="off"
         enterKeyHint="search"
-        className="h-full min-w-0 flex-1 text-base tracking-[-0.015em] outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
+        className="h-full min-w-0 flex-1 text-base pointer-coarse:text-[1rem] tracking-[-0.015em] outline-none placeholder:text-muted-foreground [&::-webkit-search-cancel-button]:hidden"
       />
       {value ? (
         <Button

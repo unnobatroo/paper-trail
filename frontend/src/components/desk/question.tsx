@@ -30,14 +30,14 @@ export function Question({ text, onText, onSearch, filter, total }: Props) {
       <motion.div className="mb-3" initial={still ? false : { y: 50 }} animate={{ y: 0 }} transition={{ ...LAND, delay: 0.3 }}>
         <Mascot travels size={118} className="narrow:w-22" />
       </motion.div>
-      <h1 tabIndex={-1} className="text-[clamp(2.5rem,5vw,4.5rem)] leading-[0.98] font-[660] tracking-[-0.06em] outline-none narrow:text-[clamp(1.75rem,9.4vw,3.75rem)]">
+      <h1 tabIndex={-1} className="text-[clamp(2.5rem,5vw,4.5rem)] leading-none font-bold tracking-[-0.06em] outline-none narrow:text-[clamp(1.75rem,9.4vw,3.75rem)]">
         <Rising order={0}>Did the council keep</Rising>{" "}
         <Rising order={1}>
           its{" "}
           <Highlight delay={1000}>promises?</Highlight>
         </Rising>
       </h1>
-      <p className="mt-5.5 mb-7 max-w-[30em] text-[1.1875rem] leading-[1.42] text-balance text-foreground/80 narrow:mt-4 narrow:mb-5 narrow:text-[1.0625rem]">
+      <p className="mt-5.5 mb-7 max-w-[30em] text-xl leading-normal text-balance text-foreground/80 narrow:mt-4 narrow:mb-5 narrow:text-lg">
         Look up what {place} promised to do about the climate, read it in the council’s own words and see what came of it.
       </p>
       <SearchBar value={text} onChange={onText} onSubmit={onSearch}>

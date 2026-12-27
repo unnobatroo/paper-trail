@@ -22,12 +22,12 @@ export function AboutPage() {
       <section className="mb-27.5 grid grid-cols-[23rem_1fr] items-center gap-16 narrow:mb-16 narrow:grid-cols-1 narrow:gap-9">
         <Portrait />
         <div>
-          <div className="panel relative p-8.5 text-[1.1875rem] leading-[1.5] text-pretty *:not-last:mb-4 narrow:p-5.5 narrow:text-[1.0625rem]">
+          <div className="panel relative p-8.5 text-xl leading-normal text-pretty *:not-last:mb-4 narrow:p-5.5 narrow:text-lg">
             <Clip at={82} />
             <p>I went to SB64, the UN climate talks in Bonn, and I was shocked by how much information there is and that none of it has a clean structure. When you write code, you open a Git repository and see what changed, when it changed and who changed it. Climate plans have nothing like that.</p>
             <p>Then I started digging and found out that a lot of these documents just get scrapped. That annoyed me, so I started building Paper Trail.</p>
             <p>It starts with Józsefváros, the 8th district of Budapest, because I live here and study computer science at ELTE.</p>
-            <p className="pt-1 font-hand text-[1.75rem] leading-none">Jalol</p>
+            <p className="pt-1 font-hand text-3xl leading-none">Jalol</p>
           </div>
         </div>
       </section>
@@ -90,9 +90,9 @@ function Stop({ name, where, children }: { name: string; where: string; children
   return (
     <div className="relative">
       <span aria-hidden="true" className="absolute -top-12.5 left-0 size-6 rounded-full border-4 border-edge bg-mark dark:border-foreground narrow:top-1 narrow:-left-14.5" />
-      <h3 className="text-[1.3125rem] leading-tight font-[670] tracking-[-0.035em]">{name}</h3>
+      <h3 className="text-2xl leading-tight font-bold tracking-[-0.035em]">{name}</h3>
       <p className="mb-2 text-muted-foreground">{where}</p>
-      <p className="text-[1.0625rem] leading-[1.4] text-foreground/80">{children}</p>
+      <p className="text-lg leading-normal text-foreground/80">{children}</p>
     </div>
   )
 }

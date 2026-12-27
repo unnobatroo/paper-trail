@@ -155,7 +155,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         sideOffset={12}
         initialFocus={nextRef}
         finalFocus={false}
-        className="max-h-[calc(100dvh-1rem)] w-88 max-w-[calc(100dvw-2rem)] gap-3 overflow-y-auto"
+        className="max-h-[calc(100dvh-1rem)] w-88 max-w-[calc(100dvw-2rem)] gap-3 overflow-y-auto scrollbar-none"
       >
         <div className="flex items-center justify-between gap-3">
           <PopoverHeader>

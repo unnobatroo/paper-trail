@@ -19,8 +19,9 @@ function PopoverContent({
   anchor,
   collisionPadding,
   collisionAvoidance,
+  positioner,
   ...props
-}: PopoverPrimitive.Popup.Props &
+}: { /** Classes for what puts it in its place. */ positioner?: string } & PopoverPrimitive.Popup.Props &
   Pick<
     PopoverPrimitive.Positioner.Props,
     "align" | "alignOffset" | "side" | "sideOffset" | "anchor" | "collisionPadding" | "collisionAvoidance"
@@ -35,7 +36,7 @@ function PopoverContent({
         anchor={anchor}
         collisionPadding={collisionPadding}
         collisionAvoidance={collisionAvoidance}
-        className="isolate z-50"
+        className={cn("isolate z-50", positioner)}
       >
         <PopoverPrimitive.Popup
           data-slot="popover-content"
@@ -64,7 +65,7 @@ function PopoverTitle({ className, ...props }: PopoverPrimitive.Title.Props) {
   return (
     <PopoverPrimitive.Title
       data-slot="popover-title"
-      className={cn("font-[640]", className)}
+      className={cn("font-bold", className)}
       {...props}
     />
   )
@@ -83,8 +84,11 @@ function PopoverDescription({
   )
 }
 
+const PopoverClose = PopoverPrimitive.Close
+
 export {
   Popover,
+  PopoverClose,
   PopoverContent,
   PopoverDescription,
   PopoverHeader,

@@ -58,7 +58,7 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
           </Pinned>
           <Pinned {...at("six")}>
             <Caption when="22 April 2024" what="Six of them picked" />
-            <ul className="grid gap-1.5 px-4.5 pb-4.5 font-hand text-[1.0625rem] leading-tight">
+            <ul className="grid gap-1.5 px-4.5 pb-4.5 font-hand text-lg leading-tight">
               {BUILDINGS.map((name) => <li key={name} className="flex gap-2 before:text-(--jade-11) before:content-['✓']">{name}</li>)}
             </ul>
           </Pinned>
@@ -137,9 +137,9 @@ function Pinned({ on, still, place: { left, top, width }, open, children }: Pinn
 function Caption({ when, what, children }: { when: string; what: string; children?: ReactNode }) {
   return (
     <div className="px-4.5 pt-4.5 pb-4">
-      <p className="font-hand text-[1.0625rem] text-muted-foreground">{when}</p>
-      <h3 className="text-[1.3125rem] leading-tight font-[670] tracking-[-0.035em]">{what}</h3>
-      {children && <p className="mt-1.5 text-[1.0625rem] leading-[1.4] text-foreground/80">{children}</p>}
+      <p className="font-hand text-lg text-muted-foreground">{when}</p>
+      <h3 className="text-2xl leading-tight font-bold tracking-[-0.035em]">{what}</h3>
+      {children && <p className="mt-1.5 text-lg leading-normal text-foreground/80">{children}</p>}
     </div>
   )
 }

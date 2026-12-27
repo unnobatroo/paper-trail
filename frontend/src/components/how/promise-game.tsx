@@ -49,18 +49,18 @@ export function PromiseGame() {
           <TopCard key={at} tossed={sentence?.promise ? "right" : "left"} initial={{ y: 9, scale: 0.975 }}>
             {sentence ? (
               <>
-                <p className="flex justify-between font-hand text-[1.0625rem] text-muted-foreground"><span>page {sentence.page}</span><span>{at + 1} of {SENTENCES.length}</span></p>
-                <p id={`${asked}${at}`} className="mt-6 text-[1.75rem] leading-[1.14] font-[640] tracking-[-0.04em] text-balance narrow:text-[1.4375rem]">{sentence.says}</p>
-                <SourceText className="mt-3.5 block font-source text-[1.125rem] leading-[1.4] text-muted-foreground">{sentence.original}</SourceText>
+                <p className="flex justify-between font-hand text-lg text-muted-foreground"><span>page {sentence.page}</span><span>{at + 1} of {SENTENCES.length}</span></p>
+                <p id={`${asked}${at}`} className="mt-6 text-3xl leading-tight font-bold tracking-[-0.04em] text-balance narrow:text-2xl">{sentence.says}</p>
+                <SourceText className="mt-3.5 block font-source text-lg leading-normal text-muted-foreground">{sentence.original}</SourceText>
                 <div aria-live="polite" className="grid grow place-items-center py-5">
                   {answered && (
                     <>
                       {/* on the card's corner, so the room in the middle is for the words */}
                       <motion.div className="absolute -right-5 -bottom-4 z-1 narrow:right-2.5 narrow:-bottom-9.5" initial={{ scale: 1.25, opacity: 0, rotate: -5 }} animate={{ scale: 1, opacity: 1, rotate: -5 }} transition={LIFT}>
-                        <Stamp color={sentence.promise ? undefined : "var(--sand-4)"} className="px-3.5 py-2.5 text-[1.1875rem] whitespace-nowrap">{sentence.promise ? <CheckIcon className="size-5" strokeWidth={3} aria-hidden="true" /> : <XIcon className="size-5" strokeWidth={3} aria-hidden="true" />}{sentence.promise ? "Promise" : "Not a promise"}</Stamp>
+                        <Stamp color={sentence.promise ? undefined : "var(--sand-4)"} className="px-3.5 py-2.5 text-xl whitespace-nowrap">{sentence.promise ? <CheckIcon className="size-5" strokeWidth={3} aria-hidden="true" /> : <XIcon className="size-5" strokeWidth={3} aria-hidden="true" />}{sentence.promise ? "Promise" : "Not a promise"}</Stamp>
                       </motion.div>
-                      <motion.p className="max-w-[26em] text-center text-[1.1875rem] leading-[1.4] text-balance narrow:text-[1.0625rem]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={FADE}>
-                        <b className="font-[670]">{answers[at] === sentence.promise ? "Correct." : "Not quite."}</b> {sentence.why}
+                      <motion.p className="max-w-[26em] text-center text-xl leading-normal text-balance narrow:text-lg" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={FADE}>
+                        <b className="font-bold">{answers[at] === sentence.promise ? "Correct." : "Not quite."}</b> {sentence.why}
                       </motion.p>
                     </>
                   )}
@@ -76,8 +76,8 @@ export function PromiseGame() {
             ) : (
               <div className="grid h-full place-content-center justify-items-center gap-4 text-center">
                 <Mascot size={120} mood={right >= 4 ? "glad" : "lost"} />
-                <p className="text-[2.25rem] leading-none font-[660] tracking-[-0.05em]">{right} out of {SENTENCES.length}</p>
-                <p className="max-w-[24em] text-[1.125rem] leading-[1.4] text-foreground/80">That was six sentences.{pages && ` The whole plan is ${pages} pages.`}</p>
+                <p className="text-4xl leading-none font-bold tracking-[-0.05em]">{right} out of {SENTENCES.length}</p>
+                <p className="max-w-[24em] text-lg leading-normal text-foreground/80">That was six sentences.{pages && ` The whole plan is ${pages} pages.`}</p>
                 <Button autoFocus size="pill" variant="secondary" onClick={() => { setAt(0); setAnswers([]) }}><RotateCwIcon aria-hidden="true" />Again</Button>
               </div>
             )}

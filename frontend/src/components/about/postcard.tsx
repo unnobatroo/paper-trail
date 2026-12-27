@@ -17,17 +17,17 @@ export function Postcard() {
       <motion.div style={{ y }} className="light mx-9 flex items-start gap-6 rounded-t-[3px] bg-white px-8.5 pt-8 pb-12 text-foreground shadow-paper brightness-(--paper-light) narrow:mx-4 narrow:gap-3 narrow:px-5 narrow:pt-6">
         <div>
           <h2 id="hi" className="mb-3 section-title">Contact</h2>
-          <p className="font-hand text-[1.3125rem] leading-[1.45]">Something wrong or missing? Want this for your council? Write to me.</p>
+          <p className="font-hand text-2xl leading-normal">Something wrong or missing? Want this for your council? Write to me.</p>
         </div>
         <Mascot size={96} mood="glad" className="shrink-0" />
       </motion.div>
       <div className="light relative -mt-7 aspect-[900/656] text-ink brightness-(--paper-light) narrow:aspect-[1.15]">
         <img src={envelope} alt="" loading="lazy" width={1360} height={992} className="absolute inset-0 size-full drop-shadow-lying" />
         <div className="absolute inset-x-[13%] bottom-[14%] narrow:inset-x-[8%] narrow:bottom-[9%]">
-          <a href="mailto:me@jismailov.com" className="block w-fit border-b-2 border-ink/35 py-1.5 font-hand text-[2rem] leading-tight whitespace-nowrap transition-colors hover:border-ink narrow:text-[1.5rem]">me@jismailov.com</a>
+          <a href="mailto:me@jismailov.com" className="block w-fit border-b-2 border-ink/35 py-1.5 font-hand text-3xl leading-tight whitespace-nowrap transition-colors hover:border-ink">me@jismailov.com</a>
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3 narrow:mt-4">
             <a href="https://jismailov.com" className={buttonVariants({ size: "pill" })}>jismailov.com<ArrowUpRightIcon aria-hidden="true" /></a>
-            <a href="https://github.com/unnobatroo/paper-trail" className="inline-flex min-h-11 items-center font-[620] underline decoration-current/40 underline-offset-4 hover:decoration-current">The code</a>
+            <a href="https://github.com/unnobatroo/paper-trail" className="inline-flex min-h-11 items-center font-semibold underline decoration-current/40 underline-offset-4 hover:decoration-current">The code</a>
           </div>
         </div>
       </div>

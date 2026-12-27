@@ -106,7 +106,7 @@ function SelectContent({
         >
           <Glass radius={28} frosted />
           <SelectScrollUpButton />
-          <SelectPrimitive.List className="grid min-h-0 gap-0.5 rounded-[inherit] overflow-y-auto overscroll-contain p-1.5">{children}</SelectPrimitive.List>
+          <SelectPrimitive.List className="grid min-h-0 gap-0.5 rounded-[inherit] overflow-y-auto scroll-fade overscroll-contain p-1.5">{children}</SelectPrimitive.List>
           <SelectScrollDownButton />
         </SelectPrimitive.Popup>
       </SelectPrimitive.Positioner>

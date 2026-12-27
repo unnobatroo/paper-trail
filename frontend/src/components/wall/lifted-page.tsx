@@ -58,11 +58,11 @@ export function LiftedPage({ promise, plan, wallWidth, sheetRef }: Props) {
       </div>
       <div className="dark absolute isolate inset-[auto_0.5rem_0.5rem] grid gap-0.75 rounded-lg px-3 py-2.25 text-sm leading-tight text-white">
         <Glass radius={12} frosted className="[--tint:var(--ink)]" />
-        <SourceText className="line-clamp-2 font-[620]">{promise.title}</SourceText>
+        <SourceText className="line-clamp-2 font-semibold">{promise.title}</SourceText>
         {promise.result === "done"
           ? <Stamp small done className="m-0.75 justify-self-start">{resultWording("done").label}</Stamp>
-          : <span className={`text-[0.8125rem] ${RESULT_COLOR[promise.result]}`}>{resultWording(promise.result).label}</span>}
-        {promise.row.contract_changed && <ContractNote className="text-[0.8125rem]" />}
+          : <span className={`text-xs ${RESULT_COLOR[promise.result]}`}>{resultWording(promise.result).label}</span>}
+        {promise.row.contract_changed && <ContractNote className="text-xs" />}
       </div>
     </motion.div>
   )

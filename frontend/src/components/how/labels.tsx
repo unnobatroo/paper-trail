@@ -25,7 +25,7 @@ export function Labels() {
             <dt className="justify-self-center narrow:justify-self-start">
               <Stamped tilt={tilt}><ResultStamp result={result} color={color} /></Stamped>
             </dt>
-            <dd className="font-hand text-[1.3125rem] leading-[1.35] narrow:text-[1.1875rem]">{says}</dd>
+            <dd className="font-hand text-2xl leading-snug narrow:text-xl">{says}</dd>
           </div>
         ))}
       </dl>
@@ -36,7 +36,7 @@ export function Labels() {
 function ResultStamp({ result, color }: { result: Result; color?: string }) {
   const { icon: Icon, label } = resultWording(result)
   return (
-    <Stamp color={color} done={result === "done"} className="px-4 py-2.5 text-[1.3125rem] narrow:text-[1.125rem]">
+    <Stamp color={color} done={result === "done"} className="px-4 py-2.5 text-2xl narrow:text-lg">
       <Icon className="size-5.5 shrink-0" strokeWidth={2.8} aria-hidden="true" />
       {label}
     </Stamp>

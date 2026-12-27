@@ -59,7 +59,7 @@ export function ReviewList({ address, work }: Props) {
       )}
 
       {/* keyed: another stage starts at its top */}
-      <div key={stage} data-tour="list" className="pane list-pane flex-1 scroll-py-2 overscroll-contain pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
+      <div key={stage} data-tour="list" className="pane -mx-2 flex-1 px-2 scroll-py-2 overscroll-contain pt-1 pb-10">
         {work.listing || unplaced ? (
           <p role="status" className="p-2.5 text-muted-foreground">Loading…</p>
         ) : work.nothingRead ? (

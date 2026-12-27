@@ -48,15 +48,15 @@ export function PromiseNav({ found, groups, openId, list, addressOf, text, onTex
   }, [text, narrowed])
   const byId = new Map(found.map((p) => [p.id, p]))
   return (
-    <nav aria-label="Promises in this list" className="sticky top-24 hidden h-[calc(100dvh-7rem)] min-w-0 flex-col gap-1.5 xl:flex print:hidden">
-      <div className="flex min-h-9.5 items-center justify-between px-1 text-[0.9375rem] text-muted-foreground">
+    <nav aria-label="Promises in this list" className="sticky top-24 hidden h-[calc(100dvh-7rem)] min-w-0 roomy:static roomy:h-auto roomy:min-h-0 flex-col gap-1.5 xl:flex print:hidden">
+      <div className="flex min-h-9.5 items-center justify-between px-1 text-base text-muted-foreground">
         <SiteLink to={list} className="flex min-h-11 items-center gap-1.75 hover:text-foreground"><ArrowLeftIcon className="size-4.5" aria-hidden="true" />All promises</SiteLink>
         <p role="status" className="text-sm tabular-nums">{counted(found.length, "promise")}</p>
       </div>
       <ListSearch label="Search promises" value={text} onChange={onText} inputRef={input}>{filter}</ListSearch>
       {!groups.length && <p className="p-2.5 text-muted-foreground">No promise matches.</p>}
       {/* keyed: a narrowed list has every topic open */}
-      <div ref={pane} key={narrowed ? "found" : "all"} className="-mx-2 min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)]">
+      <div ref={pane} key={narrowed ? "found" : "all"} className="-mx-2 pane flex-1 overscroll-contain px-2 pt-1 pb-10">
         {groups.length > 0 && (
           <TopicList
             label="Promises by topic"

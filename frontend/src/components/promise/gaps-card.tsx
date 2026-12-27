@@ -2,6 +2,13 @@ import { CircleDashedIcon } from "lucide-react"
 
 import { Card, CardTitle } from "@/components/ui/card"
 
+/** The same as the name of what is missing, under a heading that says so. No proof was found: that isn't the same as not done. */
+const MISSING: Record<string, string> = {
+  "No implementation evidence found yet.": "Proof that something was done",
+  "Not confirmed as done.": "Proof that it’s done",
+  "No confirmed budget found.": "A confirmed budget",
+}
+
 /** What the record doesn't say yet, in the API's words. */
 export const Gaps = ({ gaps }: { gaps: string[] }) => (
   <ul className="flex flex-col gap-2">
@@ -18,8 +25,8 @@ export function GapsCard({ gaps }: { gaps: string[] }) {
   if (!gaps.length) return null
   return (
     <Card aria-label="Still missing">
-      <CardTitle icon={CircleDashedIcon}>Still missing</CardTitle>
-      <Gaps gaps={gaps} />
+      <CardTitle>Still missing</CardTitle>
+      <Gaps gaps={gaps.map((x) => MISSING[x] ?? x)} />
     </Card>
   )
 }

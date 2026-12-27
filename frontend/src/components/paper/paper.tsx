@@ -38,7 +38,7 @@ export function Paper({ promise, large = false, onShape, stroke, children }: Pro
     <>
       {map?.document_id === promise.mention.document_id && <span aria-hidden="true" className="absolute inset-0 rounded-[inherit] brightness-(--paper-light)" style={smallPage(map, promise.page)} />}
       {large && <LargePage key={promise.page} promise={promise} onShape={onShape} />}
-      {stroke ? <Strokes lines={promise.lines} stroke={stroke} topic={promise.topic} /> : promise.lines.map((line, i) => <i key={i} className={INK} style={{ ...inkOver(line), ...penOf(promise.topic) }} />)}
+      <Strokes lines={promise.lines} stroke={stroke} topic={promise.topic} />
       {children}
     </>
   )
@@ -61,7 +61,7 @@ function LargePage({ promise, onShape }: Pick<Props, "promise" | "onShape">) {
   )
 }
 
-const INK = "absolute origin-left bg-[var(--pen,var(--mark))] mix-blend-multiply keep-color rounded-[0.2em_0.5em_0.3em_0.4em]"
+const INK = "absolute origin-left bg-[var(--pen,var(--mark))] keep-color"
 
 /** A marker covers a little more than the letters. */
 const inkOver = ({ x, y, w, h }: QuoteLine) => ({
@@ -73,10 +73,15 @@ const inkOver = ({ x, y, w, h }: QuoteLine) => ({
 
 const SHORTEST_LINE = 0.09 // seconds
 
-/** The lines of a sentence, marked one after the other. They lie on whatever is shaped like the page. */
-export function Strokes({ lines, stroke, topic }: { lines: QuoteLine[]; stroke: Stroke; topic?: string | null }) {
+/**
+ * The lines of a sentence, marked one after the other. They lie on whatever is shaped like the page, and are
+ * blended with it as one: where two lines touch, the ink is no darker.
+ */
+export function Strokes({ lines, stroke, topic }: { lines: QuoteLine[]; stroke?: Stroke; topic?: string | null }) {
   const total = lines.reduce((sum, line) => sum + line.w, 0)
-  return lines.map((line, i) => {
+  const marks = lines.map((line, i) => {
+    const place = { ...inkOver(line), ...penOf(topic) }
+    if (!stroke) return <i key={i} className={INK} style={place} />
     // one line after the other, each for as long as it is wide
     const before = lines.slice(0, i).reduce((sum, l) => sum + l.w, 0) / total
     const drawing = { ease: "linear" as const, delay: stroke.delay + before * stroke.duration, duration: Math.max(SHORTEST_LINE, (line.w / total) * stroke.duration) }
@@ -85,11 +90,12 @@ export function Strokes({ lines, stroke, topic }: { lines: QuoteLine[]; stroke: 
         key={i}
         data-slot="highlight"
         className={INK}
-        style={{ ...inkOver(line), ...penOf(topic) }}
+        style={place}
         initial={stroke.fresh ? { scaleX: 0 } : false}
         animate={{ scaleX: stroke.drawn ? 1 : 0 }}
         transition={stroke.drawn ? drawing : { duration: 0 }}
       />
     )
   })
+  return <span className="pointer-events-none absolute inset-0 mix-blend-multiply">{marks}</span>
 }

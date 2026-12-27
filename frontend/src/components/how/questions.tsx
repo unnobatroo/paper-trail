@@ -19,11 +19,11 @@ export function Questions() {
       <Accordion hiddenUntilFound defaultValue={[QUESTIONS[0].ask]} className="gap-2.5">
         {QUESTIONS.map(({ ask, answer }) => (
           <AccordionItem key={ask} value={ask} className="rounded-2xl bg-card shadow-card not-last:border-b-0">
-            <AccordionTrigger className="min-h-15.5 items-center gap-4 rounded-2xl px-5.5 text-lg leading-tight font-[620] tracking-[-0.025em] hover:no-underline **:data-[slot=accordion-trigger-icon]:hidden!">
+            <AccordionTrigger className="min-h-15.5 items-center gap-4 rounded-2xl px-5.5 text-lg leading-tight font-semibold tracking-[-0.025em] hover:no-underline **:data-[slot=accordion-trigger-icon]:hidden!">
               {ask}
               <PlusIcon className="size-5 shrink-0 transition-transform duration-350 group-aria-expanded/accordion-trigger:rotate-45" aria-hidden="true" />
             </AccordionTrigger>
-            <AccordionContent className="max-w-[38em] px-5.5 pt-1 pb-5.5 text-[1.0625rem] leading-normal text-foreground/80">{answer}</AccordionContent>
+            <AccordionContent className="max-w-[38em] px-5.5 pt-1 pb-5.5 text-lg leading-normal text-foreground/80">{answer}</AccordionContent>
           </AccordionItem>
         ))}
       </Accordion>

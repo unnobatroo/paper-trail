@@ -30,7 +30,7 @@ export function ListItem({ title, open, onOpen, page, children }: Props) {
           type="button"
           onClick={onOpen}
           aria-current={open ? "true" : undefined}
-          className="line-clamp-2 text-left leading-tight font-[620] tracking-[-0.02em] outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
+          className="line-clamp-2 text-left leading-tight font-semibold tracking-[-0.02em] outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary"
         >
           {title}
         </button>

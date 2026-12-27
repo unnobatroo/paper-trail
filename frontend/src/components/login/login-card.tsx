@@ -2,12 +2,12 @@ import { useRef, useState } from "react"
 import { EyeIcon, EyeOffIcon, UserRoundIcon } from "lucide-react"
 import { useLocation, useNavigate } from "react-router"
 
-import { Clip } from "@/components/site/clip"
+import { NoteCard } from "@/components/note-card"
 import { Explained } from "@/components/tips"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Popover, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { Popover, PopoverTrigger } from "@/components/ui/popover"
 import type { LoginState } from "@/lib/address"
 import { useLogin } from "@/lib/can-review"
 
@@ -39,20 +39,18 @@ export function LoginCard() {
   const field = { required: true, readOnly: checking, "aria-describedby": problem && "login-problem", onChange: () => setProblem(undefined) }
   return (
     <Popover defaultOpen={asked?.login}>
-      <PopoverTrigger render={<Button variant="ghost" />} className="text-[0.9375rem] font-medium pointer-coarse:h-11">
+      <PopoverTrigger render={<Button variant="ghost" />} className="text-base font-medium pointer-coarse:h-11">
         <UserRoundIcon aria-hidden="true" />
         <span>Log in <span className="narrow:sr-only">to review</span></span>
       </PopoverTrigger>
-      <PopoverContent align="end" sideOffset={14} collisionPadding={10} collisionAvoidance={{ side: "none" }} initialFocus={first} className="w-[min(27rem,100vw-1.25rem)] max-w-none overflow-visible panel p-0 text-foreground">
-        <Clip small at={85} />
+      <NoteCard title="Log in" collisionAvoidance={{ side: "none" }} initialFocus={first}>
         <form
-          className="grid gap-5 p-6 narrow:p-5"
+          className="grid gap-5"
           onSubmit={(e) => {
             e.preventDefault()
             void submit(new FormData(e.currentTarget))
           }}
         >
-          <PopoverTitle className="type-title">Log in</PopoverTitle>
           {/* a password manager keeps one name, so it gets one: what it fills in here goes into the two below */}
           <input name="username" autoComplete="username" tabIndex={-1} aria-hidden="true" value={`${name.given} ${name.family}`.trim()} onChange={(e) => { const [given, ...family] = e.target.value.trim().split(/\s+/); setName({ given, family: family.join(" ") }) }} className="sr-only" />
           <div className="grid grid-cols-2 gap-4 max-[23.4rem]:grid-cols-1 max-[23.4rem]:gap-5">
@@ -77,12 +75,12 @@ export function LoginCard() {
           </Field>
           {problem && <FieldError id="login-problem">{problem}</FieldError>}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Button type="submit" size="pill" className="px-7" disabled={checking}>Log in</Button>
+            <Button type="submit" variant="glass" size="pill" className="px-7" disabled={checking}>Log in</Button>
             {/* accounts hold no address to send a new one to */}
-            <Explained about="Forgot password" info="Ask Jalol for a new one." className="text-[0.9375rem] text-muted-foreground underline decoration-current/30 underline-offset-3 hover:text-foreground">Forgot password?</Explained>
+            <Explained about="Forgot password" info="Ask Jalol for a new one." className="text-base text-muted-foreground underline decoration-current/30 underline-offset-3 hover:text-foreground">Forgot password?</Explained>
           </div>
         </form>
-      </PopoverContent>
+      </NoteCard>
     </Popover>
   )
 }

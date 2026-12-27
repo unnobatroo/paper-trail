@@ -35,11 +35,15 @@ export function RowDesk({ row, documents, commitments, onDecided, ...record }: P
   const picker = row.group.length > 1 && (
     <SimpleSelect
       label="Which mention to show"
+      // confirmed is what one expects past the first step, so only the others say what they are
+      short={<>Page {c.source_page} · {row.group.indexOf(c) + 1} of {row.group.length}{row.stage !== "confirm" && c.review_status !== "accepted" && <b className="ml-1.5 font-semibold text-warning">{MENTION_STATUS[c.review_status] ?? "to confirm"}</b>}</>}
+      className="-ml-3 border-transparent"
       value={String(c.id)}
       onChange={(v) => setPicked(Number(v))}
-      options={row.group.map((m, i) => ({
+      options={row.group.map((m) => ({
         value: String(m.id),
-        label: `Mention ${i + 1} of ${row.group.length} · page ${m.source_page} · ${MENTION_STATUS[m.review_status] ?? "to confirm"}`,
+        label: `Page ${m.source_page}`,
+        aside: MENTION_STATUS[m.review_status] ?? "to confirm",
       }))}
     />
   )

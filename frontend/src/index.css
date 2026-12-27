@@ -67,6 +67,13 @@
   }
 }
 
+/* a window with room for panes that scroll beside each other */
+@custom-variant roomy {
+  @media (width > 56.25rem) and (height >= 31.25rem) {
+    @slot;
+  }
+}
+
 /* a phone with very large text: room for the words only. after narrow, so that it wins */
 @custom-variant tiny {
   @media (width < 19rem) {
@@ -167,12 +174,31 @@ html.dark {
   --font-sans: "Mona Sans Variable", "Mona Sans stand-in", system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --font-source: "Newsreader Variable", Georgia, serif;
+  /* the sizes, and there are no others: labels, small text, text and controls, what is read, card titles,
+     titles in a card or a dialog, big ones, numbers. a page's and a section's title are utilities below */
   --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.4;
+  --text-xs--line-height: 1.35;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.45;
   --text-base: 0.9375rem;
-  --text-base--line-height: 1.5;
+  --text-base--line-height: 1.45;
+  --text-lg: 1.0625rem;
+  --text-lg--line-height: 1.45;
+  --text-xl: 1.1875rem;
+  --text-xl--line-height: 1.35;
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: 1.2;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 1.2;
+  --text-4xl: 2.25rem;
+  --text-4xl--line-height: 1;
+  --text-5xl: 4rem;
+  --text-5xl--line-height: 1;
+  --leading-tight: 1.2;
+  --leading-snug: 1.35;
+  --leading-normal: 1.45;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 670;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -227,9 +253,7 @@ html.dark {
     @apply font-sans antialiased;
     /* what the keyboard reaches stops below the fixed header */
     scroll-padding-top: 4.5rem;
-  }
-  /* the public pages grow while they load: the scroll bar has its place before it comes. Review scrolls in its panes */
-  html:has(main[data-view]) {
+    /* the scroll bar has its place on every page, so nothing moves from one to the next */
     scrollbar-gutter: stable;
   }
   body {
@@ -267,14 +291,14 @@ html.dark {
 @utility page-title {
   font-size: clamp(2.375rem, 4.4vw, 4rem);
   line-height: 1;
-  font-weight: 660;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.06em;
   outline: none;
 }
 @utility section-title {
   font-size: clamp(1.875rem, 3vw, 2.625rem);
   line-height: 1.04;
-  font-weight: 660;
+  font-weight: var(--font-weight-bold);
   letter-spacing: -0.05em;
 }
 
@@ -337,8 +361,8 @@ html.dark {
   background: linear-gradient(172deg, #fff6c2, var(--amber-5) 70%);
   border-radius: 2px 2px 14px 2px / 2px 2px 5px 2px;
   box-shadow: 0 1px 1px #0000001a, 0 16px 24px -12px #00000059;
-  font-size: 0.9375rem;
-  line-height: 1.4;
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
   text-wrap: pretty;
   transform-origin: var(--transform-origin);
   transition: opacity 0.25s, scale 0.35s var(--ease-settle), rotate 0.35s var(--ease-settle);
@@ -391,9 +415,25 @@ html.dark {
     color: var(--ink);
   }
 }
-/* where one writes on a sheet of paper: the desk shows through */
+/* every field one types in: the paper of the desk with a fine edge, 3:1 on a card (WCAG 1.4.11) */
+@utility field {
+  @apply border border-input bg-background;
+}
+/* a small card at its button, on the same yellow paper: what lies on it is a lighter spot of it, with an edge of 3:1 */
+@utility note-card {
+  max-width: none;
+  padding: 0;
+  &.light {
+    --background: #ffffff80;
+    --input: #8f7218;
+    --muted-foreground: #57533f;
+    --border: #0000001f;
+    --soft: #0000000f;
+  }
+}
+/* where one writes on a sheet of paper */
 @utility writing {
-  @apply w-full rounded-lg bg-background px-4.5 py-4 text-lg leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
+  @apply field w-full rounded-lg px-4.5 py-3.5 text-lg leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
 }
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {
@@ -439,21 +479,21 @@ html.dark {
 }
 /* a line of a menu, in a dropdown and under a button alike */
 @utility menu-line {
-  @apply min-h-9.5 cursor-pointer rounded-pill px-3.5 text-[0.9375rem] outline-hidden select-none focus:bg-foreground/5 pointer-coarse:min-h-11;
+  @apply min-h-9.5 cursor-pointer rounded-pill px-3.5 text-base outline-hidden select-none focus:bg-foreground/5 pointer-coarse:min-h-11;
 }
 
-/* Type. Everything else is the body size, or text-sm for what stands beside it. */
+/* the title of one promise: long, and beside its page */
 @utility type-page {
-  @apply text-[clamp(1.625rem,1.1rem+1.2vw,2.3rem)] leading-[1.1] font-[720] tracking-[-0.03em];
+  @apply text-[clamp(1.625rem,1.9vw,2.25rem)] leading-tight font-bold tracking-[-0.045em];
 }
 @utility type-title {
-  @apply text-[1.375rem] leading-[1.2] font-[690] tracking-[-0.02em];
+  @apply text-2xl font-bold tracking-[-0.02em];
 }
 @utility type-head {
-  @apply text-base font-[680] tracking-[-0.01em];
+  @apply text-base font-bold tracking-[-0.01em];
 }
 @utility type-source {
-  @apply font-source text-[1.1875rem] leading-[1.45];
+  @apply font-source text-xl leading-normal;
 }
 
 /* the marker, as a pen would leave it */
@@ -475,15 +515,40 @@ html.dark {
 /* a pane that scrolls on its own where there is room, and is part of the page where there is not.
    relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 @utility pane {
-  @apply relative min-h-0 overflow-y-auto compact:overflow-visible print:overflow-visible;
+  @apply relative min-h-0 overflow-y-auto scroll-fade scrollbar-none compact:overflow-visible compact:mask-none print:overflow-visible print:mask-none;
+  /* a header that stays has the fade under it */
+  &:has([data-slot="accordion-item"]) {
+    --scroll-fade-t-size: 0px;
+  }
 }
-
-/* as wide as the search over it, also where a scroll bar takes room: that stands in the gap beside it. the padding is room for a focus outline */
-@utility list-pane {
-  margin-inline: -0.5rem -1.5rem;
-  padding-inline: 0.5rem 0;
-  > :not(.sr-only) {
-    width: 100cqw;
+/* what passes under a header that stays is cut below it and fades there. a mask on what passes, so nothing is painted
+   over the desk. the two run along the header's lower edge: --cut is how much has passed, --soft how far it fades */
+@property --cut {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@property --soft {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@utility under-header {
+  @supports (animation-timeline: view()) {
+    mask: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + var(--soft)));
+    animation: cut 1ms linear both, soften 1ms linear both;
+    animation-timeline: view(block 2.5rem 0px);
+    animation-range: exit-crossing 0% exit-crossing 100%, exit-crossing 0% exit-crossing 2rem;
+  }
+}
+@keyframes cut {
+  to {
+    --cut: 100%;
+  }
+}
+@keyframes soften {
+  to {
+    --soft: 2rem;
   }
 }
 

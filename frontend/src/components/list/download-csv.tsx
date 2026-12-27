@@ -29,7 +29,7 @@ export function DownloadCsv({ promises, topics, link }: Props) {
   if (link) return <><button type="button" className={link} onClick={() => void make()}>Download the data</button>{problem}</>
   return (
     <div className="-mr-3.5 grid justify-items-end gap-1 ml-auto">
-      <Button variant="ghost" className="text-[0.9375rem] font-medium pointer-coarse:h-11" onClick={() => void make()}>
+      <Button variant="ghost" className="text-base font-medium pointer-coarse:h-11" onClick={() => void make()}>
         <DownloadIcon aria-hidden="true" />
         Download CSV
       </Button>

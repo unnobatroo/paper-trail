@@ -22,7 +22,7 @@ type Props = {
 export function MessageList({ messages, loading, rows, cursor, onOpen }: Props) {
   const map = useStrategyMap(rows[0]?.group[0].document_id).data
   return (
-    <div data-tour="list" className="pane list-pane flex-1 scroll-pt-14 scroll-pb-20 overscroll-contain pt-1 pb-10 [mask:linear-gradient(#000_90%,transparent)] compact:[mask:none]">
+    <div data-tour="list" className="pane -mx-2 flex-1 px-2 scroll-pt-14 scroll-pb-20 overscroll-contain pt-1 pb-10">
       <p role="status" className={loading ? "p-2.5 text-muted-foreground" : "sr-only"}>{loading ? "Loading…" : `${counted(messages.length, "message")} listed`}</p>
       {!loading && !messages.length && <p className="p-2.5 text-muted-foreground">No message matches your search.</p>}
       {!loading && messages.length > 0 && (

@@ -50,7 +50,7 @@ function Stream({ changes }: { changes: Change[] }) {
       </motion.span>
       {byDay(changes).map(([day, ofDay]) => (
         <section key={day} className="mt-10 grid gap-3 first-of-type:mt-0">
-          <h2 className="mb-0.5 font-[600] text-muted-foreground"><time dateTime={ofDay[0].happened_at}>{day}</time></h2>
+          <h2 className="mb-0.5 font-semibold text-muted-foreground"><time dateTime={ofDay[0].happened_at}>{day}</time></h2>
           {ofDay.map((change) => (
             <motion.div
               key={change.id}

@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, useState } from "react"
 import { ChevronRightIcon } from "lucide-react"
 
 import type { TrailRow } from "@/api/client"
-import { BudgetLine, EvidenceWarnings } from "@/components/evidence-bits"
+import { BudgetLine, EvidenceWarnings, ProjectCodes } from "@/components/evidence-bits"
 import { Fold } from "@/components/fold"
 import { SourceLink } from "@/components/source-link"
 import { SourceText } from "@/components/bilingual"
@@ -10,8 +10,8 @@ import { FoldedSource, SourceEntry } from "@/components/promise/source-entry"
 import { CorrectSource } from "@/components/review/correct-source"
 import { Quote } from "@/components/quote"
 import { useCanReview } from "@/lib/can-review"
-import { longDay } from "@/lib/labels"
-import { inDateOrder, siteOf, type Recorded } from "@/lib/trail"
+import { longDay, saysMore } from "@/lib/labels"
+import { inDateOrder, titleOf, type Recorded } from "@/lib/trail"
 import { cn } from "@/lib/utils"
 
 type SourceProps = {
@@ -27,7 +27,7 @@ function Source({ source: { ev, confirmedAt, linkId, relationship }, folded, onO
   const canCorrect = canReview && !!relationship
   const [correcting, setCorrecting] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
-  const title = ev.title || siteOf(ev.url)
+  const title = titleOf(ev)
   const quote = ev.snippet || ev.status_excerpt
   if (folded) return <FoldedSource ev={ev} relationship={relationship} title={title} onOpen={onOpen} />
   return (
@@ -42,14 +42,15 @@ function Source({ source: { ev, confirmedAt, linkId, relationship }, folded, onO
         </>
       }
     >
-      <h3 className="text-[1.0625rem] leading-snug font-[620]">
+      <h3 className="text-lg font-semibold">
         {canCorrect
-          ? <button ref={button} type="button" aria-label={`Correct: ${title}`} aria-haspopup="dialog" onClick={() => setCorrecting(true)} className="flex gap-1.5 text-left outline-none"><SourceText>{title}</SourceText><ChevronRightIcon className="mt-0.5 hidden size-4.5 shrink-0 opacity-60 pointer-coarse:block" aria-hidden="true" /></button>
+          ? <button ref={button} type="button" aria-label={`Correct: ${title}`} aria-haspopup="dialog" aria-expanded={correcting} onClick={() => setCorrecting(true)} className="flex gap-1.5 text-left outline-none"><SourceText>{title}</SourceText><ChevronRightIcon className="mt-0.5 hidden size-4.5 shrink-0 opacity-60 pointer-coarse:block" aria-hidden="true" /></button>
           : <SourceText>{title}</SourceText>}
       </h3>
-      {quote && <Quote className="text-[1.0625rem]">{quote}</Quote>}
       <EvidenceWarnings ev={ev} />
-      {canCorrect && <CorrectSource key={relationship} linkId={linkId} title={title} relationship={relationship} open={correcting} onOpenChange={setCorrecting} button={button} />}
+      {quote && saysMore(quote, ev.title) && <Quote className="text-lg leading-[1.55]">{quote}</Quote>}
+      <ProjectCodes ev={ev} />
+      {canCorrect && <CorrectSource key={relationship} linkId={linkId} relationship={relationship} open={correcting} onOpenChange={setCorrecting} button={button} />}
     </SourceEntry>
   )
 }
@@ -72,7 +73,7 @@ function Sources({ sources }: { sources: Recorded[] }) {
   }, [opened])
   const many = sources.length > FEW
   return (
-    <ul ref={list} className={cn("grid", many ? "gap-1" : "gap-6")}>
+    <ul ref={list} className={cn("grid", many ? "gap-1" : "divide-y")}>
       {sources.map((s) => {
         const folded = many && s !== open
         return (
@@ -95,7 +96,7 @@ export function RecordedSources({ t }: { t: TrailRow }) {
       {counted.length > 0 && <Sources key={t.commitment.id} sources={counted} />}
       {t.budgets.length > 0 && (
         <div className="flex flex-col gap-1 rounded-xl bg-soft p-3.5 print:border">
-          <h3 className="text-sm font-[640] text-info">Money in the sources</h3>
+          <h3 className="text-sm font-bold text-info">Money in the sources</h3>
           {t.budgets.slice(0, FIGURES).map((b, i) => <BudgetLine key={i} b={b} />)}
           {t.budgets.length > FIGURES && <p className="text-sm text-muted-foreground">… and {t.budgets.length - FIGURES} more figures</p>}
         </div>

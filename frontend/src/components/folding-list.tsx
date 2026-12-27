@@ -44,24 +44,24 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
       onValueChange={(open) => setFolded(keys.filter((key) => !open.includes(key)))}
     >
       {groups.map(({ key, label, icon: Icon, color, count, children }) => (
-        // the desk goes on behind a header, so no row shows over it or beside its round ends while it stays
-        <AccordionItem key={key} value={key} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1 *:[h2]:before:absolute *:[h2]:before:-inset-x-1 *:[h2]:before:-top-2 *:[h2]:before:bottom-0 *:[h2]:before:-z-1 *:[h2]:before:bg-background">
+        <AccordionItem key={key} value={key} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1">
           <AccordionTrigger
             heading="h2"
             style={{ "--note": color } as CSSProperties}
             className={cn(
-              "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-[0.9375rem] font-[620] hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
+              "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-base font-semibold hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current",
               "relative isolate", color ? "light text-ink [--tint:var(--note)]" : "[--tint:var(--soft)]",
             )}
           >
             <Glass radius={20} frosted />
             <Icon className="size-4.5 shrink-0" aria-hidden="true" />
             <span className="min-w-0 flex-1 truncate">{label}</span>
-            <span className="text-sm font-[560] tabular-nums">{count}</span>
+            <span className="text-sm font-semibold tabular-nums">{count}</span>
           </AccordionTrigger>
           {/* folds at once: a list that grows and shrinks moves what is being read */}
           <AccordionContent style={{ animation: "none", overflow: "visible" }} className="h-auto pt-1.5 pb-0 [&_a]:no-underline">
-            {children}
+            {/* as wide as its shadows, which the mask would cut */}
+            <div className="under-header -mx-2 -mt-1 -mb-4 px-2 pt-1 pb-4">{children}</div>
           </AccordionContent>
         </AccordionItem>
       ))}

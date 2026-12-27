@@ -4,11 +4,11 @@ import { Glass } from "@/components/glass"
 import { cn } from "@/lib/utils"
 
 const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center rounded-full text-base font-[600] whitespace-nowrap select-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center rounded-full text-base font-semibold whitespace-nowrap select-none focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 dark:aria-invalid:border-destructive/50 dark:aria-invalid:ring-destructive/40 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
-        default: "gel font-[650]",
+        default: "gel font-bold",
         outline: "edged bg-card text-foreground aria-expanded:bg-soft",
         secondary: "edged bg-card text-foreground active:scale-[0.97] aria-expanded:bg-soft",
         // over something that shows through. Button lays the glass itself, a link brings its own `Glass`
@@ -32,7 +32,7 @@ const buttonVariants = cva(
           "size-7",
         "icon-lg": "size-11 [&_svg:not([class*='size-'])]:size-4.5",
         // the public pages, whose words are larger
-        pill: "h-12 gap-2.25 px-5 text-[1.0625rem] [&_svg]:stroke-[2.4] [&_svg:not([class*='size-'])]:size-4.5",
+        pill: "h-12 gap-2.25 px-5 text-lg [&_svg]:stroke-[2.4] [&_svg:not([class*='size-'])]:size-4.5",
       },
     },
     defaultVariants: {

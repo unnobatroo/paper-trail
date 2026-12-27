@@ -63,7 +63,7 @@ function DialogContent({
         {...props}
       >
         <Clip at={clipAt} />
-        <div className="relative grid min-h-0 gap-4 overflow-y-auto rounded-[inherit] overscroll-contain p-(--pad)">{children}</div>
+        <div className="relative grid min-h-0 gap-4 overflow-y-auto scroll-fade rounded-[inherit] overscroll-contain p-(--pad)">{children}</div>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
@@ -130,7 +130,7 @@ function DialogTitle({ className, ...props }: DialogPrimitive.Title.Props) {
     <DialogPrimitive.Title
       data-slot="dialog-title"
       className={cn(
-        "pr-14 text-[1.875rem] leading-[1.1] font-[660] tracking-[-0.05em]",
+        "pr-14 text-3xl leading-tight font-bold tracking-[-0.05em]",
         className
       )}
       {...props}

@@ -1,6 +1,8 @@
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { NoteCard } from "@/components/note-card"
+import { helpButton } from "@/components/shell/help-menu"
+import { Popover } from "@/components/ui/popover"
 
-type DialogProps = { open: boolean; onOpenChange: (open: boolean) => void }
+type Props = { open: boolean; onOpenChange: (open: boolean) => void }
 
 const SHORTCUTS: [string, string][] = [
   ["j  k", "Next and previous row, match or message"],
@@ -14,14 +16,10 @@ const SHORTCUTS: [string, string][] = [
 ]
 
 /** The keyboard shortcuts, because a shortcut nobody can find saves nobody any time. */
-export function ShortcutsDialog({ open, onOpenChange }: DialogProps) {
+export function Shortcuts({ open, onOpenChange }: Props) {
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent clipAt={74}>
-        <DialogHeader>
-          <DialogTitle>Keyboard shortcuts</DialogTitle>
-          <DialogDescription>Not while you type or a dialog is open.</DialogDescription>
-        </DialogHeader>
+    <Popover open={open} onOpenChange={onOpenChange}>
+      <NoteCard anchor={helpButton} title="Keyboard shortcuts" text="Not while you type or a dialog is open.">
         <dl className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-x-4 gap-y-2">
           {SHORTCUTS.map(([keys, what]) => (
             <div key={keys} className="contents">
@@ -36,8 +34,7 @@ export function ShortcutsDialog({ open, onOpenChange }: DialogProps) {
             </div>
           ))}
         </dl>
-        <DialogFooter showCloseButton />
-      </DialogContent>
-    </Dialog>
+      </NoteCard>
+    </Popover>
   )
 }

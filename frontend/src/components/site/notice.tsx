@@ -26,7 +26,7 @@ export function Notice({ title, thing, lost = false, beside = false, className, 
         <Mascot size={120} mood={lost ? "lost" : "calm"} />
       </div>
       <div className={cn("grid justify-items-center gap-2", beside && "md:justify-items-start")}>
-        <h2 className={cn("mt-4.5 text-[2.125rem] leading-tight font-[660] tracking-[-0.045em]", beside && "md:mt-0")}>{title}</h2>
+        <h2 className={cn("mt-4.5 text-4xl leading-tight font-bold tracking-[-0.045em]", beside && "md:mt-0")}>{title}</h2>
         {children && <div className={cn("grid justify-items-center gap-6 text-pretty text-muted-foreground", beside && "md:max-w-[24em] md:justify-items-start md:gap-4")}>{children}</div>}
       </div>
     </div>

@@ -18,7 +18,7 @@ export function TopicTag({ code, small, className }: Props) {
   if (!topic) return null
   const { icon: Icon, color } = topicLook(code)
   return (
-    <span title={small && topic.label} style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-full px-3 text-sm font-[580]", code === NO_TOPIC.code ? "bg-soft" : "note-tint", small === "always" && "px-2", small === "narrow" && "narrow:px-2", className)}>
+    <span title={small && topic.label} style={{ "--note": color } as CSSProperties} className={cn("flex h-8 items-center gap-1.75 rounded-full px-3 text-sm font-semibold", code === NO_TOPIC.code ? "bg-soft" : "note-tint", small === "always" && "px-2", small === "narrow" && "narrow:px-2", className)}>
       <Icon className="size-4 shrink-0" aria-hidden="true" />
       <span className={cn(small === "always" && "sr-only", small === "narrow" && "narrow:sr-only")}>{topic.label}</span>
     </span>

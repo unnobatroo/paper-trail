@@ -45,7 +45,7 @@ export function HowItWorks() {
       <Labels />
       <Limits />
       <Questions />
-      <SiteLink to={PROMISES} className={cn(buttonVariants({ size: "pill" }), "mx-auto flex h-15 w-fit px-7.5 text-[1.1875rem]")}>
+      <SiteLink to={PROMISES} className={cn(buttonVariants({ size: "pill" }), "mx-auto flex h-15 w-fit px-7.5 text-xl")}>
         Look up a promise
         <ArrowRightIcon className="size-4.75" strokeWidth={2.4} aria-hidden="true" />
       </SiteLink>

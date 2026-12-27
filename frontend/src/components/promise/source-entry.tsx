@@ -8,7 +8,7 @@ import { longDay, type Relationship } from "@/lib/labels"
 import { cn } from "@/lib/utils"
 
 /** The light grey of what is chosen comes up under it, wider than its words. */
-const PRESSABLE = "isolate cursor-pointer before:absolute before:-inset-x-3.5 before:inset-y-0 before:-z-1 before:rounded-2xl before:transition-colors before:duration-150 hover:before:bg-(--chosen) has-[h3_button:focus-visible]:before:bg-(--chosen) has-[h3_button:focus-visible]:before:outline-3 has-[h3_button:focus-visible]:before:outline-ring"
+const PRESSABLE = "isolate cursor-pointer before:absolute before:-inset-x-3.5 before:inset-y-0 before:-z-1 before:rounded-2xl before:transition-colors before:duration-150 hover:before:bg-(--chosen) has-[h3_button[aria-expanded=true]]:before:bg-(--chosen) has-[h3_button:focus-visible]:before:bg-(--chosen) has-[h3_button:focus-visible]:before:outline-3 has-[h3_button:focus-visible]:before:outline-ring"
 
 type Props = {
   ev: Schemas["EvidenceItem"]
@@ -16,12 +16,12 @@ type Props = {
   relationship: Relationship | undefined
   /** Where all of it can be pressed. What is pressed for the keyboard is the button in its title. */
   onPress?: () => void
-  /** Where it comes from, in its last line. */
+  /** Where it comes from, in its first line. */
   from: ReactNode
   children: ReactNode
 }
 
-/** A source on record, wherever it is shown: an entry on the sheet it is listed on, with nothing but room around it. Its answer has the colour it has in the review, and says itself in words. */
+/** A source on record, wherever it is shown: an entry on the sheet it is listed on, with nothing but room around it. Its answer has the colour it has in the review, and says itself in words. Only its title is bold. */
 export function SourceEntry({ ev, relationship = "supporting", onPress, from, children }: Props) {
   const { label, icon: Icon, ink } = ANSWERS[relationship]
   return (
@@ -32,20 +32,18 @@ export function SourceEntry({ ev, relationship = "supporting", onPress, from, ch
         if (!e.currentTarget.contains(at) || at.closest("a, button") || getSelection()?.toString()) return
         onPress()
       })}
-      className={cn("relative grid shrink-0 justify-items-start gap-2.5 py-3.5", onPress && PRESSABLE)}
+      className={cn("relative grid shrink-0 justify-items-start gap-3 py-5 [&>h3]:-mt-1 [&>h3]:leading-normal", onPress && PRESSABLE)}
     >
-      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm text-foreground/75">
+      <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-0.5 text-sm text-muted-foreground">
         <span className="flex items-center gap-1.5">
           <Icon className="size-4.25" strokeWidth={2.2} style={{ color: ink }} aria-hidden="true" />
           {label}
         </span>
+        {from}
+        {ev.published_on && <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time>}
         {ev.progress_report && <OwnReport />}
       </div>
       {children}
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-foreground/75">
-        {from}
-        {ev.published_on && <time dateTime={ev.published_on}>{longDay(ev.published_on)}</time>}
-      </div>
     </article>
   )
 }
@@ -60,7 +58,7 @@ export function FoldedSource({ ev, relationship = "supporting", title, onOpen }:
       <button type="button" aria-expanded={false} onClick={onOpen} className="flex min-h-11 w-full items-center gap-2 rounded-pill px-3.5 text-left hover:bg-(--chosen) focus-visible:-outline-offset-2">
         <Icon className="size-4.25 shrink-0" strokeWidth={2.2} style={{ color: ink }} aria-hidden="true" />
         <span className="sr-only">{label}: </span>
-        <SourceText className="min-w-0 flex-1 truncate font-[570]">{title}</SourceText>
+        <SourceText className="min-w-0 flex-1 truncate font-semibold">{title}</SourceText>
         {ev.published_on && <time dateTime={ev.published_on} className="text-sm whitespace-nowrap text-muted-foreground">{longDay(ev.published_on)}</time>}
       </button>
     </h3>

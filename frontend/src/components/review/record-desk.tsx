@@ -60,13 +60,13 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
         actions={
           <>
             {waiting > 0 && (
-              <Button size="sm" className="-my-1" onClick={() => onReview(row)}>
+              <Button size="sm" onClick={() => onReview(row)}>
                 <ScaleIcon />
                 Judge {counted(waiting, "match", "matches")}
               </Button>
             )}
             {searchable && (
-              <Button size="sm" className="-my-1" variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
+              <Button size="sm" variant={waiting > 0 ? "secondary" : "default"} disabled={!canReview || searching} onClick={() => onSearch(row)}>
                 <SearchIcon />
                 {waiting > 0 || row.evidence > 0 ? "Search again" : "Find evidence"}
               </Button>
@@ -77,7 +77,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
       >
         {row.done_at && (
           <p className="flex flex-wrap items-center gap-x-3 text-sm">
-            <span className="flex items-center gap-1.5 font-[600]"><CircleCheckIcon className="size-4 text-success" aria-hidden="true" /><span>Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></span></span>
+            <span className="flex items-center gap-1.5 font-semibold"><CircleCheckIcon className="size-4 text-success" aria-hidden="true" /><span>Marked done <time dateTime={row.done_at}>{longDay(row.done_at)}</time></span></span>
             {doneMark}
           </p>
         )}

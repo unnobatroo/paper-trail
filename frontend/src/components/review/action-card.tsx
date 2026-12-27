@@ -34,5 +34,5 @@ export function ActionCard({ question, children, buttons, ...props }: Props) {
 
 /** The key that does what the button does. */
 export function Key({ children }: { children: string }) {
-  return <kbd aria-hidden="true" className="rounded-md bg-current/12 px-1.75 py-0.5 font-sans text-xs leading-none font-[600] pointer-coarse:hidden"><span className="opacity-90">{children}</span></kbd>
+  return <kbd aria-hidden="true" className="rounded-md bg-current/12 px-1.75 py-0.5 font-sans text-xs leading-none font-semibold pointer-coarse:hidden"><span className="opacity-90">{children}</span></kbd>
 }
