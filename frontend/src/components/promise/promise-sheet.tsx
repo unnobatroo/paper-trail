@@ -3,7 +3,6 @@ import { animate, motion, useMotionValue, useReducedMotionConfig } from "motion/
 
 import { PageNumber } from "@/components/page-number"
 import { Paper } from "@/components/paper/paper"
-import { Clip } from "@/components/site/clip"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LAY, SLIDE } from "@/lib/motion"
 import { sentenceBox, type CityPromise } from "@/lib/promises"
@@ -51,9 +50,8 @@ export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }:
   return (
     <motion.div
       style={flight}
-      className="sticky top-15 z-2 h-[calc(100dvh-4.75rem)] roomy:relative roomy:top-0 roomy:h-auto narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
+      className="sticky top-4.5 z-2 h-[calc(100dvh-2.25rem)] roomy:relative roomy:top-0 roomy:h-auto narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
-      <Clip at={34} className="narrow:hidden" />
       <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card narrow:rounded-none">
         {/* the paper goes on under a page that is shorter than its card */}
         <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />

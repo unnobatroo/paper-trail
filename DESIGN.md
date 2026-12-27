@@ -72,7 +72,7 @@ solid. So is a button on them; one that lies over the desk, a board, scrolling w
 note is the `glass` variant. Glass must stay readable without the bend, which only Chrome shows.
 
 Every page but a promise's own has the same header, `SiteHeader`, with its name and links at the same place, to the pixel,
-and it stays there while the page scrolls. A promise has the whole window: its way back is over the list,
+and it stays there while the page scrolls. A promise has the whole window: its way back is a button before the search over the list,
 or in its card where there is no room for the list. The page you are on is `chosen`, a pill, as in the tabs. The
 review has its steps and one group of tools instead of the name and the links, and the same way back over its list.
 A button that is only an icon says its name when pointed at, but never over something that is open. Promise pages and the review have no footer: they stay
@@ -99,9 +99,10 @@ its button, shorter where there is less room, and above it only where there is h
 A field one types in shows it with a slightly darker, thin edge; the strong ring is for buttons and links.
 An entry that opens something is pressed anywhere on it, not on a small icon. Things have their real
 proportions: their size in millimetres is in `@frontend/src/lib/things.ts`, and
-`@frontend/src/components/site/thing.tsx` draws them. A binder clip grips the top edge of a sheet and
-nothing else. It has one size and one place, at the left of the edge, and is left out where it would lie
-on something to press. A result's stamp lies over the gap between two cards, above both, and never on words.
+`@frontend/src/components/site/thing.tsx` draws them, all at the one scale `--mm` in `index.css`. A clip is never made
+larger or smaller than that to suit its place. The black binder clip grips the top edge
+of a white or blue sheet, but not of a page of the strategy beside its cards: there the room is for the words. The silver
+paper clip, a quarter as wide, holds a yellow note, always in the same margin, and is left out where it would lie on something to press. A result's stamp lies over the gap between two cards, above both, and never on words.
 
 ## Motion
 
@@ -140,7 +141,7 @@ Choose by what it is for. Each has one component, and they share `ui/popover.tsx
 | Pick something, or go somewhere: menu, filter | Glass, with `menu-line` rows | `Select`, `PopoverContent look="glass"` |
 | A hint: the "i", glossary, shortcuts, what Paper Trail does | Yellow note | `Explained`, `NoteCard` |
 | Every form: login, settings, correct a source, suggest a source, something's wrong, mark as done, read a strategy | Yellow note, its main button dark (`ink`) | `NoteCard` |
-| The letter to the council, and nothing else: it is a sheet of paper itself | White paper with a clip | `NoteCard paper` |
+| The letter to the council, and nothing else: it is a sheet of paper itself | White paper with a binder clip | `NoteCard paper` |
 | Confirm what can't be undone | A window in the middle that blocks the page | `ConfirmDialog`, and nothing else |
 
 Answers to pick from on a note are white, each with its colour behind its icon, so none is lost on the yellow.

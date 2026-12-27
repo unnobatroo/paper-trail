@@ -47,8 +47,7 @@ export function PromisePage({ promise, found, groups, list, addressOf, text, onT
   useShortcut("esc", () => go(list, { back: true }))
 
   return (
-    // the room over the cards is the clip's, and the way back's
-    <div className="grid w-full grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)] items-start gap-7 site-edges pt-15 pb-7 roomy:h-full roomy:grid-rows-[minmax(0,1fr)] roomy:items-stretch roomy:gap-5 roomy:pb-4.5 xl:grid-cols-[22rem_minmax(0,1.25fr)_minmax(24rem,1fr)] narrow:block narrow:p-0 print:block">
+    <div className="grid w-full grid-cols-[minmax(0,1.25fr)_minmax(24rem,1fr)] items-start gap-7 site-edges pt-4.5 pb-7 roomy:h-full roomy:grid-rows-[minmax(0,1fr)] roomy:items-stretch roomy:gap-5 roomy:pb-4.5 xl:grid-cols-[22rem_minmax(0,1.25fr)_minmax(24rem,1fr)] narrow:block narrow:p-0 print:block">
       <PromiseNav found={found} groups={groups} openId={promise.id} list={list} addressOf={addressOf} text={text} onText={onText} narrowed={narrowed} filter={filter} />
       <PromiseSheet
         promise={promise}

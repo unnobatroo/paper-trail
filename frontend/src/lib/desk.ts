@@ -23,8 +23,8 @@ export type SheetSpot = Spot & {
   phone: Spot["phone"] & { width: number }
 }
 
-/** About an A5 print beside the other things. */
-const A5 = 176
+/** 148 mm, at the scale of the other things. */
+const A5 = 192
 
 export const SHEET_SPOTS: SheetSpot[] = [
   { x: -39, y: -20, width: A5, phone: { x: -26, y: 765, width: 146 } },
@@ -56,7 +56,7 @@ export const OBJECT_SPOTS: ObjectSpot[] = [
   { name: "glass", x: -28.5, y: 0, tilt: -8, phone: { x: 36, y: 152 } },
   { name: "mug", x: -47, y: 41, tilt: 14, phone: { x: -36, y: 948 } },
   { name: "cap", x: -1.5, y: 41, tilt: 38, phone: { x: 17, y: 1306 } },
-  { name: "tram", x: 31, y: 20.5, tilt: 6, roomy: true, phone: { x: 36, y: 1200 } },
+  { name: "tram", x: 30.2, y: 20.5, tilt: 6, roomy: true, phone: { x: 36, y: 1200 } },
 ]
 
 const TITLE = { least: 10, most: 60, best: 30 }

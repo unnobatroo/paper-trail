@@ -81,7 +81,7 @@ export function RecordDesk({ row, mention, picker, pdfUrl, position, searching, 
         {row.contract_changed && <ContractNote />}
         <ModelNote note={mention.note} />
       </PromiseHalf>
-      <Half side="right" labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
+      <Half labelledBy="desk-record" bar={{ title: sources ? counted(sources, "confirmed source") : "No confirmed sources", aside: position }}>
         <h2 id="desk-record" className="sr-only">On record</h2>
         {trail && <RecordedSources t={trail} />}
         {trail?.findings.map((x) => <p key={x} className="text-destructive">{x}</p>)}

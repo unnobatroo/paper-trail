@@ -11,7 +11,7 @@ import { MessageList } from "@/components/review/message-list"
 import { ReaderDesk } from "@/components/review/reader-desk"
 import { ReviewList } from "@/components/review/review-list"
 import { RowDesk } from "@/components/review/row-desk"
-import { BackToList } from "@/components/site/back-to-list"
+import { BackButton, BackToList } from "@/components/site/back-to-list"
 import { Notice } from "@/components/site/notice"
 import { Button, buttonVariants } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet"
@@ -130,15 +130,17 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
   const pile = <DeskStack id={open} stamp={leaving.stamp ?? null} turn={leaving.skipped} hurried={leaving.hurried} onGone={gone} onCleared={leaving.clear}>{desk}</DeskStack>
 
   const says = <div className="flex shrink-0 flex-wrap items-center gap-x-5 px-3 text-sm text-muted-foreground empty:hidden">{children}</div>
-  const back = <BackToList to={PROMISES} data-tour="views" className="shrink-0 px-1" />
+  const back = <BackToList to={PROMISES} className="shrink-0 px-1" />
   const list = (
     <div className="flex min-h-0 min-w-0 flex-col gap-3 compact:flex-1">
-      <div className="-mb-1.5 flex shrink-0">{back}</div>
+      <div className="flex shrink-0 gap-2">
+      <BackButton to={PROMISES} data-tour="views" />
       <ListSearch label={reading ? "Search messages" : "Search promises"} value={address.text} onChange={address.setText} inputRef={searchRef}>
         {reading
           ? <FilterPill label="Filter by message" noun="kinds" choices={inbox.kinds.map((k) => ({ ...k, icon: <k.icon aria-hidden="true" /> }))} picked={address.about} onPick={address.setAbout} />
           : <KindFilter counts={work.kindCounts} kinds={address.kinds} onKinds={address.setKinds} />}
       </ListSearch>
+      </div>
       {reading
         ? <MessageList messages={inbox.messages} loading={!inbox.loaded || !promisesThere} rows={ws.data?.rows ?? []} cursor={message?.id ?? null} onOpen={leaving.past(address.openMessage)} />
         : <ReviewList address={address} work={work} />}

@@ -2,7 +2,6 @@ import { useEffect, type ReactNode } from "react"
 import { AnimatePresence, motion, useIsPresent, usePresenceData, useReducedMotionConfig } from "motion/react"
 import { ArrowUpRightIcon } from "lucide-react"
 
-import { Clip } from "@/components/site/clip"
 import { RubberStamp, STAMPING, Stamp } from "@/components/site/stamp"
 import { KeysWait } from "@/hooks/use-shortcut"
 import { STAMP_STAYS, SLIDES_AWAY, type VerdictStamp } from "@/lib/verdict-stamp"
@@ -64,8 +63,6 @@ function Verdict({ className }: { className?: string }) {
 }
 
 type HalfProps = {
-  /** The left one is held by a clip where they lie side by side. */
-  side: "left" | "right"
   labelledBy: string
   /** The line at its top: whose page it is, which one of several, and the way there. */
   bar?: { title: string; aside?: string; href?: string; picker?: ReactNode }
@@ -80,7 +77,7 @@ type HalfProps = {
 }
 
 /** Half of what is compared on the desk. */
-export function Half({ side, labelledBy, bar, picture, head, stamped = false, className, children }: HalfProps) {
+export function Half({ labelledBy, bar, picture, head, stamped = false, className, children }: HalfProps) {
   const stamp = usePresenceData() as VerdictStamp | null
   return (
     <motion.section
@@ -88,8 +85,6 @@ export function Half({ side, labelledBy, bar, picture, head, stamped = false, cl
       exit={stamp ? LEAVES : undefined}
       className={cn("relative flex min-h-0 min-w-0 flex-col layer-card", className)}
     >
-      {/* the size it has on the promise's own page */}
-      {side === "left" && picture && <Clip at={84} className="@max-[44rem]:hidden compact:hidden" />}
       {bar && <TitleBar {...bar} />}
       {picture}
       {head && <div className="flex shrink-0 flex-col gap-2.5 px-6.5 pt-5 pb-1 compact:px-4.5 compact:pt-4">{head}</div>}

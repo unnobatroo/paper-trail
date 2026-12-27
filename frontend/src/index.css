@@ -155,10 +155,10 @@
   --card-drop: 0 0 0 1px var(--sand-6), 0 8px 18px -12px #0009;
 }
 :root {
-  /* a millimetre of the things on the desk */
-  --mm: 1.3px;
+  /* a millimetre of the things on the desk, and of the clips on every sheet and note */
+  --mm: 0.08125rem;
   @variant narrow {
-    --mm: 1px;
+    --mm: 0.0625rem;
   }
   --radius: 0.75rem;
   /* ink on the marker and on coloured paper, whatever the theme: sand-12 as it is in light */

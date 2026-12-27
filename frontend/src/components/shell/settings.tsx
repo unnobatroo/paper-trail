@@ -23,7 +23,7 @@ export function Settings({ trigger }: { trigger: ReactNode }) {
   return (
     <Popover>
       {trigger}
-      <NoteCard bare title="Settings">
+      <NoteCard crowded title="Settings">
         <FieldSet>
           <FieldLegend className="sr-only">Reading language</FieldLegend>
           <RadioGroup value={lang} onValueChange={(v) => setLang(v === "orig" ? "orig" : "en")}>

@@ -50,7 +50,8 @@ export function Pen({ desk }: { desk: RefObject<HTMLElement | null> }) {
         onDragEnd={() => setHeld(false)}
       >
         <i ref={tip} className="absolute" style={{ left: PEN.tip.x, top: PEN.tip.y }} />
-        <img {...picture} src={PEN.picture} alt="" width={PEN.width} height={PEN.height} draggable={false} className={cn("pointer-events-none block size-full transition-opacity duration-350", !loaded && "opacity-0")} />
+        {/* on a phone a millimetre is smaller */}
+        <img {...picture} src={PEN.picture} alt="" width={PEN.width} height={PEN.height} draggable={false} className={cn("pointer-events-none block size-full narrow:scale-77 transition-opacity duration-350", !loaded && "opacity-0")} />
       </motion.div>
     </>
   )

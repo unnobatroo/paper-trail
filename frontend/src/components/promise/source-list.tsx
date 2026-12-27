@@ -79,7 +79,7 @@ function SourceCard({ source: { ev, relationship, confirmedAt, linkId, savedCopy
           {savedCopy?.has_quote && <SavedCopy copy={savedCopy} />}
           {correctable && relationship && (
             <>
-              <Button ref={correct} size="sm" variant="ghost" className="-mr-2 ml-auto" aria-label={`Correct: ${titleOf(ev)}`} aria-haspopup="dialog" aria-expanded={correcting} onClick={() => setCorrecting(true)}><PencilIcon aria-hidden="true" />Correct</Button>
+              <Button ref={correct} size="sm" variant="ghost" className="-mr-2 ml-auto focus-visible:-outline-offset-3" aria-label={`Correct: ${titleOf(ev)}`} aria-haspopup="dialog" aria-expanded={correcting} onClick={() => setCorrecting(true)}><PencilIcon aria-hidden="true" />Correct</Button>
               <CorrectSource key={relationship} linkId={linkId} relationship={relationship} open={correcting} onOpenChange={setCorrecting} button={correct} />
             </>
           )}

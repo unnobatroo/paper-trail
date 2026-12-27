@@ -177,14 +177,14 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
       {row && mention
         ? <PromiseHalf row={row} mention={mention} pdfUrl={documents[String(mention.document_id)]} quote={rowQuote(row, mention)} />
         : (
-          <Half side="left" labelledBy="desk-promise">
+          <Half labelledBy="desk-promise">
             <HalfName id="desk-promise">The promise</HalfName>
             <HalfTitle takesFocus><SourceText>{promise_title}</SourceText></HalfTitle>
             {promise_id === null && <p>This promise is no longer on the site.</p>}
           </Half>
         )}
 
-      <Half side="right" stamped labelledBy="desk-source" bar={page && { title: siteOf(page.url), href: page.url }}>
+      <Half stamped labelledBy="desk-source" bar={page && { title: siteOf(page.url), href: page.url }}>
         {/* their own words, on their own paper: nobody has checked them */}
         <figure style={{ "--note": color } as CSSProperties} className="light grid shrink-0 grid-cols-[minmax(0,1fr)] -rotate-[0.6deg] justify-items-start gap-2 rounded-[2px_2px_16px_2px/2px_2px_5px_2px] note-paper px-4.5 pt-3.5 pb-4">
           <figcaption id="desk-source" className="flex w-full flex-wrap items-center gap-x-1.75 text-sm font-semibold">

@@ -5,6 +5,7 @@ import cassette from "@/assets/objects/cassette.webp"
 import clip from "@/assets/objects/clip.webp"
 import glass from "@/assets/objects/glass.webp"
 import mug from "@/assets/objects/mug.webp"
+import paperclip from "@/assets/objects/paperclip.webp"
 import pencil from "@/assets/objects/pencil.webp"
 import plant from "@/assets/objects/plant.webp"
 import setsquare from "@/assets/objects/setsquare.webp"
@@ -15,12 +16,14 @@ export const THINGS = {
   /** 45 mm long. */
   cap: { picture: cap, mm: 40, width: 174, height: 175 },
   cassette: { picture: cassette, mm: 100, width: 630, height: 409 },
-  /** The common large kind, 41 mm wide. */
-  clip: { picture: clip, mm: 42, width: 168, height: 195 },
+  /** The common medium kind, 32 mm wide. */
+  clip: { picture: clip, mm: 32, width: 168, height: 195 },
   /** A lens of 77 mm. */
   glass: { picture: glass, mm: 107, width: 360, height: 491 },
   /** 82 mm across, and the handle. */
   mug: { picture: mug, mm: 95, width: 372, height: 329 },
+  /** The common kind, 33 mm long and 8 to 9 mm wide, in a picture with room for its shadow. */
+  paperclip: { picture: paperclip, mm: 10.8, width: 86, height: 280 },
   /** Used for a while: 160 mm long. */
   pencil: { picture: pencil, mm: 113, width: 441, height: 443 },
   /** A pot of 130 mm. */
