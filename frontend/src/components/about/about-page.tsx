@@ -21,7 +21,8 @@ export function AboutPage() {
         <Portrait />
         <div>
           <h1 tabIndex={-1} className="mb-8 page-title narrow:mb-6 narrow:text-center">I’m <Highlight>Jalol</Highlight></h1>
-          <div className="panel p-8.5 text-[1.1875rem] leading-[1.5] text-pretty *:not-last:mb-4 narrow:p-5.5 narrow:text-[1.0625rem]">
+          <div className="panel relative p-8.5 text-[1.1875rem] leading-[1.5] text-pretty *:not-last:mb-4 narrow:p-5.5 narrow:text-[1.0625rem]">
+            <Clip at={82} />
             <p>I went to SB64, the UN climate talks in Bonn, and I was shocked by how much information there is and that none of it has a clean structure. When you write code, you open a Git repository and see what changed, when it changed and who changed it. Climate plans have nothing like that.</p>
             <p>Then I started digging and found out that a lot of these documents just get scrapped. That annoyed me, so I started building Paper Trail.</p>
             <p>It starts with Józsefváros, the 8th district of Budapest, because I live here and study computer science at ELTE.</p>
