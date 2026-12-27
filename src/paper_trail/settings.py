@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import Field, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from .ml.embeddings import DEFAULT_EMBED_MODEL
@@ -122,6 +122,15 @@ class Settings(BaseSettings):
         default="", validation_alias="REVIEW_KEY")
     # signs the puzzles that keep bots from sending readers' messages. unset = readers can't send
     altcha_secret: str = Field(default="", validation_alias="ALTCHA_SECRET")
+
+    @field_validator("review_key")
+    @classmethod
+    def without_stray_spaces(cls, key: str) -> str:
+        """a line break pasted along with the key would keep every reviewer out"""
+        # nothing but spaces is a mistake: as an empty key it would let everybody in
+        if key and not key.strip():
+            raise ValueError("review_key holds only spaces")
+        return key.strip()
 
     @model_validator(mode="after")
     def validate_runtime(self):

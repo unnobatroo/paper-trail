@@ -26,7 +26,8 @@ export const api = createClient<paths>({
 api.use({
   onRequest({ request }) {
     const key = readSaved(REVIEW_KEY)
-    if (key) request.headers.set("x-review-key", key)
+    // a key that is only being tried comes with the request
+    if (key && !request.headers.has("x-review-key")) request.headers.set("x-review-key", key)
     return request
   },
 })
@@ -43,4 +44,17 @@ export function errorMessage(error: unknown): string {
 export function unwrap<T>(result: { data?: T; error?: unknown }): T {
   if (result.error !== undefined || result.data === undefined) throw new Error(errorMessage(result.error))
   return result.data
+}
+
+/** What is wrong with a review key, asked before it is saved. Nothing when it works. */
+export async function checkReviewKey(key: string): Promise<string | undefined> {
+  // the dots Vercel shows in place of a secret, for one, can't even be sent
+  if (!/^[ -~]+$/.test(key)) return "That isn’t the key itself. Copy it again."
+  try {
+    const { response } = await api.POST("/api/review-key/check", { headers: { "x-review-key": key } })
+    if (response.ok) return undefined
+    return response.status === 403 ? "That’s not the right key." : "Couldn’t check the key. Try again."
+  } catch {
+    return "Couldn’t check the key. Try again."
+  }
 }

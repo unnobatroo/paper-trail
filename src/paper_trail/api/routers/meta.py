@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from ...bootstrap import AppState
 from ...repositories.db import connect
-from ..deps import get_state
+from ..deps import get_state, require_review_key
 from ..schemas import CouncilLetter, GlossaryTerm, MetaOut, ProfileOption
 
 router = APIRouter()
@@ -29,6 +29,11 @@ def readyz(state: AppState = Depends(get_state)) -> dict:
     except Exception as exc:
         raise HTTPException(503, "storage readiness check failed") from exc
     return {"ok": True}
+
+
+@router.post("/api/review-key/check", status_code=204, dependencies=[Depends(require_review_key)])
+def check_review_key() -> None:
+    """whether this key is the right one, so a wrong one is noticed when it is saved"""
 
 
 @router.get("/api/meta")
