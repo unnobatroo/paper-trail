@@ -152,7 +152,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
         align="start"
         collisionPadding={8}
         collisionAvoidance={{ side: cramped ? "shift" : "flip" }}
-        sideOffset={10}
+        sideOffset={8}
         initialFocus={nextRef}
         finalFocus={false}
         className="max-h-[calc(100dvh-1rem)] w-88 max-w-[calc(100dvw-2rem)] gap-3 overflow-y-auto scrollbar-none"
@@ -178,7 +178,7 @@ export function Tour({ onClose }: { onClose: () => void }) {
                 Back
               </Button>
             )}
-            <Button ref={nextRef} variant="glass" size="sm" onClick={() => (last ? finish() : go(at + 1))}>
+            <Button ref={nextRef} variant="ink" size="sm" onClick={() => (last ? finish() : go(at + 1))}>
               {last ? "Done" : "Next"}
             </Button>
           </div>

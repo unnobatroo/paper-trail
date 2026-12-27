@@ -1,10 +1,10 @@
-import { useState } from "react"
+import { useId, useState } from "react"
 import { CircleCheckIcon, Undo2Icon } from "lucide-react"
 import { toast } from "sonner"
 
 import { useReviewActions } from "@/api/hooks"
 import { NoteCard } from "@/components/note-card"
-import { PublicNote, PublicReason } from "@/components/review/public-reason"
+import { PublicReason, PublicRow } from "@/components/review/public-reason"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverTrigger } from "@/components/ui/popover"
 
@@ -15,6 +15,7 @@ type Props = { promiseId: number; title: string; marked: boolean }
 
 /** Says that the whole promise is done, or takes that back. Both are public, so both ask first. */
 export function DoneMark({ promiseId, title, marked }: Props) {
+  const id = useId()
   const { setDone } = useReviewActions()
   const [open, setOpen] = useState(false)
   // as it was when the card opened, so its words don't change while it closes
@@ -33,6 +34,7 @@ export function DoneMark({ promiseId, title, marked }: Props) {
       },
     )
 
+  const confirm = <Button disabled={setDone.isPending} onClick={save}>{done ? MARK : TAKE_BACK}</Button>
   return (
     <Popover
       open={open}
@@ -44,9 +46,8 @@ export function DoneMark({ promiseId, title, marked }: Props) {
       <PopoverTrigger render={<Button variant={marked ? "link" : "ghost"} size="sm" className={marked ? "px-0" : "-mr-3"} />}>
         {marked ? TAKE_BACK : MARK}
       </PopoverTrigger>
-      <NoteCard paper title={done ? "Is the whole promise done?" : "Take back that it’s done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
-        {done ? <p className="text-sm"><PublicNote /></p> : <PublicReason value={reason} onChange={setReason} />}
-        <Button size="lg" className="justify-self-start" disabled={setDone.isPending} onClick={save}>{done ? MARK : TAKE_BACK}</Button>
+      <NoteCard paper headline title={done ? "Is the whole promise done?" : "Take back that it’s done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
+        {done ? <PublicRow>{confirm}</PublicRow> : <PublicReason id={id} value={reason} onChange={setReason}>{confirm}</PublicReason>}
       </NoteCard>
     </Popover>
   )

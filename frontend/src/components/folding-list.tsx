@@ -2,6 +2,7 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
+import { uncover } from "@/lib/hold-in-place"
 import { keepPlace, placeOf } from "@/lib/places"
 import { cn } from "@/lib/utils"
 
@@ -43,18 +44,21 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
       multiple
       data-sticky-heads=""
       aria-label={label}
-      className="gap-3.5"
-      value={keys.filter((key) => !folded.includes(key))}
+            value={keys.filter((key) => !folded.includes(key))}
       onValueChange={(open) => setFolded(keys.filter((key) => !open.includes(key)))}
     >
       {groups.map(({ key, label, icon: Icon, color, count, children }) => (
-        <AccordionItem key={key} value={key} className="border-none *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1">
+        <AccordionItem key={key} value={key} // no box of its own: all the headers stay at the top of the one list, and the next lies down on the last
+          className="contents not-first:*:[i]:mt-3.5 *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1">
+          {/* the shadow of the header while it lies down on the last one. it stays at the header's own place, so it is gone once that is out of sight */}
+          <i aria-hidden="true" className="lands pointer-events-none z-1 -mb-10 h-10 shrink-0 rounded-pill pointer-coarse:-mb-11 pointer-coarse:h-11" />
           <AccordionTrigger
             heading="h2"
+            onFocus={(e) => e.currentTarget.matches(":focus-visible") && uncover(e.currentTarget)}
             style={{ "--note": color } as CSSProperties}
-            // solid: the rows go away under it, and the desk's dots don't show in it
+            // solid, with its edge inside: it covers the header under it to the last pixel
             className={cn(
-              "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-base font-semibold hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current shadow-card", color ? "light bg-[color-mix(in_oklab,var(--note)_72%,#fff)] text-ink" : "bg-[color-mix(in_oklab,var(--soft-strong)_55%,var(--card))]",
+              "h-10 items-center gap-2.25 rounded-pill px-4 py-0 text-base font-semibold hover:no-underline pointer-coarse:h-11 **:data-[slot=accordion-trigger-icon]:ml-0 **:data-[slot=accordion-trigger-icon]:text-current not-focus-visible:shadow-[inset_0_0_0_1px_#0000000d]", color ? "light bg-[color-mix(in_oklab,var(--note)_72%,#fff)] text-ink" : "bg-[color-mix(in_oklab,var(--soft-strong)_55%,var(--card))]",
             )}
           >
             <Icon className="size-4.5 shrink-0" aria-hidden="true" />

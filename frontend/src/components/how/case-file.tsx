@@ -4,7 +4,6 @@ import { ArrowRightIcon } from "lucide-react"
 
 import { ContractNote } from "@/components/evidence-bits"
 import { Paper } from "@/components/paper/paper"
-import { Mascot } from "@/components/site/mascot"
 import { Pin } from "@/components/site/pin"
 import { SectionHeading } from "@/components/site/section-heading"
 import { SiteLink } from "@/components/site/site-link"
@@ -44,7 +43,6 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
     <section aria-labelledby="case" className="mb-27.5 narrow:mb-16">
       <SectionHeading id="case" title="One promise, start to finish">Solar panels on council buildings, from the plan to the last document we found.</SectionHeading>
       <div ref={board} className="light pinboard relative h-215 rounded-lg narrow:h-auto narrow:px-3.5 narrow:pt-8 narrow:pb-6">
-        <Follower pulled={pulled} />
         <ol className="[--paper-light:1] narrow:relative narrow:grid narrow:gap-7">
           <Pinned {...at("page")}>
             <Clipping promise={promise} drawn={reached >= 0} still={still} />
@@ -98,17 +96,6 @@ function String({ pulled }: { pulled: MotionValue<number> }) {
       {/* the twist of the thread */}
       <motion.path d={d} stroke="var(--ruby-9)" strokeWidth={1.2} strokeDasharray="4 2" vectorEffect="non-scaling-stroke" />
     </g>
-  )
-}
-
-/** The character has the end of the string and walks along with it, from paper to paper, and behind them. */
-function Follower({ pulled }: { pulled: MotionValue<number> }) {
-  const x = useTransform(pulled, (share) => `${pull(share).end.x}%`)
-  const y = useTransform(pulled, (share) => `${pull(share).end.y}%`)
-  return (
-    <motion.div aria-hidden="true" style={{ x, y }} className="pointer-events-none absolute inset-0 narrow:hidden">
-      <Mascot size={73} mood="search" className="absolute! top-0 left-0 -translate-x-[95%] -translate-y-[92%]" />
-    </motion.div>
   )
 }
 

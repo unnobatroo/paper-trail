@@ -10,7 +10,7 @@ export function Glossary({ open, onOpenChange }: Props) {
   const meta = useMeta()
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard anchor={helpButton} title="Glossary" text="Words and codes from the strategy.">
+      <NoteCard bare anchor={helpButton} title="Glossary">
         {/* focusable, so it can be scrolled from the keyboard in every browser */}
         <section aria-label="Terms" tabIndex={0} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <dl className="grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-2">

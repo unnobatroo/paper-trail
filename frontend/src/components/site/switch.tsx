@@ -44,13 +44,13 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
           value: key, label, icon: Icon && <Icon className="size-4.25" aria-hidden="true" />, aside: count,
         }))}
         short={<>{on?.label ?? label}{count !== undefined && <b className="ml-2 text-sm font-bold">{count}</b>}</>}
-        className={cn(BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "min-h-11" : "h-13.5 pointer-coarse:h-13.5")}
+        className={cn(slim ? "glass" : BAR, "border-0 pr-4 pl-5 text-base font-semibold text-foreground", slim ? "h-11 pointer-coarse:h-11" : "h-13.5 pointer-coarse:h-13.5")}
       />
     )
   }
   return (
-    <div className="relative isolate max-w-full rounded-full shadow-[0_12px_26px_-18px_#0000004d]">
-    <Glass radius={slim ? 22 : 27} />
+    <div className={cn("relative isolate max-w-full rounded-full", !slim && "shadow-[0_12px_26px_-18px_#0000004d]")}>
+    <Glass radius={slim ? 22 : 27} frosted={slim} />
     <RadioGroup
       ref={row}
       aria-label={label}
@@ -63,7 +63,7 @@ export function Switch<T extends string>({ label, choices, value, onChange, slim
           key={key}
           value={key}
           title={hint}
-          className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-base pointer-coarse:h-11" : "h-11 px-4.5 text-base")}
+          className={cn("relative flex shrink-0 cursor-pointer items-center gap-2 rounded-full font-semibold text-muted-foreground outline-offset-2 focus-visible:outline-3 focus-visible:outline-ring data-checked:text-foreground narrow:px-3", slim ? "h-8.5 px-3.25 text-base" : "h-11 px-4.5 text-base")}
         >
           {value === key && <Marker of={marker} at={value} />}
           {Icon && <Icon className="size-4.25" strokeWidth={2.2} aria-hidden="true" />}

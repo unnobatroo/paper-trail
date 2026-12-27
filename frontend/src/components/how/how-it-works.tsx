@@ -11,7 +11,6 @@ import { PromiseGame } from "@/components/how/promise-game"
 import { Questions } from "@/components/how/questions"
 import { Highlight } from "@/components/site/highlight"
 import { PageHeading } from "@/components/site/page-heading"
-import { Mascot } from "@/components/site/mascot"
 import { SiteLink } from "@/components/site/site-link"
 import { Thing } from "@/components/site/thing"
 import { buttonVariants } from "@/components/ui/button"
@@ -33,7 +32,6 @@ export function HowItWorks() {
       <PageHeading title={<>How it <Highlight>works</Highlight></>} text="Paper Trail copies the promises out of a climate plan, then looks for evidence that something was done.">
         <div aria-hidden="true" className="flex items-end gap-6.5 [--mm:0.95px] *:[img]:drop-shadow-lying narrow:gap-4 narrow:[--mm:0.72px]">
           <Thing name="plant" className="-rotate-12" />
-          <Mascot travels size={112} className="mb-4" />
           <Thing name="mug" />
         </div>
       </PageHeading>

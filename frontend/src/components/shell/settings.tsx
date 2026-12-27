@@ -24,14 +24,15 @@ export function Settings() {
   return (
     <Popover>
       <PopoverTrigger render={<Button variant="ghost" size="icon" />} title="Settings" aria-label="Settings"><SlidersHorizontalIcon /></PopoverTrigger>
-      <NoteCard title="Settings" text="This stays in this browser only.">
+      <NoteCard bare title="Settings">
         <FieldSet>
-          <FieldLegend variant="label">Reading language</FieldLegend>
+          <FieldLegend className="sr-only">Reading language</FieldLegend>
           <RadioGroup value={lang} onValueChange={(v) => setLang(v === "orig" ? "orig" : "en")}>
             <Choice value="en" id="lang-en">English reading aid, with the original underneath</Choice>
             <Choice value="orig" id="lang-orig">{meta.data?.language_name || "Original language"} only</Choice>
           </RadioGroup>
         </FieldSet>
+        <p className="text-sm text-muted-foreground">This stays in this browser only.</p>
       </NoteCard>
     </Popover>
   )

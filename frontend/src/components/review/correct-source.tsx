@@ -4,7 +4,7 @@ import { toast } from "sonner"
 
 import { useReviewActions } from "@/api/hooks"
 import { NoteCard } from "@/components/note-card"
-import { PublicReason } from "@/components/review/public-reason"
+import { PublicReason, PublicRow } from "@/components/review/public-reason"
 import { RelationshipChoice } from "@/components/review/relationship-choice"
 import { Button } from "@/components/ui/button"
 import { Popover } from "@/components/ui/popover"
@@ -39,18 +39,18 @@ export function CorrectSource({ linkId, relationship, open, onOpenChange, button
       },
     )
 
+  const correct = <Button disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
   return (
     <Popover open={open} onOpenChange={onOpenChange}>
-      <NoteCard paper title="Correct this source" anchor={button} finalFocus={button}>
-        <div className="grid gap-2.5">
-          <h3 id={`${id}-relates`} className="font-semibold">How does it relate?</h3>
-          <RelationshipChoice slim value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
-        </div>
-        {published && <PublicReason value={reason} onChange={setReason} />}
-        <div className="flex flex-wrap gap-2.5">
-          <Button size="lg" disabled={decideLink.isPending || picked === relationship} onClick={() => save("accept")}>Save correction</Button>
-          {published && <Button size="lg" variant="ghost" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>}
-        </div>
+      <NoteCard paper title="Correct this source" anchor={button} finalFocus={button} className="w-[min(31rem,100vw-1.25rem)]">
+        <span id={`${id}-relates`} hidden>How does it relate?</span>
+        <RelationshipChoice slim value={picked} onChange={setPicked} labelledBy={`${id}-relates`} disabled={decideLink.isPending} />
+        {published ? (
+          <PublicReason id={`${id}-public`} value={reason} onChange={setReason}>
+            <Button variant="ghost" disabled={decideLink.isPending} onClick={() => save("reject")}><Undo2Icon aria-hidden="true" />Take it back</Button>
+            {correct}
+          </PublicReason>
+        ) : <PublicRow>{correct}</PublicRow>}
       </NoteCard>
     </Popover>
   )

@@ -211,7 +211,7 @@ export function ReaderDesk({ message, row, documents, onDone }: Props) {
               <h3 id="desk-on-site" className="type-head">On the site now</h3>
               <div className="mt-3"><SourceList sources={onRecord} contractSaid={row.contract_changed} /></div>
             </section>
-          ) : <Notice title="No sources yet." thing="glass" className="my-auto" />
+          ) : <Notice title="No sources yet." className="my-auto" />
         )}
         {page && (
           <>

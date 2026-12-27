@@ -497,7 +497,7 @@ describe("WorkspacePage", () => {
     expect(dialog.getByRole("button", { name: "Save correction" })).toBeDisabled()
     await userEvent.click(dialog.getByRole("radio", { name: "Supporting" }))
     const reason = dialog.getByRole("textbox", { name: /^Why/ })
-    expect(reason).toHaveAccessibleDescription(/This will be public/)
+    expect(reason).toHaveAccessibleDescription(/^Public on the site/)
     await userEvent.type(reason, "It only announces the work.")
     await userEvent.click(dialog.getByRole("button", { name: "Save correction" }))
     await waitFor(() => expect(calls.find((c) => c.method === "POST")).toMatchObject({
@@ -513,7 +513,7 @@ describe("WorkspacePage", () => {
     await userEvent.click(await screen.findByRole("button", { name: "Mark as done" }))
     const asks = within(await screen.findByRole("dialog", { name: "Is the whole promise done?" }))
     expect(asks.getByText("Fasor telepítése")).toBeInTheDocument()
-    expect(asks.getByText("This will be public.")).toBeInTheDocument()
+    expect(asks.getByText("Public on the site")).toBeInTheDocument()
     const reads = calls.length
     // the stub answers a write with what the next read then shows
     Object.assign(open, { verdict: "done", done_at: "2026-12-22T10:00:00Z" })

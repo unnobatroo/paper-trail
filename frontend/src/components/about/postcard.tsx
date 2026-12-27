@@ -3,7 +3,6 @@ import { ArrowUpRightIcon } from "lucide-react"
 import { motion, useTransform } from "motion/react"
 
 import envelope from "@/assets/objects/envelope.webp"
-import { Mascot } from "@/components/site/mascot"
 import { buttonVariants } from "@/components/ui/button"
 import { useScrolled } from "@/hooks/use-scrolled"
 
@@ -14,12 +13,11 @@ export function Postcard() {
   const y = useTransform(out, [0, 1], ["62%", "0%"])
   return (
     <section ref={place} aria-labelledby="hi" className="relative mx-auto max-w-170">
-      <motion.div style={{ y }} className="light mx-9 flex items-start gap-6 rounded-t-[3px] bg-white px-8.5 pt-8 pb-12 text-foreground shadow-paper brightness-(--paper-light) narrow:mx-4 narrow:gap-3 narrow:px-5 narrow:pt-6">
+      <motion.div style={{ y }} className="light mx-9 rounded-t-[3px] bg-white px-8.5 pt-8 pb-12 text-foreground shadow-paper brightness-(--paper-light) narrow:mx-4 narrow:px-5 narrow:pt-6">
         <div>
           <h2 id="hi" className="mb-3 section-title">Contact</h2>
           <p className="font-hand text-2xl leading-normal">Something wrong or missing? Want this for your council? Write to me.</p>
         </div>
-        <Mascot size={96} mood="glad" className="shrink-0" />
       </motion.div>
       <div className="light relative -mt-7 aspect-[900/656] text-ink brightness-(--paper-light) narrow:aspect-[1.15]">
         <img src={envelope} alt="" loading="lazy" width={1360} height={992} className="absolute inset-0 size-full drop-shadow-lying" />

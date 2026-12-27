@@ -8,7 +8,6 @@ import solar from "@/assets/objects/solar.webp"
 import tree from "@/assets/objects/tree.webp"
 import { Arrive } from "@/components/site/arrive"
 import { Depth } from "@/components/site/depth"
-import { Mascot } from "@/components/site/mascot"
 import { SectionHeading } from "@/components/site/section-heading"
 import { SiteLink } from "@/components/site/site-link"
 import { Sketch } from "@/components/site/sketch"
@@ -64,7 +63,6 @@ export function Shelf({ promises, picked }: { promises: CityPromise[]; picked: C
                   <span style={{ background: color }} className="light relative grid h-50 items-end justify-items-center overflow-clip pb-3.5 text-ink narrow:h-36 narrow:pb-3">
                     {model
                       ? <Depth by={12}><img src={model.picture} alt="" loading="lazy" width={420} height={model.height} className={cn(HOVERED, "h-auto w-35 drop-shadow-lying narrow:w-25")} /></Depth>
-                      : code === "people" ? <Depth by={12}><Mascot size={106} mood="wave" className={cn(HOVERED, "narrow:w-20")} /></Depth>
                       : (
                         <span className={cn(HOVERED, "blueprint relative grid size-31 place-items-center rounded-[2px] shadow-paper narrow:size-23")}>
                           <Sketch width={120} height={120} strokeWidth={1.2} seed={i + 2} className="absolute inset-0 size-full text-white/50" draw={(p, s) => [p.circle(60, 60, 92, s), p.line(8, 60, 112, 60, s), p.line(60, 8, 60, 112, s)]} />

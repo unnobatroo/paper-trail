@@ -26,7 +26,7 @@ export function ChangesPage() {
         <a href={FEED} className={buttonVariants({ variant: "secondary", size: "pill" })}><RssIcon aria-hidden="true" />Follow the feed</a>
       </PageHeading>
       {/* the heading is there from the start, and keeps the focus it got. the footer waits out of sight, so nothing pushes it */}
-      {!changes ? <Skeleton data-loading role="status" aria-label="Loading what changed" className="h-80 rounded-2xl" /> : changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet." thing="mug"><p>Sources we add, correct or take back show up here.</p></Notice>}
+      {!changes ? <Skeleton data-loading role="status" aria-label="Loading what changed" className="h-80 rounded-2xl" /> : changes.length > 0 ? <Stream changes={changes} /> : <Notice title="Nothing has changed yet."><p>Sources we add, correct or take back show up here.</p></Notice>}
       {changes?.length === LATEST_CHANGES && <p className="mt-8 text-muted-foreground">These are the latest {LATEST_CHANGES}. <a href={FEED} className="underline underline-offset-3">The feed</a> has the older ones.</p>}
     </div>
   )

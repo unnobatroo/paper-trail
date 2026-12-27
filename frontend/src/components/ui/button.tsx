@@ -8,7 +8,9 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "gel font-bold",
+        default: "gel font-bold disabled:bg-soft disabled:bg-none disabled:text-muted-foreground disabled:opacity-100 disabled:shadow-none",
+        /** The main one on yellow paper. */
+        ink: "bg-ink font-bold text-white transition-[background-color,scale] hover:bg-[#3d3b34] active:scale-[0.97] disabled:opacity-70",
         outline: "edged bg-card text-foreground aria-expanded:bg-soft",
         secondary: "edged bg-card text-foreground active:scale-[0.97] aria-expanded:bg-soft",
         // over something that shows through. Button lays the glass itself, a link brings its own `Glass`

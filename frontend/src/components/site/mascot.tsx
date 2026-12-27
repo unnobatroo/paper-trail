@@ -5,10 +5,9 @@ import glad from "@/assets/objects/paper-glad.webp"
 import lost from "@/assets/objects/paper-lost.webp"
 import shrug from "@/assets/objects/paper-shrug.webp"
 import search from "@/assets/objects/paper-search.webp"
-import wave from "@/assets/objects/paper-wave.webp"
 import calm from "@/assets/objects/paper.webp"
 import { useLoaded } from "@/hooks/use-loaded"
-import { FADE, GLIDE, TRAIL } from "@/lib/motion"
+import { FADE, TRAIL } from "@/lib/motion"
 import { cn } from "@/lib/utils"
 
 type Point = { x: number; y: number }
@@ -24,7 +23,6 @@ const POSES = {
   calm: { picture: calm, width: 436, height: 560, paper: { left: 2, width: 432 } },
   glad: { picture: glad, width: 435, height: 560, paper: { left: 4, width: 428 } },
   lost: { picture: lost, width: 443, height: 560, paper: { left: 18, width: 407 } },
-  wave: { picture: wave, width: 583, height: 620, paper: { left: 99, width: 483 } },
   shrug: { picture: shrug, width: 680, height: 618, paper: { left: 104, width: 479 } },
   search: { picture: search, width: 611, height: 620, paper: { left: 122, width: 489 } },
 }
@@ -34,15 +32,13 @@ const PICTURED_FROM = 70
 type Props = {
   /** The width of its paper in pixels; arms come on top. */
   size: number
-  /** The one on its page that walks over to the next page. */
-  travels?: boolean
-  /** Glad about proof, lost: it can't find something and looks around for it; or waving, with a magnifying glass, or with nothing to say. */
+  /** Glad about proof, lost: it can't find something and looks around for it; with a magnifying glass, or with nothing to say. */
   mood?: keyof typeof POSES
   className?: string
 }
 
 /** The sheet of paper that reads along: its eyes follow the pointer. */
-export function Mascot({ size, mood = "calm", travels, className }: Props) {
+export function Mascot({ size, mood = "calm", className }: Props) {
   const ref = useRef<SVGSVGElement>(null)
   const still = useReducedMotionConfig()
   // the old pose stays until the picture of the new one is there
@@ -88,10 +84,8 @@ export function Mascot({ size, mood = "calm", travels, className }: Props) {
   if (size < PICTURED_FROM) return <Logo ref={ref} size={size} className={className}>{eyes}</Logo>
   const { picture, paper, ...natural } = POSES[pose]
   return (
-    <motion.span
+    <span
       aria-hidden="true"
-      layoutId={travels && !still ? "character" : undefined}
-      transition={GLIDE}
       style={{ "--size": `${size}px` } as CSSProperties}
       className={cn("relative block aspect-[27/35] w-(--size) shrink-0 transition-opacity duration-350 drop-shadow-[0_1px_1px_#00000026] drop-shadow-[0_12px_12px_#00000030] dark:brightness-94", !loaded && "opacity-0", className)}
     >
@@ -112,7 +106,7 @@ export function Mascot({ size, mood = "calm", travels, className }: Props) {
         />
       </AnimatePresence>
       <svg ref={ref} viewBox="0 0 96 112" className={cn("absolute top-[2%] left-[4%] w-[94%] overflow-visible transition-transform duration-350", mood === "lost" && "rotate-6")}>{eyes}</svg>
-    </motion.span>
+    </span>
   )
 }
 

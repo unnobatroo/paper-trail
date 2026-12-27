@@ -78,7 +78,7 @@ function SelectTrigger({
 function SelectContent({
   className,
   children,
-  sideOffset = 10,
+  sideOffset = 8,
   align = "center",
   alignOffset = 0,
   ...props

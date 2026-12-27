@@ -453,6 +453,10 @@ html.dark {
 @utility writing {
   @apply field w-full rounded-lg px-4.5 py-3.5 text-lg leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10);
 }
+/* one line, which grows with what is written in it */
+@utility writing-line {
+  @apply field w-full resize-y rounded-lg px-3.5 py-2.25 text-base leading-normal placeholder:text-muted-foreground focus-visible:outline-[1.5px] focus-visible:outline-(--sand-10) supports-[field-sizing:content]:resize-none supports-[field-sizing:content]:field-sizing-content pointer-coarse:min-h-11;
+}
 /* the edge of a pill or card one can press: a hairline that turns to ink */
 @utility edged {
   box-shadow: 0 0 0 1px var(--border);
@@ -533,6 +537,8 @@ html.dark {
 /* a pane that scrolls on its own where there is room, and is part of the page where there is not.
    relative: words only a screen reader hears would otherwise lie outside it and make the page longer */
 @utility pane {
+  /* long enough for a headline to go out line by line */
+  --scroll-fade-t-size: min(16%, 6rem);
   @apply relative min-h-0 overflow-y-auto scroll-fade scrollbar-none compact:overflow-visible compact:mask-none print:overflow-visible print:mask-none;
   /* a header that stays is solid to its edge: the fade is under it. a mask without an upper end, and not one of no height,
      which Safari keeps as it was before the list had come */
@@ -553,17 +559,32 @@ html.dark {
   inherits: false;
   initial-value: 0%;
 }
-@property --soft {
+@property --melt {
   syntax: "<length>";
   inherits: false;
   initial-value: 0px;
 }
 @utility under-header {
   @supports (animation-timeline: view()) {
-    mask: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + var(--soft)));
-    animation: cut 1ms linear both, soften 1ms linear both;
+    mask: linear-gradient(transparent var(--cut), #000 calc(var(--cut) + var(--melt)));
+    animation: cut 1ms linear both, melt 1ms linear both;
     animation-timeline: view(block 2.5rem 0px);
     animation-range: exit-crossing 0% exit-crossing 100%, exit-crossing 0% exit-crossing 2rem;
+  }
+}
+/* fades in from where a header touches the one that stays, and out again until it has its place */
+@utility lands {
+  opacity: 0;
+  box-shadow: 0 0 0 1px #00000014, 0 -2px 14px #00000040, 0 -6px 26px -4px #00000033;
+  @supports (animation-timeline: view()) {
+    animation: lands 1ms linear both;
+    animation-timeline: view(block 3rem 0px);
+    animation-range: exit-crossing 0% exit-crossing 120%;
+  }
+}
+@keyframes lands {
+  50% {
+    opacity: 1;
   }
 }
 @keyframes cut {
@@ -571,9 +592,9 @@ html.dark {
     --cut: 100%;
   }
 }
-@keyframes soften {
+@keyframes melt {
   to {
-    --soft: 2rem;
+    --melt: 2rem;
   }
 }
 

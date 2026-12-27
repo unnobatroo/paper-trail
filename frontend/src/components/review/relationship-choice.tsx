@@ -16,7 +16,7 @@ type Props = {
   /** The keys 1 to 5 pick one here, so each note shows its own. */
   keys?: boolean
   labelledBy: string
-  /** Only the names, in as many rows as they need: in a small card. */
+  /** Only the names, in even rows: in a small card. */
   slim?: boolean
   disabled?: boolean
 }
@@ -32,7 +32,7 @@ export function RelationshipChoice({ value, onChange, answers = RELATIONSHIPS, k
       value={value}
       onValueChange={(v) => onChange(v as Relationship)}
       aria-labelledby={labelledBy}
-      className={slim ? "flex flex-wrap gap-2" : "auto-cols-fr grid-flow-col gap-2.5 @max-[44rem]:-mx-3.5 @max-[44rem]:w-auto @max-[44rem]:auto-cols-[minmax(8.25rem,1fr)] @max-[44rem]:grid-flow-col @max-[44rem]:grid-cols-none @max-[44rem]:scrollbar-none @max-[44rem]:scroll-fade-x @max-[44rem]:overflow-x-auto @max-[44rem]:px-3.5 @max-[44rem]:-mt-1 @max-[44rem]:-mb-3.5 @max-[44rem]:pt-3 @max-[44rem]:pb-5"}
+      className={slim ? "grid-cols-3 gap-2 narrow:grid-cols-2" : "auto-cols-fr grid-flow-col gap-2.5 @max-[44rem]:-mx-3.5 @max-[44rem]:w-auto @max-[44rem]:auto-cols-[minmax(8.25rem,1fr)] @max-[44rem]:grid-flow-col @max-[44rem]:grid-cols-none @max-[44rem]:scrollbar-none @max-[44rem]:scroll-fade-x @max-[44rem]:overflow-x-auto @max-[44rem]:px-3.5 @max-[44rem]:-mt-1 @max-[44rem]:-mb-3.5 @max-[44rem]:pt-3 @max-[44rem]:pb-5"}
     >
       {answers.map((r, i) => {
         const { label, help, icon: Icon, color } = ANSWERS[r]
@@ -43,7 +43,7 @@ export function RelationshipChoice({ value, onChange, answers = RELATIONSHIPS, k
             aria-labelledby={`${id}-${r}`}
             aria-describedby={slim ? undefined : `${id}-${r}-help`}
             style={{ "--note": color } as CSSProperties}
-            className={cn(NOTE, slim ? "flex min-h-9 items-center gap-1.5 px-2.5 text-sm pointer-coarse:min-h-11" : "grid min-h-16 grid-cols-[1fr_auto] content-center items-center gap-x-1 gap-y-1.5 px-3 py-2.5 @max-5xl:px-2.5")}
+            className={cn(NOTE, slim ? "flex min-h-10 items-center gap-1.5 px-2.5 text-sm hover:translate-y-0 data-checked:translate-y-0 data-checked:rotate-0 pointer-coarse:min-h-11" : "grid min-h-16 grid-cols-[1fr_auto] content-center items-center gap-x-1 gap-y-1.5 px-3 py-2.5 @max-5xl:px-2.5")}
           >
             {slim ? <><Icon className="size-4 shrink-0" strokeWidth={2.2} aria-hidden="true" /><b id={`${id}-${r}`} className="font-bold tracking-[-0.03em]">{label}</b></> : (
               <>

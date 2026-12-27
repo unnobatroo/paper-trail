@@ -32,7 +32,7 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
   }
   return (
     <Popover open={open} onOpenChange={close}>
-      <NoteCard anchor={helpButton} title="Is the strategy being delivered?" text="Paper Trail checks a climate strategy against the public record.">
+      <NoteCard bare anchor={helpButton} headline title="Is the strategy being delivered?" text="Paper Trail checks a climate strategy against the public record.">
         <ol className="flex flex-col gap-4">
           {STEPS.map((s) => (
             <li key={s.title} className="grid grid-cols-[max-content_minmax(0,1fr)] gap-x-3">
@@ -51,7 +51,7 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
             Skip
           </Button>
           <Button
-            variant="glass"
+            variant="ink"
             onClick={() => {
               close(false)
               onTour()

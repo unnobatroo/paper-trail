@@ -20,7 +20,7 @@ function DropdownMenuContent({
   align = "start",
   alignOffset = 0,
   side = "bottom",
-  sideOffset = 10,
+  sideOffset = 8,
   className,
   children,
   ...props

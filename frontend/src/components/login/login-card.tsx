@@ -3,7 +3,6 @@ import { EyeIcon, EyeOffIcon, UserRoundIcon } from "lucide-react"
 import { useLocation, useNavigate } from "react-router"
 
 import { NoteCard } from "@/components/note-card"
-import { Explained } from "@/components/tips"
 import { Button } from "@/components/ui/button"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
@@ -75,12 +74,22 @@ export function LoginCard() {
           </Field>
           {problem && <FieldError id="login-problem">{problem}</FieldError>}
           <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-            <Button type="submit" variant="glass" size="pill" className="px-7" disabled={checking}>Log in</Button>
-            {/* accounts hold no address to send a new one to */}
-            <Explained about="Forgot password" info="Ask Jalol for a new one." className="text-base text-muted-foreground underline decoration-current/30 underline-offset-3 hover:text-foreground">Forgot password?</Explained>
+            <Button type="submit" variant="ink" size="pill" className="px-7" disabled={checking}>{checking ? "Logging in…" : "Log in"}</Button>
+            <Forgot />
           </div>
         </form>
       </NoteCard>
     </Popover>
   )
+}
+
+/** One function for good: a new one at every change would take the focus again. */
+const focused = (answer: HTMLElement | null) => answer?.focus()
+
+/** Answers where it was asked, and is the question again when the note is opened anew. */
+function Forgot() {
+  const [asked, setAsked] = useState(false)
+  // accounts hold no address to send a new one to. the button is gone, so the answer has the focus and is read out
+  return asked ? <p tabIndex={-1} ref={focused} className="text-base outline-none">Ask Jalol for a new one.</p>
+    : <Button variant="link" onClick={() => setAsked(true)} className="h-auto px-0 font-normal text-muted-foreground underline decoration-current/30 underline-offset-3 hover:text-foreground pointer-coarse:h-11">Forgot password?</Button>
 }

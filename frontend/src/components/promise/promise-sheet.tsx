@@ -53,7 +53,7 @@ export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }:
       style={flight}
       className="sticky top-24 z-2 h-[calc(100dvh-7rem)] roomy:relative roomy:top-0 roomy:h-auto narrow:relative narrow:top-0 narrow:h-[46dvh] print:hidden"
     >
-      <Clip small at={72} className="narrow:hidden" />
+      <Clip at={72} className="narrow:hidden" />
       <div className="absolute inset-0 overflow-clip rounded-2xl shadow-card narrow:rounded-none">
         {/* the paper goes on under a page that is shorter than its card */}
         <span aria-hidden="true" className="absolute inset-0 bg-white brightness-(--paper-light)" />

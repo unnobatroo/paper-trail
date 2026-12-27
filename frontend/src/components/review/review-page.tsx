@@ -155,18 +155,18 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
       {/* the marked step in the header says it for the eye */}
       <h1 className="sr-only">{reading ? "What readers sent us" : QUESTIONS[address.stage as Stage] ?? "All promises"}</h1>
       {reading && inbox.refused ? (
-        <Notice title="Log in to read this." thing="mug" lost>
+        <Notice title="Log in to read this.">
           <Link to={LOGIN} state={{ to: `${pathname}${search}` } satisfies LoginState} className={buttonVariants({ size: "pill" })}>Log in</Link>
         </Notice>
       ) : failed ? (
         <div role="alert">
-          <Notice title="We couldn’t load this." thing="mug" lost>
+          <Notice title="We couldn’t load this.">
             <p>The server didn’t answer.</p>
             <Button size="pill" onClick={retry}><RotateCwIcon aria-hidden="true" />Try again</Button>
           </Notice>
         </div>
       ) : empty ? (
-        <Notice title={notice.title} thing="mug">
+        <Notice title={notice.title}>
           <p>{notice.text}</p>
           {says}
           {!reading && work.hiddenHeadings > 0 && (
@@ -175,7 +175,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
         </Notice>
       ) : isMobile ? (
         <>
-          {finished && <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice>}
+          {finished && <Notice title={notice.title} mood="glad"><p>{notice.text}</p></Notice>}
           {list}
           <Sheet open={!!desk} onOpenChange={(open) => !open && (reading ? address.openMessage(null) : judging ? address.openMatch(null) : address.openRow(null))}>
             <SheetContent initialFocus={() => document.querySelector<HTMLElement>("[data-detail-title]") ?? true} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
@@ -191,7 +191,7 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
         <div className="grid min-h-0 flex-1 grid-cols-[minmax(17rem,21rem)_minmax(0,1fr)] gap-7">
           {list}
           <aside aria-label="Details" className="relative min-h-0 min-w-0">
-            {finished ? <Notice title={notice.title} thing="mug"><p>{notice.text}</p></Notice> : pile}
+            {finished ? <Notice title={notice.title} mood="glad"><p>{notice.text}</p></Notice> : pile}
           </aside>
         </div>
       )}
