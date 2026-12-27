@@ -76,7 +76,8 @@ export function SiteHeader({ place, view, tools, notice }: Props) {
         <Popover open={open !== null} onOpenChange={(to) => { openedOn.current = pathname; setOpen(to ? key : null) }}>
           <PopoverTrigger render={<Button variant="ghost" />} aria-haspopup={undefined} className={cn("-mr-2 h-11 px-2 text-[0.9375rem] font-medium text-foreground/80", tools ? "xl:hidden" : "md:hidden")}>
             <MenuIcon aria-hidden="true" />
-            Menu
+            {/* a phone has no room for the word beside the tools */}
+            <span className={cn(tools && "max-sm:sr-only")}>Menu</span>
           </PopoverTrigger>
           {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
           <PopoverContent render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-48 p-1.5" finalFocus={() => (roomy ? nav.current!.querySelector("a") : openedOn.current === pathname)}>

@@ -39,7 +39,7 @@ export function AppHeader({ progress, ingesting, notice, onIngest, onSettings, .
           {canIngest && (
             <Button variant="ghost" title="Read a strategy" onClick={onIngest} disabled={ingesting}>
               <UploadIcon />
-              {ingesting ? "Reading…" : "Ingest"}
+              <span className="max-sm:sr-only">{ingesting ? "Reading…" : "Ingest"}</span>
             </Button>
           )}
           <HelpMenu {...help} />

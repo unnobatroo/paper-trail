@@ -128,8 +128,6 @@ export function WorkspacePage() {
           <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn} />
         </div>
         <SlimFooter />
-||||||| 371334c
-        <ReviewPage address={address} work={work} inbox={inbox} searchRef={searchRef} onMovedOn={moveOn} />
 
         <ConfirmDialog question={bulk.question} onClose={bulk.closeQuestion} />
         <SettingsDialog {...dialogProps("settings")} />
