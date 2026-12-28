@@ -18,7 +18,7 @@ const LONGEST_LINK = 2000
 
 const FORMS: Record<Kind, { icon: LucideIcon; title: string; note: string }> = {
   source: { icon: LinkIcon, title: "Suggest a source", note: "What does it show?" },
-  problem: { icon: FlagIcon, title: "Something’s wrong", note: "What’s wrong?" },
+  problem: { icon: FlagIcon, title: "Report a mistake", note: "What’s wrong?" },
 }
 
 /** What to do when it wasn't taken. */
@@ -28,7 +28,7 @@ const REFUSED: Record<number, string> = {
   422: "Something isn’t right. Check the link and your text.",
 }
 
-/** One short form to tell the reviewers something about a promise. What is typed stays when it is closed. */
+/** One short form to tell the reviewers something about a promise. What is typed stays when it is closed, and goes with Cancel. */
 export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Kind }) {
   const { icon: Icon, title, note: question } = FORMS[kind]
   const [url, setUrl] = useState("")
@@ -60,11 +60,11 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
         <Icon strokeWidth={2.2} aria-hidden="true" />
         {title}
       </PopoverTrigger>
-      <NoteCard side="top" headline={sent} title={sent ? "Thank you." : title} text={sent && "A person will check it."}>
+      <NoteCard cancels side="top" headline={sent} title={sent ? "Thank you." : title} text={sent && "A person will check it."}>
         {sent ? (
           <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={SLIDE} className="grid justify-items-start">
             {/* the form with the focus is gone, so this takes it */}
-            <PopoverClose render={<Button autoFocus variant="ink" size="pill" />}>Back to the promise</PopoverClose>
+            <PopoverClose render={<Button autoFocus variant="ink" size="pill" />}>Close</PopoverClose>
           </motion.div>
         ) : (
           <form
@@ -76,8 +76,10 @@ export function ReaderMessage({ promiseId, kind }: { promiseId: number; kind: Ki
           >
             {kind === "source" ? <>{link}{words}</> : <>{words}{link}</>}
             {sending.isError && <Caution role="alert">{(sending.error instanceof NotSent && REFUSED[sending.error.status]) || "Not sent. Check your connection and try again."}</Caution>}
-            <div className="flex items-center justify-between gap-4">
-              <p className="text-sm text-pretty text-muted-foreground">Only reviewers see it. Please leave out personal details.</p>
+            <div className="flex items-center justify-end gap-2 narrow:flex-wrap">
+              <p className="mr-auto text-sm text-pretty narrow:w-full text-muted-foreground">Only reviewers see it. Please leave out personal details.</p>
+              {/* what is on its way can't be called back: then it only closes */}
+              <PopoverClose render={<Button variant="ghost" size="lg" />} onClick={() => !sending.isPending && startOver()}>Cancel</PopoverClose>
               <Button type="submit" variant="ink" size="lg" aria-disabled={sending.isPending}><SendIcon aria-hidden="true" />{sending.isPending ? "Sending…" : "Send"}</Button>
             </div>
           </form>

@@ -1,14 +1,12 @@
 import { useRef, useState, type ReactNode } from "react"
 import { useMediaQuery } from "@uidotdev/usehooks"
-import { HistoryIcon, IdCardIcon, MenuIcon, RouteIcon } from "lucide-react"
+import { MenuIcon } from "lucide-react"
 import { useLocation } from "react-router"
 
 import { Marker } from "@/components/site/marker"
 import { Mascot } from "@/components/site/mascot"
 import { Glass } from "@/components/glass"
-import { MovementChoice } from "@/components/site/movement-choice"
 import { SiteLink } from "@/components/site/site-link"
-import { ThemeChoice } from "@/components/site/theme-choice"
 import { Button } from "@/components/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { ABOUT, CHANGED, HOME, HOW, PROMISES } from "@/lib/address"
@@ -16,7 +14,7 @@ import { cn } from "@/lib/utils"
 import { NAMES } from "@/lib/view"
 
 const LINK = "relative whitespace-nowrap inline-flex min-h-11 items-center px-3.25 narrow:px-2.5 text-foreground/80 transition-colors hover:text-foreground aria-[current]:text-foreground"
-const ITEM = "flex w-full menu-line items-center gap-2.5 [&_svg]:size-4 [&_svg]:shrink-0 hover:bg-foreground/5 focus-visible:-outline-offset-2 aria-[current]:chosen aria-[current]:font-semibold"
+const ITEM = "flex w-full menu-line items-center hover:bg-foreground/5 focus-visible:-outline-offset-2 aria-[current]:chosen aria-[current]:font-semibold"
 
 /** The page you are on, or the one it belongs to. */
 const Here = () => <Marker of="page" className="inset-y-1.25" />
@@ -48,15 +46,16 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
   /** Its pill has a place only where the links have one. */
   const marked = (here: boolean) => here && spread && <Here />
   const links = [
-    { to: CHANGED, label: NAMES.changed, icon: <HistoryIcon aria-hidden="true" />, here: view === "changed" },
-    { to: HOW, label: NAMES.how, icon: <RouteIcon aria-hidden="true" />, here: view === "how" },
-    { to: ABOUT, label: NAMES.about, icon: <IdCardIcon aria-hidden="true" />, here: view === "about" },
+    { to: CHANGED, label: NAMES.changed, here: view === "changed" },
+    { to: HOW, label: NAMES.how, here: view === "how" },
+    { to: ABOUT, label: NAMES.about, here: view === "about" },
   ]
   return (
     <header
       className={cn(
         "pointer-events-none inset-x-0 top-0 z-20 flex items-start justify-end gap-x-2 gap-y-2 site-edges pt-2.5 *:pointer-events-auto print:hidden",
-        steps && "compact:flex-wrap",
+        // the review’s list scrolls under it with the window: what is between the pills would show a line cut in half
+        steps && "compact:flex-wrap compact:before:absolute compact:before:inset-x-0 compact:before:top-0 compact:before:-z-1 compact:before:h-(--under) compact:before:bg-background",
         place,
       )}
     >
@@ -69,7 +68,7 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
         </SiteLink>
       )}
       {/* where they don’t fit beside the tools, the tools go under them */}
-      {steps && <div className="flex min-w-0 flex-1 compact:min-w-34 max-[25rem]:min-w-30">{steps}</div>}
+      {steps && <div className="flex min-w-0 flex-1 compact:min-w-34 max-[25rem]:min-w-30!">{steps}</div>}
       {tools && (
         <div className="relative isolate flex min-h-11 items-center gap-0.5 rounded-full px-1.5 max-[25rem]:px-0.5 max-[25rem]:*:gap-0">
           <Glass radius={22} frosted />
@@ -87,11 +86,10 @@ export function SiteHeader({ place, view, tools, steps }: Props) {
               Menu
             </PopoverTrigger>
             {/* a list of links, not a menu or a dialog. on another page the heading has the focus: closing must not take it back */}
-            <PopoverContent look="glass" render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-60" finalFocus={() => (spread ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
+            <PopoverContent look="glass" render={<nav />} role="navigation" aria-label="More pages" align="end" className="w-44" finalFocus={() => (spread ? nav.current!.querySelector("a") : openedOn.current === pathname)}>
               <ul className="grid gap-0.5">
-                {links.map(({ to, label, icon, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{icon}{label}</SiteLink></li>)}
+                {links.map(({ to, label, here }) => <li key={to}><SiteLink to={to} aria-current={here ? "page" : undefined} className={ITEM}>{label}</SiteLink></li>)}
               </ul>
-              <div role="group" aria-label="Display" className="mt-1.5 flex justify-between gap-2 border-t px-1.5 pt-3 pb-1.5"><ThemeChoice /><MovementChoice /></div>
             </PopoverContent>
           </Popover>
         </nav>

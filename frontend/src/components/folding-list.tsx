@@ -49,7 +49,7 @@ export function FoldingList({ label, groups, openId, openKey, folded: foldedAtFi
     >
       {groups.map(({ key, label, icon: Icon, color, count, children }) => (
         <AccordionItem key={key} value={key} // no box of its own: all the headers stay at the top of the one list, and the next lies down on the last
-          className="contents not-first:*:[i]:mt-3.5 *:[h2]:sticky *:[h2]:top-0 *:[h2]:z-1">
+          className="contents not-first:*:[i]:mt-3.5 *:[h2]:sticky *:[h2]:top-(--under) *:[h2]:z-1">
           {/* the shadow of the header while it lies down on the last one. it stays at the header's own place, so it is gone once that is out of sight */}
           <i aria-hidden="true" className="lands pointer-events-none z-1 -mb-10 h-10 shrink-0 rounded-pill pointer-coarse:-mb-11 pointer-coarse:h-11" />
           <AccordionTrigger

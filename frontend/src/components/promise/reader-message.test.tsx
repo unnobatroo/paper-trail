@@ -35,13 +35,15 @@ describe("what readers can send from a promise's page", () => {
     renderSite("/promises/5")
     await user.click(await screen.findByRole("button", { name: "Suggest a source" }))
     const form = within(await screen.findByRole("dialog", { name: "Suggest a source" }))
+    expect(form.getByRole("button", { name: "Cancel" })).toBeEnabled()
+    expect(form.queryByRole("button", { name: "Close" })).toBeNull()
     await user.click(form.getByRole("button", { name: "Send" }))
     expect(sent).toEqual([]) // no link yet
     await user.type(form.getByRole("textbox", { name: "Link" }), "https://x.hu/a")
     await user.click(form.getByRole("button", { name: "Send" }))
     const thanks = within(await screen.findByRole("dialog", { name: "Thank you." }))
     expect(sent).toEqual([{ method: "POST", path: "/api/reader-messages", body: { promise_id: 5, kind: "source", url: "https://x.hu/a", note: null, altcha: "solved" } }])
-    expect(thanks.getAllByRole("button", { name: "Back to the promise" })[0]).toHaveFocus()
+    expect(thanks.getAllByRole("button", { name: "Close" })[0]).toHaveFocus()
   })
 
   it("keeps what was typed when it is closed or can't be sent, and says what to do", async () => {
@@ -49,12 +51,12 @@ describe("what readers can send from a promise's page", () => {
     stub(() => answers.shift()!())
     const user = userEvent.setup()
     renderSite("/promises/5")
-    await user.click(await screen.findByRole("button", { name: "Something’s wrong" }))
+    await user.click(await screen.findByRole("button", { name: "Report a mistake" }))
     const words = () => screen.findByRole("textbox", { name: "What’s wrong?" })
     await user.type(await words(), "Másik utca")
     await user.keyboard("{Escape}")
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-    await user.click(screen.getByRole("button", { name: "Something’s wrong" }))
+    await user.click(screen.getByRole("button", { name: "Report a mistake" }))
     expect(await words()).toHaveValue("Másik utca")
     for (const says of [/Check your connection/, /spam check/, /Too many messages/, /Check the link/]) {
       await user.click(screen.getByRole("button", { name: "Send" }))
@@ -68,7 +70,7 @@ describe("what readers can send from a promise's page", () => {
   it("isn't there while the server takes no messages", async () => {
     stub(() => json([]), META)
     renderSite("/promises/5")
-    await screen.findByRole("button", { name: "Cite" })
+    await screen.findByRole("button", { name: "Copy citation" })
     expect(screen.queryByRole("button", { name: "Suggest a source" })).toBeNull()
   })
 })

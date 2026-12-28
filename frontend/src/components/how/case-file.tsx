@@ -82,7 +82,7 @@ export function CaseFile({ promise }: { promise: CityPromise }) {
         ))}
         {/* pins nobody has needed yet */}
         {["right-[12%] top-[9%]", "right-[7%] top-[12%]", "right-[10%] top-[17%]"].map((spot) => <Pin key={spot} className={cn(spot, "narrow:hidden")} />)}
-        <SiteLink to={promisePath(promise.id)} className={cn(buttonVariants({ variant: "glass", size: "pill" }), "absolute right-[4%] bottom-[5%] shadow-paper narrow:static narrow:mx-auto narrow:mt-7 narrow:flex narrow:w-fit max-[23.4rem]:px-3 max-[23.4rem]:text-sm")}><Glass radius={24} />See its page and sources<ArrowRightIcon aria-hidden="true" /></SiteLink>
+        <SiteLink to={promisePath(promise.id)} className={cn(buttonVariants({ variant: "glass", size: "pill" }), "absolute right-[4%] bottom-[5%] shadow-paper narrow:static narrow:mx-auto narrow:mt-7 narrow:flex narrow:w-fit max-[23.4rem]:px-3 max-[23.4rem]:text-sm")}><Glass radius={24} />Open promise<ArrowRightIcon aria-hidden="true" /></SiteLink>
       </div>
     </section>
   )

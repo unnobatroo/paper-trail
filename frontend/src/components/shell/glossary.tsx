@@ -12,7 +12,7 @@ export function Glossary({ open, onOpenChange }: Props) {
     <Popover open={open} onOpenChange={onOpenChange}>
       <NoteCard crowded anchor={helpButton("glossary")} title="Glossary">
         {/* focusable, so it can be scrolled from the keyboard in every browser */}
-        <section aria-label="Terms" tabIndex={0} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <section aria-label="Terms" tabIndex={0} className="scroll-mt-10 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <dl className="grid grid-cols-[fit-content(40%)_minmax(0,1fr)] gap-x-4 gap-y-2">
             {meta.data?.glossary.map((g) => (
               <div key={g.term} className="contents">

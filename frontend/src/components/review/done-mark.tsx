@@ -6,10 +6,11 @@ import { useReviewActions } from "@/api/hooks"
 import { NoteCard } from "@/components/note-card"
 import { PublicReason, PublicRow } from "@/components/review/public-reason"
 import { Button } from "@/components/ui/button"
-import { Popover, PopoverTrigger } from "@/components/ui/popover"
+import { Popover, PopoverClose, PopoverTrigger } from "@/components/ui/popover"
+import { cn } from "@/lib/utils"
 
 const MARK = <><CircleCheckIcon aria-hidden="true" />Mark as done</>
-const TAKE_BACK = <><Undo2Icon aria-hidden="true" />Take it back</>
+const UNMARK = <><Undo2Icon aria-hidden="true" />Unmark as done</>
 
 type Props = { promiseId: number; title: string; marked: boolean }
 
@@ -34,7 +35,8 @@ export function DoneMark({ promiseId, title, marked }: Props) {
       },
     )
 
-  const confirm = <Button variant="ink" disabled={setDone.isPending} onClick={save}>{done ? MARK : TAKE_BACK}</Button>
+  const cancel = <PopoverClose render={<Button variant="ghost" />} onClick={() => setReason("")}>Cancel</PopoverClose>
+  const confirm = <Button variant="ink" disabled={setDone.isPending} onClick={save}>{done ? MARK : UNMARK}</Button>
   return (
     <Popover
       open={open}
@@ -43,11 +45,11 @@ export function DoneMark({ promiseId, title, marked }: Props) {
         setOpen(to)
       }}
     >
-      <PopoverTrigger render={<Button variant={marked ? "link" : "ghost"} size="sm" className={marked ? "px-0" : "-mr-3"} />}>
-        {marked ? TAKE_BACK : MARK}
+      <PopoverTrigger render={<Button variant={marked ? "link" : "ghost"} size="sm" className={cn("pointer-coarse:h-11", marked ? "px-0" : "-mr-3")} />}>
+        {marked ? UNMARK : MARK}
       </PopoverTrigger>
-      <NoteCard headline title={done ? "Is the whole promise done?" : "Take back that it’s done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
-        {done ? <PublicRow>{confirm}</PublicRow> : <PublicReason id={id} value={reason} onChange={setReason}>{confirm}</PublicReason>}
+      <NoteCard cancels headline title={done ? "Is the whole promise done?" : "Unmark it as done?"} text={<span className="line-clamp-2">{title}</span>} align="start">
+        {done ? <PublicRow>{cancel}{confirm}</PublicRow> : <PublicReason id={id} value={reason} onChange={setReason}>{cancel}{confirm}</PublicReason>}
       </NoteCard>
     </Popover>
   )

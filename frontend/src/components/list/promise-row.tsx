@@ -27,7 +27,7 @@ export const PromiseRow = memo(function PromiseRow({ promise, to }: { promise: C
         <span data-searched className="truncate font-source text-base leading-snug font-normal tracking-normal text-muted-foreground narrow:hidden">{promise.quote}</span>
       </SourceText>
       <span className="grid justify-items-end gap-1.5 narrow:col-start-2 narrow:-mt-5.5 narrow:flex narrow:items-center">
-        <ResultTag result={promise.result} contractChanged={promise.row.contract_changed} className="narrow:px-2.25 narrow:py-0.5 narrow:text-xs" />
+        <ResultTag result={promise.result} contractChanged={promise.row.contract_changed} className="narrow:px-2.25 narrow:py-0.5 narrow:text-xs max-[24rem]:whitespace-normal" />
         {promise.topic !== NO_TOPIC.code && <TopicTag code={promise.topic} small="narrow" className="h-7 text-muted-foreground narrow:h-6" />}
       </span>
       <ArrowRightIcon className="size-5 text-muted-foreground/60 transition-[translate,color] duration-350 ease-settle group-hover:translate-x-1.25 group-hover:text-foreground narrow:hidden" aria-hidden="true" />

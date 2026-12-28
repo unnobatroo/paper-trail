@@ -58,7 +58,7 @@ export function Intro({ open, onOpenChange, onTour }: { open: boolean; onOpenCha
             }}
           >
             <CompassIcon data-icon="inline-start" />
-            Show me around
+            Start the tour
           </Button>
         </div>
       </NoteCard>

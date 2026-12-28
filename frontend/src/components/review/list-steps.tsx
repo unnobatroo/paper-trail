@@ -23,7 +23,7 @@ export function ListSteps({ counts }: { counts: Record<string, number> }) {
     if (await logOut()) requestAnimationFrame(() => place.current?.querySelector("button")?.focus())
   }
   return (
-    <div ref={place} className={cn("flex min-w-0 flex-1 items-center gap-2", !account && "justify-end")}>
+    <div ref={place} className={cn("flex flex-1 items-center gap-2", account ? "min-w-0" : "justify-end")}>
       {account ? (
         <>
           <StageTabs stage="all" counts={counts} inbox={{ shown: on !== false || !!messages?.length, count: messages?.length }} onStage={(stage) => go(`${REVIEW}?stage=${stage}`)} />

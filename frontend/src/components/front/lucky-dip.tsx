@@ -55,7 +55,7 @@ export function LuckyDip({ promises }: { promises: CityPromise[] }) {
               {promise.row.contract_changed && <ContractNote className="mt-3" />}
               <p className="mt-auto flex flex-wrap items-center justify-between gap-3 pt-4">
                 <span className="font-semibold">{resultWording(promise.result).label}</span>
-                <SiteLink to={promisePath(promise.id)} className={buttonVariants({ variant: "secondary", size: "pill" })}>Open it<ArrowRightIcon aria-hidden="true" /></SiteLink>
+                <SiteLink to={promisePath(promise.id)} className={buttonVariants({ variant: "secondary", size: "pill" })}>Open promise<ArrowRightIcon aria-hidden="true" /></SiteLink>
               </p>
             </TopCard>
           </AnimatePresence>

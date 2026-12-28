@@ -116,7 +116,7 @@ export function PromiseStory({ promise, list, previous, next, pdf }: Props) {
         <div className="flex flex-wrap gap-2">
           <CouncilLetter row={row} />
           <CopyButton icon={Link2Icon} label="Copy link" text={() => promiseUrl(row)} />
-          <CopyButton icon={QuoteIcon} label="Cite" text={() => citation(row)} />
+          <CopyButton icon={QuoteIcon} label="Copy citation" text={() => citation(row)} />
         </div>
       </StoryCard>
       {takesMessages && row.commitments.length > 0 && (

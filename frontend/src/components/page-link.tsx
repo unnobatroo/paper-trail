@@ -13,7 +13,8 @@ export function PageLink({ url, page, lower = false }: Props) {
   const text = `${lower ? "page" : "Page"} ${page}`
   if (!href) return <span>{text}</span>
   return (
-    <a href={href} target="_blank" rel="noreferrer" className="rounded-sm underline decoration-current/35 underline-offset-4 hover:text-foreground hover:decoration-current">
+    // small to look at, larger to a fingertip
+    <a href={href} target="_blank" rel="noreferrer" className="relative rounded-sm underline decoration-current/35 underline-offset-4 hover:text-foreground hover:decoration-current pointer-coarse:after:absolute pointer-coarse:after:-inset-x-2 pointer-coarse:after:-inset-y-2.5">
       {text}
       <span className="sr-only"> (opens in a new tab)</span>
     </a>

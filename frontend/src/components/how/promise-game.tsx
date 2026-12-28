@@ -70,7 +70,7 @@ export function PromiseGame() {
                     {!answered ? "It’s a promise" : <>{at + 1 < SENTENCES.length ? "Next" : "See the result"}<ArrowRightIcon aria-hidden="true" /></>}
                   </Button>
                   {/* this button goes away: the first one, which stays, takes over the focus */}
-                  {!answered && <Button size="pill" variant="secondary" onClick={(e) => { (e.currentTarget.previousElementSibling as HTMLElement).focus({ preventScroll: true }); answer(false) }}>It’s not</Button>}
+                  {!answered && <Button size="pill" variant="secondary" onClick={(e) => { (e.currentTarget.previousElementSibling as HTMLElement).focus({ preventScroll: true }); answer(false) }}>Not a promise</Button>}
                 </div>
               </>
             ) : (
@@ -78,7 +78,7 @@ export function PromiseGame() {
                 <Mascot size={120} mood={right >= 4 ? "glad" : "lost"} />
                 <p className="text-4xl leading-none font-bold tracking-[-0.05em]">{right} out of {SENTENCES.length}</p>
                 <p className="max-w-[24em] text-lg leading-normal text-foreground/80">That was six sentences.{pages && ` The whole plan is ${pages} pages.`}</p>
-                <Button autoFocus size="pill" variant="secondary" onClick={() => { setAt(0); setAnswers([]) }}><RotateCwIcon aria-hidden="true" />Again</Button>
+                <Button autoFocus size="pill" variant="secondary" onClick={() => { setAt(0); setAnswers([]) }}><RotateCwIcon aria-hidden="true" />Play again</Button>
               </div>
             )}
           </TopCard>

@@ -2,7 +2,8 @@ import type { ComponentProps, ReactNode } from "react"
 import { InfoIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
-import { Popover, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
+import { CloseButton } from "@/components/ui/close-button"
+import { Popover, PopoverClose, PopoverContent, PopoverDescription, PopoverTitle, PopoverTrigger } from "@/components/ui/popover"
 import { cn } from "@/lib/utils"
 
 type ExplainedProps = Omit<ComponentProps<typeof PopoverTrigger>, "children" | "className"> & {
@@ -27,10 +28,12 @@ export function Explained({ about, info, children, className, ...props }: Explai
       >
         {children}
       </PopoverTrigger>
-      <PopoverContent>
+      {/* above, there has to be room for the X too */}
+      <PopoverContent collisionPadding={{ top: 28, right: 10, bottom: 10, left: 10 }}>
         {/* what it is about stands right beside it */}
         <PopoverTitle className="sr-only">{about}</PopoverTitle>
-        <PopoverDescription render={<div />}>{info}</PopoverDescription>
+        <PopoverDescription render={<div />} className="max-h-[calc(var(--available-height)-1.75rem)] overflow-y-auto overscroll-contain">{info}</PopoverDescription>
+        <PopoverClose render={<CloseButton className="right-3" />} />
       </PopoverContent>
     </Popover>
   )

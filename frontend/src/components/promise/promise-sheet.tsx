@@ -5,6 +5,7 @@ import { PageNumber } from "@/components/page-number"
 import { Paper } from "@/components/paper/paper"
 import { Skeleton } from "@/components/ui/skeleton"
 import { LAY, SLIDE } from "@/lib/motion"
+import { pageImage } from "@/lib/pages"
 import { sentenceBox, type CityPromise } from "@/lib/promises"
 import type { Lifted } from "@/lib/site-navigation"
 import { READING } from "@/lib/reading"
@@ -72,7 +73,7 @@ export function PromiseSheet({ promise, lifted, coming, back, pages, sheetRef }:
           </motion.div>
         )}
         </div>
-        <PageNumber>Page {promise.page}{pages && ` of ${pages}`}</PageNumber>
+        <PageNumber image={pageImage(promise.mention.document_id, promise.page)}>Page {promise.page}{pages && ` of ${pages}`}</PageNumber>
       </div>
     </motion.div>
   )

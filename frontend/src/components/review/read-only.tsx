@@ -20,7 +20,7 @@ export function ReadOnly({ stage }: { stage: string }) {
 
 function Locked({ label, about, children }: { label: string; about: string; children: ReactNode }) {
   return (
-    <p role="note" className="flex items-center gap-1.5 whitespace-nowrap">
+    <p role="note" className="flex items-center gap-1.5">
       <LockIcon className="size-3.5 shrink-0" strokeWidth={2.3} aria-hidden="true" />
       {label}
       <InfoTip about={about}>{children}</InfoTip>

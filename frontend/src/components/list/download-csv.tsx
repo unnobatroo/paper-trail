@@ -26,12 +26,13 @@ export function DownloadCsv({ promises, topics, link }: Props) {
     }
   }
   const problem = failed && <Caution role="alert">Not downloaded. Check your connection and try again.</Caution>
-  if (link) return <><button type="button" className={link} onClick={() => void make()}>Download the data</button>{problem}</>
+  if (link) return <><button type="button" className={link} onClick={() => void make()}>Download CSV</button>{problem}</>
   return (
     <div className="-mr-3.5 grid justify-items-end gap-1 ml-auto">
-      <Button variant="ghost" className="text-base font-medium pointer-coarse:h-11" onClick={() => void make()}>
+      <Button variant="ghost" aria-label="Download CSV" className="text-base font-medium pointer-coarse:h-11" onClick={() => void make()}>
         <DownloadIcon aria-hidden="true" />
-        Download CSV
+        {/* one line with the count and the login on the smallest phones */}
+        <span><span className="max-[24rem]:hidden">Download </span>CSV</span>
       </Button>
       {problem}
     </div>

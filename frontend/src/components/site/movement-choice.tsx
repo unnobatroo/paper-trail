@@ -30,7 +30,7 @@ export function MovementNote() {
       <p className="leading-normal">Animations are off, as your device asks. You can change that at the bottom of most pages.</p>
       <div className="mt-3.5 flex flex-wrap gap-2.5">
         <Button size="sm" onClick={() => setMoves(true)}>Play animations</Button>
-        <Button size="sm" variant="secondary" onClick={() => setMoves(false)}>Keep them off</Button>
+        <Button size="sm" variant="secondary" onClick={() => setMoves(false)}>Keep animations off</Button>
       </div>
     </aside>
   )

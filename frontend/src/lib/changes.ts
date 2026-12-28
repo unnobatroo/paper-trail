@@ -12,7 +12,7 @@ export type Change = Schemas["PublicChange"]
 export const CHANGES: Record<Change["kind"], { label: string; icon: LucideIcon; color: string }> = {
   evidence_added: { label: "New source", icon: FilePlus2Icon, color: "var(--sky-5)" },
   relationship_changed: { label: "Corrected", icon: PenLineIcon, color: "var(--amber-5)" },
-  evidence_withdrawn: { label: "Taken back", icon: FileXIcon, color: "var(--orange-5)" },
+  evidence_withdrawn: { label: "Removed", icon: FileXIcon, color: "var(--orange-5)" },
   marked_done: { label: "Marked done", icon: CircleCheckIcon, color: "var(--jade-5)" },
   done_withdrawn: { label: "No longer marked done", icon: CircleXIcon, color: "var(--orange-5)" },
 }

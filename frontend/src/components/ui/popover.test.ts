@@ -9,6 +9,10 @@ it("lets nothing that opens pick a look of its own", () => {
   expect(using(/<DialogContent/)).toEqual(["dialogs/confirm-dialog.tsx"])
 })
 
+it("gives everything but a menu its X", () => {
+  expect(using(/<CloseButton/)).toEqual(["note-card.tsx", "tips.tsx", "tour.tsx"])
+})
+
 it("keeps white for the letter", () => {
   expect(using(/<NoteCard paper/)).toEqual(["promise/council-letter.tsx"])
 })

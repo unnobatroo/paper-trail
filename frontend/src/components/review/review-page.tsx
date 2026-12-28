@@ -185,12 +185,12 @@ export function ReviewPage({ address, work, inbox, searchRef, onMovedOn, childre
           {finished && <Notice title={notice.title} mood="glad"><p>{notice.text}</p></Notice>}
           {list}
           <Sheet open={!!desk} onOpenChange={(open) => !open && (reading ? address.openMessage(null) : judging ? address.openMatch(null) : address.openRow(null))}>
-            <SheetContent initialFocus={() => document.querySelector<HTMLElement>("[data-detail-title]") ?? true} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl">
-              <SheetHeader className="h-13 shrink-0">
+            <SheetContent initialFocus={() => document.querySelector<HTMLElement>("[data-detail-title]") ?? true} className="gap-0 bg-background text-base data-[side=right]:w-full data-[side=right]:sm:max-w-xl low:data-[side=right]:max-w-none!">
+              <SheetHeader className="sr-only">
                 <SheetTitle className="sr-only">{(reading ? message?.promise_title : openRow && rowCleanTitle(openRow)) ?? "Details"}</SheetTitle>
                 <SheetDescription className="sr-only">Details of the selected promise</SheetDescription>
               </SheetHeader>
-              <div className="relative min-h-0 flex-1 overflow-x-clip px-2">{pile}</div>
+              <div className="relative min-h-0 flex-1 overflow-x-clip px-2 pt-[calc(0.5rem+env(safe-area-inset-top))]">{pile}</div>
             </SheetContent>
           </Sheet>
         </>
